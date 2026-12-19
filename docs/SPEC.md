@@ -46,10 +46,13 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 ### Crawling and staying fresh
 
 - **Three passes, each visible immediately:** list files → read metadata and footprint → make previews. Items on screen are processed first. Jobs resume after a restart.
-- **Per source:** include/exclude patterns, depth, schedule (manual, every N hours, daily, weekly), read speed limit, pause, live progress, error list.
+- **Per source:** include/exclude patterns, depth, schedule (on request, at start, every N hours, daily, weekly), pause, live progress, error list, history of scans. Later: read speed limit. Schedules run while GeoDaCat runs; a missed scan runs at the next start.
 - **Incremental:** every scan lists all files but reopens only those whose size, date or sidecars changed. Folder dates alone are not reliable enough to skip folders.
-- **Moves:** each asset has a quick fingerprint (size plus a hash of its first and last 64 KB). One unique match relinks automatically; several matches become a suggestion.
-- **States:** current, modified, missing, offline, unreadable.
+- **Moves:** files that were moved keep their entry without being opened, and renamed files keep it after reading, also from one source to another. The old place must be empty, so copies are never mistaken for moves ([ADR 11](adr/0011-moves-need-an-empty-old-place.md)).
+- **Many files gone at once** (at least 20, and more than 40% of a source): nothing is marked as missing until the user confirms that they were deleted.
+- **Drives that come back** are noticed within a minute, network shares within five, and are then scanned again.
+- **Cloud drives** (Google Drive and similar) are recognised by the name of the drive. Their files are listed but not opened, unless the user wants that.
+- **States:** waiting, current, unreadable, not spatial, cloud-only, missing. Offline belongs to the source.
 
 ### Footprints and previews
 
@@ -57,6 +60,12 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 - **No CRS or implausible coordinates:** flagged. The user can assign a CRS or place the item on the map, in the catalogue only.
 - **Previews on the map:** the preview of the selected dataset is laid on the map in its place.
 - **Previews:** 512 px WebP from overviews or reduced reads, with a cap on bytes read from network drives. Elevation gets hillshade and colour, imagery a percentile stretch, vectors a style by geometry type. Clouds and meshes share one software renderer, so no graphics card is needed.
+
+### Looking inside
+
+- **Attribute table:** vector layers and tables inside databases open beside the results. Rows are read as they come into view; sorting, text search and a summary of each column work on the whole table. Choosing a row shows its shape on the map. The file is closed again 20 seconds after the last look, so that it can be renamed or deleted.
+- **Image export:** one dataset or all results (at most 500, as a ZIP). PNG, JPEG, WebP or TIFF; the size of the longer side in pixels, centimetres or inches, up to 6,000 pixels; resolution, quality and transparent background.
+- Files that are only a table (XLSX, DBF, CSV without coordinates) are not catalogued yet.
 
 ### Search
 

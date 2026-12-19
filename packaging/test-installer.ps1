@@ -1,15 +1,25 @@
 # Installs the newest installer from dist\ into a folder with spaces and accents, checks
 # that the program works there, updates it while it runs, and uninstalls it.
 # Uses its own catalogue folder. Run through pixi: pixi run package-test
+#
+# On a build machine it tests the installer from dist\ itself. On anyone's own computer it packs
+# the same files as a twin with another name and identity, so that an installed GeoDaCat is safe.
 param([string]$WorkFolder = (Join-Path ([IO.Path]::GetTempPath()) "GeoDaCat teste é $PID"))
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$setup = Get-ChildItem "$root\dist\GeoDaCat-*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
-if (-not $setup) { throw 'No installer in dist\. Run: pixi run package' }
-
-$uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B6B0C-6B1E-4C39-9C63-3B7A2B0C8D51}_is1'
-if (Test-Path $uninstallKey) { throw 'GeoDaCat is installed for this user. Uninstall it first; this test would replace it.' }
+$uninstallList = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+if ($env:CI) {
+    $folder, $uninstallKey = "$root\dist", "$uninstallList\{6E0B6B0C-6B1E-4C39-9C63-3B7A2B0C8D51}_is1"
+}
+else {
+    Write-Host 'Packing a twin of the installer for the test'
+    & "$PSScriptRoot\build.ps1" -TestCopy
+    $folder, $uninstallKey = "$root\build\installer-test", "$uninstallList\{A1C7B1E2-52C7-4E0B-8B0E-0B7E6D0F4C11}_is1"
+}
+$setup = Get-ChildItem "$folder\GeoDaCat-*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+if (-not $setup) { throw "No installer in $folder. Run: pixi run package" }
+if (Test-Path $uninstallKey) { throw "$uninstallKey exists already. This test would replace that installation." }
 
 $app = Join-Path $WorkFolder 'Programa'
 $data = Join-Path $WorkFolder 'Catálogo'
@@ -77,6 +87,15 @@ try {
     Assert (-not ($items | Where-Object preview -ne 'ready')) 'every dataset has a preview'
     $picture = Invoke-WebRequest "$url/api/datasets/$($items[0].uid)/preview"
     Assert ($picture.Headers['Content-Type'] -eq 'image/webp' -and $picture.RawContentLength -gt 1000) 'a preview is a picture'
+
+    Step 'Look into a table and export an image'
+    $parcels = $items | Where-Object name -eq 'Parcels'
+    $rows = Invoke-RestMethod "$url/api/datasets/$($parcels.uid)/rows?sort=0&descending=true&limit=5"
+    Assert ($rows.total -eq 503 -and $rows.rows.Count -eq 5) "rows of the table: $($rows.total)"
+    foreach ($format in 'png', 'jpeg', 'webp', 'tiff') {
+        $image = Invoke-WebRequest "$url/api/datasets/$($parcels.uid)/image?size=2000&format=$format&dpi=300"
+        Assert ($image.Headers['Content-Type'] -eq "image/$format" -and $image.RawContentLength -gt 10000) "an image as $format"
+    }
 
     Step 'End python.exe: it must come back by itself'
     $before = (Invoke-RestMethod "$url/api/health").process_id

@@ -1,20 +1,36 @@
 import { FolderOpen } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import type { Source } from "../api/client";
-import { useChangeSource, useProblems, useRemoveSource, useReveal } from "../api/queries";
+import {
+  useChangeSource,
+  useForgetMissing,
+  useProblems,
+  useRemoveSource,
+  useReveal,
+  useScanSource,
+} from "../api/queries";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
-import { fromDraft, OptionsFields, toDraft } from "./OptionsFields";
+import { fromDraft, ListOnly, OptionsFields, toDraft } from "./OptionsFields";
+import { type FullSchedule, onRequest, ScheduleFields } from "./ScheduleFields";
 
 export function OptionsDialog({ source, onClose }: { source: Source; onClose: () => void }) {
   const [name, setName] = useState(source.name);
   const [draft, setDraft] = useState(() => toDraft(source));
+  const [schedule, setSchedule] = useState<FullSchedule>({ ...onRequest, ...source.schedule });
+  const [listOnly, setListOnly] = useState(source.list_only);
   const change = useChangeSource();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     change.mutate(
-      { id: source.id, name: name.trim() || source.name, options: fromDraft(draft) },
+      {
+        id: source.id,
+        name: name.trim() || source.name,
+        options: fromDraft(draft),
+        schedule,
+        list_only: listOnly,
+      },
       { onSuccess: onClose },
     );
   };
@@ -26,7 +42,9 @@ export function OptionsDialog({ source, onClose }: { source: Source; onClose: ()
           <label htmlFor="source-name">{en.options.name}</label>
           <input id="source-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+        <ScheduleFields schedule={schedule} onChange={setSchedule} />
         <OptionsFields draft={draft} onChange={setDraft} />
+        <ListOnly checked={listOnly} onChange={setListOnly} />
         <footer>
           <button type="button" className="plain" onClick={onClose}>
             {en.cancel}
@@ -67,6 +85,60 @@ export function RemoveDialog({ source, onClose }: { source: Source; onClose: () 
   );
 }
 
+/** Asked when so many files are gone at once that a drive may be the reason. */
+export function HeldDialog({ source, onClose }: { source: Source; onClose: () => void }) {
+  const scan = useScanSource();
+  const t = en.held;
+  return (
+    <Dialog title={t.title} open onClose={onClose}>
+      <p>{t.text(source.held, source.name)}</p>
+      <p>{t.yes}</p>
+      <p>{t.no}</p>
+      <footer>
+        <button type="button" className="plain" onClick={onClose}>
+          {t.leave}
+        </button>
+        <button
+          type="button"
+          disabled={scan.isPending}
+          onClick={() => scan.mutate({ id: source.id, accept: true }, { onSuccess: onClose })}
+        >
+          {t.accept}
+        </button>
+      </footer>
+    </Dialog>
+  );
+}
+
+function ForgetMissing({ source, count }: { source: Source; count: number }) {
+  const [asking, setAsking] = useState(false);
+  const forget = useForgetMissing();
+  const t = en.problems;
+  if (!asking) {
+    return (
+      <button type="button" className="link" onClick={() => setAsking(true)}>
+        {t.forget(count)}
+      </button>
+    );
+  }
+  return (
+    <div className="confirm">
+      <p>{t.forgetText}</p>
+      <button type="button" className="plain" onClick={() => setAsking(false)}>
+        {en.cancel}
+      </button>
+      <button
+        type="button"
+        className="danger"
+        disabled={forget.isPending}
+        onClick={() => forget.mutate(source.id)}
+      >
+        {t.forgetSubmit}
+      </button>
+    </div>
+  );
+}
+
 export function ProblemsDialog({ source, onClose }: { source: Source; onClose: () => void }) {
   const problems = useProblems(source.id, true).data;
   const reveal = useReveal();
@@ -102,6 +174,7 @@ export function ProblemsDialog({ source, onClose }: { source: Source; onClose: (
                 </li>
               ))}
             </ul>
+            {group.state === "missing" && <ForgetMissing source={source} count={source.missing} />}
           </section>
         ))}
         {problems && problems.folders.length > 0 && (

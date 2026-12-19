@@ -14,9 +14,17 @@ import shapely
 from geodacat.crawl.protection import crash_quietly, lower_own_rights
 from geodacat.extract.documents import read_documents
 from geodacat.extract.model import Dataset, NotSpatial
-from geodacat.extract.reader import draw_preview, fingerprint, read_asset, set_up_gdal
+from geodacat.extract.reader import (
+    draw_preview,
+    fingerprint,
+    open_table,
+    read_asset,
+    set_up_gdal,
+)
+from geodacat.extract.table import Order, Table
 from geodacat.geometry import picture_corners, place_shape
-from geodacat.preview.image import NoPreview
+from geodacat.paths import extended
+from geodacat.preview.image import NoPreview, Output
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
 MAX_PROBLEM = 500
@@ -51,7 +59,8 @@ def describe(task: Task, read: Read) -> dict[str, Any]:
 def picture(task: Task) -> dict[str, Any]:
     try:
         made = draw_preview(
-            Path(task["path"]), task["format"], task["layer"], task["kind"], task["size"],
+            Path(task["path"]), task["format"], task["layer"], task["kind"],
+            Output(**task["output"]),
             NETWORK in sys.argv,
         )  # fmt: skip
     except NoPreview as error:
@@ -67,9 +76,31 @@ def picture(task: Task) -> dict[str, Any]:
     }
 
 
+# The table asked for last. The next question is usually about the same one.
+opened: dict[tuple[Any, ...], Table] = {}
+
+
+def table(task: Task) -> dict[str, Any]:
+    path = Path(task["path"])
+    info = Path(extended(path)).stat()
+    key = (str(path), task["layer"], info.st_mtime_ns, info.st_size)
+    if key not in opened:
+        opened.clear()
+        opened[key] = open_table(path, task["format"], task["layer"])
+    found = opened[key]
+    if task["do"] == "rows":
+        order = Order(task["sort"], task["descending"], task["text"])
+        return {"status": "read", **found.page(order, task["offset"], task["count"])}
+    if task["do"] == "column":
+        return {"status": "read", **found.summary(task["column"])}
+    return {"status": "read", "shape": found.shape(task["fid"], task["crs"])}
+
+
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
-        return picture(task) if task["do"] == "draw" else describe(task, read)
+        if task["do"] == "draw":
+            return picture(task)
+        return describe(task, read) if task["do"] == "read" else table(task)
     except Exception as error:  # any failure concerns this one file only
         return {"status": "unreadable", "problem": explain(error, Path(task["path"]))}
 

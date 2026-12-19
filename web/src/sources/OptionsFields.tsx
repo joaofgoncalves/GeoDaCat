@@ -82,3 +82,19 @@ export function OptionsFields({ draft, onChange }: Props) {
     </>
   );
 }
+
+export function ListOnly(props: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={props.checked}
+        onChange={(event) => props.onChange(event.target.checked)}
+      />
+      <span>
+        {en.listOnly.label}
+        <small>{en.listOnly.hint}</small>
+      </span>
+    </label>
+  );
+}

@@ -10,6 +10,7 @@ from threading import RLock
 from types import TracebackType
 from typing import IO, Self
 
+from geodacat.catalog.backup import backup
 from geodacat.paths import on_network
 
 MIGRATIONS = Path(__file__).parent / "migrations"
@@ -85,10 +86,24 @@ class Catalogue:
             self.writer.execute("PRAGMA journal_mode = WAL")
             self.writer.execute("PRAGMA synchronous = NORMAL")
             self.writer.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+            self._copy_before_upgrade(folder / "backups")
             migrate(self.writer)
         except BaseException:
             self.lock.release()
             raise
+
+    def _copy_before_upgrade(self, folder: Path) -> None:
+        version = self.writer.execute("PRAGMA user_version").fetchone()[0]
+        latest = migration_files()[-1][0]
+        if not 0 < version < latest:
+            return
+        try:
+            backup(self.writer, folder, f"before version {latest}")
+        except (sqlite3.Error, OSError) as error:
+            raise CatalogueError(
+                "This version of GeoDaCat has to change the catalogue, but the copy it makes "
+                f"first failed ({error}). Nothing was changed. Is the disk full?"
+            ) from error
 
     def _connect(self, read_only: bool = False) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=10)

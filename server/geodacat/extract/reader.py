@@ -12,10 +12,11 @@ from osgeo import gdal, osr
 
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
+from geodacat.extract.table import NoTable, Table
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
 from geodacat.formats import BY_NAME, Format
 from geodacat.paths import extended, openable
-from geodacat.preview.image import NoPreview, Picture
+from geodacat.preview.image import NoPreview, Output, Picture
 from geodacat.preview.raster import draw as draw_raster
 from geodacat.preview.vector import draw as draw_vector
 
@@ -57,13 +58,24 @@ def set_up_gdal() -> None:
             driver.Deregister()
 
 
+# The attributes of a shapefile are in another file. Equal shapes alone are not the same data.
+SECOND_HALF = {".shp": ".dbf", ".tab": ".dat", ".mif": ".mid"}
+
+
 def fingerprint(path: Path) -> str | None:
     """Recognises the same content elsewhere: its size and a hash of both ends."""
     path = Path(extended(path))
+    other = SECOND_HALF.get(path.suffix.lower())
+    if other and path.with_suffix(other).is_file():
+        return f"{of_file(path)}+{of_file(path.with_suffix(other))}"
     if path.is_dir():
         files = sorted((p.name.lower(), p.stat().st_size) for p in path.iterdir() if p.is_file())
         files = [f for f in files if not f[0].endswith(".lock")]
         return "folder:" + hashlib.blake2b(repr(files).encode(), digest_size=16).hexdigest()
+    return of_file(path)
+
+
+def of_file(path: Path) -> str:
     size = path.stat().st_size
     digest = hashlib.blake2b(digest_size=16)
     with path.open("rb") as file:
@@ -164,7 +176,7 @@ def read_asset(path: Path, format_name: str) -> list[Dataset]:
 
 
 def draw_preview(
-    path: Path, format_name: str, layer: str, kind: str, size: int, on_network: bool
+    path: Path, format_name: str, layer: str, kind: str, output: Output, on_network: bool
 ) -> Picture:
     """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
@@ -173,10 +185,19 @@ def draw_preview(
         source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
         if source is None:
             raise NoPreview("The layer is no longer in the file.")
-        return draw_vector(source, size)
+        return draw_vector(source, output)
     if ds.RasterCount == 0:
         part = open_subdataset(ds, layer, fmt)
         if part is None:
             raise NoPreview("The raster is no longer in the file.")
-        return draw_raster(part, layer, size, on_network)
-    return draw_raster(ds, path.stem, size, on_network)
+        return draw_raster(part, layer, output, on_network)
+    return draw_raster(ds, path.stem, output, on_network)
+
+
+def open_table(path: Path, format_name: str, layer: str) -> Table:
+    """Raises NoTable when the layer is gone, RuntimeError when the file is unreadable."""
+    ds = open_dataset(path, BY_NAME[format_name])
+    source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
+    if source is None:
+        raise NoTable("The layer is no longer in the file.")
+    return Table(ds, source)

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Table2, X } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useFreshResults, useSources } from "../api/queries";
@@ -11,6 +11,7 @@ import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
 import { SystemCheck } from "../system/SystemCheck";
+import { AttributeTable } from "../table/AttributeTable";
 import { Dialog } from "../ui/Dialog";
 import { CommandBar } from "./CommandBar";
 import { StatusBar } from "./StatusBar";
@@ -85,7 +86,7 @@ function Finder() {
 function Workspace() {
   const [state] = useAppState();
   const layout = useDefaultLayout({ id: "geodacat.workspace", storage: localStorage });
-  if (!state.map) return <Results />;
+  if (!state.map) return <LowerPane />;
   return (
     <Group {...layout} orientation="vertical" className="columns">
       <Panel id="map" defaultSize="45" minSize={120}>
@@ -95,9 +96,49 @@ function Workspace() {
       </Panel>
       <Separator className="divider flat" />
       <Panel id="results" minSize={160}>
-        <Results />
+        <LowerPane />
       </Panel>
     </Group>
+  );
+}
+
+/** The results, and the attribute table of a dataset when one is open. */
+function LowerPane() {
+  const [{ table, pane }, dispatch] = useAppState();
+  if (!table) return <Results />;
+  return (
+    <div className="lower-pane">
+      <div className="tabs" role="tablist" aria-label={en.table.tabs}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pane === "results"}
+          onClick={() => dispatch({ do: "pane", pane: "results" })}
+        >
+          {en.table.results}
+        </button>
+        <span className="closable">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pane === "table"}
+            onClick={() => dispatch({ do: "pane", pane: "table" })}
+          >
+            <Table2 size={14} /> <span className="name">{table.name}</span>
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={en.table.close(table.name)}
+            title={en.table.close(table.name)}
+            onClick={() => dispatch({ do: "closeTable" })}
+          >
+            <X size={13} />
+          </button>
+        </span>
+      </div>
+      {pane === "results" ? <Results /> : <AttributeTable key={table.uid} uid={table.uid} />}
+    </div>
   );
 }
 
@@ -106,7 +147,7 @@ function Stacked() {
   return (
     <div className="stacked">
       <Finder />
-      <Results />
+      <LowerPane />
       {state.selected && <DetailsPanel />}
     </div>
   );

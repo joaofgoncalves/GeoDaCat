@@ -2,7 +2,17 @@
 
 A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only the background map comes from the internet, and one click replaces it with a simple built-in map.
 
-**Status:** early development. You can add folders, watch them being scanned, and browse the results with previews, metadata and footprints on a map. Search by words, by place or by an area drawn on the map, and narrow the results with filters. Automatic rescans, projects and repair are still to come. The [roadmap](docs/plan/ROADMAP.md) shows what comes when; version 0.1 is the first one meant for testers.
+**Status:** early development. version 0.1 is the first one meant for testers. The [roadmap](docs/plan/ROADMAP.md) shows what comes next.
+
+**What works now**
+
+- Scan folders on this computer, on external drives and on network shares, on request or on a schedule. Moved and renamed files keep their entry.
+- Browse previews, metadata and footprints on a map.
+- Search by words, by place or by an area drawn on the map, and narrow the results with filters.
+- Open the attribute table of vector data: sort it, search in it, sum up a column, and see a row on the map.
+- Export previews as PNG, JPEG, WebP or TIFF in the size, resolution and quality you need.
+
+Use from other computers, projects, tags and repair are still to come.
 
 ## Build it yourself
 
@@ -14,7 +24,7 @@ winget install prefix-dev.pixi JRSoftware.InnoSetup
 
 | Command | Result |
 |---|---|
-| `pixi run dev` | Runs GeoDaCat at http://127.0.0.1:8737 |
+| `pixi run dev` | Runs GeoDaCat at http://127.0.0.1:8747 |
 | `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Catalogues a folder without changing it |
 | `pixi run python -m geodacat list --data-dir .dev-data` | Shows what was found |
 | `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data to try it with |

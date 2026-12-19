@@ -11,7 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { MapAnswer } from "../api/client";
-import { useDataset, useMap } from "../api/queries";
+import { useDataset, useMap, useRowShape } from "../api/queries";
 import { previewUrl } from "../format";
 import { en, number } from "../i18n/en";
 import { hovered, onHover, setHovered } from "../state/hover";
@@ -19,8 +19,8 @@ import { useAppState } from "../state/state";
 import { AreaPanel } from "./AreaPanel";
 import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
 import { type Bounds, setCamera } from "./camera";
-import { boundsOf, draw, ringOf, type Tool } from "./draw";
-import { addLayers, FILL, SHAPES, showArea, showPreview, showShapes } from "./layers";
+import { boundsOf, boundsOfShape, draw, ringOf, type Tool } from "./draw";
+import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes } from "./layers";
 
 setWorkerUrl(workerUrl);
 
@@ -217,6 +217,15 @@ export default function SearchMap() {
       pin.remove();
     };
   }, [target, view]);
+
+  const shape = useRowShape();
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready) return;
+    showFeature(made, shape);
+    const around = shape && boundsOfShape(shape);
+    if (around && !inView(made, around)) fit(made, around, true);
+  }, [ready, shape]);
 
   const corners = selected?.preview === "ready" ? selected.corners : null;
   const url = selected ? previewUrl(selected) : "";

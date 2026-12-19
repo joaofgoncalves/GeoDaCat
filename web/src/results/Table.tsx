@@ -77,6 +77,10 @@ export function Table(props: ListProps) {
               top={start}
               selected={item.uid === state.selected}
               onSelect={() => dispatch({ do: "select", uid: item.uid })}
+              onOpen={() =>
+                item.kind !== "raster" &&
+                dispatch({ do: "openTable", uid: item.uid, name: item.name })
+              }
             />
           ) : (
             <div
@@ -96,9 +100,10 @@ interface RowProps {
   top: number;
   selected: boolean;
   onSelect: () => void;
+  onOpen: () => void;
 }
 
-function TableRow({ item, top, selected, onSelect }: RowProps) {
+function TableRow({ item, top, selected, onSelect, onOpen }: RowProps) {
   const hover = useIsHovered(item.uid);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the list handles the keys for all its rows
@@ -110,6 +115,7 @@ function TableRow({ item, top, selected, onSelect }: RowProps) {
       className={`table-row${hover ? " hover" : ""}${item.state === "missing" ? " faded" : ""}`}
       style={{ transform: `translateY(${top}px)` }}
       onClick={onSelect}
+      onDoubleClick={onOpen}
       onMouseEnter={() => setHovered(item.uid)}
     >
       <span className="cell-name">

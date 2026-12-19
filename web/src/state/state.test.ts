@@ -48,6 +48,27 @@ describe("reduce", () => {
   });
 });
 
+describe("attribute table", () => {
+  const open = reduce(initial, { do: "openTable", uid: "a", name: "Roads" });
+
+  it("opens beside the results and keeps the chosen row while looking at them", () => {
+    expect([open.pane, open.selected]).toEqual(["table", "a"]);
+    const chosen = reduce(open, { do: "row", fid: 7 });
+    const back = reduce(reduce(chosen, { do: "pane", pane: "results" }), {
+      do: "openTable",
+      uid: "a",
+      name: "Roads",
+    });
+    expect([back.pane, back.table?.row]).toEqual(["table", 7]);
+    expect(reduce(chosen, { do: "openTable", uid: "b", name: "Trees" }).table?.row).toBeNull();
+  });
+
+  it("gives the space back when closed", () => {
+    const closed = reduce(open, { do: "closeTable" });
+    expect([closed.pane, closed.table, closed.selected]).toEqual(["results", null, "a"]);
+  });
+});
+
 describe("address", () => {
   it("brings back the whole search", () => {
     const search: Search = {

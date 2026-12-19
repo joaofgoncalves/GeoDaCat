@@ -117,6 +117,7 @@ def sources(db: sqlite3.Connection) -> list[Row]:
             | {
                 "include": json.loads(source["include"]),
                 "exclude": json.loads(source["exclude"]),
+                "schedule": json.loads(source["schedule"]),
                 "assets": sum(count_of.values()) - count_of.get("not-spatial", 0),
                 "datasets": found_datasets.get(source["id"], 0),
                 "pictures": pictures.get(source["id"], 0),
@@ -124,7 +125,7 @@ def sources(db: sqlite3.Connection) -> list[Row]:
                 "missing": count_of.get("missing", 0),
                 "cloud_only": count_of.get("cloud-only", 0),
                 "to_read": count_of.get("waiting", 0),
-                "to_draw": to_draw.get(source["id"], 0),
+                "to_draw": 0 if source["list_only"] else to_draw.get(source["id"], 0),
                 "last_scan": dict(run) if run else None,
             }
         )

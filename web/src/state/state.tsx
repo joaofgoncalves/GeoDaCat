@@ -33,6 +33,10 @@ export interface State extends Search {
   view: "table" | "gallery";
   map: boolean;
   selected: string | null;
+  /** The dataset whose attribute table is open, and the row chosen in it. */
+  table: { uid: string; name: string; row: number | null } | null;
+  /** What the lower pane shows while a table is open. */
+  pane: "results" | "table";
   notice: { text: string; bad: boolean } | null;
 }
 
@@ -53,6 +57,10 @@ export type Action =
   | { do: "view"; view: State["view"] }
   | { do: "toggleMap" }
   | { do: "select"; uid: string | null }
+  | { do: "openTable"; uid: string; name: string }
+  | { do: "closeTable" }
+  | { do: "pane"; pane: State["pane"] }
+  | { do: "row"; fid: number | null }
   | { do: "notify"; text: string; bad?: boolean }
   | { do: "dismiss" };
 
@@ -75,6 +83,8 @@ export const initial: State = {
   view: "table",
   map: true,
   selected: null,
+  table: null,
+  pane: "results",
   notice: null,
 };
 
@@ -120,6 +130,17 @@ export function reduce(state: State, action: Action): State {
       return { ...state, map: !state.map };
     case "select":
       return { ...state, selected: action.uid };
+    case "openTable": {
+      const { uid, name } = action;
+      const table = state.table?.uid === uid ? state.table : { uid, name, row: null };
+      return { ...state, table, pane: "table", selected: uid };
+    }
+    case "closeTable":
+      return { ...state, table: null, pane: "results" };
+    case "pane":
+      return { ...state, pane: action.pane };
+    case "row":
+      return { ...state, table: state.table && { ...state.table, row: action.fid } };
     case "notify":
       return { ...state, notice: { text: action.text, bad: action.bad ?? false } };
     case "dismiss":

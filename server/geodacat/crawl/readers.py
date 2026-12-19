@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from threading import Timer
 from typing import Any
@@ -16,13 +16,14 @@ from shapely.geometry.base import BaseGeometry
 
 from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
-from geodacat.preview.image import SIZE
+from geodacat.preview.image import Output
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
 # Windows can refuse a process without write access everything on a share (ADR 9).
 FOR_NETWORK = ("--network",)
 TIME_LIMIT = 120.0  # seconds for one asset
 RENEW_AFTER = 2000  # assets; libraries slowly collect memory
+PREVIEW = Output()
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ class ReaderProcess:
         )
 
     def read(self, path: Path, format_name: str, members: Sequence[str] = ()) -> Answer:
-        result = self._ask(
+        result = self.ask(
             {"do": "read", "path": str(path), "format": format_name, "members": list(members)}
         )
         return Answer(
@@ -86,11 +87,11 @@ class ReaderProcess:
         layer: str,
         kind: str,
         crs: str | None = None,
-        size: int = SIZE,
+        output: Output = PREVIEW,
     ) -> Drawing:
-        result = self._ask(
+        result = self.ask(
             {"do": "draw", "path": str(path), "format": format_name, "layer": layer, "kind": kind,
-             "crs": crs, "size": size}
+             "crs": crs, "output": asdict(output)}
         )  # fmt: skip
         image, outline = result.get("image"), result.get("outline")
         return Drawing(
@@ -101,7 +102,8 @@ class ReaderProcess:
             problem=result.get("problem"),
         )
 
-    def _ask(self, task: dict[str, Any]) -> dict[str, Any]:
+    def ask(self, task: dict[str, Any]) -> dict[str, Any]:
+        """Sends one task and waits. The status is `unreadable` when anything goes wrong."""
         if self.process is None or self.process.poll() is not None or self.done >= RENEW_AFTER:
             self.close()
             self.process = self._start()

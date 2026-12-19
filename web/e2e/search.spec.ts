@@ -1,21 +1,7 @@
-import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { openWithData, test } from "./helpers";
 
-const FOLDER = resolve("../build/e2e/Câmara");
-
-test.beforeEach(async ({ page }) => {
-  await page.route(/^https:/, (route) => route.abort()); // works without internet
-  await page.goto("/");
-  const welcome = page.getByText("Add a folder to begin");
-  await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();
-  if (await welcome.isVisible()) {
-    await page.getByRole("button", { name: "Add folder" }).click();
-    await page.getByLabel("Folder", { exact: true }).fill(FOLDER);
-    await page.keyboard.press("Enter");
-  }
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("8 datasets")).toBeVisible();
-});
+test.beforeEach(async ({ page, server }) => openWithData(page, server));
 
 const searchBox = (page: Page) => page.getByRole("combobox", { name: /Search names/ });
 const count = (page: Page, text: string) =>

@@ -1,6 +1,7 @@
 """Folders that GeoDaCat catalogues."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +12,8 @@ from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
+from geodacat.crawl.schedule import Schedule, next_due
+from geodacat.paths import cloud_drive
 
 router = APIRouter(prefix="/api", tags=["sources"])
 Activity = Literal["listing", "reading", "drawing", "paused", "idle"]
@@ -23,6 +26,15 @@ class LastScan(BaseModel):
     unlisted: int
 
 
+class ScanRun(BaseModel):
+    id: int
+    started_at: str
+    finished_at: str | None
+    outcome: str | None
+    counts: dict[str, int]  # new, changed, moved, returned, missing, held, unchanged
+    unlisted: int
+
+
 class Source(BaseModel):
     id: int
     name: str
@@ -32,6 +44,10 @@ class Source(BaseModel):
     include: list[str]
     exclude: list[str]
     max_depth: int | None
+    schedule: Schedule
+    next_scan: str | None
+    list_only: bool
+    held: int  # files gone at once, waiting for the user's word
     activity: Activity
     assets: int
     datasets: int  # without pictures
@@ -52,11 +68,16 @@ class SourceOptions(BaseModel):
 
 class NewSource(SourceOptions):
     path: str = Field(min_length=1, max_length=32_000)
+    schedule: Schedule = Schedule()
+    # Without a word from the user, files on a cloud drive are listed but not opened.
+    list_only: bool | None = None
 
 
 class SourceChange(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     paused: bool | None = None
+    schedule: Schedule | None = None
+    list_only: bool | None = None
     options: SourceOptions | None = None
 
 
@@ -104,7 +125,17 @@ def activity(row: queries.Row, crawler: RunningCrawler) -> Activity:
 def list_sources(catalogue: OpenCatalogue, crawler: RunningCrawler) -> list[Source]:
     with catalogue.read() as db:
         rows = queries.sources(db)
-    return [Source(**row, activity=activity(row, crawler)) for row in rows]
+    return [
+        Source(**row, activity=activity(row, crawler), next_scan=next_scan(row, crawler))
+        for row in rows
+    ]
+
+
+def next_scan(row: queries.Row, crawler: RunningCrawler) -> str | None:
+    run = row["last_scan"]
+    last = datetime.fromisoformat(run["started_at"]) if run else None
+    due = next_due(Schedule(**row["schedule"]), last, crawler.started)
+    return due.isoformat(timespec="minutes") if due else None
 
 
 @router.post("/sources", operation_id="addSource", status_code=201)
@@ -117,6 +148,12 @@ def add_source(new: NewSource, catalogue: OpenCatalogue, crawler: RunningCrawler
     except CatalogueError as error:
         raise HTTPException(400, str(error)) from error
     save_options(catalogue, source_id, new)
+    list_only = new.list_only if new.list_only is not None else cloud_drive(path) is not None
+    with catalogue.write() as db:
+        db.execute(
+            "UPDATE source SET schedule = ?, list_only = ? WHERE id = ?",
+            (new.schedule.model_dump_json(), list_only, source_id),
+        )
     crawler.request(source_id)
     return one(source_id, catalogue, crawler)
 
@@ -132,9 +169,17 @@ def change_source(
             indexing.forget(db, source_id)
         if change.paused is not None:
             db.execute("UPDATE source SET paused = ? WHERE id = ?", (change.paused, source_id))
+        if change.schedule is not None:
+            schedule = change.schedule.model_dump_json()
+            db.execute("UPDATE source SET schedule = ? WHERE id = ?", (schedule, source_id))
+        if change.list_only is not None:
+            db.execute(
+                "UPDATE source SET list_only = ? WHERE id = ?", (change.list_only, source_id)
+            )
     if change.options is not None:
         save_options(catalogue, source_id, change.options)
-        crawler.request(source_id)
+    if change.options is not None or change.list_only is not None:
+        crawler.request(source_id)  # after saving, or the scan may still see the old settings
     crawler.wake()
     return one(source_id, catalogue, crawler)
 
@@ -150,16 +195,52 @@ def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCraw
             (source_id,),
         ).fetchall()
         db.execute("DELETE FROM source WHERE id = ?", (source_id,))
-    for (uid,) in uids:
+    remove_pictures(crawler, [uid for (uid,) in uids])
+
+
+def remove_pictures(crawler: RunningCrawler, uids: list[str]) -> None:
+    for uid in uids:
         jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
         jobs.large_file(crawler.thumbs, uid).unlink(missing_ok=True)
 
 
 @router.post("/sources/{source_id}/scan", operation_id="scanSource", status_code=202)
-def scan_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> Source:
+def scan_source(
+    source_id: int,
+    catalogue: OpenCatalogue,
+    crawler: RunningCrawler,
+    accept_missing: bool = False,
+) -> Source:
+    """`accept_missing` confirms that files which are gone were really deleted."""
     one(source_id, catalogue, crawler)
-    crawler.request(source_id)
+    crawler.request(source_id, accept_missing)
     return one(source_id, catalogue, crawler)
+
+
+@router.get("/sources/{source_id}/scans", operation_id="listScans")
+def list_scans(source_id: int, catalogue: OpenCatalogue) -> list[ScanRun]:
+    """What the last scans found, newest first."""
+    with catalogue.read() as db:
+        rows = db.execute(
+            """SELECT id, started_at, finished_at, outcome, counts,
+                      json_array_length(problems) AS unlisted
+               FROM scan_run WHERE source_id = ? ORDER BY id DESC LIMIT 50""",
+            (source_id,),
+        ).fetchall()
+    return [ScanRun(**{**dict(row), "counts": json.loads(row["counts"])}) for row in rows]
+
+
+@router.delete("/sources/{source_id}/missing", operation_id="forgetMissing", status_code=204)
+def forget_missing(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> None:
+    """Removes the entries of files that are gone. There is no file left to touch."""
+    with catalogue.write() as db:
+        uids = db.execute(
+            """SELECT d.uid FROM dataset d JOIN asset a ON a.id = d.asset_id
+               WHERE a.source_id = ? AND a.state = 'missing'""",
+            (source_id,),
+        ).fetchall()
+        db.execute("DELETE FROM asset WHERE source_id = ? AND state = 'missing'", (source_id,))
+    remove_pictures(crawler, [uid for (uid,) in uids])
 
 
 @router.get("/sources/{source_id}/folders", operation_id="listFolders")

@@ -10,6 +10,7 @@ from shapely.geometry import MultiPolygon, box
 
 from geodacat import paths
 from geodacat.catalog import database, footprints, indexing
+from geodacat.catalog.backup import KEEP, backup
 from geodacat.catalog.database import Catalogue, CatalogueError, migrate, migration_files
 from geodacat.ids import new_uid
 
@@ -69,6 +70,44 @@ def test_a_catalogue_of_version_2_keeps_its_data(tmp_path: Path) -> None:
         row = writer.execute("SELECT theme, year, sort_name FROM dataset WHERE id = 1").fetchone()
         assert tuple(row) == ("Imagery", 2018, "orto_evora_000000002018")
         assert writer.execute("SELECT area FROM footprint_part").fetchone()[0] == 6
+
+
+def test_the_catalogue_is_copied_before_an_upgrade(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=3)
+    add_dataset(db, "Roads")
+    db.close()
+    for _ in range(2):  # the second start has nothing to upgrade
+        with Catalogue(tmp_path):
+            pass
+    copies = list((tmp_path / "backups").iterdir())
+    assert len(copies) == 1
+    copy = sqlite3.connect(copies[0])
+    assert copy.execute("PRAGMA user_version").fetchone()[0] == 3
+    assert copy.execute("SELECT name FROM dataset").fetchall() == [("Roads",)]
+    copy.close()
+
+
+def test_no_upgrade_without_a_copy(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=3)
+    (tmp_path / "backups").write_text("a file where the folder should be")
+    with pytest.raises(CatalogueError, match="Nothing was changed"):
+        Catalogue(tmp_path)
+    assert db.execute("PRAGMA user_version").fetchone()[0] == 3
+    db.close()
+
+
+def test_only_the_last_copies_are_kept(tmp_path: Path) -> None:
+    db = sqlite3.connect(":memory:")
+    for year in range(2000, 2008):
+        (tmp_path / f"catalogue {year}-01-01 000000 test.sqlite").touch()
+    (tmp_path / "catalogue 1999-01-01 000000 other.sqlite").touch()
+    new = backup(db, tmp_path, "test")
+    names = sorted(file.name for file in tmp_path.iterdir())
+    assert len(names) == KEEP + 1
+    assert new.name in names
+    assert names[0].endswith("other.sqlite")
 
 
 def test_a_failing_migration_changes_nothing(

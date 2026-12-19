@@ -1,6 +1,6 @@
 [workspace]
 name = "geodacat"
-version = "0.0.3"
+version = "0.1.0"
 description = "Local catalogue for geospatial data"
 license = "Apache-2.0"
 channels = ["conda-forge"]
@@ -43,7 +43,7 @@ PYTHONPATH = "server;scripts"
 PYTHONUTF8 = "1"
 
 [feature.dev.tasks]
-dev = { cmd = "python -m geodacat serve --data-dir .dev-data --reload", depends-on = ["web-build"] }
+dev = { cmd = "python -m geodacat serve --port 8747 --data-dir .dev-data --reload", depends-on = ["web-build"] }
 web-install = { cmd = "npm ci --no-audit --no-fund", cwd = "web", inputs = ["web/package-lock.json"], outputs = ["web/node_modules/.package-lock.json"] }
 web-build = { cmd = "npm run build", cwd = "web", depends-on = ["web-install"], inputs = ["web/src/**", "web/index.html", "web/package-lock.json", "web/vite.config.ts"], outputs = ["web/dist/**"] }
 web-dev = { cmd = "npm run dev", cwd = "web", depends-on = ["web-install"] }

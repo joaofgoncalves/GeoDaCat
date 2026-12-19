@@ -156,3 +156,64 @@ def test_a_file_that_changes_while_it_is_read_is_read_again(tmp_path: Path, fold
                 (job.asset_id,),
             ).fetchone()
         assert tuple(row) == ("waiting", 0)
+
+
+def test_a_source_has_a_schedule(client: TestClient, folder: Path) -> None:
+    source = add(client, folder, schedule={"every": "day", "at": "22:15"})
+    assert source["schedule"] == {"every": "day", "at": "22:15", "hours": 6, "weekday": 0}
+    assert "T22:15" in source["next_scan"]
+    address = f"/api/sources/{source['id']}"
+    changed = client.patch(address, json={"schedule": {"every": "manual"}}).json()
+    assert changed["next_scan"] is None
+    wrong = client.patch(address, json={"schedule": {"every": "day", "at": "soon"}})
+    assert wrong.status_code == 422
+
+
+def test_the_history_tells_what_each_scan_found(client: TestClient, folder: Path) -> None:
+    source = add(client, folder)
+    fixtures.write_raster(folder / "c.tif", size=(33, 33))
+    (folder / "a.tif").unlink()
+    client.post(f"/api/sources/{source['id']}/scan")
+    wait_until_idle(client, source["id"])
+    runs = client.get(f"/api/sources/{source['id']}/scans").json()
+    assert [run["counts"] for run in runs] == [{"new": 1, "missing": 1, "unchanged": 1}, {"new": 2}]
+    assert all(run["outcome"] == "complete" for run in runs)
+
+
+def test_entries_of_missing_files_can_be_removed(
+    client: TestClient, folder: Path, settings: Settings
+) -> None:
+    source = add(client, folder)
+    address = f"/api/sources/{source['id']}"
+    (folder / "a.tif").unlink()
+    client.post(f"{address}/scan")
+    wait_for(lambda: client.get("/api/sources").json()[0]["missing"] == 1)
+    assert client.delete(f"{address}/missing").status_code == 204
+    left = client.get("/api/sources").json()[0]
+    assert (left["missing"], left["datasets"]) == (0, 1)
+    assert len(list(settings.thumbs.rglob("*.webp"))) == 1
+    assert (folder / "sub/b.tif").is_file()
+
+
+def test_the_user_confirms_that_many_files_were_deleted(client: TestClient, folder: Path) -> None:
+    for number in range(25):
+        fixtures.write_raster(folder / f"old/{number}.tif", size=(40 + number, 10))
+    source = add(client, folder)
+    address = f"/api/sources/{source['id']}"
+    shutil.rmtree(folder / "old")
+    client.post(f"{address}/scan")
+    held = wait_for(lambda: s if (s := client.get("/api/sources").json()[0])["held"] else None)
+    assert (held["held"], held["missing"]) == (25, 0)
+    client.post(f"{address}/scan", params={"accept_missing": True})
+    wait_for(lambda: client.get("/api/sources").json()[0]["missing"] == 25)
+    assert client.get("/api/sources").json()[0]["held"] == 0
+
+
+def test_files_on_a_cloud_drive_are_only_listed(
+    client: TestClient, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("geodacat.api.sources.cloud_drive", lambda path: "Google Drive")
+    source = add(client, folder)
+    assert (source["list_only"], source["cloud_only"], source["datasets"]) == (True, 2, 0)
+    client.patch(f"/api/sources/{source['id']}", json={"list_only": False})
+    wait_for(lambda: client.get("/api/sources").json()[0]["datasets"] == 2)

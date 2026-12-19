@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.0.3"
+    "version": "0.1.0"
   },
   "paths": {
     "/api/health": {
@@ -197,6 +197,7 @@
           "sources"
         ],
         "summary": "Scan Source",
+        "description": "`accept_missing` confirms that files which are gone were really deleted.",
         "operationId": "scanSource",
         "parameters": [
           {
@@ -206,6 +207,16 @@
             "schema": {
               "type": "integer",
               "title": "Source Id"
+            }
+          },
+          {
+            "name": "accept_missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Accept Missing"
             }
           }
         ],
@@ -219,6 +230,89 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/scans": {
+      "get": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "List Scans",
+        "description": "What the last scans found, newest first.",
+        "operationId": "listScans",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScanRun"
+                  },
+                  "title": "Response Listscans"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/missing": {
+      "delete": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Forget Missing",
+        "description": "Removes the entries of files that are gone. There is no file left to touch.",
+        "operationId": "forgetMissing",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -563,6 +657,107 @@
         }
       }
     },
+    "/api/datasets/{uid}/image": {
+      "get": {
+        "tags": [
+          "datasets"
+        ],
+        "summary": "Export Image",
+        "description": "A picture of the dataset as a file, in exactly the size that was asked for.",
+        "operationId": "exportImage",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 6000,
+              "minimum": 50,
+              "description": "pixels, longer side",
+              "default": 1600,
+              "title": "Size"
+            },
+            "description": "pixels, longer side"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "webp",
+                "png",
+                "jpeg",
+                "tiff"
+              ],
+              "type": "string",
+              "default": "png",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "quality",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 90,
+              "title": "Quality"
+            }
+          },
+          {
+            "name": "dpi",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1200,
+              "minimum": 30,
+              "default": 300,
+              "title": "Dpi"
+            }
+          },
+          {
+            "name": "transparent",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Transparent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/{number}": {
       "get": {
         "tags": [
@@ -629,6 +824,217 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/rows": {
+      "get": {
+        "tags": [
+          "table"
+        ],
+        "summary": "List Rows",
+        "operationId": "listRows",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "position of the column",
+              "title": "Sort"
+            },
+            "description": "position of the column"
+          },
+          {
+            "name": "descending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Descending"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Text"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rows"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/columns/{column}": {
+      "get": {
+        "tags": [
+          "table"
+        ],
+        "summary": "Summarise Column",
+        "operationId": "summariseColumn",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "column",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Column"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColumnSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/rows/{fid}/shape": {
+      "get": {
+        "tags": [
+          "table"
+        ],
+        "summary": "Get Row Shape",
+        "description": "The shape of one row in degrees, to show it on the map.",
+        "operationId": "getRowShape",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "fid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Fid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RowShape"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -926,6 +1332,144 @@
           "radius"
         ],
         "title": "CircleArea"
+      },
+      "Column": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "time",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "alias",
+          "kind",
+          "type"
+        ],
+        "title": "Column"
+      },
+      "ColumnSummary": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "empty": {
+            "type": "integer",
+            "title": "Empty"
+          },
+          "distinct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distinct"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/Value"
+            },
+            "type": "array",
+            "title": "Top"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "empty",
+          "distinct",
+          "low",
+          "high",
+          "mean",
+          "top",
+          "partial"
+        ],
+        "title": "ColumnSummary"
       },
       "Copy": {
         "properties": {
@@ -2072,6 +2616,26 @@
             "maxLength": 32000,
             "minLength": 1,
             "title": "Path"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule",
+            "default": {
+              "every": "manual",
+              "hours": 6,
+              "at": "03:00",
+              "weekday": 0
+            }
+          },
+          "list_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Only"
           }
         },
         "type": "object",
@@ -2131,6 +2695,17 @@
             },
             "type": "array",
             "title": "Folders"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
           }
         },
         "type": "object",
@@ -2344,6 +2919,199 @@
         ],
         "title": "Results"
       },
+      "Row": {
+        "properties": {
+          "fid": {
+            "type": "integer",
+            "title": "Fid"
+          },
+          "cells": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fid",
+          "cells"
+        ],
+        "title": "Row"
+      },
+      "RowShape": {
+        "properties": {
+          "shape": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shape"
+        ],
+        "title": "RowShape"
+      },
+      "Rows": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          },
+          "has_shapes": {
+            "type": "boolean",
+            "title": "Has Shapes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns",
+          "rows",
+          "total",
+          "partial",
+          "has_shapes"
+        ],
+        "title": "Rows"
+      },
+      "ScanRun": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "unlisted": {
+            "type": "integer",
+            "title": "Unlisted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "finished_at",
+          "outcome",
+          "counts",
+          "unlisted"
+        ],
+        "title": "ScanRun"
+      },
+      "Schedule": {
+        "properties": {
+          "every": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "start",
+              "hours",
+              "day",
+              "week"
+            ],
+            "title": "Every",
+            "default": "manual"
+          },
+          "hours": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "Hours",
+            "default": 6
+          },
+          "at": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "title": "At",
+            "default": "03:00"
+          },
+          "weekday": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "description": "0 is Monday",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Schedule",
+        "description": "`manual` only on request, `start` once each time GeoDaCat starts, the others by the clock."
+      },
       "SearchRequest": {
         "properties": {
           "query": {
@@ -2482,6 +3250,28 @@
             ],
             "title": "Max Depth"
           },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "next_scan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Scan"
+          },
+          "list_only": {
+            "type": "boolean",
+            "title": "List Only"
+          },
+          "held": {
+            "type": "integer",
+            "title": "Held"
+          },
           "activity": {
             "type": "string",
             "enum": [
@@ -2546,6 +3336,10 @@
           "include",
           "exclude",
           "max_depth",
+          "schedule",
+          "next_scan",
+          "list_only",
+          "held",
           "activity",
           "assets",
           "datasets",
@@ -2584,6 +3378,27 @@
               }
             ],
             "title": "Paused"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "list_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Only"
           },
           "options": {
             "anyOf": [
@@ -2740,6 +3555,40 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Value": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "Value"
       }
     }
   }

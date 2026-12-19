@@ -1,9 +1,10 @@
-import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./helpers";
 
-const FOLDER = resolve("../build/e2e/Câmara");
-
-test("add a folder, find a dataset, open its location, remove the folder", async ({ page }) => {
+test("add a folder, find a dataset, open its location, remove the folder", async ({
+  page,
+  server,
+}) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const revealed: string[] = [];
@@ -18,11 +19,13 @@ test("add a folder, find a dataset, open its location, remove the folder", async
   await page.getByLabel("Folder", { exact: true }).fill("D:\\does not exist");
   await page.getByRole("button", { name: "Add and scan" }).click();
   await expect(page.getByRole("alert")).toContainText("not found");
-  await page.getByLabel("Folder", { exact: true }).fill(FOLDER);
+  await page.getByLabel("Folder", { exact: true }).fill(server.demo);
   await page.getByRole("button", { name: "Add and scan" }).click();
 
-  await expect(page.getByText("8 datasets")).toBeVisible();
-  await expect(page.getByText("Showing the simple one")).toBeVisible();
+  await Promise.all([
+    expect(page.getByText("8 datasets")).toBeVisible(),
+    expect(page.getByText("Showing the simple one")).toBeVisible(), // goes away by itself
+  ]);
   await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
 
   const details = page.getByRole("region", { name: "Details" });
@@ -57,11 +60,11 @@ test("add a folder, find a dataset, open its location, remove the folder", async
   expect(errors).toEqual([]);
 });
 
-test("the results work with the keyboard and in the gallery", async ({ page }) => {
+test("the results work with the keyboard and in the gallery", async ({ page, server }) => {
   await page.route(/^https:/, (route) => route.abort());
   await page.goto("/");
   await page.getByRole("button", { name: "Add folder" }).click();
-  await page.getByLabel("Folder", { exact: true }).fill(FOLDER);
+  await page.getByLabel("Folder", { exact: true }).fill(server.demo);
   await page.keyboard.press("Enter");
   await expect(page.getByText("8 datasets")).toBeVisible();
 

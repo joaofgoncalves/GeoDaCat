@@ -1,11 +1,14 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
   ChevronRight,
+  CircleQuestionMark,
+  Cloud,
   Database,
   Ellipsis,
   Folder as FolderIcon,
   HardDrive,
   Network,
+  RefreshCw,
   TriangleAlert,
   Unplug,
 } from "lucide-react";
@@ -14,17 +17,35 @@ import type { Folder, Source } from "../api/client";
 import { useChangeSource, useFolders, useScanSource, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAppState } from "../state/state";
-import { OptionsDialog, ProblemsDialog, RemoveDialog } from "./SourceDialogs";
+import { HistoryDialog } from "./HistoryDialog";
+import { HeldDialog, OptionsDialog, ProblemsDialog, RemoveDialog } from "./SourceDialogs";
 
 const t = en.sources;
 
 export function SourcesPanel() {
   const sources = useSources().data;
   const [state, dispatch] = useAppState();
+  const scan = useScanSource();
   const total = sources?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
   return (
     <section className="sources" aria-labelledby="sources-title">
-      <h2 id="sources-title">{t.title}</h2>
+      <header>
+        <h2 id="sources-title">{t.title}</h2>
+        {sources && sources.length > 0 && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t.scanAll}
+            title={t.scanAll}
+            disabled={sources.every((source) => source.activity === "listing")}
+            onClick={() => {
+              for (const { id } of sources) scan.mutate({ id });
+            }}
+          >
+            <RefreshCw size={14} />
+          </button>
+        )}
+      </header>
       {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
       {sources && sources.length > 0 && (
         <ul className="tree">
@@ -93,14 +114,15 @@ function Row(props: RowProps) {
   );
 }
 
-type Opened = "options" | "remove" | "problems" | null;
+type Opened = "options" | "remove" | "problems" | "history" | "held" | null;
 
 function SourceNode({ source }: { source: Source }) {
   const [state, dispatch] = useAppState();
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState<Opened>(null);
   const isShare = source.path.startsWith("\\\\");
-  const troubled = source.unreadable + source.missing + source.cloud_only;
+  // Where files are only listed on purpose, that is nothing to worry about.
+  const troubled = source.unreadable + source.missing + (source.list_only ? 0 : source.cloud_only);
   const unlisted = source.last_scan?.unlisted ?? 0;
   return (
     <li>
@@ -127,6 +149,16 @@ function SourceNode({ source }: { source: Source }) {
           <Unplug size={13} /> {t.offline}
         </p>
       )}
+      {source.held > 0 && source.activity === "idle" && (
+        <button type="button" className="source-note link" onClick={() => setDialog("held")}>
+          <CircleQuestionMark size={13} /> {t.held(source.held)}
+        </button>
+      )}
+      {source.list_only && source.cloud_only > 0 && (
+        <p className="source-note">
+          <Cloud size={13} /> {t.listOnly}
+        </p>
+      )}
       {(troubled > 0 || (unlisted > 0 && source.online)) && (
         <button type="button" className="source-note link" onClick={() => setDialog("problems")}>
           <TriangleAlert size={13} />
@@ -135,6 +167,8 @@ function SourceNode({ source }: { source: Source }) {
       )}
       {open && <Folders source={source} parent={null} trail={[source.name]} depth={1} />}
       {dialog === "options" && <OptionsDialog source={source} onClose={() => setDialog(null)} />}
+      {dialog === "history" && <HistoryDialog source={source} onClose={() => setDialog(null)} />}
+      {dialog === "held" && <HeldDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "remove" && <RemoveDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "problems" && <ProblemsDialog source={source} onClose={() => setDialog(null)} />}
     </li>
@@ -179,10 +213,11 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: Opene
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content className="menu" align="start">
-          <Menu.Item onSelect={() => scan.mutate(source.id)}>{t.scan}</Menu.Item>
+          <Menu.Item onSelect={() => scan.mutate({ id: source.id })}>{t.scan}</Menu.Item>
           <Menu.Item onSelect={() => change.mutate({ id: source.id, paused: !source.paused })}>
             {source.paused ? t.resume : t.pause}
           </Menu.Item>
+          <Menu.Item onSelect={() => onOpen("history")}>{t.history}</Menu.Item>
           <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>
           <Menu.Separator />
           <Menu.Item onSelect={() => onOpen("remove")}>{t.remove}</Menu.Item>

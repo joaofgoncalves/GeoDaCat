@@ -5,7 +5,7 @@
       "name": "geodacat",
       "runtimeExecutable": "pixi",
       "runtimeArgs": ["run", "dev"],
-      "port": 8737
+      "port": 8747
     }
   ]
 }

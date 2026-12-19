@@ -3,10 +3,11 @@
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
@@ -14,6 +15,7 @@ from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import queries
 from geodacat.crawl import jobs
 from geodacat.paths import extended
+from geodacat.preview.image import LARGEST, Format, Output
 
 router = APIRouter(prefix="/api", tags=["datasets"])
 Kind = Literal["vector", "raster", "table"]
@@ -114,6 +116,34 @@ def get_preview(uid: UUID, crawler: RunningCrawler, large: bool = False) -> File
     # The address carries the version, so a browser may keep the picture for good.
     headers = {"Cache-Control": "private, max-age=31536000, immutable"}
     return FileResponse(file, media_type="image/webp", headers=headers)
+
+
+@router.get("/datasets/{uid}/image", operation_id="exportImage", response_class=Response)
+def export_image(
+    uid: UUID,
+    catalogue: OpenCatalogue,
+    crawler: RunningCrawler,
+    size: Annotated[int, Query(ge=50, le=LARGEST, description="pixels, longer side")] = 1600,
+    format: Format = "png",
+    quality: Annotated[int, Query(ge=1, le=100)] = 90,
+    dpi: Annotated[int, Query(ge=30, le=1200)] = 300,
+    transparent: bool = False,
+) -> Response:
+    """A picture of the dataset as a file, in exactly the size that was asked for."""
+    row = get_dataset(uid, catalogue)
+    output = Output(size, format, quality, dpi, transparent, exact=True)
+    made = crawler.export_picture(str(uid), output)
+    if made is None:
+        raise HTTPException(409, "The file cannot be reached at the moment.")
+    if made.image is None:
+        raise HTTPException(409, f"The picture cannot be drawn. {made.problem or ''}".strip())
+    ending = {"jpeg": "jpg", "tiff": "tif"}.get(format, format)
+    name = quote(f"{row.name}.{ending}", safe="")
+    headers = {
+        "Content-Disposition": f"attachment; filename*=UTF-8''{name}",
+        "Cache-Control": "no-store",
+    }
+    return Response(made.image, media_type=f"image/{format}", headers=headers)
 
 
 @router.get("/documents/{number}", operation_id="getDocument", response_class=PlainTextResponse)

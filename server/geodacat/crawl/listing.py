@@ -53,6 +53,14 @@ class Rules:
             return False
         return not self.include or matches(path, self.include)
 
+    def allows(self, path: str) -> bool:
+        """Whether a listing of the source would come across this file."""
+        parts = path.split("/")
+        folders = ["/".join(parts[:i]) for i in range(1, len(parts))]
+        if self.max_depth is not None and len(folders) > self.max_depth:
+            return False
+        return all(map(self.wants_folder, folders)) and self.wants_file(path)
+
 
 def matches(path: str, patterns: Sequence[str]) -> bool:
     path = path.lower()

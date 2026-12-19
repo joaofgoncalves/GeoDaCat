@@ -16,6 +16,7 @@ from threading import Event
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.datasets import save_answer, save_drawing
+from geodacat.crawl import moves
 from geodacat.crawl.readers import (
     FOR_NETWORK,
     READER,
@@ -105,7 +106,7 @@ def claim(catalogue: Catalogue) -> Job | None:
         row = db.execute(
             """SELECT a.id, s.path AS root, a.path, a.format, a.members, a.signature
                FROM job j JOIN asset a ON a.id = j.asset_id JOIN source s ON s.id = a.source_id
-               WHERE j.running = 0 AND s.online = 1 AND s.paused = 0
+               WHERE j.running = 0 AND s.online = 1 AND s.paused = 0 AND s.list_only = 0
                ORDER BY j.priority DESC, j.asset_id LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -136,7 +137,8 @@ def draw_job(row: sqlite3.Row) -> DrawJob:
 def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
     with catalogue.write() as db:
         row = db.execute(
-            f"""{DRAWABLE} AND p.state = 'waiting' AND p.running = 0 AND s.paused = 0
+            f"""{DRAWABLE} AND p.state = 'waiting' AND p.running = 0
+                  AND s.paused = 0 AND s.list_only = 0
                 ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -148,6 +150,15 @@ def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
     return draw_job(row)
 
 
+def find_dataset(catalogue: Catalogue, uid: str) -> DrawJob | None:
+    """Where to find a dataset, whether or not it can be drawn."""
+    with catalogue.read() as db:
+        row = db.execute(
+            f"{DRAWABLE.replace('JOIN preview', 'LEFT JOIN preview')} AND d.uid = ?", (uid,)
+        ).fetchone()
+    return draw_job(row) if row else None
+
+
 def find_drawing(catalogue: Catalogue, uid: str) -> DrawJob | None:
     """The same work for one dataset, outside the queue."""
     with catalogue.read() as db:
@@ -155,7 +166,14 @@ def find_drawing(catalogue: Catalogue, uid: str) -> DrawJob | None:
     return draw_job(row) if row else None
 
 
-def finish(db: sqlite3.Connection, asset_id: int, signature: str, answer: Answer) -> None:
+def finish(
+    db: sqlite3.Connection,
+    asset_id: int,
+    signature: str,
+    answer: Answer,
+    old: moves.Gone | None = None,
+) -> None:
+    """Saves what was read. `old` is the entry that the file had before it was renamed."""
     row = db.execute("SELECT signature FROM asset WHERE id = ?", (asset_id,)).fetchone()
     if row is None:
         return  # the source was removed in the meantime
@@ -163,6 +181,8 @@ def finish(db: sqlite3.Connection, asset_id: int, signature: str, answer: Answer
         # The file changed while it was read. The answer is out of date, so read it again.
         db.execute("UPDATE job SET running = 0 WHERE asset_id = ?", (asset_id,))
         return
+    if old is not None and moves.take_place(db, old, asset_id):  # also removes the job
+        asset_id = old.id
     save_answer(db, asset_id, answer)
     db.execute("DELETE FROM job WHERE asset_id = ?", (asset_id,))
 
@@ -204,8 +224,10 @@ class Worker:
             if self.aborted:
                 self.give_back("job", "asset_id", job.asset_id)
                 return False
+            # Looks at the disk, which may take a while, so it is done before others must wait.
+            old = moves.find_by_content(self.catalogue, job.asset_id, answer.fingerprint)
             with self.catalogue.write() as db:
-                finish(db, job.asset_id, job.signature, answer)
+                finish(db, job.asset_id, job.signature, answer, old)
             self.on_done(job, answer)
             return True
         with self.catalogue.write() as db:

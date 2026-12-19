@@ -3,7 +3,8 @@ import { type FormEvent, useId, useState } from "react";
 import { useAddSource, useBrowse } from "../api/queries";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
-import { emptyDraft, fromDraft, OptionsFields } from "./OptionsFields";
+import { emptyDraft, fromDraft, ListOnly, OptionsFields } from "./OptionsFields";
+import { onRequest, ScheduleFields } from "./ScheduleFields";
 
 const t = en.add;
 
@@ -20,6 +21,8 @@ function AddFolder({ onClose }: { onClose: () => void }) {
   const [path, setPath] = useState("");
   const [shown, setShown] = useState("");
   const [draft, setDraft] = useState(emptyDraft);
+  const [schedule, setSchedule] = useState(onRequest);
+  const [listOnly, setListOnly] = useState<boolean | null>(null); // null: the server decides
   const places = useBrowse(shown, true);
   const add = useAddSource();
 
@@ -30,9 +33,13 @@ function AddFolder({ onClose }: { onClose: () => void }) {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    add.mutate({ path, ...fromDraft(draft) }, { onSuccess: onClose });
+    add.mutate(
+      { path, ...fromDraft(draft), schedule, list_only: listOnly },
+      { onSuccess: onClose },
+    );
   };
   const problem = add.error ?? places.error;
+  const cloud = places.data?.cloud;
 
   return (
     <form onSubmit={submit}>
@@ -78,9 +85,12 @@ function AddFolder({ onClose }: { onClose: () => void }) {
           {places.data?.folders.length === 0 && <li className="quiet">{t.none}</li>}
         </ul>
       </div>
+      {cloud && <p className="hint-box">{en.listOnly.cloud(cloud)}</p>}
+      <ScheduleFields schedule={schedule} onChange={setSchedule} />
       <details>
         <summary>{en.options.show}</summary>
         <OptionsFields draft={draft} onChange={setDraft} />
+        <ListOnly checked={listOnly ?? Boolean(cloud)} onChange={setListOnly} />
       </details>
       <p className="quiet">{t.note}</p>
       {problem && (

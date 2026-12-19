@@ -86,9 +86,52 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Scan Source */
+        /**
+         * Scan Source
+         * @description `accept_missing` confirms that files which are gone were really deleted.
+         */
         post: operations["scanSource"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scans
+         * @description What the last scans found, newest first.
+         */
+        get: operations["listScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Forget Missing
+         * @description Removes the entries of files that are gone. There is no file left to touch.
+         */
+        delete: operations["forgetMissing"];
         options?: never;
         head?: never;
         patch?: never;
@@ -216,6 +259,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{uid}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Image
+         * @description A picture of the dataset as a file, in exactly the size that was asked for.
+         */
+        get: operations["exportImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/{number}": {
         parameters: {
             query?: never;
@@ -250,6 +313,60 @@ export interface paths {
          * @description Shows the file selected in Windows Explorer on this computer.
          */
         post: operations["revealAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rows */
+        get: operations["listRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/columns/{column}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summarise Column */
+        get: operations["summariseColumn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/rows/{fid}/shape": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Row Shape
+         * @description The shape of one row in degrees, to show it on the map.
+         */
+        get: operations["getRowShape"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -375,6 +492,39 @@ export interface components {
              * @description metres
              */
             radius: number;
+        };
+        /** Column */
+        Column: {
+            /** Name */
+            name: string;
+            /** Alias */
+            alias: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number" | "time" | "other";
+            /** Type */
+            type: string;
+        };
+        /** ColumnSummary */
+        ColumnSummary: {
+            /** Rows */
+            rows: number;
+            /** Empty */
+            empty: number;
+            /** Distinct */
+            distinct: number | null;
+            /** Low */
+            low: string | number | boolean | null;
+            /** High */
+            high: string | number | boolean | null;
+            /** Mean */
+            mean: number | null;
+            /** Top */
+            top: components["schemas"]["Value"][];
+            /** Partial */
+            partial: boolean;
         };
         /**
          * Copy
@@ -759,6 +909,17 @@ export interface components {
             max_depth?: number | null;
             /** Path */
             path: string;
+            /**
+             * @default {
+             *       "every": "manual",
+             *       "hours": 6,
+             *       "at": "03:00",
+             *       "weekday": 0
+             *     }
+             */
+            schedule?: components["schemas"]["Schedule"];
+            /** List Only */
+            list_only?: boolean | null;
         };
         /** Place */
         Place: {
@@ -779,6 +940,8 @@ export interface components {
             parent: string | null;
             /** Folders */
             folders: components["schemas"]["FolderEntry"][];
+            /** Cloud */
+            cloud?: string | null;
         };
         /** PolygonArea */
         PolygonArea: {
@@ -850,6 +1013,78 @@ export interface components {
             facets: {
                 [key: string]: components["schemas"]["FacetValue"][];
             } | null;
+        };
+        /** Row */
+        Row: {
+            /** Fid */
+            fid: number;
+            /** Cells */
+            cells: (string | number | boolean | null)[];
+        };
+        /** RowShape */
+        RowShape: {
+            /** Shape */
+            shape: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** Rows */
+        Rows: {
+            /** Columns */
+            columns: components["schemas"]["Column"][];
+            /** Rows */
+            rows: components["schemas"]["Row"][];
+            /** Total */
+            total: number;
+            /** Partial */
+            partial: boolean;
+            /** Has Shapes */
+            has_shapes: boolean;
+        };
+        /** ScanRun */
+        ScanRun: {
+            /** Id */
+            id: number;
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Outcome */
+            outcome: string | null;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Unlisted */
+            unlisted: number;
+        };
+        /**
+         * Schedule
+         * @description `manual` only on request, `start` once each time GeoDaCat starts, the others by the clock.
+         */
+        Schedule: {
+            /**
+             * Every
+             * @default manual
+             * @enum {string}
+             */
+            every?: "manual" | "start" | "hours" | "day" | "week";
+            /**
+             * Hours
+             * @default 6
+             */
+            hours?: number;
+            /**
+             * At
+             * @default 03:00
+             */
+            at?: string;
+            /**
+             * Weekday
+             * @description 0 is Monday
+             * @default 0
+             */
+            weekday?: number;
         };
         /** SearchRequest */
         SearchRequest: {
@@ -928,6 +1163,13 @@ export interface components {
             exclude: string[];
             /** Max Depth */
             max_depth: number | null;
+            schedule: components["schemas"]["Schedule"];
+            /** Next Scan */
+            next_scan: string | null;
+            /** List Only */
+            list_only: boolean;
+            /** Held */
+            held: number;
             /**
              * Activity
              * @enum {string}
@@ -957,6 +1199,9 @@ export interface components {
             name?: string | null;
             /** Paused */
             paused?: boolean | null;
+            schedule?: components["schemas"]["Schedule"] | null;
+            /** List Only */
+            list_only?: boolean | null;
             options?: components["schemas"]["SourceOptions"] | null;
         };
         /** SourceOptions */
@@ -1014,6 +1259,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Value */
+        Value: {
+            /** Value */
+            value: string | number | boolean | null;
+            /** Count */
+            count: number;
         };
     };
     responses: never;
@@ -1183,7 +1435,9 @@ export interface operations {
     };
     scanSource: {
         parameters: {
-            query?: never;
+            query?: {
+                accept_missing?: boolean;
+            };
             header?: never;
             path: {
                 source_id: number;
@@ -1200,6 +1454,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Source"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRun"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgetMissing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1435,6 +1749,42 @@ export interface operations {
             };
         };
     };
+    exportImage: {
+        parameters: {
+            query?: {
+                /** @description pixels, longer side */
+                size?: number;
+                format?: "webp" | "png" | "jpeg" | "tiff";
+                quality?: number;
+                dpi?: number;
+                transparent?: boolean;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getDocument: {
         parameters: {
             query?: never;
@@ -1483,6 +1833,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listRows: {
+        parameters: {
+            query?: {
+                /** @description position of the column */
+                sort?: number | null;
+                descending?: boolean;
+                text?: string;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rows"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summariseColumn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+                column: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColumnSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRowShape: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+                fid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RowShape"];
+                };
             };
             /** @description Validation Error */
             422: {

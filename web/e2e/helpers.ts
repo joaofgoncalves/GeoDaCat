@@ -1,0 +1,56 @@
+import { execFileSync, spawn } from "node:child_process";
+import { resolve } from "node:path";
+import { test as base, expect, type Page } from "@playwright/test";
+
+const FIRST_PORT = 8791;
+
+interface Server {
+  url: string;
+  work: string;
+  demo: string;
+}
+
+/** Every test file runs beside the others, with a server and a catalogue of its own. */
+export const test = base.extend<object, { server: Server }>({
+  server: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright insists on a pattern
+    async ({}, use, { parallelIndex }) => {
+      const port = FIRST_PORT + parallelIndex;
+      const url = `http://127.0.0.1:${port}`;
+      const work = resolve(`../build/e2e-${parallelIndex}`);
+      const arguments_ = ["scripts/e2e_server.py", work, String(port)];
+      const process_ = spawn("python", arguments_, { cwd: "..", stdio: "ignore" });
+      try {
+        await expect(async () => {
+          expect(process_.exitCode, "the server ended").toBeNull();
+          expect((await fetch(`${url}/api/health`)).ok).toBe(true);
+        }).toPass({ timeout: 60_000, intervals: [100] });
+        await use({ url, work, demo: resolve(work, "Câmara") });
+      } finally {
+        // With its readers, which are processes of their own.
+        if (process_.exitCode === null)
+          execFileSync("taskkill", ["/pid", String(process_.pid), "/t", "/f"], { stdio: "ignore" });
+      }
+    },
+    { scope: "worker", timeout: 70_000 },
+  ],
+  baseURL: async ({ server }, use) => use(server.url),
+});
+
+export async function addFolder(page: Page, folder: string) {
+  await page.getByRole("button", { name: "Add folder" }).click();
+  await page.getByLabel("Folder", { exact: true }).fill(folder);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeHidden();
+}
+
+/** Opens the interface with the demo data in it, whichever test ran before. */
+export async function openWithData(page: Page, server: Server) {
+  await page.route(/^https:/, (route) => route.abort()); // works without internet
+  await page.goto("/");
+  const welcome = page.getByText("Add a folder to begin");
+  await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();
+  if (await welcome.isVisible()) await addFolder(page, server.demo);
+  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("8 datasets")).toBeVisible();
+}

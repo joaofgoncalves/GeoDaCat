@@ -1,7 +1,16 @@
-import { Copy, FolderOpen, MapPin, SquaresIntersect, TriangleAlert } from "lucide-react";
+import {
+  Copy,
+  FolderOpen,
+  ImageDown,
+  MapPin,
+  SquaresIntersect,
+  Table2,
+  TriangleAlert,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset, useReveal } from "../api/queries";
+import { ExportDialog } from "../export/ExportDialog";
 import { day, extent, fileSize, length, previewUrl } from "../format";
 import { en, number } from "../i18n/en";
 import { showOnMap } from "../map/camera";
@@ -32,11 +41,13 @@ export function DetailsPanel() {
 function Content({ dataset }: { dataset: Details }) {
   const [state, dispatch] = useAppState();
   const reveal = useReveal();
+  const [exporting, setExporting] = useState(false);
   const { bounds } = dataset;
   const copy = async () => {
     await copyText(dataset.full_path);
     dispatch({ do: "notify", text: t.copied });
   };
+  const openTable = () => dispatch({ do: "openTable", uid: dataset.uid, name: dataset.name });
   const overlapping = () =>
     dispatch({ do: "area", area: { type: "dataset", uid: dataset.uid }, name: dataset.name });
   return (
@@ -50,9 +61,19 @@ function Content({ dataset }: { dataset: Details }) {
         <button type="button" onClick={() => reveal.mutate(dataset.asset_uid)}>
           <FolderOpen size={15} /> {t.openFolder}
         </button>
+        {dataset.kind !== "raster" && (
+          <button type="button" className="plain" onClick={openTable}>
+            <Table2 size={15} /> {t.openTable}
+          </button>
+        )}
         <button type="button" className="plain" onClick={copy}>
           <Copy size={15} /> {t.copyPath}
         </button>
+        {dataset.preview === "ready" && (
+          <button type="button" className="plain" onClick={() => setExporting(true)}>
+            <ImageDown size={15} /> {en.export.one}
+          </button>
+        )}
         {bounds && state.map && (
           <button type="button" className="plain" onClick={() => showOnMap(bounds)}>
             <MapPin size={15} /> {t.zoom}
@@ -64,6 +85,7 @@ function Content({ dataset }: { dataset: Details }) {
           </button>
         )}
       </div>
+      {exporting && <Export dataset={dataset} onClose={() => setExporting(false)} />}
       <Notices dataset={dataset} />
       <Facts dataset={dataset} />
       <Documents dataset={dataset} />
@@ -73,6 +95,28 @@ function Content({ dataset }: { dataset: Details }) {
       <Copies dataset={dataset} />
       <Files dataset={dataset} />
     </div>
+  );
+}
+
+function Export({ dataset, onClose }: { dataset: Details; onClose: () => void }) {
+  const [aspect, setAspect] = useState(1);
+  const { uid, name, width, height } = dataset;
+  return (
+    <>
+      <img
+        src={previewUrl(dataset)}
+        alt=""
+        hidden
+        onLoad={({ currentTarget: image }) => setAspect(image.naturalWidth / image.naturalHeight)}
+      />
+      <ExportDialog
+        subject={{ uid, name }}
+        count={1}
+        aspect={aspect}
+        nativeSize={width && height ? Math.max(width, height) : null}
+        onClose={onClose}
+      />
+    </>
   );
 }
 

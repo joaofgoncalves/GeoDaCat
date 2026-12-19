@@ -12,6 +12,8 @@ export const SHAPES = "footprints";
 export const FILL = "footprints-fill";
 const AREA = "search-area";
 const PREVIEW = "preview";
+const FEATURE = "feature";
+const HIGHLIGHT = "#d6246e";
 
 type Point = [number, number];
 type Corners = [Point, Point, Point, Point];
@@ -75,6 +77,45 @@ export function addLayers(map: MapLibre) {
     source: AREA,
     paint: { "line-color": "#0a6670", "line-width": 2, "line-dasharray": [2.5, 1.5] },
   });
+  addFeatureLayers(map);
+}
+
+function addFeatureLayers(map: MapLibre) {
+  map.addSource(FEATURE, { type: "geojson", data: empty });
+  map.addLayer({
+    id: "feature-fill",
+    type: "fill",
+    source: FEATURE,
+    filter: ["==", ["geometry-type"], "Polygon"],
+    paint: { "fill-color": HIGHLIGHT, "fill-opacity": 0.25 },
+  });
+  map.addLayer({
+    id: "feature-line",
+    type: "line",
+    source: FEATURE,
+    filter: ["!=", ["geometry-type"], "Point"],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": HIGHLIGHT, "line-width": 3 },
+  });
+  map.addLayer({
+    id: "feature-point",
+    type: "circle",
+    source: FEATURE,
+    filter: ["==", ["geometry-type"], "Point"],
+    paint: {
+      "circle-color": HIGHLIGHT,
+      "circle-radius": 7,
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 2,
+    },
+  });
+}
+
+/** The shape of the row chosen in an attribute table. */
+export function showFeature(map: MapLibre, geometry: GeoJSON.Geometry | null) {
+  map
+    .getSource<GeoJSONSource>(FEATURE)
+    ?.setData(geometry ? { type: "Feature", properties: {}, geometry } : empty);
 }
 
 export function showShapes(map: MapLibre, shapes: MapAnswer["shapes"]) {

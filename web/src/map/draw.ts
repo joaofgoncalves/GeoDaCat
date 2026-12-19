@@ -64,6 +64,26 @@ export const boundsOf = (ring: Point[]) => {
   return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 };
 
+/** West, south, east and north of any shape. */
+export function boundsOfShape(shape: GeoJSON.Geometry): number[] | null {
+  const lons: number[] = [];
+  const lats: number[] = [];
+  const collect = (value: unknown): void => {
+    if (!Array.isArray(value)) return;
+    if (typeof value[0] === "number") {
+      lons.push(value[0]);
+      lats.push(value[1]);
+    } else value.forEach(collect);
+  };
+  const add = (geometry: GeoJSON.Geometry): void => {
+    if (geometry.type === "GeometryCollection") geometry.geometries.forEach(add);
+    else collect(geometry.coordinates);
+  };
+  add(shape);
+  if (lons.length === 0) return null;
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
+}
+
 interface Events {
   /** The shape so far, to be drawn. */
   sketch: (ring: Point[] | null) => void;

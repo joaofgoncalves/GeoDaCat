@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  type UseQueryOptions,
   useMutation,
   useQueries,
   useQuery,
@@ -7,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { queryOf, sortOf, useAppState } from "../state/state";
-import { api, type Item, type Source, type SourceOptions, unwrap } from "./client";
+import { api, type NewSource, type Source, type SourceChange, unwrap } from "./client";
 
 export const PAGE = 100;
 const BUSY = 1000;
@@ -28,7 +29,18 @@ export function useFreshResults() {
   const client = useQueryClient();
   const sources = useSources().data;
   const mark = sources
-    ?.map((s) => [s.id, s.datasets, s.to_read, s.to_draw, s.missing, s.online].join())
+    ?.map((s) =>
+      [
+        s.id,
+        s.datasets,
+        s.to_read,
+        s.to_draw,
+        s.missing,
+        s.held,
+        s.online,
+        s.last_scan?.finished_at,
+      ].join(),
+    )
     .join(";");
   const last = useRef({ mark, at: 0 });
   useEffect(() => {
@@ -36,7 +48,7 @@ export function useFreshResults() {
     const wait = Math.max(0, last.current.at + 1500 - Date.now());
     const timer = setTimeout(() => {
       last.current = { mark, at: Date.now() };
-      for (const key of ["search", "map", "dataset", "folders", "problems"]) {
+      for (const key of ["search", "map", "dataset", "folders", "problems", "rows"]) {
         client.invalidateQueries({ queryKey: [key] });
       }
     }, wait);
@@ -49,37 +61,124 @@ export function useResults(first: number, last: number) {
   const [state] = useAppState();
   const query = queryOf(state);
   const order = { sort: sortOf(state), descending: state.descending };
-  const pages: number[] = [0];
+  const options = (page: number) => ({
+    queryKey: ["search", query, order, page],
+    queryFn: () =>
+      unwrap(
+        api.POST("/api/search", {
+          body: { query, ...order, offset: page * PAGE, limit: PAGE, facets: page === 0 },
+        }),
+      ),
+  });
+  const { head, rows, error } = usePages(options, first, last, (answer) => answer.items);
+  return {
+    total: head.data?.total ?? 0,
+    hiddenPictures: head.data?.hidden_pictures ?? 0,
+    facets: head.data?.facets ?? null,
+    row: (index: number) => rows.get(index),
+    loaded: head.data !== undefined,
+    error,
+  };
+}
+
+interface PageOptions<T> {
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<T>;
+  retry?: boolean;
+}
+
+/** The first page, which also has the totals, and the pages between two positions. */
+function usePages<T, R>(
+  options: (page: number) => PageOptions<T>,
+  first: number,
+  last: number,
+  rowsOf: (answer: T) => R[],
+) {
+  // On its own, because only a single query can keep its old answer until the new one arrives.
+  const head = useQuery<T>({
+    ...options(0),
+    placeholderData: keepPreviousData as (before: T | undefined) => T | undefined,
+  } as UseQueryOptions<T>);
+  const pages: number[] = [];
   for (let page = Math.floor(first / PAGE); page <= Math.floor(last / PAGE); page++) {
     if (page > 0) pages.push(page);
   }
-  const answers = useQueries({
-    queries: pages.map((page) => ({
-      queryKey: ["search", query, order, page],
-      queryFn: () =>
-        unwrap(
-          api.POST("/api/search", {
-            body: { query, ...order, offset: page * PAGE, limit: PAGE, facets: page === 0 },
-          }),
-        ),
-      placeholderData: page === 0 ? keepPreviousData : undefined,
-    })),
-  });
-  const rows = new Map<number, Item>();
-  answers.forEach((answer, i) => {
-    answer.data?.items.forEach((item, j) => {
-      rows.set((pages[i] ?? 0) * PAGE + j, item);
-    });
-  });
-  const head = answers[0];
-  return {
-    total: head?.data?.total ?? 0,
-    hiddenPictures: head?.data?.hidden_pictures ?? 0,
-    facets: head?.data?.facets ?? null,
-    row: (index: number) => rows.get(index),
-    loaded: head?.data !== undefined,
-    error: answers.find((answer) => answer.error)?.error ?? null,
+  const answers = useQueries({ queries: pages.map(options) });
+  const rows = new Map<number, R>();
+  const keep = (page: number, answer: T | undefined) => {
+    if (!answer) return;
+    for (const [i, row] of rowsOf(answer).entries()) rows.set(page * PAGE + i, row);
   };
+  keep(0, head.data);
+  answers.forEach((answer, i) => {
+    keep(pages[i] ?? 0, answer.data as T | undefined);
+  });
+  return { head, rows, error: head.error ?? answers.find((answer) => answer.error)?.error ?? null };
+}
+
+export interface RowOrder {
+  sort: number | null;
+  descending: boolean;
+  text: string;
+}
+
+/** The attribute table of a dataset, as far as the rows between two positions have arrived. */
+export function useRows(uid: string, order: RowOrder, first: number, last: number) {
+  const options = (page: number) => ({
+    queryKey: ["rows", uid, order, page],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/datasets/{uid}/rows", {
+          params: {
+            path: { uid },
+            query: {
+              sort: order.sort ?? undefined,
+              descending: order.descending,
+              text: order.text.trim() || undefined,
+              offset: page * PAGE,
+              limit: PAGE,
+            },
+          },
+        }),
+      ),
+    retry: false,
+  });
+  const { head, rows, error } = usePages(options, first, last, (answer) => answer.rows);
+  return {
+    head: head.data,
+    // Sorting and searching a large table can take seconds, with the old rows still in view.
+    waiting: head.isPlaceholderData || head.isPending,
+    row: (index: number) => rows.get(index),
+    error,
+  };
+}
+
+export function useColumnSummary(uid: string, column: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["rows", uid, "column", column],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/datasets/{uid}/columns/{column}", { params: { path: { uid, column } } }),
+      ),
+    enabled,
+    retry: false,
+  });
+}
+
+/** The shape of the chosen row, to show it on the map. */
+export function useRowShape() {
+  const [{ table }] = useAppState();
+  const uid = table?.uid ?? "";
+  const fid = table?.row ?? 0;
+  const enabled = table !== null && table.row !== null;
+  const answer = useQuery({
+    queryKey: ["rows", uid, "shape", fid],
+    queryFn: () =>
+      unwrap(api.GET("/api/datasets/{uid}/rows/{fid}/shape", { params: { path: { uid, fid } } })),
+    enabled,
+    retry: false,
+  });
+  return enabled ? ((answer.data?.shape as GeoJSON.Geometry | null | undefined) ?? null) : null;
 }
 
 export function useDataset(uid: string | null) {
@@ -159,22 +258,41 @@ function useChange<T, R>(change: (input: T) => Promise<R>) {
 export const useAddSource = () => {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { path: string } & SourceOptions) =>
-      unwrap(api.POST("/api/sources", { body })),
+    mutationFn: (body: NewSource) => unwrap(api.POST("/api/sources", { body })),
     onSuccess: () => client.invalidateQueries({ queryKey: ["sources"] }),
   });
 };
 
 export const useChangeSource = () =>
-  useChange(
-    ({ id, ...body }: { id: number; name?: string; paused?: boolean; options?: SourceOptions }) =>
-      unwrap(api.PATCH("/api/sources/{source_id}", { params: { path: { source_id: id } }, body })),
+  useChange(({ id, ...body }: { id: number } & SourceChange) =>
+    unwrap(api.PATCH("/api/sources/{source_id}", { params: { path: { source_id: id } }, body })),
   );
 
 export const useScanSource = () =>
-  useChange((id: number) =>
-    unwrap(api.POST("/api/sources/{source_id}/scan", { params: { path: { source_id: id } } })),
+  useChange(({ id, accept = false }: { id: number; accept?: boolean }) =>
+    unwrap(
+      api.POST("/api/sources/{source_id}/scan", {
+        params: { path: { source_id: id }, query: { accept_missing: accept } },
+      }),
+    ),
   );
+
+/** Removes the entries of files that are gone. */
+export const useForgetMissing = () =>
+  useChange((id: number) =>
+    unwrap(api.DELETE("/api/sources/{source_id}/missing", { params: { path: { source_id: id } } })),
+  );
+
+export function useScans(source: number) {
+  return useQuery({
+    queryKey: ["scans", source],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/sources/{source_id}/scans", { params: { path: { source_id: source } } }),
+      ),
+    refetchInterval: 3000,
+  });
+}
 
 export const useRemoveSource = () =>
   useChange((id: number) =>

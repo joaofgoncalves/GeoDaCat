@@ -2,15 +2,15 @@
 
 Task cards for the active milestone are in this folder (`M0.md`, `M1.md`, …).
 
-Each milestone ends with a working installer.
+Each milestone ends with a working installer. ✓ marks those that are done.
 
 | | Content | Done when |
 |---|---|---|
-| **M0 Skeleton** | Repo, AGENTS.md, SPEC, ADRs, `pixi`, CI, minimal server and page, `GeoDaCat.exe`, installer, uninstall | Installs without admin rights on a clean Windows machine, into a path with spaces and accents; opens a window; reads a test GeoTIFF; uninstalls cleanly |
-| **M1 Catalogue core** | Schema and migrations, file listing and grouping, worker pool, vector and raster extractors, job queue, command line | Fixture folder is catalogued correctly; corrupt and hanging files are contained; the before/after comparison finds no change |
-| **M2 Interface** | Panels, source management with progress, table and gallery, details, metadata, previews, open folder | A new user adds a folder and opens a dataset's location without help |
-| **M3 Search** | Map, footprints, drawing tools, text, filters, ranking | Combined text and map search meets the speed target on 100,000 synthetic datasets |
-| **M4 Staying fresh → v0.1** | Incremental scan, schedules, states, move detection, offline handling, automatic backup before upgrades | Add, edit, move, delete and unplug all give the right state. **First release for testers** |
+| **M0 Skeleton** ✓ | Repo, AGENTS.md, SPEC, ADRs, `pixi`, CI, minimal server and page, `GeoDaCat.exe`, installer, uninstall | Installs without admin rights on a clean Windows machine, into a path with spaces and accents; opens a window; reads a test GeoTIFF; uninstalls cleanly |
+| **M1 Catalogue core** ✓ | Schema and migrations, file listing and grouping, worker pool, vector and raster extractors, job queue, command line | Fixture folder is catalogued correctly; corrupt and hanging files are contained; the before/after comparison finds no change |
+| **M2 Interface** ✓ | Panels, source management with progress, table and gallery, details, metadata, previews, open folder | A new user adds a folder and opens a dataset's location without help |
+| **M3 Search** ✓ | Map, footprints, drawing tools, text, filters, ranking | Combined text and map search meets the speed target on 100,000 synthetic datasets |
+| **M4 Staying fresh → v0.1** ✓ | Incremental scan, schedules, states, move detection, offline handling, automatic backup before upgrades | Add, edit, move, delete and unplug all give the right state. **First release for testers** |
 | **M5 Network → v0.2** | Network switch with firewall rule (private networks only), network paths, client installer, "changes only from this computer" | A second PC searches and opens a NAS folder in Explorer |
 | **M6 Organise → v0.3** | Projects, tags, editable metadata, smart collections, repair, backup and restore | 1,000 moved files are repaired in one action and undone; restore gives back the same catalogue |
 | **M7 3D → v0.4** | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |

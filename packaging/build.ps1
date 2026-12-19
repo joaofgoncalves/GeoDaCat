@@ -1,7 +1,8 @@
 # Builds GeoDaCat.exe, gathers all parts in build\app and packs them into dist\.
 # Run through pixi: pixi run package
 # -AppFolder: where to gather the parts, for example when build\app is in use.
-param([switch]$SkipInstaller, [switch]$Fast, [string]$AppFolder = 'build\app')
+# -TestCopy: only packs what was gathered before, as a twin that can be installed beside GeoDaCat.
+param([switch]$SkipInstaller, [switch]$Fast, [switch]$TestCopy, [string]$AppFolder = 'build\app')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -12,6 +13,19 @@ Set-Location $root
 
 $version = (Select-String -Path server\geodacat\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
 Write-Host "GeoDaCat $version"
+
+function Build-Installer($compression, $more) {
+    $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
+    & $iscc /Qp "/DVersion=$version" "/DCompressionMethod=$compression" "/DAppFolder=$AppFolder" @more packaging\geodacat.iss
+}
+
+if ($TestCopy) {
+    if (-not (Test-Path "$app\GeoDaCat.exe")) { throw "Nothing in $AppFolder. Run: pixi run package" }
+    Build-Installer 'zip/1' @('/DTestCopy')
+    return
+}
 
 if (Get-Process GeoDaCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app\*" }) {
     throw "GeoDaCat is running from $AppFolder. Quit it from its icon in the taskbar tray first, or use -AppFolder build\other."
@@ -62,9 +76,5 @@ Write-Host ('    {0:N0} MB in {1:N0} files' -f ($size.Sum / 1MB), $size.Count)
 if ($SkipInstaller) { return }
 
 Write-Host '5/5 Installer'
-$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
-    Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
-$compression = if ($Fast) { 'zip/1' } else { 'lzma2/max' }
-& $iscc /Qp "/DVersion=$version" "/DCompressionMethod=$compression" "/DAppFolder=$AppFolder" packaging\geodacat.iss
+Build-Installer $(if ($Fast) { 'zip/1' } else { 'lzma2/max' }) @()
 Get-ChildItem $dist -Filter "*$version*.exe" | ForEach-Object { Write-Host ('    {0}: {1:N0} MB' -f $_.Name, ($_.Length / 1MB)) }

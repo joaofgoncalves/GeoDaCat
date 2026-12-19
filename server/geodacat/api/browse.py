@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from geodacat.paths import extended
+from geodacat.paths import cloud_drive, drive_label, extended
 
 router = APIRouter(prefix="/api", tags=["sources"])
 HIDDEN, SYSTEM = 0x2, 0x4
@@ -25,6 +25,7 @@ class Places(BaseModel):
     path: str  # empty for the list of drives
     parent: str | None
     folders: list[FolderEntry]
+    cloud: str | None = None  # the name of the cloud drive this is on
 
 
 @router.get("/browse", operation_id="browse")
@@ -46,7 +47,9 @@ def browse(path: str = "") -> Places:
         raise HTTPException(400, f"{path} cannot be opened: {error.strerror}.") from error
     found.sort(key=lambda place: place.name.casefold())
     parent = "" if folder.parent == folder else str(folder.parent)
-    return Places(path=str(folder), parent=parent, folders=found[:MAX_FOLDERS])
+    return Places(
+        path=str(folder), parent=parent, folders=found[:MAX_FOLDERS], cloud=cloud_drive(folder)
+    )
 
 
 def starting_points() -> list[FolderEntry]:
@@ -62,14 +65,6 @@ def starting_points() -> list[FolderEntry]:
             kind = DRIVE_TYPES.get(ctypes.windll.kernel32.GetDriveTypeW(root))
             if kind:
                 places.append(
-                    FolderEntry(name=f"{root[:2]}  {drive_name(root) or kind}", path=root)
+                    FolderEntry(name=f"{root[:2]}  {drive_label(root) or kind}", path=root)
                 )
     return places
-
-
-def drive_name(root: str) -> str:
-    if ctypes.windll.kernel32.GetDriveTypeW(root) != 3:
-        return ""  # asking an absent network drive or an empty CD drive can take long
-    name = ctypes.create_unicode_buffer(261)
-    ctypes.windll.kernel32.GetVolumeInformationW(root, name, 261, None, None, None, None, 0)
-    return name.value

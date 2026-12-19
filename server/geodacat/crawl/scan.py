@@ -5,12 +5,12 @@ import os
 import sqlite3
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Event
 
 from geodacat.catalog.database import Catalogue, CatalogueError
-from geodacat.crawl import jobs
+from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Rules, walk
 from geodacat.crawl.readers import READER, TIME_LIMIT, Answer
@@ -18,6 +18,9 @@ from geodacat.ids import from_ns, new_uid, now
 from geodacat.paths import extended
 
 MAX_PROBLEMS = 1000
+# When this many files and this share of a source are gone at once, the user is asked first.
+HOLD_FROM = 20
+HOLD_SHARE = 0.4
 
 
 @dataclass
@@ -73,7 +76,7 @@ def scan(
     return listing
 
 
-def list_and_queue(catalogue: Catalogue, source_id: int) -> Listing:
+def list_and_queue(catalogue: Catalogue, source_id: int, accept_missing: bool = False) -> Listing:
     """Lists a source and keeps a record of it. The record closes when all is read."""
     with catalogue.write() as db:
         db.execute(
@@ -84,18 +87,7 @@ def list_and_queue(catalogue: Catalogue, source_id: int) -> Listing:
         run_id = db.execute(
             "INSERT INTO scan_run (source_id, started_at) VALUES (?, ?)", (source_id, now())
         ).lastrowid
-    listing = list_source(catalogue, source_id)
-    with catalogue.write() as db:
-        db.execute(
-            "UPDATE scan_run SET outcome = ?, counts = ?, problems = ? WHERE id = ?",
-            (
-                listing.outcome,
-                json.dumps(listing.counts),
-                json.dumps(listing.problems[:MAX_PROBLEMS], ensure_ascii=False),
-                run_id,
-            ),
-        )
-    return listing
+    return list_source(catalogue, source_id, accept_missing, run_id)
 
 
 def close_finished_runs(db: sqlite3.Connection) -> None:
@@ -117,10 +109,16 @@ def close_interrupted_runs(db: sqlite3.Connection) -> None:
     )
 
 
-def list_source(catalogue: Catalogue, source_id: int) -> Listing:
-    """Brings the list of assets up to date and queues what must be read. Opens no data file."""
+def list_source(
+    catalogue: Catalogue, source_id: int, accept_missing: bool = False, run_id: int | None = None
+) -> Listing:
+    """Brings the list of assets up to date and queues what must be read. Opens no data file.
+
+    `accept_missing` is the user's word that files which are gone were really deleted.
+    """
     with catalogue.read() as db:
         source = db.execute("SELECT * FROM source WHERE id = ?", (source_id,)).fetchone()
+        paths = db.execute("SELECT path FROM asset WHERE source_id = ?", (source_id,)).fetchall()
     rules = Rules(json.loads(source["include"]), json.loads(source["exclude"]), source["max_depth"])
     result = Listing()
     found: dict[str, Asset] = {}
@@ -128,34 +126,118 @@ def list_source(catalogue: Catalogue, source_id: int) -> Listing:
     for folder in walk(source["path"], rules, result.problems):
         files += len(folder.files)
         for asset in group(folder, rules):
+            if source["list_only"]:
+                asset = replace(asset, cloud_only=True)
             found[asset.path.lower()] = asset
-    unlisted = [path.lower() for path, _ in result.problems]
+    new = found.keys() - {row["path"].lower() for row in paths}
+    elsewhere = moves.elsewhere(catalogue, source_id, {found[key].signature for key in new})
 
     with catalogue.write() as db:
-        rows = db.execute(
-            "SELECT id, path, signature, state FROM asset WHERE source_id = ?", (source_id,)
+        compare(db, source, rules, files, found, elsewhere, accept_missing, result)
+        db.execute(
+            "UPDATE scan_run SET outcome = ?, counts = ?, problems = ? WHERE id = ?",
+            (
+                result.outcome,
+                json.dumps(result.counts),
+                json.dumps(result.problems[:MAX_PROBLEMS], ensure_ascii=False),
+                run_id,
+            ),
         )
-        known = {row["path"].lower(): row for row in rows}
-        # An unplugged drive or a share without connection is absent, or present but empty.
-        # Nothing is marked as missing then.
-        emptied = files == 0 and any(row["state"] != "missing" for row in known.values())
-        offline = "" in unlisted or emptied
-        db.execute("UPDATE source SET online = ? WHERE id = ?", (not offline, source_id))
-        if offline:
-            result.outcome = "offline"
-            return result
-        if result.problems:
-            result.outcome = "partial"
-
-        folders = Folders(db, source_id, source["name"])
-        for key, asset in found.items():
-            result.counts[update(db, source_id, folders, asset, known.get(key))] += 1
-        for key, row in known.items():
-            if key not in found and row["state"] != "missing" and not is_under(key, unlisted):
-                db.execute("UPDATE asset SET state = 'missing' WHERE id = ?", (row["id"],))
-                db.execute("DELETE FROM job WHERE asset_id = ?", (row["id"],))
-                result.counts["missing"] += 1
     return result
+
+
+def compare(
+    db: sqlite3.Connection,
+    source: sqlite3.Row,
+    rules: Rules,
+    files: int,
+    found: dict[str, Asset],
+    elsewhere: list[moves.Gone],
+    accept_missing: bool,
+    result: Listing,
+) -> None:
+    source_id = source["id"]
+    unlisted = [path.lower() for path, _ in result.problems]
+    rows = db.execute(
+        """SELECT id, source_id, path, name, signature, state, fingerprint, problem FROM asset
+           WHERE source_id = ?""",
+        (source_id,),
+    )
+    known = {row["path"].lower(): row for row in rows}
+    present = sum(row["state"] != "missing" for row in known.values())
+    # An unplugged drive or a share without connection is absent, or present but empty.
+    # Nothing is marked as missing then.
+    offline = "" in unlisted or (files == 0 and present > 0 and not accept_missing)
+    db.execute("UPDATE source SET online = ? WHERE id = ?", (not offline, source_id))
+    if offline:
+        result.outcome = "offline"
+        return
+    if result.problems:
+        result.outcome = "partial"
+
+    folders = Folders(db, source_id, source["name"])
+    gone = {
+        key: row for key, row in known.items() if key not in found and not is_under(key, unlisted)
+    }
+    fresh = [asset for key, asset in found.items() if key not in known]
+    # A file that the user's rules leave out is still there, so nothing can have come from it.
+    olds = [
+        moves.Gone(row["id"], source_id, row["path"], row["name"], row["signature"])
+        for row in gone.values()
+        if rules.allows(row["path"])
+    ]
+    moved = set()
+    for old, asset in moves.match([*olds, *elsewhere], fresh):
+        follow(db, source_id, folders, old, asset)
+        moved.add(asset.path.lower())
+        if old.source_id == source_id:
+            del gone[old.path.lower()]
+        result.counts["moved"] += 1
+
+    for key, asset in found.items():
+        if key not in moved:
+            result.counts[update(db, source_id, folders, asset, known.get(key))] += 1
+
+    lost = [row for row in gone.values() if row["state"] != "missing"]
+    doubtful = sum(rules.allows(row["path"]) for row in lost)
+    hold = not accept_missing and doubtful >= HOLD_FROM and doubtful > HOLD_SHARE * present
+    if hold:
+        result.counts["held"] = doubtful
+        lost = [row for row in lost if not rules.allows(row["path"])]
+    for row in lost:
+        db.execute("DELETE FROM job WHERE asset_id = ?", (row["id"],))
+        db.execute(
+            "UPDATE asset SET state = 'missing', missing_since = ? WHERE id = ?", (now(), row["id"])
+        )
+    if lost:
+        result.counts["missing"] = len(lost)
+    db.execute("UPDATE source SET held = ? WHERE id = ?", (doubtful if hold else 0, source_id))
+    folders.remove_empty()
+
+
+def follow(
+    db: sqlite3.Connection, source_id: int, folders: "Folders", old: moves.Gone, asset: Asset
+) -> None:
+    """Gives a file at a new place the entry it had before."""
+    state, was_read = db.execute(
+        "SELECT state, fingerprint IS NOT NULL AND problem IS NULL FROM asset WHERE id = ?",
+        (old.id,),
+    ).fetchone()
+    if state in ("current", "missing") and was_read:
+        state = "current"
+    else:
+        state = "cloud-only" if asset.cloud_only else "waiting"
+    db.execute(
+        """UPDATE asset SET source_id = ?, folder_id = ?, path = ?, name = ?, members = ?,
+                            missing_since = NULL, problem = NULL, state = ? WHERE id = ?""",
+        (
+            source_id, folders.id_of(asset.folder), asset.path, asset.name,
+            json.dumps(asset.members, ensure_ascii=False), state, old.id,
+        ),
+    )  # fmt: skip
+    if state == "waiting":
+        jobs.add(db, old.id)
+    moves.forget_text(db, old.id)
 
 
 def is_under(path: str, folders: list[str]) -> bool:
@@ -171,13 +253,25 @@ def update(
 ) -> str:
     """Returns what happened to the asset: new, changed, returned or unchanged."""
     same = row is not None and row["signature"] == asset.signature
-    if row is not None and same and row["state"] != "missing":
-        return "unchanged"
+    if row is not None and same:
+        if row["state"] == "missing" and row["fingerprint"] and not row["problem"]:
+            # Back where it was, and nothing about it has changed.
+            db.execute(
+                "UPDATE asset SET state = 'current', missing_since = NULL WHERE id = ?",
+                (row["id"],),
+            )
+            return "returned"
+        # The user may have switched "only list" on or off since.
+        to_open = row["state"] == "cloud-only" and not asset.cloud_only
+        not_to_open = row["state"] == "waiting" and asset.cloud_only
+        if row["state"] != "missing" and not to_open and not not_to_open:
+            return "unchanged"
     values: dict[str, str | int | None] = {
         "name": asset.name, "format": asset.format, "size": asset.size,
         "members": json.dumps(asset.members, ensure_ascii=False),
         "modified_at": from_ns(asset.modified_ns), "signature": asset.signature,
         "state": "cloud-only" if asset.cloud_only else "waiting", "problem": None,
+        "missing_since": None,
     }  # fmt: skip
     if row is None:
         values |= {
@@ -221,3 +315,15 @@ class Folders:
         assert added.lastrowid
         self.ids[path.lower()] = added.lastrowid
         return added.lastrowid
+
+    def remove_empty(self) -> None:
+        """Folders that were moved or whose files were all forgotten."""
+        self.db.execute(
+            """DELETE FROM folder WHERE source_id = ?1 AND path <> '' AND id NOT IN (
+                 WITH RECURSIVE used(id) AS (
+                   SELECT folder_id FROM asset WHERE source_id = ?1
+                   UNION SELECT f.parent_id FROM folder f JOIN used u ON u.id = f.id
+                         WHERE f.parent_id IS NOT NULL)
+                 SELECT id FROM used)""",
+            (self.source_id,),
+        )

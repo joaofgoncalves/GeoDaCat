@@ -25,7 +25,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 |---|---|
 | `pixi run check` | Lint, types, quick tests and contract check for all parts. Must pass before every commit |
 | `pixi run check-full` | Adds the browser test in Edge. Run before opening a pull request |
-| `pixi run dev` | Server with reload on http://127.0.0.1:8737, data in `.dev-data/` |
+| `pixi run dev` | Server with reload on http://127.0.0.1:8747, data in `.dev-data/`. The installed program uses 8737 |
 | `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Adds or updates a folder in the development catalogue; `list` shows it |
 | `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data for trying things |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
@@ -48,6 +48,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 - **API:** FastAPI models are the source. After changing them run `pixi run contract` and commit the generated files. Never edit `docs/openapi.json` or `web/src/api/schema.d.ts` by hand.
 - **Formats:** `server/geodacat/formats.py` lists them for crawler, readers and interface. A format that GDAL reads needs one line there and a fixture in `server/tests/fixtures.py`. Others get a file in `server/geodacat/extract/` that returns the same `Dataset`.
 - **Search:** `search/engine.py` answers every question about many datasets from memory (ADR 10). A new filter needs a column in `search/snapshot.py`, a name in `FACETS` and `Choices`, and a label in `en.ts`. Raise `VERSION` in `catalog/indexing.py` when the rules for themes, years or texts change.
+- **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 
 ## How to work

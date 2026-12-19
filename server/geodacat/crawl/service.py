@@ -2,17 +2,26 @@
 
 import logging
 import time
+from datetime import datetime
 from pathlib import Path
-from threading import Condition, Event, Lock, Thread
+from threading import Condition, Event, Lock, Thread, Timer
+from typing import Any
 
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl import jobs, scan
-from geodacat.crawl.readers import READER, TIME_LIMIT
+from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
+from geodacat.crawl.schedule import Schedule, next_due
+from geodacat.paths import extended, has_content, on_network
+from geodacat.preview.image import Output
 
 log = logging.getLogger(__name__)
 REST = 5.0  # seconds between looks at the queue when nobody calls
-LARGE = 1600  # pixels of the longer side of a large preview
+LARGE = Output(size=1600)
+WATCH = 30.0  # seconds between looks at schedules and drives
+SELDOM = 10  # a share without connection is only tried at every tenth look
+TABLE_LIMIT = 45.0  # seconds for one question about a table
+LET_GO = 20.0  # seconds after which the file of a table is closed
 
 
 class Crawler:
@@ -31,14 +40,21 @@ class Crawler:
         self.calls = 0  # counts wake-ups, so that none is lost between looking and waiting
         self.to_list: list[int] = []
         self.listing: int | None = None
+        self.accepted: set[int] = set()  # sources whose missing files the user has confirmed
+        self.started = datetime.now().astimezone()
+        self.looks = 0
         self.workers = [
             jobs.Worker(catalogue, thumbs, command, limit)
             for _ in range(workers or jobs.default_workers())
         ]
         self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
         self.drawing = Lock()
+        self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT)
+        self.looking = Lock()
+        self.letting_go: Timer | None = None
         self.working = 0  # readers that found something to do; only a hint, so without a lock
         self.threads = [Thread(target=self._list, name="listing", daemon=True)]
+        self.threads.append(Thread(target=self._watch, name="schedule", daemon=True))
         self.threads += [
             Thread(target=self._work, args=(worker,), name=f"reader-{i}", daemon=True)
             for i, worker in enumerate(self.workers)
@@ -56,16 +72,18 @@ class Crawler:
         """Returns within moments. Unfinished work continues at the next start."""
         self.stopping.set()
         self.wake()
-        for worker in (*self.workers, self.viewer):
+        for worker in (*self.workers, self.viewer, self.browser):
             worker.abort()
         for thread in self.threads:
             thread.join(timeout=5)
-        for worker in (*self.workers, self.viewer):
+        for worker in (*self.workers, self.viewer, self.browser):
             worker.close()
 
-    def request(self, source_id: int) -> None:
+    def request(self, source_id: int, accept_missing: bool = False) -> None:
         """Queues a source for a scan. Asking twice has no further effect."""
         with self.news:
+            if accept_missing:
+                self.accepted.add(source_id)
             if source_id not in self.to_list:
                 self.to_list.append(source_id)
         self.wake()
@@ -82,14 +100,51 @@ class Crawler:
             job = jobs.find_drawing(self.catalogue, uid)
             if job is None or self.stopping.is_set():
                 return None
-            made = self.viewer.reader(job.root).draw(
-                job.path, job.format, job.layer, job.kind, job.crs, LARGE
-            )
+            made = self._draw(job, LARGE)
             if not made.image:
                 return None
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(made.image)
             return file
+
+    def _draw(self, job: jobs.DrawJob, output: Output) -> Drawing:
+        return self.viewer.reader(job.root).draw(
+            job.path, job.format, job.layer, job.kind, job.crs, output
+        )
+
+    def export_picture(self, uid: str, output: Output) -> Drawing | None:
+        """Draws a picture for the user to keep. None when the file is not available now."""
+        with self.drawing:
+            job = jobs.find_drawing(self.catalogue, uid)
+            if job is None or self.stopping.is_set():
+                return None
+            return self._draw(job, output)
+
+    def ask_table(self, uid: str, **question: Any) -> dict[str, Any] | None:
+        """Asks about the attribute table of a dataset. None when it is not available now."""
+        job = jobs.find_dataset(self.catalogue, uid)
+        if job is None or self.stopping.is_set():
+            return None
+        if job.kind == "raster":
+            return {"status": "unreadable", "problem": "A raster has no attribute table."}
+        task = {
+            "path": str(job.path), "format": job.format, "layer": job.layer, "crs": job.crs,
+            **question,
+        }  # fmt: skip
+        with self.looking:
+            if self.letting_go:
+                self.letting_go.cancel()
+            try:
+                return self.browser.reader(job.root).ask(task)
+            finally:
+                # An open file cannot be renamed or deleted in Explorer, so do not keep it long.
+                self.letting_go = Timer(LET_GO, self._let_go)
+                self.letting_go.daemon = True
+                self.letting_go.start()
+
+    def _let_go(self) -> None:
+        with self.looking:
+            self.browser.close()
 
     def is_listing(self, source_id: int) -> bool:
         return self.listing == source_id or source_id in self.to_list
@@ -117,11 +172,61 @@ class Crawler:
                 self._rest(seen)
                 continue
             try:
-                scan.list_and_queue(self.catalogue, self.listing)
+                accept = self.listing in self.accepted
+                self.accepted.discard(self.listing)
+                scan.list_and_queue(self.catalogue, self.listing, accept)
             except Exception:  # one source must not end the crawler
                 log.exception("Listing source %s failed", self.listing)
             self.listing = None
             self.wake()
+
+    def _watch(self) -> None:
+        """Starts scans that are due, and notices drives that come and go."""
+        self._sweep()
+        while not self.stopping.wait(WATCH):
+            try:
+                self.look_around(datetime.now().astimezone())
+            except Exception:
+                log.exception("Looking for due scans failed")
+
+    def look_around(self, moment: datetime) -> None:
+        with self.catalogue.read() as db:
+            rows = db.execute(
+                """SELECT s.id, s.path, s.online, s.paused, s.schedule, max(r.started_at) AS last
+                   FROM source s LEFT JOIN scan_run r
+                     ON r.source_id = s.id AND r.outcome IS NOT 'interrupted'
+                   GROUP BY s.id"""
+            ).fetchall()
+        self.looks += 1
+        for row in rows:
+            if row["paused"] or self.is_listing(row["id"]):
+                continue
+            root = Path(row["path"])
+            if not row["online"]:
+                if on_network(root) and self.looks % SELDOM != 1:
+                    continue  # asking a share that does not answer takes long
+                if has_content(root):  # a drive was plugged in, or the network is back
+                    self.request(row["id"])
+                continue
+            # Asking a sleeping network drive every minute would keep it awake.
+            if not on_network(root) and not Path(extended(root)).is_dir():
+                with self.catalogue.write() as db:
+                    db.execute("UPDATE source SET online = 0 WHERE id = ?", (row["id"],))
+                continue
+            last = datetime.fromisoformat(row["last"]) if row["last"] else None
+            due = next_due(Schedule.model_validate_json(row["schedule"]), last, self.started)
+            if due is not None and due <= moment:
+                self.request(row["id"])
+
+    def _sweep(self) -> None:
+        """Removes pictures of datasets that are no longer in the catalogue."""
+        begin = self.started.timestamp()
+        with self.catalogue.read() as db:
+            known = {row[0] for row in db.execute("SELECT uid FROM dataset")}
+        for file in self.thumbs.glob("*/*.webp"):
+            # A newer one may belong to a dataset that was added after we asked.
+            if file.name.split(".")[0] not in known and file.stat().st_mtime < begin:
+                file.unlink(missing_ok=True)
 
     def _work(self, worker: jobs.Worker) -> None:
         had_work = False

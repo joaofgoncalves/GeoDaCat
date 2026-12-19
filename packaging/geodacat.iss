@@ -3,19 +3,30 @@
   #error Run packaging\build.ps1 instead of compiling this file directly.
 #endif
 
+; The test installs a twin with an identity of its own, so it never touches a real installation.
+#ifdef TestCopy
+  #define Name "GeoDaCat test copy"
+  #define Id "{{A1C7B1E2-52C7-4E0B-8B0E-0B7E6D0F4C11}"
+  #define Output "..\build\installer-test"
+#else
+  #define Name "GeoDaCat"
+  #define Id "{{6E0B6B0C-6B1E-4C39-9C63-3B7A2B0C8D51}"
+  #define Output "..\dist"
+#endif
+
 [Setup]
-AppId={{6E0B6B0C-6B1E-4C39-9C63-3B7A2B0C8D51}
-AppName=GeoDaCat
+AppId={#Id}
+AppName={#Name}
 AppVersion={#Version}
 AppPublisher=GeoDaCat contributors
-DefaultDirName={localappdata}\Programs\GeoDaCat
+DefaultDirName={localappdata}\Programs\{#Name}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 LicenseFile=..\LICENSE
-OutputDir=..\dist
+OutputDir={#Output}
 OutputBaseFilename=GeoDaCat-{#Version}-setup
 SetupIconFile=..\native\winres\icon.ico
 UninstallDisplayIcon={app}\GeoDaCat.exe
@@ -43,11 +54,11 @@ Source: "..\{#AppFolder}\GeoDaCat.exe"; Flags: dontcopy
 Source: "..\{#AppFolder}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{userprograms}\GeoDaCat"; Filename: "{app}\GeoDaCat.exe"
-Name: "{userdesktop}\GeoDaCat"; Filename: "{app}\GeoDaCat.exe"; Tasks: desktopicon
+Name: "{userprograms}\{#Name}"; Filename: "{app}\GeoDaCat.exe"
+Name: "{userdesktop}\{#Name}"; Filename: "{app}\GeoDaCat.exe"; Tasks: desktopicon
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "GeoDaCat"; ValueData: """{app}\GeoDaCat.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#Name}"; ValueData: """{app}\GeoDaCat.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
 Filename: "{app}\GeoDaCat.exe"; Description: "Open GeoDaCat"; Flags: postinstall nowait skipifsilent

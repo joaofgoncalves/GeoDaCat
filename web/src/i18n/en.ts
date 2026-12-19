@@ -75,6 +75,10 @@ export const en = {
     expand: (name: string) => `Show the folders in ${name}`,
     actions: (name: string) => `Actions for ${name}`,
     scan: "Scan again",
+    scanAll: "Scan all sources",
+    history: "Scan history…",
+    held: (n: number) => `${number(n)} files are gone. Were they deleted?`,
+    listOnly: "Files are listed, not opened",
     pause: "Pause",
     resume: "Continue",
     options: "Options…",
@@ -118,8 +122,68 @@ export const en = {
     text: "GeoDaCat forgets what it knows about this folder. The files on disk are not touched. You can add the folder again at any time.",
     submit: "Remove",
   },
+  schedule: {
+    label: "Look for changes",
+    every: {
+      manual: "Only when I ask",
+      start: "When GeoDaCat starts",
+      hours: "Every few hours",
+      day: "Every day",
+      week: "Every week",
+    },
+    hours: "hours",
+    at: "Time",
+    weekday: "Day of the week",
+    weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    hint: "GeoDaCat has to be running. A scan that was missed runs at the next start.",
+    manualHint: "Use “Scan again” in the menu of the source.",
+  },
+  listOnly: {
+    label: "Only list the files, do not open them",
+    hint: "You see names, folders and dates, but no maps or previews.",
+    cloud: (drive: string) =>
+      `This folder is on ${drive}. Opening a file there downloads it, and GeoDaCat would open every one. So the files are only listed, unless you switch that off.`,
+  },
+  history: {
+    title: (name: string) => `Scans of ${name}`,
+    next: (when: string) => `Next scan: ${when}.`,
+    noNext: "No scan is planned. You can set a schedule in the options of the source.",
+    started: "Started",
+    found: "Result",
+    took: "Duration",
+    new: (n: number) => `${number(n)} new`,
+    changed: (n: number) => `${number(n)} changed`,
+    moved: (n: number) => `${number(n)} moved`,
+    returned: (n: number) => `${number(n)} back again`,
+    missing: (n: number) => `${number(n)} missing`,
+    held: (n: number) => `${number(n)} gone, waiting for your answer`,
+    same: "No changes",
+    offline: "Not reachable, nothing changed",
+    interrupted: "Stopped before the end",
+    running: "Looking for files…",
+    reading: "Still reading",
+    duration: (from: string, to: string) => {
+      const seconds = Math.round((Date.parse(to) - Date.parse(from)) / 1000);
+      if (seconds < 60) return `${Math.max(1, seconds)} s`;
+      const minutes = Math.round(seconds / 60);
+      return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+    },
+  },
+  held: {
+    title: "Were these files deleted?",
+    text: (n: number, name: string) =>
+      `The last scan of ${name} did not find ${number(n)} files that were there before. That can happen when part of a drive is not available, so nothing has been changed yet.`,
+    yes: "If you deleted or moved them away, they are marked as missing. Their entries stay until you remove them.",
+    no: "If not, leave everything as it is. The next scan looks again.",
+    accept: "They were deleted",
+    leave: "Leave as it is",
+  },
   problems: {
     title: "Files that need attention",
+    forget: (n: number) => (n === 1 ? "Remove this entry…" : `Remove these ${number(n)} entries…`),
+    forgetText:
+      "The entries and their previews are removed from the catalogue. If the files come back, a scan adds them again.",
+    forgetSubmit: "Remove entries",
     none: "Nothing needs attention.",
     unreadable: "Could not be read",
     missing: "No longer there",
@@ -176,11 +240,40 @@ export const en = {
       other: ["feature", "features"],
     } as Record<string, [string, string]>,
   },
+  table: {
+    results: "Results",
+    tabs: "Lower pane",
+    close: (name: string) => `Close the table of ${name}`,
+    rows: (n: number) => (n === 1 ? "1 row" : `${number(n)} rows`),
+    filter: "Find in this table",
+    clear: "Clear the text",
+    loading: "Reading the table…",
+    working: "Working…",
+    partial: "The table is very large. Only its beginning was looked through.",
+    none: "No row contains this text.",
+    empty: "This table has no rows.",
+    noValue: "no value",
+    hint: "Click a row to see it on the map. Double-click to zoom to it.",
+    summary: (name: string) => `Summary of ${name}`,
+    summing: "Counting…",
+    facts: {
+      type: "Type",
+      rows: "Rows",
+      empty: "Without a value",
+      distinct: "Different values",
+      low: "Lowest",
+      high: "Highest",
+      mean: "Average",
+    },
+    many: "very many",
+    top: "Most frequent",
+  },
   details: {
     title: "Details",
     empty: "Select a dataset to see its details.",
     openFolder: "Open folder",
     copyPath: "Copy path",
+    openTable: "Open table",
     copied: "Path copied.",
     zoom: "Show on map",
     overlapping: "Find overlapping data",
@@ -255,6 +348,46 @@ export const en = {
       language: "Language",
     } as Record<string, string>,
   },
+  export: {
+    one: "Export image",
+    all: "Export images",
+    titleOne: (name: string) => `Export an image of ${name}`,
+    titleAll: (n: number) => `Export images of ${number(n)} datasets`,
+    format: "Format",
+    formats: {
+      png: { name: "PNG", use: "sharp, for screens and reports" },
+      jpeg: { name: "JPEG", use: "small, for photos and imagery" },
+      webp: { name: "WebP", use: "smallest, for web pages" },
+      tiff: { name: "TIFF", use: "lossless, for print" },
+    },
+    size: "Longer side",
+    unit: "Unit",
+    units: { px: "pixels", cm: "cm", in: "inches" },
+    resolution: "Resolution",
+    dpi: "dpi",
+    quality: "Quality",
+    qualityHint: "Lower makes smaller files. 90 shows no visible loss.",
+    transparent: "Transparent background",
+    sides: (w: number, h: number) => `${number(w)} × ${number(h)} pixels.`,
+    longer: (n: number) => `Longer side ${number(n)} pixels.`,
+    printed: (cm: number, dpi: number) =>
+      `Prints ${Number(cm.toPrecision(3))} cm wide or high at ${dpi} dpi.`,
+    noDpi: "WebP files do not store a print size.",
+    limit: (n: number) => `Choose between 50 and ${number(n)} pixels, and 30 to 1,200 dpi.`,
+    enlarged: (n: number) =>
+      `The raster itself has ${number(n)} pixels, so a larger image shows no more detail.`,
+    submit: "Export",
+    submitAll: (n: string) => `Export ${n} images`,
+    working: "Drawing…",
+    progress: (done: number, all: number) => `${number(done)} of ${number(all)}`,
+    nothing: "None of these datasets could be drawn.",
+    zipName: "GeoDaCat images.zip",
+    most: 500,
+    saved: (n: number, failed: number) => {
+      const text = n === 1 ? "The image was saved." : `${number(n)} images were saved.`;
+      return failed > 0 ? `${text} ${number(failed)} could not be drawn.` : text;
+    },
+  },
   map: {
     label: "Map of the footprints",
     none: "None of these datasets has a place on the map.",
@@ -320,6 +453,18 @@ export const en = {
     idle: "Up to date",
   },
 };
+
+/** A moment as people say it: today at 14:05. */
+export function when(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(date) - midnight(now)) / 86_400_000);
+  const name = { "-1": "yesterday", "0": "today", "1": "tomorrow" }[String(days)];
+  if (name) return `${name} at ${time}`;
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return `${day}, ${time}`;
+}
 
 export function number(value: number): string {
   return value.toLocaleString("en-GB");

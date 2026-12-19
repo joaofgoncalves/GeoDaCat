@@ -113,7 +113,7 @@ def test_changes_on_disk_reach_the_catalogue(small: Path, tmp_path: Path) -> Non
         with catalogue.read() as db:
             ids = dict(db.execute("SELECT name, uid FROM dataset").fetchall())
 
-        fixtures.write_raster(small / "d.tif")
+        fixtures.write_raster(small / "d.tif", size=(40, 40))
         fixtures.write_raster(small / "a.tif", size=(30, 30))
         (small / "sub/b.tif").rename(tmp_path / "b.tif")
         listing, opened = run(catalogue, small)

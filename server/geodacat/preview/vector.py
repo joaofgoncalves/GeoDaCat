@@ -11,7 +11,7 @@ from osgeo import ogr
 from PIL import Image, ImageDraw
 
 from geodacat.preview import outline
-from geodacat.preview.image import DETAIL, NoPreview, Picture, encode
+from geodacat.preview.image import NoPreview, Output, Picture, encode
 
 MOST = 20_000  # features drawn
 PATIENCE = 8.0  # seconds
@@ -23,7 +23,7 @@ POINT_SIZE = 3.5
 Place = tuple[float, float]
 
 
-def draw(layer: Any, size: int) -> Picture:
+def draw(layer: Any, output: Output) -> Picture:
     try:
         west, east, south, north = layer.GetExtent()
     except RuntimeError as error:
@@ -34,7 +34,7 @@ def draw(layer: Any, size: int) -> Picture:
     narrow = 1.0
     if srs is not None and srs.IsGeographic():
         narrow = max(0.2, math.cos(math.radians(max(-85.0, min(85.0, (south + north) / 2)))))
-    canvas = Canvas((west, south, east, north), narrow, size * DETAIL)
+    canvas = Canvas((west, south, east, north), narrow, output)
     drawn, partial = 0, False
     started = time.monotonic()
     for shape in shapes(layer):
@@ -56,7 +56,7 @@ def draw(layer: Any, size: int) -> Picture:
     wide, high = canvas.image.size
     corners = canvas.to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
     return Picture(
-        encode(canvas.image, size), partial, [(float(x), float(y)) for x, y in corners], found
+        encode(canvas.image, output), partial, [(float(x), float(y)) for x, y in corners], found
     )
 
 
@@ -94,8 +94,12 @@ def shapes(layer: Any) -> Iterator[Any]:
 
 
 class Canvas:
-    def __init__(self, extent: tuple[float, float, float, float], narrow: float, side: int) -> None:
+    def __init__(
+        self, extent: tuple[float, float, float, float], narrow: float, output: Output
+    ) -> None:
         west, south, east, north = extent
+        side = output.size * output.detail
+        self.unit = output.detail * output.weight  # pixels of the canvas per pixel of a line
         width, height = max(0.0, east - west) * narrow, max(0.0, north - south)
         largest = max(width, height)
         if largest <= 0:  # a single point
@@ -110,7 +114,7 @@ class Canvas:
         self.narrow = narrow
         self.image = Image.new("RGBA", (self.width, self.height), CLEAR)
         self.pen = ImageDraw.Draw(self.image, "RGBA")
-        self.stroke = 2 * DETAIL
+        self.stroke = max(1, round(2 * self.unit))
         self.tolerance = 0.6 / self.scale
 
     def to_map(self, points: Any) -> Any:
@@ -132,7 +136,7 @@ class Canvas:
                 self.add(part)
         elif kind == "Point":
             ((x, y),) = self.at(shape.coords)
-            r = POINT_SIZE * DETAIL
+            r = POINT_SIZE * self.unit
             self.pen.ellipse((x - r, y - r, x + r, y + r), fill=POINT)
         elif kind in ("LineString", "LinearRing"):
             self.line(shape)
@@ -151,7 +155,7 @@ class Canvas:
         ]
         if len(places[0]) < 3:  # smaller than a pixel
             x, y = self.at(shape.exterior.coords[:1])[0]
-            self.pen.rectangle((x, y, x + DETAIL, y + DETAIL), fill=LINE)
+            self.pen.rectangle((x, y, x + self.unit, y + self.unit), fill=LINE)
             return
         self.pen.polygon(places[0], fill=FILL)
         for hole in places[1:]:
@@ -159,4 +163,4 @@ class Canvas:
                 self.pen.polygon(hole, fill=CLEAR)
         for ring in places:
             if len(ring) >= 2:
-                self.pen.line([*ring, ring[0]], fill=LINE, width=DETAIL)
+                self.pen.line([*ring, ring[0]], fill=LINE, width=max(1, round(self.unit)))

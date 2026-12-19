@@ -42,3 +42,30 @@ def on_network(folder: Path) -> bool:
         return True
     root = os.path.splitdrive(path)[0] + "\\"
     return bool(ctypes.windll.kernel32.GetDriveTypeW(root) == DRIVE_REMOTE)
+
+
+def has_content(folder: str | Path) -> bool:
+    """A share without connection can look like an empty folder."""
+    try:
+        return next(Path(extended(folder)).iterdir(), None) is not None
+    except OSError:
+        return False
+
+
+# Programs that show files which are not on this computer as an ordinary local drive.
+CLOUD_DRIVES = ("google drive", "pcloud", "box", "dropbox", "icloud", "mega", "onedrive", "koofr")
+
+
+def drive_label(root: str) -> str:
+    """The name of a local drive such as `D:\\`, or nothing."""
+    if sys.platform != "win32" or ctypes.windll.kernel32.GetDriveTypeW(root) != 3:
+        return ""  # asking an absent network drive or an empty CD drive can take long
+    name = ctypes.create_unicode_buffer(261)
+    ctypes.windll.kernel32.GetVolumeInformationW(root, name, 261, None, None, None, None, 0)
+    return name.value
+
+
+def cloud_drive(path: str | Path) -> str | None:
+    """The name of the cloud drive a path lies on. Reading there downloads every file."""
+    label = drive_label(os.path.splitdrive(os.path.abspath(path))[0] + "\\")  # noqa: PTH100
+    return label if label.lower().startswith(CLOUD_DRIVES) else None

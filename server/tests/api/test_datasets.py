@@ -3,9 +3,13 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import fixtures
 import pytest
-from api_helpers import Scanned
+from api_helpers import Scanned, wait_for, wait_until_idle
+from fastapi.testclient import TestClient
 from PIL import Image
+
+from geodacat.crawl import service
 
 NAMES = [
     "DTM_25m_2021", "Land_cover_2018", "Orthophoto_2023", "Parcels", "Roads",
@@ -120,6 +124,42 @@ def test_large_previews_are_drawn_on_request(scanned: Scanned) -> None:
     assert max(Image.open(io.BytesIO(answer.content)).size) == 1600
 
 
+@pytest.mark.parametrize(
+    ("name", "options", "mode", "dpi"),
+    [
+        ("Parcels", {"size": 900, "format": "png", "dpi": 300, "transparent": True}, "RGBA", 300),
+        ("Parcels", {"size": 900, "format": "png", "dpi": 96}, "RGB", 96),
+        ("Orthophoto_2023", {"size": 2000, "format": "jpeg", "dpi": 150}, "RGB", 150),
+        ("DTM_25m_2021", {"size": 333, "format": "tiff", "dpi": 600}, "RGB", 600),
+        ("Roads", {"size": 3000, "format": "webp"}, "RGB", None),
+    ],
+)
+def test_exported_images_are_as_ordered(
+    scanned: Scanned, name: str, options: dict[str, Any], mode: str, dpi: int | None
+) -> None:
+    uid = scanned.item(name)["uid"]
+    answer = scanned.client.get(f"/api/datasets/{uid}/image", params=options)
+    assert answer.status_code == 200, answer.text
+    assert name in answer.headers["content-disposition"]
+    picture = Image.open(io.BytesIO(answer.content))
+    assert picture.format == options["format"].upper()
+    assert max(picture.size) == options["size"]
+    assert picture.mode == mode
+    if dpi:
+        assert round(float(picture.info["dpi"][0])) == dpi
+
+
+def test_quality_changes_the_size_of_the_file(scanned: Scanned) -> None:
+    address = f"/api/datasets/{scanned.item('Orthophoto_2023')['uid']}/image"
+    low, high = (
+        len(scanned.client.get(address, params={"format": "jpeg", "quality": q}).content)
+        for q in (30, 95)
+    )
+    assert low * 2 < high
+    assert scanned.client.get(address, params={"size": 50_000}).status_code == 422
+    assert scanned.client.get(address, params={"format": "exe"}).status_code == 422
+
+
 def test_the_map(scanned: Scanned) -> None:
     bounds = scanned.map(None)["bounds"]
     west, south, east, north = bounds
@@ -142,6 +182,45 @@ def test_footprints_follow_the_data(scanned: Scanned) -> None:
     west, _, _, north = trees["bounds"]
     corner = {"type": "circle", "lon": west + 0.002, "lat": north - 0.002, "radius": 100}
     assert "Trees" not in names(scanned.search(area=corner))
+
+
+def test_the_attribute_table(scanned: Scanned) -> None:
+    address = f"datasets/{scanned.item('Parcels')['uid']}"
+    page = scanned.get(f"{address}/rows", limit=3)
+    assert [c["name"] for c in page["columns"]] == ["name", "class"]
+    assert (len(page["rows"]), page["total"], page["has_shapes"]) == (3, 503, True)
+    found = scanned.get(f"{address}/rows", text="parcel 23-", sort=0, descending=True)
+    assert found["rows"][0]["cells"][0] == "Parcel 23-9"
+    summary = scanned.get(f"{address}/columns/1")
+    assert (summary["low"], summary["high"], summary["distinct"]) == (0, 3, 4)
+    shape = scanned.get(f"{address}/rows/{found['rows'][0]['fid']}/shape")["shape"]
+    assert shape["type"] == "Polygon"
+    assert -9.3 < shape["coordinates"][0][0][0] < -8.9
+    assert scanned.client.get(f"/api/{address}/rows/99999/shape").status_code == 409
+    raster = scanned.client.get(f"/api/datasets/{scanned.item('DTM_25m_2021')['uid']}/rows")
+    assert raster.status_code == 409
+    assert "A raster has no attribute table" in raster.json()["detail"]
+
+
+def test_a_table_does_not_keep_its_file_open(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "LET_GO", 0.2)
+    path = tmp_path / "Dados" / "a.gpkg"
+    fixtures.write_vector(path, "GPKG", {"a": fixtures.SHAPE})
+    added = client.post("/api/sources", json={"path": str(path.parent)}).json()
+    wait_until_idle(client, added["id"])
+    uid = client.post("/api/search", json={}).json()["items"][0]["uid"]
+    assert client.get(f"/api/datasets/{uid}/rows").json()["total"] == 1
+
+    def can_rename() -> bool:
+        try:
+            path.rename(path.with_name("b.gpkg"))
+        except PermissionError:
+            return False
+        return True
+
+    wait_for(can_rename, 10)
 
 
 def test_problems_have_a_reason(scanned: Scanned) -> None:

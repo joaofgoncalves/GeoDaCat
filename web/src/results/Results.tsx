@@ -1,10 +1,18 @@
-import { LayoutGrid, Map as MapIcon, Rows3 } from "lucide-react";
+import { ImageDown, LayoutGrid, Map as MapIcon, Rows3 } from "lucide-react";
 import { useCallback, useState } from "react";
-import type { SortKey } from "../api/client";
+import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
+import { ExportDialog } from "../export/ExportDialog";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
-import { canRank, isFiltered, rememberPictures, sortOf, useAppState } from "../state/state";
+import {
+  canRank,
+  isFiltered,
+  queryOf,
+  rememberPictures,
+  sortOf,
+  useAppState,
+} from "../state/state";
 import { Gallery } from "./Gallery";
 import { Table } from "./Table";
 
@@ -24,6 +32,15 @@ export function Results() {
     setRange((old) => (old.first === first && old.last === last ? old : { first, last }));
   }, []);
 
+  const [exporting, setExporting] = useState(false);
+  const allResults = async () => {
+    const body = { query: queryOf(state), sort: sortOf(state), descending: state.descending };
+    const page = await unwrap(
+      api.POST("/api/search", { body: { ...body, limit: en.export.most } }),
+    );
+    return page.items.filter((item) => item.preview === "ready");
+  };
+
   const shared = { total: results.total, row: results.row, onRange };
   return (
     <section className="results" aria-label={t.count(results.total)}>
@@ -34,6 +51,17 @@ export function Results() {
         </p>
         <Pictures hidden={results.hiddenPictures} />
         <span className="spacer" />
+        {results.total > 0 && (
+          <button
+            type="button"
+            className="icon-button"
+            title={en.export.all}
+            aria-label={en.export.all}
+            onClick={() => setExporting(true)}
+          >
+            <ImageDown size={16} />
+          </button>
+        )}
         {(state.view === "gallery" || ranked) && (
           <label className="sort">
             {t.sort}
@@ -77,6 +105,13 @@ export function Results() {
           </button>
         </span>
       </header>
+      {exporting && (
+        <ExportDialog
+          subject={allResults}
+          count={Math.min(results.total, en.export.most)}
+          onClose={() => setExporting(false)}
+        />
+      )}
       <ActiveFilters />
       {results.error ? (
         <p className="bad pad" role="alert">
