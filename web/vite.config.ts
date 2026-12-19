@@ -5,7 +5,9 @@ const server = "http://127.0.0.1:8737";
 
 export default defineConfig({
   plugins: [react()],
-  build: { target: "es2023" },
+  build: { target: "es2023", chunkSizeWarningLimit: 1200 },
+  worker: { format: "es" },
+  optimizeDeps: { exclude: ["maplibre-gl"] },
   server: {
     host: "127.0.0.1",
     port: 5173,

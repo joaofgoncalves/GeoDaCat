@@ -1,11 +1,12 @@
 # Builds GeoDaCat.exe, gathers all parts in build\app and packs them into dist\.
 # Run through pixi: pixi run package
-param([switch]$SkipInstaller, [switch]$Fast)
+# -AppFolder: where to gather the parts, for example when build\app is in use.
+param([switch]$SkipInstaller, [switch]$Fast, [string]$AppFolder = 'build\app')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = Split-Path $PSScriptRoot
-$app = Join-Path $root 'build\app'
+$app = Join-Path $root $AppFolder
 $dist = Join-Path $root 'dist'
 Set-Location $root
 
@@ -13,7 +14,7 @@ $version = (Select-String -Path server\geodacat\__init__.py -Pattern '__version_
 Write-Host "GeoDaCat $version"
 
 if (Get-Process GeoDaCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app\*" }) {
-    throw 'GeoDaCat is running from build\app. Quit it from its icon in the taskbar tray first.'
+    throw "GeoDaCat is running from $AppFolder. Quit it from its icon in the taskbar tray first, or use -AppFolder build\other."
 }
 
 Write-Host '1/5 Web interface'
@@ -65,5 +66,5 @@ $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFile
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
 $compression = if ($Fast) { 'zip/1' } else { 'lzma2/max' }
-& $iscc /Qp "/DVersion=$version" "/DCompressionMethod=$compression" packaging\geodacat.iss
+& $iscc /Qp "/DVersion=$version" "/DCompressionMethod=$compression" "/DAppFolder=$AppFolder" packaging\geodacat.iss
 Get-ChildItem $dist -Filter "*$version*.exe" | ForEach-Object { Write-Host ('    {0}: {1:N0} MB' -f $_.Name, ($_.Length / 1MB)) }

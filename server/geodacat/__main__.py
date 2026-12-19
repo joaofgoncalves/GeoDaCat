@@ -71,7 +71,7 @@ def run_scan(settings: Settings, folder: Path, workers: int | None) -> int:
 
     with Catalogue(settings.data_dir) as catalogue:
         source = scan.add_source(catalogue, folder)
-        result = scan.scan(catalogue, source, workers, stop, listed, read)
+        result = scan.scan(catalogue, source, workers, stop, listed, read, thumbs=settings.thumbs)
     if result.outcome == "offline":
         print(f"{folder} cannot be reached or is empty. Nothing was changed.", file=sys.stderr)
         return 1

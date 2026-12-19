@@ -16,11 +16,12 @@ def polygons(shape: BaseGeometry) -> list[Polygon]:
 def store(db: sqlite3.Connection, dataset_id: int, shape: BaseGeometry | None) -> None:
     db.execute("DELETE FROM footprint_part WHERE dataset_id = ?", (dataset_id,))
     for part in polygons(shape) if shape else []:
-        row = db.execute(
-            "INSERT INTO footprint_part (dataset_id, shape) VALUES (?, ?)",
-            (dataset_id, shapely.to_wkb(part)),
-        )
         west, south, east, north = part.bounds
+        row = db.execute(
+            """INSERT INTO footprint_part (dataset_id, shape, west, south, east, north)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (dataset_id, shapely.to_wkb(part), west, south, east, north),
+        )
         db.execute(
             "INSERT INTO footprint_index VALUES (?, ?, ?, ?, ?)",
             (row.lastrowid, west, east, south, north),

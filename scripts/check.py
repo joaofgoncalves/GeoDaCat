@@ -27,7 +27,9 @@ class Check:
 
 def checks(full: bool) -> list[Check]:
     tests = (PYTHON, "-m", "pytest", "-n", "4", *(() if full else ("-m", "not slow")))
+    browser = [Check("web: browser test", ("npm", "run", "-s", "e2e"), "web")] if full else []
     return [
+        *browser,
         Check("server: lint", ("ruff", "check", "server", "scripts")),
         Check("server: format", ("ruff", "format", "--check", "server", "scripts")),
         Check("server: types", (PYTHON, "-m", "mypy")),

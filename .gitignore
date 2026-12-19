@@ -6,6 +6,7 @@ __pycache__/
 
 # build output
 /web/dist/
+/web/test-results/
 /build/
 /dist/
 /native/*.exe

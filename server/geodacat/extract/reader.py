@@ -11,10 +11,13 @@ from xml.sax.saxutils import escape
 from osgeo import gdal, osr
 
 from geodacat.extract.model import Dataset, NotSpatial
-from geodacat.extract.raster import read_rasters
+from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
 from geodacat.formats import BY_NAME, Format
 from geodacat.paths import extended, openable
+from geodacat.preview.image import NoPreview, Picture
+from geodacat.preview.raster import draw as draw_raster
+from geodacat.preview.vector import draw as draw_vector
 
 # A file in a scanned folder may point to the internet. The catalogue must not follow it.
 NETWORK_DRIVERS = (
@@ -155,3 +158,20 @@ def read_asset(path: Path, format_name: str) -> list[Dataset]:
     if fmt.ambiguous and all(d.kind == "table" for d in found):
         raise NotSpatial
     return found
+
+
+def draw_preview(path: Path, format_name: str, layer: str, kind: str, on_network: bool) -> Picture:
+    """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
+    fmt = BY_NAME[format_name]
+    ds = open_dataset(path, fmt)
+    if kind == "vector":
+        source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
+        if source is None:
+            raise NoPreview("The layer is no longer in the file.")
+        return draw_vector(source)
+    if ds.RasterCount == 0:
+        part = open_subdataset(ds, layer, fmt)
+        if part is None:
+            raise NoPreview("The raster is no longer in the file.")
+        return draw_raster(part, layer, on_network)
+    return draw_raster(ds, path.stem, on_network)

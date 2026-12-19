@@ -39,7 +39,7 @@ default = { features = ["dev"], solve-group = "main" }
 runtime = { solve-group = "main" }
 
 [activation.env]
-PYTHONPATH = "server"
+PYTHONPATH = "server;scripts"
 PYTHONUTF8 = "1"
 
 [feature.dev.tasks]
@@ -49,6 +49,6 @@ web-build = { cmd = "npm run build", cwd = "web", depends-on = ["web-install"], 
 web-dev = { cmd = "npm run dev", cwd = "web", depends-on = ["web-install"] }
 contract = { cmd = "python scripts/contract.py --write", depends-on = ["web-install"] }
 check = { cmd = "python scripts/check.py", depends-on = ["web-install"] }
-check-full = { cmd = "python scripts/check.py --full", depends-on = ["web-install"] }
+check-full = { cmd = "python scripts/check.py --full", depends-on = ["web-build"] }
 package = "pwsh -NoProfile -File packaging/build.ps1"
 package-test = "pwsh -NoProfile -File packaging/test-installer.ps1"

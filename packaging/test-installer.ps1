@@ -13,6 +13,9 @@ if (Test-Path $uninstallKey) { throw 'GeoDaCat is installed for this user. Unins
 
 $app = Join-Path $WorkFolder 'Programa'
 $data = Join-Path $WorkFolder 'Catálogo'
+New-Item -ItemType Directory -Force $WorkFolder | Out-Null
+$demo = Join-Path $WorkFolder 'Dados geográficos'
+python "$root\scripts\demo_data.py" $demo
 $env:GEODACAT_DATA_DIR = $data
 # What another GIS program might have left in the user's settings. GeoDaCat must ignore it.
 $env:PROJ_LIB = 'C:\does-not-exist'
@@ -42,7 +45,6 @@ function Get-Server {
 
 function Get-OurProcesses { Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($app, 'OrdinalIgnoreCase') } }
 
-New-Item -ItemType Directory -Force $WorkFolder | Out-Null
 try {
     Step "Install $($setup.Name) into $app"
     Install
@@ -57,12 +59,27 @@ try {
     Assert $report.ok "self-check: $($report | ConvertTo-Json -Compress)"
     Assert ((Invoke-WebRequest $url).Content -match 'GeoDaCat') 'the interface is served'
 
+    Step 'Scan a folder: facts, metadata and previews'
+    $body = @{ path = $demo } | ConvertTo-Json
+    $source = Invoke-RestMethod "$url/api/sources" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json'
+    for ($i = 0; $i -lt 150; $i++) {
+        $source = (Invoke-RestMethod "$url/api/sources") | Select-Object -First 1
+        if ($source.last_scan.finished_at -and $source.activity -eq 'idle') { break }
+        Start-Sleep -Milliseconds 200
+    }
+    Assert ($source.datasets -eq 8 -and $source.unreadable -eq 1) "8 datasets and 1 unreadable file: $($source | ConvertTo-Json -Compress)"
+    $items = (Invoke-RestMethod "$url/api/datasets").items
+    Assert (-not ($items | Where-Object preview -ne 'ready')) 'every dataset has a preview'
+    $picture = Invoke-WebRequest "$url/api/datasets/$($items[0].uid)/preview"
+    Assert ($picture.Headers['Content-Type'] -eq 'image/webp' -and $picture.RawContentLength -gt 1000) 'a preview is a picture'
+
     Step 'End python.exe: it must come back by itself'
     $before = (Invoke-RestMethod "$url/api/health").process_id
     Stop-Process -Id $before -Force
     Start-Sleep -Seconds 1
     $url = Get-Server
     Assert ((Invoke-RestMethod "$url/api/health").process_id -ne $before) 'the server was restarted'
+    Assert ((Invoke-RestMethod "$url/api/datasets").total -eq 8) 'the catalogue survived'
 
     Step 'Update while it is running'
     Install

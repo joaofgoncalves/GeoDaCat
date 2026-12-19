@@ -24,11 +24,15 @@ func main() {
 	if err != nil {
 		fail(err, *quit)
 	}
+	// The installer runs this from a temporary folder, without the rest of the program.
 	if *quit {
 		if err := quitRunningCopy(l, 20*time.Second); err != nil {
 			fail(err, true)
 		}
 		return
+	}
+	if err := l.prepare(); err != nil {
+		fail(err, false)
 	}
 	running, err := claimInstance(l)
 	if err != nil {

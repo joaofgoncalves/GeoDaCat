@@ -1,14 +1,17 @@
 """Keeps a reader process busy and replaces it when a file makes it crash or hang."""
 
+import base64
 import json
 import os
 import subprocess
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Timer
 from typing import Any
 
+from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
@@ -22,7 +25,15 @@ RENEW_AFTER = 2000  # assets; libraries slowly collect memory
 class Answer:
     status: str  # read, not-spatial or unreadable
     datasets: list[Dataset] = field(default_factory=list)
+    documents: list[Document] = field(default_factory=list)
     fingerprint: str | None = None
+    problem: str | None = None
+
+
+@dataclass(frozen=True)
+class Drawing:
+    image: bytes | None
+    partial: bool = False
     problem: str | None = None
 
 
@@ -50,13 +61,35 @@ class ReaderProcess:
             creationflags=flags,
         )
 
-    def read(self, path: Path, format_name: str) -> Answer:
+    def read(self, path: Path, format_name: str, members: Sequence[str] = ()) -> Answer:
+        result = self._ask(
+            {"do": "read", "path": str(path), "format": format_name, "members": list(members)}
+        )
+        return Answer(
+            status=result["status"],
+            datasets=[Dataset(**d) for d in result.get("datasets", [])],
+            documents=[Document(**d) for d in result.get("documents", [])],
+            fingerprint=result.get("fingerprint"),
+            problem=result.get("problem"),
+        )
+
+    def draw(self, path: Path, format_name: str, layer: str, kind: str) -> Drawing:
+        result = self._ask(
+            {"do": "draw", "path": str(path), "format": format_name, "layer": layer, "kind": kind}
+        )
+        image = result.get("image")
+        return Drawing(
+            image=base64.b64decode(image) if image else None,
+            partial=result.get("partial", False),
+            problem=result.get("problem"),
+        )
+
+    def _ask(self, task: dict[str, Any]) -> dict[str, Any]:
         if self.process is None or self.process.poll() is not None or self.done >= RENEW_AFTER:
             self.close()
             self.process = self._start()
         process = self.process
         assert process.stdin and process.stdout
-        task = {"path": str(path), "format": format_name, "limit": self.limit}
         expired: list[bool] = []
 
         def expire() -> None:
@@ -67,10 +100,10 @@ class ReaderProcess:
         timer.daemon = True
         timer.start()
         try:
-            process.stdin.write(json.dumps(task).encode() + b"\n")
+            process.stdin.write(json.dumps({**task, "limit": self.limit}).encode() + b"\n")
             process.stdin.flush()
             line = process.stdout.readline()
-        except OSError:
+        except (OSError, ValueError):  # ValueError: closed by abort()
             line = b""
         finally:
             timer.cancel()
@@ -81,14 +114,15 @@ class ReaderProcess:
                 problem = f"Reading took longer than {self.limit:g} seconds."
             else:
                 problem = "The format library crashed on this file."
-            return Answer("unreadable", problem=problem)
+            return {"status": "unreadable", "problem": problem}
         result: dict[str, Any] = json.loads(line)
-        return Answer(
-            status=result["status"],
-            datasets=[Dataset(**d) for d in result.get("datasets", [])],
-            fingerprint=result.get("fingerprint"),
-            problem=result.get("problem"),
-        )
+        return result
+
+    def abort(self) -> None:
+        """Ends the reading from another thread, when GeoDaCat quits."""
+        process = self.process
+        if process is not None:
+            process.kill()
 
     def close(self) -> None:
         if self.process is None:

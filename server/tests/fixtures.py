@@ -120,9 +120,12 @@ def write_esri_grid(folder: Path) -> None:
     (folder / "sta.adf").write_bytes(struct.pack(">dddd", 0.0, 199.0, 99.5, 57.7))
     cells = struct.pack(">200f", *range(200))
     block = struct.pack(">h", len(cells) // 2 & 0x7FFF) + cells
-    (folder / "w001001.adf").write_bytes(b"\0" * 100 + block)
-    index = b"\0" * 100 + struct.pack(">ii", 50, len(cells) // 2)
-    (folder / "w001001x.adf").write_bytes(index)
+    index = struct.pack(">ii", 50, len(cells) // 2)
+    for name, content in (("w001001.adf", block), ("w001001x.adf", index)):
+        start = bytearray(100)
+        start[:6] = b"\x00\x00\x27\x0a\xff\xff"
+        struct.pack_into(">i", start, 24, (100 + len(content)) // 2)
+        (folder / name).write_bytes(bytes(start) + content)
     (folder / "prj.adf").write_text(srs(3763).ExportToWkt(["FORMAT=WKT1_ESRI"]))
 
 

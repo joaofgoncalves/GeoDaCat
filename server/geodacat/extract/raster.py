@@ -21,11 +21,9 @@ def read_rasters(ds: Any, path: Path, fmt: Format) -> list[Dataset]:
         return [describe(ds, layer="", name=path.stem, fmt=fmt)]
     found: list[Dataset] = []
     for address, _ in ds.GetSubDatasets()[:MAX_SUBDATASETS]:
-        layer = address.rsplit(":", 1)[-1].strip('"/')
+        layer = layer_name(address)
         try:
-            part = gdal.OpenEx(
-                address, gdal.OF_RASTER | gdal.OF_READONLY, open_options=list(fmt.options)
-            )
+            part = open_address(address, fmt)
         except RuntimeError:
             continue  # one unusual variable must not hide the others
         if part.RasterCount > 0:
@@ -34,6 +32,23 @@ def read_rasters(ds: Any, path: Path, fmt: Format) -> list[Dataset]:
     # Files with coordinates often hold helper tables without any. Show those only if alone.
     located = [d for d in found if d.placement != "no-crs" or d.facts["has_coordinates"]]
     return located or found
+
+
+def layer_name(address: str) -> str:
+    """The last part of an address such as `NETCDF:"file.nc":temperature`."""
+    return address.rsplit(":", 1)[-1].strip('"/')
+
+
+def open_address(address: str, fmt: Format) -> Any:
+    flags = gdal.OF_RASTER | gdal.OF_READONLY
+    return gdal.OpenEx(address, flags, open_options=list(fmt.options))
+
+
+def open_subdataset(ds: Any, layer: str, fmt: Format) -> Any | None:
+    for address, _ in ds.GetSubDatasets():
+        if layer_name(address) == layer:
+            return open_address(address, fmt)
+    return None
 
 
 def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:

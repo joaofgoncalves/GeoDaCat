@@ -12,9 +12,7 @@ export function SystemCheck() {
     staleTime: Number.POSITIVE_INFINITY,
   });
   return (
-    <section className="system-check" aria-labelledby="system-title" aria-busy={check.isFetching}>
-      <h2 id="system-title">{t.title}</h2>
-      <p className="quiet">{t.intro}</p>
+    <section className="system-check" aria-busy={check.isFetching}>
       {check.isPending && <p>{t.running}</p>}
       {check.isError && (
         <>

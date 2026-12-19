@@ -1,5 +1,6 @@
-"""The program inside a reader process: one JSON line in, one JSON line out, per asset."""
+"""The program inside a reader process: one JSON line in, one JSON line out, per task."""
 
+import base64
 import faulthandler
 import json
 import os
@@ -9,14 +10,17 @@ from pathlib import Path
 from typing import Any
 
 from geodacat.crawl.protection import crash_quietly, lower_own_rights
+from geodacat.extract.documents import read_documents
 from geodacat.extract.model import Dataset, NotSpatial
-from geodacat.extract.reader import fingerprint, read_asset, set_up_gdal
+from geodacat.extract.reader import draw_preview, fingerprint, read_asset, set_up_gdal
+from geodacat.preview.image import NoPreview
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
 MAX_PROBLEM = 500
 NETWORK = "--network"
 
 Read = Callable[[Path, str], list[Dataset]]
+Task = dict[str, Any]
 
 
 def explain(error: Exception, path: Path) -> str:
@@ -27,18 +31,36 @@ def explain(error: Exception, path: Path) -> str:
     return text.replace(f"{path.parent}{os.sep}", "")[:MAX_PROBLEM]
 
 
-def answer(path: Path, format_name: str, read: Read) -> dict[str, Any]:
+def describe(task: Task, read: Read) -> dict[str, Any]:
+    path = Path(task["path"])
     try:
-        datasets = read(path, format_name)
-        return {
-            "status": "read",
-            "datasets": [d.to_json() for d in datasets],
-            "fingerprint": fingerprint(path),
-        }
+        datasets = read(path, task["format"])
     except NotSpatial:
         return {"status": "not-spatial"}
+    return {
+        "status": "read",
+        "datasets": [d.to_json() for d in datasets],
+        "fingerprint": fingerprint(path),
+        "documents": [d.to_json() for d in read_documents(path, task["members"])],
+    }
+
+
+def picture(task: Task) -> dict[str, Any]:
+    try:
+        made = draw_preview(
+            Path(task["path"]), task["format"], task["layer"], task["kind"], NETWORK in sys.argv
+        )
+    except NoPreview as error:
+        return {"status": "unreadable", "problem": str(error)}
+    image = base64.b64encode(made.data).decode("ascii")
+    return {"status": "drawn", "image": image, "partial": made.partial}
+
+
+def answer(task: Task, read: Read) -> dict[str, Any]:
+    try:
+        return picture(task) if task["do"] == "draw" else describe(task, read)
     except Exception as error:  # any failure concerns this one file only
-        return {"status": "unreadable", "problem": explain(error, path)}
+        return {"status": "unreadable", "problem": explain(error, Path(task["path"]))}
 
 
 def main(read: Read = read_asset) -> None:
@@ -53,7 +75,7 @@ def main(read: Read = read_asset) -> None:
         task = json.loads(line)
         # Works even when a library hangs, because it needs no Python code to run.
         faulthandler.dump_traceback_later(task["limit"] + GRACE, exit=True)
-        result = answer(Path(task["path"]), task["format"], read)
+        result = answer(task, read)
         faulthandler.cancel_dump_traceback_later()
         answers.write(json.dumps(result) + "\n")
         answers.flush()

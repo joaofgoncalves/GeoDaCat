@@ -28,10 +28,15 @@ func findLayout() (layout, error) {
 		}
 		l.data = filepath.Join(base, "GeoDaCat")
 	}
+	return l, nil
+}
+
+// prepare checks the installation and makes the folder for log files.
+func (l layout) prepare() error {
 	if _, err := os.Stat(l.python()); err != nil {
-		return layout{}, fmt.Errorf("the installation is incomplete, please install GeoDaCat again (%w)", err)
+		return fmt.Errorf("the installation is incomplete, please install GeoDaCat again (%w)", err)
 	}
-	return l, os.MkdirAll(l.logs(), 0o755)
+	return os.MkdirAll(l.logs(), 0o755)
 }
 
 func (l layout) python() string    { return filepath.Join(l.app, "runtime", "python.exe") }

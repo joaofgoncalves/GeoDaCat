@@ -1,15 +1,24 @@
 import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
-export type SystemReport = components["schemas"]["SystemReport"];
+type Schemas = components["schemas"];
+export type SystemReport = Schemas["SystemReport"];
+export type Source = Schemas["Source"];
+export type SourceOptions = Schemas["SourceOptions"];
+export type Folder = Schemas["Folder"];
+export type Item = Schemas["Item"];
+export type Details = Schemas["Details"];
+export type Page = Schemas["Page"];
+export type Footprints = Schemas["Footprints"];
+export type Kind = Item["kind"];
 
 export const api = createClient<paths>({ baseUrl: window.location.origin });
 
 /** Returns the data or throws with the server's own explanation. */
 export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
   const { data, error } = await request;
-  if (data !== undefined) return data;
-  throw new Error(explain(error));
+  if (error !== undefined) throw new Error(explain(error));
+  return data as T;
 }
 
 export function explain(error: unknown): string {

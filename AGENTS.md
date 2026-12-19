@@ -24,9 +24,10 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 | Command | Use |
 |---|---|
 | `pixi run check` | Lint, types, quick tests and contract check for all parts. Must pass before every commit |
-| `pixi run check-full` | Adds slow tests. Run before opening a pull request |
+| `pixi run check-full` | Adds the browser test in Edge. Run before opening a pull request |
 | `pixi run dev` | Server with reload on http://127.0.0.1:8737, data in `.dev-data/` |
 | `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Adds or updates a folder in the development catalogue; `list` shows it |
+| `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data for trying things |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |
 | `pixi run package` | Builds the installer into `dist/` |

@@ -1,0 +1,90 @@
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+
+const FOLDER = resolve("../build/e2e/Câmara");
+
+test("add a folder, find a dataset, open its location, remove the folder", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const revealed: string[] = [];
+  await page.route(/^https:/, (route) => route.abort()); // works without internet
+  await page.route("**/reveal", (route) => {
+    revealed.push(route.request().url());
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add folder" }).click();
+  await page.getByLabel("Folder", { exact: true }).fill("D:\\does not exist");
+  await page.getByRole("button", { name: "Add and scan" }).click();
+  await expect(page.getByRole("alert")).toContainText("not found");
+  await page.getByLabel("Folder", { exact: true }).fill(FOLDER);
+  await page.getByRole("button", { name: "Add and scan" }).click();
+
+  await expect(page.getByText("8 datasets")).toBeVisible();
+  await expect(page.getByText("Showing the simple one")).toBeVisible();
+  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+
+  const details = page.getByRole("region", { name: "Details" });
+  await page.getByRole("option", { name: /Parcels/ }).click();
+  await expect(details.getByRole("heading", { name: "Parcels" })).toBeVisible();
+  const preview = details.getByRole("img", { name: "Preview of Parcels" });
+  await expect
+    .poll(() => preview.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(100);
+  await expect(details.getByText("503", { exact: true })).toBeVisible();
+  await details.getByRole("button", { name: "Trees" }).click();
+  await expect(details.getByRole("heading", { name: "Trees" })).toBeVisible();
+
+  await page.getByRole("option", { name: /Roads/ }).click();
+  await expect(details.getByText("Example Town Hall")).toBeVisible();
+  await details.getByRole("button", { name: "Open folder" }).click();
+  await expect.poll(() => revealed.length).toBe(1);
+
+  await page.getByRole("button", { name: "Show the folders in Câmara" }).click();
+  await page.getByRole("button", { name: /^Imagery/ }).click();
+  await expect(page.getByText("2 datasets")).toBeVisible();
+  await page.getByRole("button", { name: /^All data/ }).click();
+
+  await page.getByRole("button", { name: "1 file needs attention" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Broken_download.tif");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Actions for Câmara" }).click();
+  await page.getByRole("menuitem", { name: "Remove…" }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("Add a folder to begin")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the results work with the keyboard and in the gallery", async ({ page }) => {
+  await page.route(/^https:/, (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add folder" }).click();
+  await page.getByLabel("Folder", { exact: true }).fill(FOLDER);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("8 datasets")).toBeVisible();
+
+  const list = page.getByRole("listbox");
+  const selected = list.getByRole("option", { selected: true });
+  await list.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(selected).toContainText("DTM_25m_2021");
+  await page.keyboard.press("End");
+  await expect(selected).toContainText("Weather_stations");
+  await page.keyboard.press("ArrowUp");
+  await expect(selected).toContainText("Trees");
+
+  await page.getByRole("button", { name: "Gallery" }).click();
+  await list.focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await expect(selected).toContainText("Land_cover_2018");
+
+  await page.getByRole("searchbox").fill("CAMARA satellite");
+  await expect(page.getByText("1 dataset", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Raster/ }).click();
+  await page.getByRole("searchbox").fill("nothing like this");
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await expect(page.getByText("8 datasets")).toBeVisible();
+});

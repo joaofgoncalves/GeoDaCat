@@ -1,27 +1,138 @@
+import { X } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
+import { useFreshResults, useSources } from "../api/queries";
+import { DetailsPanel } from "../details/DetailsPanel";
 import { en } from "../i18n/en";
+import { Results } from "../results/Results";
+import { AddFolderDialog } from "../sources/AddFolderDialog";
+import { SourcesPanel } from "../sources/SourcesPanel";
+import { useAppState } from "../state/state";
 import { SystemCheck } from "../system/SystemCheck";
+import { Dialog } from "../ui/Dialog";
+import { CommandBar } from "./CommandBar";
 import { StatusBar } from "./StatusBar";
+import { useNarrow } from "./useNarrow";
+
+// The map library is larger than everything else together, so the rest appears first.
+const FootprintMap = lazy(() => import("../map/FootprintMap"));
 
 export function App() {
+  const [dialog, setDialog] = useState<"add" | "system" | null>(null);
+  const sources = useSources();
+  const narrow = useNarrow();
+  useFreshResults();
+  const add = () => setDialog("add");
   return (
     <div className="app">
-      <header className="command-bar">
-        <img src="/icon.svg" alt="" width={20} height={20} />
-        <h1>{en.app}</h1>
-      </header>
-      <aside className="panel sources" aria-labelledby="sources-title">
-        <h2 id="sources-title">{en.sources.title}</h2>
-        <p>{en.sources.empty}</p>
-        <p className="quiet">{en.sources.next}</p>
-      </aside>
-      <main className="workspace">
-        <SystemCheck />
-      </main>
-      <aside className="panel details" aria-labelledby="details-title">
-        <h2 id="details-title">{en.details.title}</h2>
-        <p className="quiet">{en.details.empty}</p>
-      </aside>
+      <CommandBar onAdd={add} onSystemCheck={() => setDialog("system")} />
+      {sources.data === undefined ? (
+        <main className="welcome">
+          {sources.error && (
+            <p className="bad" role="alert">
+              {sources.error.message}
+            </p>
+          )}
+        </main>
+      ) : sources.data.length === 0 ? (
+        <Welcome onAdd={add} />
+      ) : narrow ? (
+        <Stacked />
+      ) : (
+        <SideBySide />
+      )}
       <StatusBar />
+      <Notice />
+      <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
+      <Dialog title={en.system.title} open={dialog === "system"} onClose={() => setDialog(null)}>
+        <SystemCheck />
+      </Dialog>
+    </div>
+  );
+}
+
+function SideBySide() {
+  const layout = useDefaultLayout({ id: "geodacat.columns", storage: localStorage });
+  return (
+    <Group {...layout} className="columns">
+      <Panel id="sources" defaultSize={250} minSize={180} maxSize="35">
+        <SourcesPanel />
+      </Panel>
+      <Separator className="divider" />
+      <Panel id="workspace" minSize={360}>
+        <Workspace />
+      </Panel>
+      <Separator className="divider" />
+      <Panel id="details" defaultSize={340} minSize={260} maxSize="45">
+        <DetailsPanel />
+      </Panel>
+    </Group>
+  );
+}
+
+function Workspace() {
+  const [state] = useAppState();
+  const layout = useDefaultLayout({ id: "geodacat.workspace", storage: localStorage });
+  if (!state.map) return <Results />;
+  return (
+    <Group {...layout} orientation="vertical" className="columns">
+      <Panel id="map" defaultSize="45" minSize={120}>
+        <Suspense fallback={<div className="map" />}>
+          <FootprintMap />
+        </Suspense>
+      </Panel>
+      <Separator className="divider flat" />
+      <Panel id="results" minSize={160}>
+        <Results />
+      </Panel>
+    </Group>
+  );
+}
+
+function Stacked() {
+  const [state] = useAppState();
+  return (
+    <div className="stacked">
+      <SourcesPanel />
+      <Results />
+      {state.selected && <DetailsPanel />}
+    </div>
+  );
+}
+
+function Welcome({ onAdd }: { onAdd: () => void }) {
+  return (
+    <main className="welcome">
+      <img src="/icon.svg" alt="" width={56} height={56} />
+      <h2>{en.welcome.title}</h2>
+      <p>{en.welcome.text}</p>
+      <button type="button" onClick={onAdd}>
+        {en.command.addFolder}
+      </button>
+    </main>
+  );
+}
+
+function Notice() {
+  const [{ notice }, dispatch] = useAppState();
+  if (!notice) return null;
+  return (
+    <div
+      key={notice.text}
+      className={notice.bad ? "toast bad" : "toast"}
+      role={notice.bad ? "alert" : "status"}
+      // Good news leaves by itself; problems stay until they are read.
+      onAnimationEnd={() => !notice.bad && dispatch({ do: "dismiss" })}
+    >
+      {notice.text}
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={en.close}
+        onClick={() => dispatch({ do: "dismiss" })}
+      >
+        <X size={14} />
+      </button>
     </div>
   );
 }

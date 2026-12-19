@@ -38,7 +38,9 @@ Type: filesandordirs; Name: "{app}\web"
 Type: filesandordirs; Name: "{app}\licenses"
 
 [Files]
-Source: "..\build\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+; First, so that it can be taken out quickly to ask a running copy to quit.
+Source: "..\{#AppFolder}\GeoDaCat.exe"; Flags: dontcopy
+Source: "..\{#AppFolder}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
 Name: "{userprograms}\GeoDaCat"; Filename: "{app}\GeoDaCat.exe"
@@ -59,9 +61,11 @@ var
   Code: Integer;
 begin
   Result := '';
-  if FileExists(ExpandConstant('{app}\GeoDaCat.exe')) then
-    if not Exec(ExpandConstant('{app}\GeoDaCat.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-      Result := 'GeoDaCat is still running. Quit it from its icon in the taskbar tray, then try again.';
+  { Any copy of this user, wherever it was started from. Otherwise the new version would
+    hand over to the old one. }
+  ExtractTemporaryFile('GeoDaCat.exe');
+  if not Exec(ExpandConstant('{tmp}\GeoDaCat.exe'), '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+    Result := 'GeoDaCat is still running. Quit it from its icon in the taskbar tray, then try again.';
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);

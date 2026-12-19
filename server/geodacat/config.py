@@ -37,6 +37,10 @@ class Settings:
     def log_dir(self) -> Path:
         return self.data_dir / "logs"
 
+    @property
+    def thumbs(self) -> Path:
+        return self.data_dir / "thumbs"
+
     def create_folders(self) -> None:
         for folder in (self.data_dir, self.log_dir):
             folder.mkdir(parents=True, exist_ok=True)

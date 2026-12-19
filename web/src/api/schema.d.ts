@@ -38,10 +38,406 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sources */
+        get: operations["listSources"];
+        put?: never;
+        /** Add Source */
+        post: operations["addSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Source
+         * @description Forgets a folder. The data itself is not touched.
+         */
+        delete: operations["removeSource"];
+        options?: never;
+        head?: never;
+        /** Change Source */
+        patch: operations["changeSource"];
+        trace?: never;
+    };
+    "/api/sources/{source_id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Scan Source */
+        post: operations["scanSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Folders */
+        get: operations["listFolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Problems */
+        get: operations["listProblems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Datasets */
+        get: operations["listDatasets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dataset */
+        get: operations["getDataset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Preview */
+        get: operations["getPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Document
+         * @description The original text of a metadata file. Never sent as XML or HTML a browser would run.
+         */
+        get: operations["getDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/footprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Footprints */
+        get: operations["listFootprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assets/{uid}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal Asset
+         * @description Shows the file selected in Windows Explorer on this computer.
+         */
+        post: operations["revealAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse */
+        get: operations["browse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Details */
+        Details: {
+            /** Uid */
+            uid: string;
+            /** Asset Uid */
+            asset_uid: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vector" | "raster" | "table";
+            /** Format */
+            format: string;
+            /** Layer */
+            layer: string;
+            /** Geometry Type */
+            geometry_type: string | null;
+            /** Feature Count */
+            feature_count: number | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** Band Count */
+            band_count: number | null;
+            /** Pixel Size */
+            pixel_size: number | null;
+            /** Crs Code */
+            crs_code: string | null;
+            /** Crs Name */
+            crs_name: string | null;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "placed" | "doubtful" | "no-crs" | "implausible" | "empty" | "none";
+            /** State */
+            state: string;
+            /** Size */
+            size: number;
+            /** Modified At */
+            modified_at: string;
+            /** Path */
+            path: string;
+            /** Source Id */
+            source_id: number;
+            /** Source Name */
+            source_name: string;
+            /** Online */
+            online: boolean;
+            /**
+             * Preview
+             * @enum {string}
+             */
+            preview: "none" | "waiting" | "ready" | "failed";
+            /** Preview Version */
+            preview_version: string | null;
+            /** Full Path */
+            full_path: string;
+            /** Members */
+            members: string[];
+            /** Problem */
+            problem: string | null;
+            /** Read At */
+            read_at: string | null;
+            /** Crs Wkt */
+            crs_wkt: string | null;
+            /** Bounds */
+            bounds: number[] | null;
+            /** Facts */
+            facts: {
+                [key: string]: unknown;
+            };
+            /** Siblings */
+            siblings: components["schemas"]["Sibling"][];
+            /** Documents */
+            documents: components["schemas"]["Document"][];
+            /** Preview Partial */
+            preview_partial: boolean;
+            /** Preview Problem */
+            preview_problem: string | null;
+        };
+        /** Document */
+        Document: {
+            /** Id */
+            id: number;
+            /** File */
+            file: string;
+            /** Standard */
+            standard: string;
+            /** Content */
+            content: {
+                [key: string]: string[];
+            };
+        };
+        /** FileProblem */
+        FileProblem: {
+            /** Asset Uid */
+            asset_uid: string;
+            /** Source Name */
+            source_name: string;
+            /** Path */
+            path: string;
+            /** Format */
+            format: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "unreadable" | "missing" | "cloud-only";
+            /** Problem */
+            problem: string | null;
+        };
+        /** Folder */
+        Folder: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Has Children */
+            has_children: boolean;
+            /** Datasets */
+            datasets: number;
+        };
+        /** FolderProblem */
+        FolderProblem: {
+            /** Source Name */
+            source_name: string;
+            /** Path */
+            path: string;
+            /** Problem */
+            problem: string;
+        };
+        /** Footprint */
+        Footprint: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "Feature";
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+            properties: components["schemas"]["FootprintProperties"];
+        };
+        /** FootprintProperties */
+        FootprintProperties: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vector" | "raster" | "table";
+        };
+        /** Footprints */
+        Footprints: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["Footprint"][];
+            /** Total */
+            total: number;
+            /** Bounds */
+            bounds: number[] | null;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /**
@@ -53,6 +449,207 @@ export interface components {
             version: string;
             /** Process Id */
             process_id: number;
+            /** Problem */
+            problem: string | null;
+        };
+        /**
+         * Item
+         * @description One line of the results.
+         */
+        Item: {
+            /** Uid */
+            uid: string;
+            /** Asset Uid */
+            asset_uid: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vector" | "raster" | "table";
+            /** Format */
+            format: string;
+            /** Layer */
+            layer: string;
+            /** Geometry Type */
+            geometry_type: string | null;
+            /** Feature Count */
+            feature_count: number | null;
+            /** Width */
+            width: number | null;
+            /** Height */
+            height: number | null;
+            /** Band Count */
+            band_count: number | null;
+            /** Pixel Size */
+            pixel_size: number | null;
+            /** Crs Code */
+            crs_code: string | null;
+            /** Crs Name */
+            crs_name: string | null;
+            /**
+             * Placement
+             * @enum {string}
+             */
+            placement: "placed" | "doubtful" | "no-crs" | "implausible" | "empty" | "none";
+            /** State */
+            state: string;
+            /** Size */
+            size: number;
+            /** Modified At */
+            modified_at: string;
+            /** Path */
+            path: string;
+            /** Source Id */
+            source_id: number;
+            /** Source Name */
+            source_name: string;
+            /** Online */
+            online: boolean;
+            /**
+             * Preview
+             * @enum {string}
+             */
+            preview: "none" | "waiting" | "ready" | "failed";
+            /** Preview Version */
+            preview_version: string | null;
+        };
+        /** LastScan */
+        LastScan: {
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Outcome */
+            outcome: string | null;
+            /** Unlisted */
+            unlisted: number;
+        };
+        /** NewSource */
+        NewSource: {
+            /**
+             * Include
+             * @default []
+             */
+            include: string[];
+            /**
+             * Exclude
+             * @default []
+             */
+            exclude: string[];
+            /** Max Depth */
+            max_depth?: number | null;
+            /** Path */
+            path: string;
+        };
+        /** Page */
+        Page: {
+            /** Total */
+            total: number;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["Item"][];
+        };
+        /** Place */
+        Place: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
+        /** Places */
+        Places: {
+            /** Path */
+            path: string;
+            /** Parent */
+            parent: string | null;
+            /** Folders */
+            folders: components["schemas"]["Place"][];
+        };
+        /** Problems */
+        Problems: {
+            /** Files */
+            files: components["schemas"]["FileProblem"][];
+            /** Folders */
+            folders: components["schemas"]["FolderProblem"][];
+        };
+        /** Sibling */
+        Sibling: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "vector" | "raster" | "table";
+        };
+        /** Source */
+        Source: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Online */
+            online: boolean;
+            /** Paused */
+            paused: boolean;
+            /** Include */
+            include: string[];
+            /** Exclude */
+            exclude: string[];
+            /** Max Depth */
+            max_depth: number | null;
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "listing" | "reading" | "drawing" | "paused" | "idle";
+            /** Assets */
+            assets: number;
+            /** Datasets */
+            datasets: number;
+            /** Unreadable */
+            unreadable: number;
+            /** Missing */
+            missing: number;
+            /** Cloud Only */
+            cloud_only: number;
+            /** To Read */
+            to_read: number;
+            /** To Draw */
+            to_draw: number;
+            last_scan: components["schemas"]["LastScan"] | null;
+        };
+        /** SourceChange */
+        SourceChange: {
+            /** Name */
+            name?: string | null;
+            /** Paused */
+            paused?: boolean | null;
+            options?: components["schemas"]["SourceOptions"] | null;
+        };
+        /** SourceOptions */
+        SourceOptions: {
+            /**
+             * Include
+             * @default []
+             */
+            include: string[];
+            /**
+             * Exclude
+             * @default []
+             */
+            exclude: string[];
+            /** Max Depth */
+            max_depth?: number | null;
         };
         /**
          * SystemReport
@@ -81,6 +678,19 @@ export interface components {
             missing_drivers: string[];
             /** Sample Raster Ok */
             sample_raster_ok: boolean;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -127,6 +737,444 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemReport"];
+                };
+            };
+        };
+    };
+    listSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"][];
+                };
+            };
+        };
+    };
+    addSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSource"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changeSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scanSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listFolders: {
+        parameters: {
+            query?: {
+                parent?: number | null;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Folder"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listProblems: {
+        parameters: {
+            query?: {
+                source?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problems"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listDatasets: {
+        parameters: {
+            query?: {
+                sort?: "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder";
+                descending?: boolean;
+                offset?: number;
+                limit?: number;
+                source?: number | null;
+                folder?: number | null;
+                kind?: ("vector" | "raster" | "table")[] | null;
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Details"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listFootprints: {
+        parameters: {
+            query?: {
+                /** @description west,south,east,north in degrees */
+                view?: string | null;
+                limit?: number;
+                source?: number | null;
+                folder?: number | null;
+                kind?: ("vector" | "raster" | "table")[] | null;
+                text?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Footprints"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revealAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Places"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

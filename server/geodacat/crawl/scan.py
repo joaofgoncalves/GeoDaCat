@@ -60,16 +60,61 @@ def scan(
     on_done: Callable[[jobs.Job, Answer], None] = lambda job, answer: None,
     command: tuple[str, ...] = READER,
     limit: float = TIME_LIMIT,
+    thumbs: Path | None = None,
 ) -> Listing:
     """Lists the source, then reads everything that waits."""
     stop = stop or Event()
-    run_id = start_run(catalogue, source_id)
-    listing = list_source(catalogue, source_id)
+    listing = list_and_queue(catalogue, source_id)
     on_listed(listing)
     if listing.outcome != "offline":
-        jobs.run(catalogue, workers, stop, on_done, command, limit)
-    finish_run(catalogue, run_id, listing, interrupted=stop.is_set())
+        jobs.run(catalogue, workers, stop, on_done, command, limit, thumbs)
+    with catalogue.write() as db:
+        close_finished_runs(db)
     return listing
+
+
+def list_and_queue(catalogue: Catalogue, source_id: int) -> Listing:
+    """Lists a source and keeps a record of it. The record closes when all is read."""
+    with catalogue.write() as db:
+        db.execute(
+            """UPDATE scan_run SET finished_at = ?, outcome = 'interrupted'
+               WHERE source_id = ? AND finished_at IS NULL""",
+            (now(), source_id),
+        )
+        run_id = db.execute(
+            "INSERT INTO scan_run (source_id, started_at) VALUES (?, ?)", (source_id, now())
+        ).lastrowid
+    listing = list_source(catalogue, source_id)
+    with catalogue.write() as db:
+        db.execute(
+            "UPDATE scan_run SET outcome = ?, counts = ?, problems = ? WHERE id = ?",
+            (
+                listing.outcome,
+                json.dumps(listing.counts),
+                json.dumps(listing.problems[:MAX_PROBLEMS], ensure_ascii=False),
+                run_id,
+            ),
+        )
+    return listing
+
+
+def close_finished_runs(db: sqlite3.Connection) -> None:
+    db.execute(
+        """UPDATE scan_run SET finished_at = ?
+           WHERE finished_at IS NULL AND outcome IS NOT NULL AND (outcome = 'offline' OR NOT EXISTS
+             (SELECT 1 FROM job j JOIN asset a ON a.id = j.asset_id
+              WHERE a.source_id = scan_run.source_id))""",
+        (now(),),
+    )
+
+
+def close_interrupted_runs(db: sqlite3.Connection) -> None:
+    """Runs whose listing never ended. Those that were still reading go on."""
+    db.execute(
+        """UPDATE scan_run SET finished_at = ?, outcome = 'interrupted'
+           WHERE finished_at IS NULL AND outcome IS NULL""",
+        (now(),),
+    )
 
 
 def list_source(catalogue: Catalogue, source_id: int) -> Listing:
@@ -176,32 +221,3 @@ class Folders:
         assert added.lastrowid
         self.ids[path.lower()] = added.lastrowid
         return added.lastrowid
-
-
-def start_run(catalogue: Catalogue, source_id: int) -> int:
-    with catalogue.write() as db:
-        db.execute(
-            """UPDATE scan_run SET finished_at = ?, outcome = 'interrupted'
-               WHERE source_id = ? AND finished_at IS NULL""",
-            (now(), source_id),
-        )
-        row = db.execute(
-            "INSERT INTO scan_run (source_id, started_at) VALUES (?, ?)", (source_id, now())
-        )
-    assert row.lastrowid
-    return row.lastrowid
-
-
-def finish_run(catalogue: Catalogue, run_id: int, listing: Listing, interrupted: bool) -> None:
-    with catalogue.write() as db:
-        db.execute(
-            """UPDATE scan_run SET finished_at = ?, outcome = ?, counts = ?, problems = ?
-               WHERE id = ?""",
-            (
-                now(),
-                "interrupted" if interrupted else listing.outcome,
-                json.dumps(listing.counts),
-                json.dumps(listing.problems[:MAX_PROBLEMS], ensure_ascii=False),
-                run_id,
-            ),
-        )

@@ -1,5 +1,9 @@
-"""The queue of assets to read. It is part of the catalogue, so it survives a restart."""
+"""The queue of work for the readers. It is part of the catalogue, so it survives a restart.
 
+Reading facts always goes before drawing previews, so that everything is findable early.
+"""
+
+import json
 import os
 import sqlite3
 from collections.abc import Callable
@@ -10,8 +14,15 @@ from pathlib import Path
 from threading import Event
 
 from geodacat.catalog.database import Catalogue
-from geodacat.catalog.datasets import save_answer
-from geodacat.crawl.readers import FOR_NETWORK, READER, TIME_LIMIT, Answer, ReaderProcess
+from geodacat.catalog.datasets import save_answer, save_drawing
+from geodacat.crawl.readers import (
+    FOR_NETWORK,
+    READER,
+    TIME_LIMIT,
+    Answer,
+    Drawing,
+    ReaderProcess,
+)
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
@@ -19,10 +30,31 @@ MAX_ATTEMPTS = 3
 
 @dataclass(frozen=True)
 class Job:
+    """Read the facts of one asset."""
+
     asset_id: int
     root: Path
     path: Path
     format: str
+    members: tuple[str, ...]
+    signature: str
+
+
+@dataclass(frozen=True)
+class DrawJob:
+    """Draw the preview of one dataset."""
+
+    dataset_id: int
+    uid: str
+    root: Path
+    path: Path
+    format: str
+    layer: str
+    kind: str
+    signature: str
+
+
+OnDone = Callable[[Job, Answer], None]
 
 
 def default_workers() -> int:
@@ -38,22 +70,30 @@ def add(db: sqlite3.Connection, asset_id: int, priority: int = 0) -> None:
 
 
 def recover(catalogue: Catalogue) -> None:
-    """Takes up jobs that were running when the program ended, possibly because of them."""
+    """Takes up work that was running when the program ended, possibly because of it."""
     with catalogue.write() as db:
         stuck = db.execute(
-            "SELECT asset_id FROM job WHERE running = 1 AND attempts >= ?", (MAX_ATTEMPTS,)
+            """SELECT a.id, a.signature FROM job j JOIN asset a ON a.id = j.asset_id
+               WHERE j.running = 1 AND j.attempts >= ?""",
+            (MAX_ATTEMPTS,),
         ).fetchall()
-        for (asset_id,) in stuck:
+        for asset_id, signature in stuck:
             problem = f"GeoDaCat ended {MAX_ATTEMPTS} times while reading this file."
-            finish(db, asset_id, Answer("unreadable", problem=problem))
+            finish(db, asset_id, signature, Answer("unreadable", problem=problem))
         db.execute("UPDATE job SET running = 0 WHERE running = 1")
+        db.execute(
+            """UPDATE preview SET running = 0,
+                 state = CASE WHEN attempts >= ? THEN 'failed' ELSE state END
+               WHERE running = 1""",
+            (MAX_ATTEMPTS,),
+        )
 
 
 def waiting(catalogue: Catalogue) -> int:
     with catalogue.read() as db:
         count: int = db.execute(
             """SELECT count(*) FROM job j JOIN asset a ON a.id = j.asset_id
-               JOIN source s ON s.id = a.source_id WHERE s.online = 1"""
+               JOIN source s ON s.id = a.source_id WHERE s.online = 1 AND s.paused = 0"""
         ).fetchone()[0]
     return count
 
@@ -61,9 +101,9 @@ def waiting(catalogue: Catalogue) -> int:
 def claim(catalogue: Catalogue) -> Job | None:
     with catalogue.write() as db:
         row = db.execute(
-            """SELECT a.id, s.path AS root, a.path, a.format
+            """SELECT a.id, s.path AS root, a.path, a.format, a.members, a.signature
                FROM job j JOIN asset a ON a.id = j.asset_id JOIN source s ON s.id = a.source_id
-               WHERE j.running = 0 AND s.online = 1
+               WHERE j.running = 0 AND s.online = 1 AND s.paused = 0
                ORDER BY j.priority DESC, j.asset_id LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -72,43 +112,157 @@ def claim(catalogue: Catalogue) -> Job | None:
             "UPDATE job SET running = 1, attempts = attempts + 1 WHERE asset_id = ?", (row["id"],)
         )
     root = Path(row["root"])
-    return Job(row["id"], root, root / row["path"], row["format"])
+    members = tuple(json.loads(row["members"]))
+    return Job(row["id"], root, root / row["path"], row["format"], members, row["signature"])
 
 
-def finish(db: sqlite3.Connection, asset_id: int, answer: Answer) -> None:
+def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
+    with catalogue.write() as db:
+        row = db.execute(
+            """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.kind, a.signature
+               FROM preview p JOIN dataset d ON d.id = p.dataset_id
+               JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+               WHERE p.state = 'waiting' AND p.running = 0 AND a.state = 'current'
+                 AND d.present = 1 AND s.online = 1 AND s.paused = 0
+               ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
+        ).fetchone()
+        if row is None:
+            return None
+        db.execute(
+            "UPDATE preview SET running = 1, attempts = attempts + 1 WHERE dataset_id = ?",
+            (row["id"],),
+        )
+    root = Path(row["root"])
+    return DrawJob(
+        row["id"], row["uid"], root, root / row["path"], row["format"], row["layer"],
+        row["kind"], row["signature"],
+    )  # fmt: skip
+
+
+def finish(db: sqlite3.Connection, asset_id: int, signature: str, answer: Answer) -> None:
+    row = db.execute("SELECT signature FROM asset WHERE id = ?", (asset_id,)).fetchone()
+    if row is None:
+        return  # the source was removed in the meantime
+    if row["signature"] != signature:
+        # The file changed while it was read. The answer is out of date, so read it again.
+        db.execute("UPDATE job SET running = 0 WHERE asset_id = ?", (asset_id,))
+        return
     save_answer(db, asset_id, answer)
     db.execute("DELETE FROM job WHERE asset_id = ?", (asset_id,))
+
+
+def want_previews(catalogue: Catalogue, dataset_ids: list[int], priority: int) -> None:
+    """Draws these first, because the user is looking at them."""
+    marks = ", ".join("?" * len(dataset_ids))
+    with catalogue.write() as db:
+        db.execute(
+            f"""UPDATE preview SET priority = ?
+                WHERE state = 'waiting' AND dataset_id IN ({marks})""",
+            (priority, *dataset_ids),
+        )
+
+
+class Worker:
+    """Does one piece of work after the other, with reader processes of its own."""
+
+    def __init__(
+        self,
+        catalogue: Catalogue,
+        thumbs: Path | None,
+        command: tuple[str, ...] = READER,
+        limit: float = TIME_LIMIT,
+        on_done: OnDone = lambda job, answer: None,
+    ) -> None:
+        self.catalogue = catalogue
+        self.thumbs = thumbs
+        self.on_done = on_done
+        self.local = ReaderProcess(command, limit)
+        self.remote = ReaderProcess((*command, *FOR_NETWORK), limit)
+        self.is_remote = lru_cache(on_network)
+        self.aborted = False
+
+    def step(self) -> bool:
+        """False when there was nothing to do."""
+        if job := claim(self.catalogue):
+            answer = self.reader(job.root).read(job.path, job.format, job.members)
+            if self.aborted:
+                self.give_back("job", "asset_id", job.asset_id)
+                return False
+            with self.catalogue.write() as db:
+                finish(db, job.asset_id, job.signature, answer)
+            self.on_done(job, answer)
+            return True
+        if self.thumbs and (drawing := claim_drawing(self.catalogue)):
+            made = self.reader(drawing.root).draw(
+                drawing.path, drawing.format, drawing.layer, drawing.kind
+            )
+            if self.aborted:
+                self.give_back("preview", "dataset_id", drawing.dataset_id)
+                return False
+            self.keep(drawing, made, self.thumbs)
+            return True
+        return False
+
+    def reader(self, root: Path) -> ReaderProcess:
+        return self.remote if self.is_remote(root) else self.local
+
+    def keep(self, job: DrawJob, made: Drawing, thumbs: Path) -> None:
+        if made.image:
+            target = thumb_file(thumbs, job.uid)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            unfinished = target.with_suffix(".part")
+            unfinished.write_bytes(made.image)
+            unfinished.replace(target)
+        with self.catalogue.write() as db:
+            save_drawing(db, job.dataset_id, job.signature, made)
+
+    def give_back(self, table: str, key: str, value: int) -> None:
+        """Quitting in the middle is not the file's fault, so it does not count as an attempt."""
+        with self.catalogue.write() as db:
+            db.execute(
+                f"UPDATE {table} SET running = 0, attempts = attempts - 1 WHERE {key} = ?",
+                (value,),
+            )
+
+    def abort(self) -> None:
+        """Called from another thread to quit at once."""
+        self.aborted = True
+        self.local.abort()
+        self.remote.abort()
+
+    def close(self) -> None:
+        self.local.close()
+        self.remote.close()
+
+
+def thumb_file(thumbs: Path, uid: str) -> Path:
+    """The end of a uid is random, so the files spread evenly over 256 folders."""
+    return thumbs / uid[-2:] / f"{uid}.webp"
 
 
 def run(
     catalogue: Catalogue,
     workers: int | None = None,
     stop: Event | None = None,
-    on_done: Callable[[Job, Answer], None] = lambda job, answer: None,
+    on_done: OnDone = lambda job, answer: None,
     command: tuple[str, ...] = READER,
     limit: float = TIME_LIMIT,
+    thumbs: Path | None = None,
 ) -> None:
-    """Reads until the queue is empty or `stop` is set."""
+    """Works until the queue is empty or `stop` is set. Used by the command line."""
     stop = stop or Event()
-    is_remote = lru_cache(on_network)
 
     def work() -> None:
-        local = ReaderProcess(command, limit)
-        remote = ReaderProcess((*command, *FOR_NETWORK), limit)
+        worker = Worker(catalogue, thumbs, command, limit, on_done)
         try:
-            while not stop.is_set() and (job := claim(catalogue)):
-                reader = remote if is_remote(job.root) else local
-                answer = reader.read(job.path, job.format)
-                with catalogue.write() as db:
-                    finish(db, job.asset_id, answer)
-                on_done(job, answer)
+            while not stop.is_set() and worker.step():
+                pass
         finally:
-            local.close()
-            remote.close()
+            worker.close()
 
     recover(catalogue)
-    count = min(workers or default_workers(), waiting(catalogue))
-    if count == 0:
+    count = workers or default_workers()
+    if waiting(catalogue) == 0 and thumbs is None:
         return
     with ThreadPoolExecutor(count, thread_name_prefix="reader") as pool:
         for future in [pool.submit(work) for _ in range(count)]:
