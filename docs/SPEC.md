@@ -20,7 +20,7 @@ Design scale: 100,000 datasets in one catalogue.
 | Part | Choice | Reason |
 |---|---|---|
 | Server, crawler | Python 3.13, FastAPI | Best access to GDAL, PDAL, laspy, trimesh, ifcopenshell |
-| Formats | GDAL 3.13 and drivers from conda-forge, through `pyogrio`/`rasterio` | All needed Windows drivers are there; PyPI wheels leave many out |
+| Formats | GDAL 3.13 and drivers from conda-forge, through its own Python bindings | All needed Windows drivers are there; PyPI wheels leave many out |
 | Catalogue | SQLite: WAL, R\*Tree, FTS5 | One file, nothing to administer. Only the server writes |
 | Interface | React, TypeScript, Vite, MapLibre GL, TanStack Table/Virtual, Radix, terra-draw | Same interface for host and network users |
 | `GeoDaCat.exe` | Small Go program | Tray, launcher and `geodacat://` link handler in one file; also the whole client install |

@@ -37,11 +37,6 @@ class Settings:
     def log_dir(self) -> Path:
         return self.data_dir / "logs"
 
-    @property
-    def gdal_side_files(self) -> Path:
-        """GDAL writes its `.aux.xml` files here instead of next to the user's data."""
-        return self.data_dir / "gdal-side-files"
-
     def create_folders(self) -> None:
-        for folder in (self.data_dir, self.log_dir, self.gdal_side_files):
+        for folder in (self.data_dir, self.log_dir):
             folder.mkdir(parents=True, exist_ok=True)

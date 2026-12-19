@@ -1,0 +1,296 @@
+import json
+import shutil
+import subprocess
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import fixtures
+import pytest
+from fixtures import Expected
+from shapely.geometry import box
+
+from geodacat.catalog import footprints
+from geodacat.catalog.database import Catalogue, CatalogueError
+from geodacat.crawl import jobs, listing, scan
+from geodacat.crawl.readers import Answer, ReaderProcess
+
+TROUBLED = (sys.executable, str(Path(__file__).parent / "troubled_reader.py"))
+
+
+def run(catalogue: Catalogue, folder: Path, **options: Any) -> tuple[scan.Listing, int]:
+    """Scans and returns the listing and how many assets were opened."""
+    opened: list[jobs.Job] = []
+    source = scan.add_source(catalogue, folder)
+    listing = scan.scan(
+        catalogue, source, on_done=lambda job, answer: opened.append(job), **options
+    )
+    return listing, len(opened)
+
+
+def states(catalogue: Catalogue) -> dict[str, str]:
+    with catalogue.read() as db:
+        return {r["path"]: r["state"] for r in db.execute("SELECT path, state FROM asset")}
+
+
+def problem(catalogue: Catalogue, path: str) -> str:
+    with catalogue.read() as db:
+        row = db.execute("SELECT problem FROM asset WHERE path = ?", (path,)).fetchone()
+    return str(row["problem"])
+
+
+@pytest.fixture
+def small(tmp_path: Path) -> Path:
+    folder = tmp_path / "Dados"
+    for name in ("a.tif", "sub/b.tif", "sub/c.tif"):
+        fixtures.write_raster(folder / name)
+    return folder
+
+
+def test_the_fixture_folder_is_catalogued_and_untouched(
+    data: tuple[Path, list[Expected]], tmp_path: Path
+) -> None:
+    folder, expected = data
+    before = fixtures.snapshot(folder)
+    with Catalogue(tmp_path) as catalogue:
+        listing, opened = run(catalogue, folder)
+        assert listing.outcome == "complete"
+        with catalogue.read() as db:
+            found = {
+                (r["path"], r["layer"]): (r["format"], r["kind"], r["crs_code"], r["placement"])
+                for r in db.execute(
+                    """SELECT a.path, d.layer, d.format, d.kind, d.crs_code, d.placement
+                       FROM dataset d JOIN asset a ON a.id = d.asset_id"""
+                )
+            }
+            near_fiji = footprints.intersecting(db, box(178, -18, 179.9, -17))
+            names = {
+                r["name"]
+                for r in db.execute("SELECT id, name FROM dataset")
+                if r["id"] in near_fiji
+            }
+        assert found == {
+            (e.path, e.layer): (e.format, e.kind, e.crs, e.placement) for e in expected
+        }
+        assert names == {"fiji", "mundo_0_360"}
+        assert Counter(states(catalogue).values())["not-spatial"] == 3
+        assert "outros/férias.jpg" not in states(catalogue)
+
+        # Nothing changed, so nothing may be opened.
+        listing, opened = run(catalogue, folder)
+        assert opened == 0
+        assert set(listing.counts) == {"unchanged"}
+    assert fixtures.snapshot(folder) == before
+
+
+def test_bad_files_are_reported_and_the_others_are_read(small: Path, tmp_path: Path) -> None:
+    for name in ("crash1.tif", "crash2.tif", "hang.tif", "noisy.tif", "writes.tif"):
+        shutil.copy(small / "a.tif", small / name)
+    broken = fixtures.broken_files(small)
+    before = fixtures.snapshot(small)
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small, command=TROUBLED, limit=4, workers=3)
+        found = states(catalogue)
+        bad = {path for path, state in found.items() if state == "unreadable"}
+        assert bad == {"crash1.tif", "crash2.tif", "hang.tif", "writes.tif", *broken}
+        assert {path for path, state in found.items() if state == "current"} == {
+            "a.tif", "sub/b.tif", "sub/c.tif", "noisy.tif",
+        }  # fmt: skip
+        assert "crashed" in problem(catalogue, "crash1.tif")
+        assert "longer than 4 seconds" in problem(catalogue, "hang.tif")
+        assert ".shx file" in problem(catalogue, "estragado/cut.shp")
+        assert str(small) not in problem(catalogue, "estragado/corrupt.tif")
+        assert jobs.waiting(catalogue) == 0
+    # "writes.tif" tried to create a file. Windows must have refused.
+    assert fixtures.snapshot(small) == before
+
+
+def test_changes_on_disk_reach_the_catalogue(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        with catalogue.read() as db:
+            ids = dict(db.execute("SELECT name, uid FROM dataset").fetchall())
+
+        fixtures.write_raster(small / "d.tif")
+        fixtures.write_raster(small / "a.tif", size=(30, 30))
+        (small / "sub/b.tif").rename(tmp_path / "b.tif")
+        listing, opened = run(catalogue, small)
+        assert listing.counts == {"new": 1, "changed": 1, "missing": 1, "unchanged": 1}
+        assert opened == 2
+        assert states(catalogue)["sub/b.tif"] == "missing"
+
+        (tmp_path / "b.tif").rename(small / "sub/b.tif")
+        listing, _ = run(catalogue, small)
+        assert listing.counts == {"returned": 1, "unchanged": 3}
+        with catalogue.read() as db:
+            rows = db.execute("SELECT name, uid, width FROM dataset").fetchall()
+        assert {r["name"]: r["uid"] for r in rows}.items() >= ids.items()  # ids are permanent
+        assert next(r["width"] for r in rows if r["name"] == "a") == 30
+
+
+def test_an_unplugged_drive_changes_nothing(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        before = states(catalogue)
+        small.rename(tmp_path / "unplugged")
+        source = 1
+        assert scan.scan(catalogue, source).outcome == "offline"
+        assert states(catalogue) == before
+        small.mkdir()  # a share that is mounted but empty
+        assert scan.scan(catalogue, source).outcome == "offline"
+        assert states(catalogue) == before
+        small.rmdir()
+        (tmp_path / "unplugged").rename(small)
+        listing, opened = run(catalogue, small)
+        assert (listing.outcome, opened) == ("complete", 0)
+
+
+def test_a_folder_that_cannot_be_listed_keeps_its_entries(
+    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        real = listing.walk
+
+        def walk_with_locked_folder(root: str, rules: Any, problems: Any) -> Any:
+            for folder in real(root, rules, problems):
+                if folder.path == "sub":
+                    problems.append(("sub", "Access is denied"))
+                else:
+                    yield folder
+
+        monkeypatch.setattr(scan, "walk", walk_with_locked_folder)
+        outcome = run(catalogue, small)[0].outcome
+        assert outcome == "partial"
+        assert states(catalogue)["sub/b.tif"] == "current"
+
+
+def test_a_scan_that_was_killed_continues_without_duplicates(small: Path, tmp_path: Path) -> None:
+    for i in range(40):
+        shutil.copy(small / "a.tif", small / f"n{i}.tif")
+    shutil.copy(small / "a.tif", small / "hang.tif")
+    program = (
+        "import sys, pathlib\n"
+        "from geodacat.catalog.database import Catalogue\n"
+        "from geodacat.crawl import scan\n"
+        "c = Catalogue(pathlib.Path(sys.argv[1]))\n"
+        "scan.scan(c, scan.add_source(c, pathlib.Path(sys.argv[2])), workers=2,\n"
+        "          command=(sys.executable, sys.argv[3]), limit=30)\n"
+    )
+    target = tmp_path / "catalogue"
+    process = subprocess.Popen(
+        [sys.executable, "-c", program, str(target), str(small), TROUBLED[1]]
+    )
+    time.sleep(4)  # everything but hang.tif is read by now, which still occupies a reader
+    assert process.poll() is None
+    process.kill()
+    process.wait()
+    with Catalogue(target) as catalogue:
+        assert jobs.waiting(catalogue) >= 1
+        run(catalogue, small)
+        assert set(states(catalogue).values()) == {"current"}
+        with catalogue.read() as db:
+            assert db.execute("SELECT count(*) FROM dataset").fetchone()[0] == 44
+            outcomes = [r[0] for r in db.execute("SELECT outcome FROM scan_run ORDER BY id")]
+        assert outcomes == ["interrupted", "complete"]
+
+
+def test_a_file_that_keeps_ending_the_program_is_given_up(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        scan.list_source(catalogue, scan.add_source(catalogue, small))
+        with catalogue.write() as db:
+            db.execute("UPDATE job SET running = 1, attempts = 3 WHERE asset_id = 1")
+        jobs.run(catalogue)
+        assert "ended 3 times" in problem(catalogue, "a.tif")
+        assert states(catalogue)["sub/b.tif"] == "current"
+
+
+def test_priority_decides_the_order(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        scan.list_source(catalogue, scan.add_source(catalogue, small))
+        with catalogue.write() as db:
+            (wanted,) = db.execute("SELECT id FROM asset WHERE path = 'sub/c.tif'").fetchone()
+            jobs.add(db, wanted, priority=5)
+        order: list[str] = []
+        jobs.run(catalogue, workers=1, on_done=lambda job, answer: order.append(job.path.name))
+        assert order[0] == "c.tif"
+
+
+def test_a_layer_that_disappears_is_kept_as_absent(tmp_path: Path) -> None:
+    folder = tmp_path / "Dados"
+    path = folder / "d.gpkg"
+    fixtures.write_vector(path, "GPKG", {"one": fixtures.SHAPE, "two": fixtures.SHAPE})
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, folder)
+        path.unlink()
+        fixtures.write_vector(path, "GPKG", {"one": fixtures.SHAPE, "new": fixtures.SHAPE})
+        run(catalogue, folder)
+        with catalogue.read() as db:
+            found = dict(db.execute("SELECT layer, present FROM dataset").fetchall())
+    assert found == {"one": 1, "two": 0, "new": 1}
+
+
+def test_folders_inside_each_other_are_refused(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        first = scan.add_source(catalogue, small)
+        assert scan.add_source(catalogue, Path(str(small).upper())) == first
+        with pytest.raises(CatalogueError, match="already covered"):
+            scan.add_source(catalogue, small / "sub")
+        with pytest.raises(CatalogueError, match="already added"):
+            scan.add_source(catalogue, tmp_path)
+        with pytest.raises(CatalogueError, match="not found"):
+            scan.add_source(catalogue, tmp_path / "nothing")
+
+
+def test_a_reader_is_replaced_after_a_crash(small: Path) -> None:
+    shutil.copy(small / "a.tif", small / "crash.tif")
+    reader = ReaderProcess(TROUBLED)
+    try:
+        assert reader.read(small / "crash.tif", "GeoTIFF").status == "unreadable"
+        answer: Answer = reader.read(small / "a.tif", "GeoTIFF")
+        assert answer.status == "read"
+        assert answer.fingerprint
+    finally:
+        reader.close()
+
+
+def test_the_commands(small: Path, tmp_path: Path) -> None:
+    def geodacat(*args: str) -> subprocess.CompletedProcess[str]:
+        command = [sys.executable, "-m", "geodacat", *args, "--data-dir", str(tmp_path / "c")]
+        return subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
+
+    done = geodacat("scan", str(small))
+    assert done.returncode == 0, done.stderr
+    assert "3 new" in done.stdout
+    rows = [json.loads(line) for line in geodacat("list", "--json").stdout.splitlines()]
+    assert [r["path"] for r in rows] == ["a.tif", "sub/b.tif", "sub/c.tif"]
+    missing = geodacat("scan", str(tmp_path / "nothing"))
+    assert missing.returncode == 1
+    assert "not found" in missing.stderr
+
+
+def as_share(path: Path) -> Path:
+    """The same folder through this computer's own administrative share."""
+    path = path.resolve()
+    return Path(f"\\\\localhost\\{path.drive[0]}${str(path)[2:]}")
+
+
+def test_a_network_share_is_read_and_untouched(
+    data: tuple[Path, list[Expected]], tmp_path: Path
+) -> None:
+    folder, expected = data
+    share = as_share(folder)
+    if not share.is_dir():
+        pytest.skip("this account cannot open the share")
+    before = fixtures.snapshot(folder)
+    with Catalogue(tmp_path) as catalogue:
+        run(catalogue, share)
+        unread = {
+            p: problem(catalogue, p) for p, s in states(catalogue).items() if s == "unreadable"
+        }
+        assert unread == {}
+        with catalogue.read() as db:
+            assert db.execute("SELECT count(*) FROM dataset").fetchone()[0] == len(expected)
+    assert fixtures.snapshot(folder) == before

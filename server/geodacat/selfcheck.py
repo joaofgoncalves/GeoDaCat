@@ -1,6 +1,9 @@
 """Proves that the bundled libraries work wherever the program is installed."""
 
+import json
+import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -34,43 +37,53 @@ def sqlite_features() -> dict[str, bool]:
     return found
 
 
-def read_sample_raster() -> dict[str, Any]:
-    """Writes a small GeoTIFF in Portuguese national coordinates and reads it back."""
-    import numpy as np
-    import rasterio
-    from rasterio.transform import from_origin
+def read_sample_raster() -> bool:
+    """Writes a small GeoTIFF near Lisbon in Portugal's national grid and locates it.
 
-    from geodacat.extract.raster import read_raster
+    A real reader process does the reading, so this also tests the start of such a process.
+    """
+    from osgeo import gdal, osr
+
+    from geodacat.crawl.readers import ReaderProcess
 
     with tempfile.TemporaryDirectory(prefix="geodacat-") as folder:
         path = Path(folder) / "elevação.tif"
-        with rasterio.open(
-            path, "w", driver="GTiff", width=20, height=10, count=1, dtype="float32",
-            crs="EPSG:3763", transform=from_origin(-87000, -100000, 50, 50),
-        ) as out:  # fmt: skip
-            out.write(np.arange(200, dtype="float32").reshape(1, 10, 20))
-        return read_raster(path)
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(3763)
+        ds = gdal.GetDriverByName("GTiff").Create(str(path), 20, 10, 1, gdal.GDT_Float32)
+        ds.SetSpatialRef(srs)
+        ds.SetGeoTransform((-87000, 50, 0, -100000, 0, -50))
+        ds = None
+        reader = ReaderProcess()
+        answer = reader.read(path, "GeoTIFF")
+        reader.close()
+    if answer.status != "read":
+        raise RuntimeError(f"The test raster could not be read: {answer.problem}")
+    shape = answer.datasets[0].shape()
+    if shape is None or answer.datasets[0].crs_code != "EPSG:3763":
+        return False
+    west, south, east, north = shape.bounds
+    # Wrong coordinates mean that PROJ did not find its data files.
+    return bool(-9.3 < west < east < -9.0 and 38.6 < south < north < 38.9)
 
 
 def run() -> dict[str, Any]:
-    import pyogrio
-    import rasterio
     import shapely
+    from osgeo import gdal
 
-    with rasterio.Env() as env:
-        raster = set(env.drivers())
-    vector = set(pyogrio.list_drivers())
+    from geodacat.extract.reader import set_up_gdal
+
+    set_up_gdal()
+    drivers = [gdal.GetDriver(i) for i in range(gdal.GetDriverCount())]
+    raster = {d.ShortName for d in drivers if d.GetMetadataItem("DCAP_RASTER")}
+    vector = {d.ShortName for d in drivers if d.GetMetadataItem("DCAP_VECTOR")}
     features = sqlite_features()
-    sample = read_sample_raster()
-    west, south, east, north = sample["bounds_wgs84"] or (0, 0, 0, 0)
-    missing = sorted({d for d in RASTER_DRIVERS if d not in raster}
-                     | {d for d in VECTOR_DRIVERS if d not in vector})  # fmt: skip
-    # The sample lies near Lisbon. Wrong coordinates mean that PROJ did not find its data files.
-    sample_ok = -9.3 < west < east < -9.0 and 38.6 < south < north < 38.9
+    missing = sorted((set(RASTER_DRIVERS) - raster) | (set(VECTOR_DRIVERS) - vector))
+    sample_ok = read_sample_raster()
     return {
         "ok": not missing and all(features.values()) and sample_ok,
         "python": sys.version.split()[0],
-        "gdal": rasterio.__gdal_version__,
+        "gdal": gdal.__version__,
         "geos": shapely.geos_version_string,
         "sqlite": sqlite3.sqlite_version,
         "sqlite_features": features,
@@ -79,3 +92,30 @@ def run() -> dict[str, Any]:
         "missing_drivers": missing,
         "sample_raster_ok": sample_ok,
     }
+
+
+class SelfCheckError(Exception):
+    """The check itself could not run. The message is fit to show to the user."""
+
+
+def run_in_own_process(timeout: float = 60) -> dict[str, Any]:
+    """For the server, which never loads the format libraries itself."""
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    try:
+        done = subprocess.run(
+            [sys.executable, "-m", "geodacat", "selfcheck"],
+            capture_output=True,
+            timeout=timeout,
+            env={**os.environ, "PYTHONUTF8": "1"},
+            stdin=subprocess.DEVNULL,
+            creationflags=flags,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise SelfCheckError(f"It took longer than {timeout:g} seconds.") from error
+    output = done.stdout.decode("utf-8", errors="replace").strip()
+    if not output:
+        lines = done.stderr.decode("utf-8", errors="replace").strip().splitlines()
+        raise SelfCheckError(lines[-1] if lines else f"It stopped ({done.returncode}).")
+    result: dict[str, Any] = json.loads(output.splitlines()[-1])
+    return result

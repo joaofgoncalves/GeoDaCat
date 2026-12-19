@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from geodacat import __version__
 from geodacat.api.security import LocalRequestsOnly
 from geodacat.config import Settings, default_data_dir, default_web_dir
-from geodacat.extract.worker import ExtractionError, run_worker
+from geodacat.selfcheck import SelfCheckError, run_in_own_process
 
 
 class Health(BaseModel):
@@ -52,8 +52,8 @@ def create_app(settings: Settings) -> FastAPI:
         with checking:
             if not report:
                 try:
-                    report.append(SystemReport(**run_worker(settings, "selfcheck")))
-                except ExtractionError as error:
+                    report.append(SystemReport(**run_in_own_process()))
+                except SelfCheckError as error:
                     raise HTTPException(500, f"The self-check failed: {error}") from error
             return report[0]
 

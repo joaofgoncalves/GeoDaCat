@@ -12,6 +12,10 @@ Set-Location $root
 $version = (Select-String -Path server\geodacat\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
 Write-Host "GeoDaCat $version"
 
+if (Get-Process GeoDaCat -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$app\*" }) {
+    throw 'GeoDaCat is running from build\app. Quit it from its icon in the taskbar tray first.'
+}
+
 Write-Host '1/5 Web interface'
 Push-Location web
 if (-not (Test-Path node_modules)) { npm ci --no-audit --no-fund }

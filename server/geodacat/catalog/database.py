@@ -1,0 +1,148 @@
+"""Opens the catalogue file. One process owns it and one connection writes (ADR 2)."""
+
+import sqlite3
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from queue import Empty, SimpleQueue
+from threading import RLock
+from types import TracebackType
+from typing import IO, Self
+
+from geodacat.paths import on_network
+
+MIGRATIONS = Path(__file__).parent / "migrations"
+APPLICATION_ID = 0x47444354  # "GDCT", marks the file as ours
+
+
+class CatalogueError(Exception):
+    """The catalogue cannot be used. The message is fit to show to the user."""
+
+
+def migration_files() -> list[tuple[int, Path]]:
+    files = sorted(MIGRATIONS.glob("[0-9]*.sql"))
+    return [(int(path.name.split("_")[0]), path) for path in files]
+
+
+def migrate(db: sqlite3.Connection, target: int | None = None) -> None:
+    """Applies the migrations that are missing, each one completely or not at all."""
+    files = migration_files()
+    latest = files[-1][0]
+    version: int = db.execute("PRAGMA user_version").fetchone()[0]
+    if version > latest:
+        raise CatalogueError(
+            "This catalogue was made by a newer version of GeoDaCat. Please update GeoDaCat."
+        )
+    for number, path in files:
+        if version < number <= (target or latest):
+            script = path.read_text(encoding="utf-8")
+            try:
+                db.executescript(
+                    f"BEGIN IMMEDIATE;\n{script}\nPRAGMA user_version = {number};\nCOMMIT;"
+                )
+            except sqlite3.Error:
+                if db.in_transaction:
+                    db.execute("ROLLBACK")
+                raise
+
+
+class OwnerLock:
+    """Held while a process uses the catalogue. Windows frees it even after a crash."""
+
+    def __init__(self, path: Path) -> None:
+        self.file: IO[bytes] = path.open("a+b")
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                self.file.seek(0)
+                msvcrt.locking(self.file.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            self.file.close()
+            raise CatalogueError(
+                "Another copy of GeoDaCat is using this catalogue. Quit it first."
+            ) from error
+
+    def release(self) -> None:
+        self.file.close()
+
+
+class Catalogue:
+    def __init__(self, folder: Path) -> None:
+        if on_network(folder):
+            raise CatalogueError(
+                f"The catalogue cannot be kept on a network drive ({folder}), because its "
+                "database can be damaged there. Choose a folder on this computer."
+            )
+        folder.mkdir(parents=True, exist_ok=True)
+        self.path = folder / "catalogue.sqlite"
+        self.lock = OwnerLock(folder / "catalogue.lock")
+        self.readers: SimpleQueue[sqlite3.Connection] = SimpleQueue()
+        self.writing = RLock()
+        try:
+            self.writer = self._connect()
+            self.writer.execute("PRAGMA journal_mode = WAL")
+            self.writer.execute("PRAGMA synchronous = NORMAL")
+            self.writer.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+            migrate(self.writer)
+        except BaseException:
+            self.lock.release()
+            raise
+
+    def _connect(self, read_only: bool = False) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=10)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA temp_store = MEMORY")
+        if read_only:
+            db.execute("PRAGMA query_only = ON")
+        return db
+
+    @contextmanager
+    def write(self) -> Iterator[sqlite3.Connection]:
+        """All changes in the block are saved together, or none of them after an error."""
+        with self.writing:
+            if self.writer.in_transaction:  # a block inside a block belongs to the outer one
+                yield self.writer
+                return
+            self.writer.execute("BEGIN IMMEDIATE")
+            try:
+                yield self.writer
+            except BaseException:
+                self.writer.execute("ROLLBACK")
+                raise
+            self.writer.execute("COMMIT")
+
+    @contextmanager
+    def read(self) -> Iterator[sqlite3.Connection]:
+        """One unchanging view of the catalogue, which never waits for the writer."""
+        try:
+            db = self.readers.get_nowait()
+        except Empty:
+            db = self._connect(read_only=True)
+        db.execute("BEGIN")
+        try:
+            yield db
+        finally:
+            db.execute("COMMIT")
+            self.readers.put(db)
+
+    def close(self) -> None:
+        with self.writing:
+            while not self.readers.empty():
+                self.readers.get().close()
+            self.writer.execute("PRAGMA optimize")
+            self.writer.close()
+            self.lock.release()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
+    ) -> None:
+        self.close()

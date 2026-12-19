@@ -1,0 +1,157 @@
+"""Opens one asset and returns its datasets. Runs only in a worker process."""
+
+import hashlib
+import locale
+import os
+import sys
+from pathlib import Path
+from typing import Any
+from xml.sax.saxutils import escape
+
+from osgeo import gdal, osr
+
+from geodacat.extract.model import Dataset, NotSpatial
+from geodacat.extract.raster import read_rasters
+from geodacat.extract.vector import CSV_OPTIONS, read_layers
+from geodacat.formats import BY_NAME, Format
+from geodacat.paths import extended, openable
+
+# A file in a scanned folder may point to the internet. The catalogue must not follow it.
+NETWORK_DRIVERS = (
+    "AmigoCloud", "Carto", "CSW", "DAAS", "EEDA", "EEDAI", "Elasticsearch", "ESRIC", "HTTP",
+    "MSSQLSpatial", "NGW", "OAPIF", "ODBC", "PLMOSAIC", "PLSCENES", "PostgreSQL", "STACIT",
+    "STACTA", "WCS", "WFS", "WMS", "WMTS",
+)  # fmt: skip
+SAMPLE = 64 * 1024
+SQLITE_FORMATS = ("GeoPackage", "SpatiaLite", "MBTiles")
+
+
+def set_up_gdal() -> None:
+    if sys.platform == "win32":
+        # The HDF4 library opens files by the C runtime's character set. Without this it finds
+        # no path with letters such as "ã". Only LC_CTYPE: decimal points must stay points.
+        locale.setlocale(locale.LC_CTYPE, ".UTF8")
+    gdal.UseExceptions()
+    osr.UseExceptions()
+    # The libraries misread accents in environment variables, for example when GeoDaCat is
+    # installed below C:/Users/José. Their own functions take the same folders correctly.
+    if folder := os.environ.get("PROJ_DATA"):
+        osr.SetPROJSearchPaths([folder])
+    if folder := os.environ.get("GDAL_DATA"):
+        gdal.SetConfigOption("GDAL_DATA", folder)
+    for name, value in {
+        "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".internet-access-is-off",
+        "GDAL_HTTP_TIMEOUT": "1",
+        "GDAL_VRT_ENABLE_PYTHON": "NO",  # a VRT can hold program code
+        "GDAL_VRT_ENABLE_RAWRASTERBAND": "NO",
+        "GDAL_CACHEMAX": "64",
+        "OGR_CSV_MAX_LINE_SIZE": "1000000",
+    }.items():
+        gdal.SetConfigOption(name, value)
+    for name in NETWORK_DRIVERS:
+        driver = gdal.GetDriverByName(name)
+        if driver:
+            driver.Deregister()
+
+
+def fingerprint(path: Path) -> str | None:
+    """Recognises the same content elsewhere: its size and a hash of both ends."""
+    path = Path(extended(path))
+    if path.is_dir():
+        files = sorted((p.name.lower(), p.stat().st_size) for p in path.iterdir() if p.is_file())
+        files = [f for f in files if not f[0].endswith(".lock")]
+        return "folder:" + hashlib.blake2b(repr(files).encode(), digest_size=16).hexdigest()
+    size = path.stat().st_size
+    digest = hashlib.blake2b(digest_size=16)
+    with path.open("rb") as file:
+        digest.update(file.read(SAMPLE))
+        if size > 2 * SAMPLE:
+            file.seek(-SAMPLE, 2)
+        digest.update(file.read(SAMPLE))
+    return f"{size}:{digest.hexdigest()}"
+
+
+def looks_unrelated(path: Path, fmt: Format) -> bool:
+    """A cheap look that spares GDAL the many .json files that have nothing to do with maps."""
+    if fmt.name != "GeoJSON" or path.suffix.lower() != ".json":
+        return False
+    with Path(extended(path)).open("rb") as file:
+        start = file.read(SAMPLE)
+    return not any(
+        word in start for word in (b'"Feature', b'"coordinates"', b'"geometries"', b'"rings"',
+                                   b'"paths"', b'"Topology"', b'"geometryType"')
+    )  # fmt: skip
+
+
+def uses_wal(path: str) -> bool:
+    with Path(path).open("rb") as file:
+        header = file.read(20)
+    return header.startswith(b"SQLite format 3") and 2 in header[18:20]
+
+
+def without_wal(path: str, suffix: str) -> str:
+    """A view of an SQLite file in GDAL's memory with a corrected header and the original content.
+
+    Opening a file in WAL mode creates two files beside it. The header alone decides that.
+    """
+    size = Path(path).stat().st_size
+    with Path(path).open("rb") as file:
+        header = bytearray(file.read(100))
+    if len(header) < 100:
+        raise RuntimeError("The file is empty or cut off.")
+    header[18:20] = b"\x01\x01"
+    start, view = "/vsimem/header.bin", f"/vsimem/view{suffix}"
+    regions = ((start, 0, len(header)), (escape(path), len(header), size - len(header)))
+    parts = "".join(
+        f"<SubfileRegion><Filename relative='0'>{name}</Filename>"
+        f"<DestinationOffset>{offset}</DestinationOffset><SourceOffset>{offset}</SourceOffset>"
+        f"<RegionLength>{length}</RegionLength></SubfileRegion>"
+        for name, offset, length in regions
+    )
+    text = f"<VSISparseFile><Length>{size}</Length>{parts}</VSISparseFile>"
+    gdal.FileFromMemBuffer(start, bytes(header))
+    gdal.FileFromMemBuffer(view, text.encode("utf-8"))
+    return f"/vsisparse/{view}"
+
+
+def open_dataset(path: Path, fmt: Format) -> Any:
+    flags = gdal.OF_READONLY | gdal.OF_VERBOSE_ERROR
+    if fmt.reads in ("raster", "both"):
+        flags |= gdal.OF_RASTER
+    if fmt.reads in ("vector", "both"):
+        flags |= gdal.OF_VECTOR
+    options = CSV_OPTIONS if fmt.name == "CSV" else list(fmt.options)
+    address = openable(path)
+    # SQLite also has a path limit of its own, which the view avoids.
+    if fmt.name in SQLITE_FORMATS and (uses_wal(address) or address != str(path)):
+        address = without_wal(address, path.suffix.lower())
+    if fmt.name == "HDF5":
+        # Many HDF5 files follow the NetCDF rules, and only that driver finds their position.
+        try:
+            return gdal.OpenEx(f'NETCDF:"{address}"', flags)
+        except RuntimeError:
+            pass
+    return gdal.OpenEx(address, flags, open_options=options)
+
+
+def read_asset(path: Path, format_name: str) -> list[Dataset]:
+    """Raises NotSpatial when there is nothing for the catalogue, RuntimeError when unreadable."""
+    fmt = BY_NAME[format_name]
+    if looks_unrelated(path, fmt):
+        raise NotSpatial
+    try:
+        ds = open_dataset(path, fmt)
+    except RuntimeError as error:
+        if fmt.ambiguous and "not recognized" in str(error):
+            raise NotSpatial from error
+        raise
+    found: list[Dataset] = []
+    if fmt.reads != "vector":
+        found += read_rasters(ds, path, fmt)
+    if fmt.reads != "raster":
+        found += read_layers(ds, path, fmt)
+    ds = None
+    # A .csv or .parquet with nothing but a table is not for this catalogue. A geodatabase is.
+    if fmt.ambiguous and all(d.kind == "table" for d in found):
+        raise NotSpatial
+    return found

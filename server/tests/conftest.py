@@ -1,9 +1,7 @@
 from pathlib import Path
 
-import numpy as np
+import fixtures
 import pytest
-import rasterio
-from rasterio.transform import from_origin
 
 from geodacat.config import Settings
 
@@ -18,15 +16,8 @@ def settings(tmp_path: Path) -> Settings:
     return result
 
 
-@pytest.fixture
-def data_folder(tmp_path: Path) -> Path:
-    """Stands for a folder of the user. Nothing may change in it."""
-    folder = tmp_path / "Dados da Região"
-    folder.mkdir()
-    with rasterio.open(
-        folder / "elevação.tif", "w", driver="GTiff", width=20, height=10, count=1,
-        dtype="float32", crs="EPSG:3763", transform=from_origin(-87000, -100000, 50, 50),
-    ) as out:  # fmt: skip
-        out.write(np.arange(200, dtype="float32").reshape(1, 10, 20))
-    (folder / "corrupt.tif").write_bytes(b"II*\x00" + b"\xff" * 200)
-    return folder
+@pytest.fixture(scope="session")
+def data(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[fixtures.Expected]]:
+    """The generated folder with every format. Shared by all tests, which must not change it."""
+    folder = tmp_path_factory.mktemp("Dados da Região")
+    return folder, fixtures.build(folder)

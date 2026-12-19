@@ -12,7 +12,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 
 ## Rules the code must always keep
 
-1. **Never write inside a crawled folder.** Open data read-only. Anything GDAL or SQLite wants to write goes to our own data folder.
+1. **Never write inside a crawled folder.** Open data only through `extract/reader.py`, which knows the ways GDAL writes side files. Reader processes have no write access on local drives (ADR 9), but on network drives our own care is the only protection.
 2. **One bad file never stops a scan.** Formats are read in worker processes with a time limit, never in the server process.
 3. **Unreachable is "offline", not "deleted".** Never mark entries missing when the source root cannot be read.
 4. **Do not open cloud-only files** (OneDrive placeholders). Opening downloads them.
@@ -26,6 +26,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 | `pixi run check` | Lint, types, quick tests and contract check for all parts. Must pass before every commit |
 | `pixi run check-full` | Adds slow tests. Run before opening a pull request |
 | `pixi run dev` | Server with reload on http://127.0.0.1:8737, data in `.dev-data/` |
+| `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Adds or updates a folder in the development catalogue; `list` shows it |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |
 | `pixi run package` | Builds the installer into `dist/` |
@@ -44,7 +45,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 ## Contracts between parts
 
 - **API:** FastAPI models are the source. After changing them run `pixi run contract` and commit the generated files. Never edit `docs/openapi.json` or `web/src/api/schema.d.ts` by hand.
-- **Formats:** each one is a file in `server/geodacat/extract/`, behind one shared interface. Adding a format must not need changes elsewhere.
+- **Formats:** `server/geodacat/formats.py` lists them for crawler, readers and interface. A format that GDAL reads needs one line there and a fixture in `server/tests/fixtures.py`. Others get a file in `server/geodacat/extract/` that returns the same `Dataset`.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 
 ## How to work

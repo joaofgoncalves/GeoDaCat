@@ -1,0 +1,119 @@
+"""Decides which files belong together. Looks at names only and opens nothing."""
+
+import hashlib
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from geodacat.crawl.listing import File, Folder, Rules, join
+from geodacat.formats import BY_SUFFIX
+
+# Found beside `name.tif` as `name.tfw` ...
+SAME_STEM = (
+    ".prj", ".aux.xml", ".aux", ".ovr", ".rrd", ".xml", ".iso.xml", ".qmd", ".qml", ".sld", ".rpb",
+    ".wld", ".tfw", ".tifw", ".tfwx", ".jgw", ".jpgw", ".jpegw", ".pgw", ".pngw", ".bpw", ".bmpw",
+    ".gfw", ".gifw", ".j2w", ".jp2w", ".blw", ".bqw",
+)  # fmt: skip
+# ... and as `name.tif.aux.xml`. A `-wal` file holds the newest changes to an SQLite file.
+WHOLE_NAME = (".aux.xml", ".ovr", ".msk", ".xml", ".vat.dbf", ".vat.cpg", ".hdr", "-wal")
+OWN_PARTS = {
+    ".shp": (
+        ".shx", ".dbf", ".cpg", ".cst", ".sbn", ".sbx", ".qix", ".fbn", ".fbx", ".ain", ".aih",
+        ".atx", ".ixs", ".mxs", ".shp.xml", ".qpj",
+    ),
+    ".tab": (".dat", ".map", ".id", ".ind"),
+    ".mif": (".mid",),
+    ".img": (".ige", ".hdr"),
+    ".bil": (".hdr", ".clr", ".stx"),
+    ".bip": (".hdr", ".clr", ".stx"),
+    ".bsq": (".hdr", ".clr", ".stx"),
+    ".flt": (".hdr",),
+}  # fmt: skip
+PICTURES = (".jpg", ".jpeg", ".png", ".bmp", ".gif")
+HEADER_DATA = ("", ".dat", ".raw", ".bin")  # what `name.hdr` may describe, besides known formats
+
+
+@dataclass(frozen=True, slots=True)
+class Asset:
+    path: str  # relative to the source; a folder for geodatabases and Esri grids
+    folder: str  # the folder it is shown in
+    name: str
+    format: str
+    members: tuple[str, ...]
+    size: int
+    modified_ns: int
+    signature: str
+    cloud_only: bool
+
+
+def group(folder: Folder, rules: Rules) -> list[Asset]:
+    """The assets in one folder. Empties `folder.folders` when the folder itself is an asset."""
+    whole = whole_folder_format(folder)
+    if whole:
+        folder.folders.clear()
+        parent, _, name = folder.path.rpartition("/")
+        files = [f for f in folder.files if not f.name.lower().endswith(".lock")]
+        if not files or not rules.wants_file(folder.path):
+            return []
+        return [make(folder.path, parent, name, whole, files)]
+
+    by_name = {f.name.lower(): f for f in folder.files}
+    found: list[Asset] = []
+    for file in folder.files:
+        path = join(folder.path, file.name)
+        format_name = file_format(file.name.lower(), by_name)
+        if format_name and rules.wants_file(path):
+            parts = [file, *companions(file.name.lower(), by_name)]
+            found.append(make(path, folder.path, file.name, format_name, parts))
+    return found
+
+
+def whole_folder_format(folder: Folder) -> str | None:
+    if not folder.path:
+        return None
+    if folder.path.lower().endswith(".gdb"):
+        return "File geodatabase"
+    if any(f.name.lower() == "hdr.adf" for f in folder.files):
+        return "Esri grid"
+    return None
+
+
+def split(name: str) -> tuple[str, str]:
+    stem, dot, suffix = name.rpartition(".")
+    return (stem, dot + suffix) if stem else (name, "")
+
+
+def file_format(name: str, by_name: dict[str, File]) -> str | None:
+    stem, suffix = split(name)
+    fmt = BY_SUFFIX.get(suffix)
+    has_header = f"{stem}.hdr" in by_name or f"{name}.hdr" in by_name
+    if fmt is None:
+        # ENVI data files can have any ending or none. Their header gives them away.
+        return "Raw raster" if suffix in HEADER_DATA and has_header else None
+    if fmt.name == "Raw raster" and not has_header:
+        return None
+    if suffix in PICTURES and not companions(name, by_name):
+        return None  # a photo, not a map
+    return fmt.name
+
+
+def companions(name: str, by_name: dict[str, File]) -> list[File]:
+    stem, suffix = split(name)
+    names = [stem + part for part in (*OWN_PARTS.get(suffix, ()), *SAME_STEM)]
+    names += [name + part for part in WHOLE_NAME]
+    return [by_name[n] for n in dict.fromkeys(names) if n in by_name and n != name]
+
+
+def make(path: str, folder: str, name: str, format_name: str, files: Iterable[File]) -> Asset:
+    parts = sorted(files, key=lambda f: f.name.lower())
+    text = "\n".join(f"{f.name.lower()}|{f.size}|{f.modified_ns}" for f in parts)
+    return Asset(
+        path=path,
+        folder=folder,
+        name=name,
+        format=format_name,
+        members=tuple(f.name for f in parts),
+        size=sum(f.size for f in parts),
+        modified_ns=max(f.modified_ns for f in parts),
+        signature=hashlib.blake2b(text.encode(), digest_size=16).hexdigest(),
+        cloud_only=any(f.cloud_only for f in parts),
+    )

@@ -26,7 +26,7 @@ class Check:
 
 
 def checks(full: bool) -> list[Check]:
-    tests = (PYTHON, "-m", "pytest") if full else (PYTHON, "-m", "pytest", "-m", "not slow")
+    tests = (PYTHON, "-m", "pytest", "-n", "4", *(() if full else ("-m", "not slow")))
     return [
         Check("server: lint", ("ruff", "check", "server", "scripts")),
         Check("server: format", ("ruff", "format", "--check", "server", "scripts")),
