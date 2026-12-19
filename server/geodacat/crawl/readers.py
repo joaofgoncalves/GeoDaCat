@@ -11,8 +11,12 @@ from pathlib import Path
 from threading import Timer
 from typing import Any
 
+import shapely
+from shapely.geometry.base import BaseGeometry
+
 from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
+from geodacat.preview.image import SIZE
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
 # Windows can refuse a process without write access everything on a share (ADR 9).
@@ -34,6 +38,8 @@ class Answer:
 class Drawing:
     image: bytes | None
     partial: bool = False
+    corners: list[list[float]] | None = None
+    outline: BaseGeometry | None = None
     problem: str | None = None
 
 
@@ -73,14 +79,25 @@ class ReaderProcess:
             problem=result.get("problem"),
         )
 
-    def draw(self, path: Path, format_name: str, layer: str, kind: str) -> Drawing:
+    def draw(
+        self,
+        path: Path,
+        format_name: str,
+        layer: str,
+        kind: str,
+        crs: str | None = None,
+        size: int = SIZE,
+    ) -> Drawing:
         result = self._ask(
-            {"do": "draw", "path": str(path), "format": format_name, "layer": layer, "kind": kind}
-        )
-        image = result.get("image")
+            {"do": "draw", "path": str(path), "format": format_name, "layer": layer, "kind": kind,
+             "crs": crs, "size": size}
+        )  # fmt: skip
+        image, outline = result.get("image"), result.get("outline")
         return Drawing(
             image=base64.b64decode(image) if image else None,
             partial=result.get("partial", False),
+            corners=result.get("corners"),
+            outline=shapely.from_wkb(outline) if outline else None,
             problem=result.get("problem"),
         )
 

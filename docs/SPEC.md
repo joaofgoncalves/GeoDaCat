@@ -55,15 +55,18 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 
 - **Footprint:** the extent first, refined in the background to the valid-data outline (raster), a hull (vector) or occupied cells (point cloud), then simplified. The interface says which kind it is.
 - **No CRS or implausible coordinates:** flagged. The user can assign a CRS or place the item on the map, in the catalogue only.
+- **Previews on the map:** the preview of the selected dataset is laid on the map in its place.
 - **Previews:** 512 px WebP from overviews or reduced reads, with a cap on bytes read from network drives. Elevation gets hillshade and colour, imagery a percentile stretch, vectors a style by geometry type. Clouds and meshes share one software renderer, so no graphics card is needed.
 
 ### Search
 
-- **Text:** names, path words, fields, metadata, tags. Accents are ignored and parts of words match. Names are split into keywords and years (`Lisboa_DTM_2019` → lisboa, dtm, 2019), kept separate from user tags.
-- **Map:** current view, rectangle, polygon, point with a distance in metres or km, or "overlaps this dataset". Relations: intersects, within, contains.
+- **Text:** names, path words, fields, metadata, tags. Accents are ignored and parts of words match. `"exact words"`, `-without`, `field:`, `folder:`, `name:` and `about:` narrow it down. Names are split into words and years (`Lisboa_DTM_2019` → lisboa, dtm, 2019).
+- **Recognised properties:** theme (elevation, imagery, transport …) and year, guessed from name, metadata and folder, and shown as guesses. Kept separate from user tags.
+- **Map:** current view, rectangle, polygon, point with a distance, or "overlaps this dataset". Relations: intersects, within, contains. Place names are found without internet.
 - **Ranking:** spatial results sort by how closely the footprint fits the search area. Otherwise world-wide datasets would top every search.
-- **Filters with counts:** type, format, CRS, resolution, year, source, project, tag, state. Any search can be saved as a smart collection.
-- **Many results:** the map draws the top footprints in view and shows counts per grid cell for the rest.
+- **Filters with counts:** type, theme, format, shapes, CRS, pixel size, year, place on the map, state, source; later project and tag. The address of the page holds the search. Any search can be saved as a smart collection (M6).
+- **Pictures without a position** (plots, scans, photos saved as TIFF and the like) are recognised, hidden at first, and shown with one click.
+- **Many results:** the map draws footprints that are large enough to see and shows counts for the others.
 
 ### Organising, repair, backup
 
@@ -93,6 +96,6 @@ Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, 
 
 - **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
 - **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.
-- **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` opens commands. Multi-select works everywhere, with keyboard support throughout.
+- **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` goes to the search box. Multi-select works everywhere, with keyboard support throughout.
 - **Basemaps:** [OpenFreeMap](https://openfreemap.org/) by default (no key, commercial use allowed), OSM, any XYZ/WMTS/PMTiles address you add, and a bundled low-detail world map for offline use.
 - **Language:** English, with all text kept in one place for translation.

@@ -47,6 +47,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 
 - **API:** FastAPI models are the source. After changing them run `pixi run contract` and commit the generated files. Never edit `docs/openapi.json` or `web/src/api/schema.d.ts` by hand.
 - **Formats:** `server/geodacat/formats.py` lists them for crawler, readers and interface. A format that GDAL reads needs one line there and a fixture in `server/tests/fixtures.py`. Others get a file in `server/geodacat/extract/` that returns the same `Dataset`.
+- **Search:** `search/engine.py` answers every question about many datasets from memory (ADR 10). A new filter needs a column in `search/snapshot.py`, a name in `FACETS` and `Choices`, and a label in `en.ts`. Raise `VERSION` in `catalog/indexing.py` when the rules for themes, years or texts change.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 
 ## How to work

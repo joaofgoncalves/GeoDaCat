@@ -2,7 +2,7 @@
 
 A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only the background map comes from the internet, and one click replaces it with a simple built-in map.
 
-**Status:** early development. You can add folders, watch them being scanned, and browse the results with previews, metadata and footprints on a map. Search by area, automatic rescans, projects and repair are still to come. The [roadmap](docs/plan/ROADMAP.md) shows what comes when; version 0.1 is the first one meant for testers.
+**Status:** early development. You can add folders, watch them being scanned, and browse the results with previews, metadata and footprints on a map. Search by words, by place or by an area drawn on the map, and narrow the results with filters. Automatic rescans, projects and repair are still to come. The [roadmap](docs/plan/ROADMAP.md) shows what comes when; version 0.1 is the first one meant for testers.
 
 ## Build it yourself
 
@@ -28,4 +28,4 @@ Read [AGENTS.md](AGENTS.md) first. It holds the rules for people and coding agen
 
 ## Licence
 
-The source code is under [Apache-2.0](LICENSE).
+The source code is under [Apache-2.0](LICENSE). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0).

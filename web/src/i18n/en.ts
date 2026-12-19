@@ -5,12 +5,64 @@ export const en = {
   close: "Close",
   kinds: { raster: "Raster", vector: "Vector", table: "Table" },
   command: {
-    filter: "Filter by name or folder",
-    clear: "Clear the filter",
+    search: "Search names, fields, metadata or a place",
+    clear: "Clear the text",
     show: "Show",
+    places: "Near a place",
+    tips: "Tips",
+    tip: [
+      ['"land cover"', "exactly these words together"],
+      ["-old", "without this word"],
+      ["field:name", "only in field names"],
+      ["folder:rivers", "only in folder names"],
+    ] as [string, string][],
     addFolder: "Add folder",
     menu: "More",
     systemCheck: "System check",
+  },
+  filters: {
+    title: "Filters",
+    active: "Active filters",
+    names: {
+      kind: "Type",
+      theme: "Theme",
+      format: "Format",
+      geometry: "Shapes",
+      resolution: "Pixel size",
+      crs: "Coordinate system",
+      position: "Place on the map",
+      state: "File",
+    },
+    closed: ["crs", "position", "state"],
+    year: "Year",
+    yearHint: "Click a bar to see one year. Hold Shift and click to extend the range.",
+    from: "From",
+    to: "to",
+    yearRange: (from: number | null, to: number | null) => {
+      if (from === to) return `${from}`;
+      if (from === null) return `until ${to}`;
+      return to === null ? `since ${from}` : `${from} to ${to}`;
+    },
+    positions: {
+      located: "Known",
+      doubtful: "Looks wrong",
+      missing: "Not stated",
+      picture: "Picture without a position",
+      none: "Has none",
+    },
+    states: {
+      current: "Available",
+      missing: "No longer there",
+      unreadable: "Unreadable",
+      waiting: "Waiting to be read",
+      offline: "Not reachable",
+    },
+    unknown: { theme: "No theme recognised", geometry: "No shapes" } as Record<string, string>,
+    notStated: "Not stated",
+    all: (n: number) => `Show all ${number(n)}`,
+    fewer: "Show fewer",
+    remove: (name: string) => `Remove the filter ${name}`,
+    clearAll: "Clear all",
   },
   welcome: {
     title: "Add a folder to begin",
@@ -81,10 +133,20 @@ export const en = {
     noneYet: "Nothing found yet.",
     noneHere: "No spatial data was found here.",
     clear: "Show everything",
+    pictures: {
+      hidden: (n: number) =>
+        n === 1
+          ? "1 picture without a position is hidden"
+          : `${number(n)} pictures without a position are hidden`,
+      show: "Show",
+      hide: "Hide pictures without a position",
+      hint: "Plots, scans and photos that were saved as images.",
+    },
     table: "Table",
     gallery: "Gallery",
     map: "Map",
     sort: "Sort by",
+    best: "Best match",
     columns: {
       name: "Name",
       format: "Format",
@@ -94,6 +156,7 @@ export const en = {
       size: "Size",
       modified: "Changed",
       kind: "Type",
+      year: "Year",
     },
     states: {
       missing: "Missing",
@@ -120,6 +183,10 @@ export const en = {
     copyPath: "Copy path",
     copied: "Path copied.",
     zoom: "Show on map",
+    overlapping: "Find overlapping data",
+    larger: "Open a larger preview",
+    drawingLarger: "Drawing a larger preview…",
+    noLarger: "A larger preview could not be drawn.",
     preview: (name: string) => `Preview of ${name}`,
     drawing: "The preview is being drawn.",
     noPreview: "No preview.",
@@ -130,6 +197,7 @@ export const en = {
     },
     notices: {
       "no-crs": "The file names no coordinate system, so it has no place on the map.",
+      picture: "An image without a position, such as a plot, a scan or a photo.",
       implausible:
         "The coordinates do not fit the coordinate system, so it has no place on the map.",
       doubtful:
@@ -150,7 +218,15 @@ export const en = {
     files: "Files",
     more: (n: number) => `and ${number(n)} more`,
     siblings: "Also in this file",
+    copies: "Identical copies",
+    yearFrom: {
+      name: "from its name",
+      metadata: "from its metadata",
+      folder: "from its folder",
+    },
     rows: {
+      theme: "Theme",
+      year: "Year",
       format: "Format",
       geometry: "Geometry",
       features: "Features",
@@ -181,13 +257,41 @@ export const en = {
   },
   map: {
     label: "Map of the footprints",
-    some: (shown: number, all: number) =>
-      `Showing the ${number(shown)} largest of ${number(all)} footprints. Zoom in for more.`,
     none: "None of these datasets has a place on the map.",
     online: "Detailed map from the internet",
     offline: "Simple map, without internet",
     fallback: "The detailed map cannot be reached. Showing the simple one.",
-    everything: "Show all footprints",
+    everything: "Show all results",
+    preview: "Lay the preview of the selected dataset on the map",
+    group: (n: number) => `${number(n)} datasets here. Zoom in.`,
+    one: "One small dataset. Select it.",
+    tools: "Search on the map",
+    box: "Search in a rectangle",
+    polygon: "Search in a polygon",
+    circle: "Search around a point",
+    follow: "Search only what the map shows",
+    drawing: {
+      box: "Drag a rectangle. Esc cancels.",
+      polygon: "Click the corners. Double-click to finish, Esc cancels.",
+      circle: "Press at the centre and drag outwards. Esc cancels.",
+    },
+    remove: "Remove the search area",
+    radius: "Radius",
+    relation: "Show data that",
+    relations: {
+      intersects: "touches the area",
+      within: "lies inside the area",
+      contains: "covers the whole area",
+    },
+    labels: {
+      box: "Rectangle",
+      polygon: "Polygon",
+      view: "Map view",
+      around: (what: string, radius: string) => `${radius} around ${what}`,
+      point: "a point",
+      dataset: (name: string) => `Overlaps ${name}`,
+      anotherDataset: "another dataset",
+    },
   },
   system: {
     title: "System check",
@@ -203,6 +307,8 @@ export const en = {
     textSearch: "Text search",
     partialSearch: "Search inside words",
     missing: "Missing formats",
+    credits:
+      "Place names: GeoNames, CC BY 4.0. Simple map: Natural Earth. Detailed map: OpenFreeMap, with data from OpenStreetMap.",
     yes: "Works",
     no: "Does not work",
   },

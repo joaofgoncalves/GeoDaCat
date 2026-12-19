@@ -68,7 +68,12 @@ try {
         Start-Sleep -Milliseconds 200
     }
     Assert ($source.datasets -eq 8 -and $source.unreadable -eq 1) "8 datasets and 1 unreadable file: $($source | ConvertTo-Json -Compress)"
-    $items = (Invoke-RestMethod "$url/api/datasets").items
+    Assert ($source.pictures -eq 1) 'the plot is recognised as a picture'
+    $near = '{"query": {"area": {"type": "circle", "lon": -9.14, "lat": 38.75, "radius": 5000}}, "facets": true}'
+    $found = Invoke-RestMethod "$url/api/search" -Method Post -Body $near -ContentType 'application/json'
+    Assert ($found.total -ge 6 -and $found.hidden_pictures -eq 0) "datasets around Lisbon: $($found.total)"
+    Assert ((Invoke-RestMethod "$url/api/places?text=evora")[0].country -eq 'PT') 'place names are found'
+    $items = (Invoke-RestMethod "$url/api/search" -Method Post -Body '{}' -ContentType 'application/json').items
     Assert (-not ($items | Where-Object preview -ne 'ready')) 'every dataset has a preview'
     $picture = Invoke-WebRequest "$url/api/datasets/$($items[0].uid)/preview"
     Assert ($picture.Headers['Content-Type'] -eq 'image/webp' -and $picture.RawContentLength -gt 1000) 'a preview is a picture'
@@ -79,7 +84,8 @@ try {
     Start-Sleep -Seconds 1
     $url = Get-Server
     Assert ((Invoke-RestMethod "$url/api/health").process_id -ne $before) 'the server was restarted'
-    Assert ((Invoke-RestMethod "$url/api/datasets").total -eq 8) 'the catalogue survived'
+    $all = Invoke-RestMethod "$url/api/search" -Method Post -Body '{}' -ContentType 'application/json'
+    Assert ($all.total -eq 8) 'the catalogue survived'
 
     Step 'Update while it is running'
     Install

@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from geodacat.api.services import OpenCatalogue, RunningCrawler
-from geodacat.catalog import queries
+from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
 
@@ -34,7 +34,8 @@ class Source(BaseModel):
     max_depth: int | None
     activity: Activity
     assets: int
-    datasets: int
+    datasets: int  # without pictures
+    pictures: int  # plots, scans and photos without a position
     unreadable: int
     missing: int
     cloud_only: int
@@ -128,6 +129,7 @@ def change_source(
     with catalogue.write() as db:
         if change.name is not None:
             db.execute("UPDATE source SET name = ? WHERE id = ?", (change.name, source_id))
+            indexing.forget(db, source_id)
         if change.paused is not None:
             db.execute("UPDATE source SET paused = ? WHERE id = ?", (change.paused, source_id))
     if change.options is not None:
@@ -150,6 +152,7 @@ def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCraw
         db.execute("DELETE FROM source WHERE id = ?", (source_id,))
     for (uid,) in uids:
         jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
+        jobs.large_file(crawler.thumbs, uid).unlink(missing_ok=True)
 
 
 @router.post("/sources/{source_id}/scan", operation_id="scanSource", status_code=202)

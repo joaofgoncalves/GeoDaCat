@@ -8,6 +8,7 @@ export default defineConfig({
   timeout: 60_000,
   reporter: "list",
   use: {
+    actionTimeout: 8_000,
     baseURL: `http://127.0.0.1:${PORT}`,
     channel: "msedge", // part of Windows, so no browser has to be downloaded
     viewport: { width: 1400, height: 900 },

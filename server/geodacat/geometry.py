@@ -158,6 +158,60 @@ def place(corners: Sequence[Point], crs: str | None) -> Place:
     return Place("placed" if is_expected(shape, ref.crs) else "doubtful", shape)
 
 
+def place_shape(shape: BaseGeometry, crs: str) -> BaseGeometry | None:
+    """Brings polygons from native coordinates to the globe. None when that fails anywhere."""
+    ref = reference(crs)
+    if ref is None:
+        return None
+
+    def ring(points: Sequence[Point]) -> BaseGeometry | None:
+        line = LineString(points)
+        dense = [(x, y) for x, y in shapely.segmentize(line, line.length / STEPS).coords]
+        if ref.crs.is_geographic:
+            dense = [(x, max(-90.0, min(90.0, y))) for x, y in dense]
+        globe = to_globe(dense, ref)
+        if len(finite(globe)) < len(globe):
+            return None
+        return outline(globe, ref.crs.is_geographic, dense)
+
+    parts = []
+    for polygon in shapely.get_parts(shape):
+        outside = ring(polygon.exterior.coords)
+        if outside is None:
+            return None
+        for hole in polygon.interiors:
+            inside = ring(hole.coords)
+            if inside is not None:
+                outside = outside.difference(inside)
+        parts.append(outside)
+    found = shapely.union_all(parts)
+    return None if found.is_empty else found
+
+
+def picture_corners(corners: Sequence[Point], crs: str) -> list[Point] | None:
+    """Where the corners of a preview lie, if it can be laid on a web map without visible error."""
+    ref = reference(crs)
+    if ref is None or len(corners) != 4:
+        return None
+    middle = (sum(x for x, _ in corners) / 4, sum(y for _, y in corners) / 4)
+    globe = to_globe([*corners, middle], ref)
+    if len(finite(globe)) < 5 or any(abs(lat) > 80 for _, lat in globe):
+        return None
+    *found, centre = [(near(lon, globe[0][0]), lat) for lon, lat in globe]
+    if max(lon for lon, _ in found) - min(lon for lon, _ in found) > 60:
+        return None
+
+    def mercator(point: Point) -> Point:
+        lon, lat = point
+        return lon, math.degrees(math.asinh(math.tan(math.radians(lat))))
+
+    flat = [mercator(point) for point in found]
+    x, y = mercator(centre)
+    off = math.hypot(sum(p[0] for p in flat) / 4 - x, sum(p[1] for p in flat) / 4 - y)
+    size = math.dist(flat[0], flat[2])
+    return found if size > 0 and off / size < 0.01 else None
+
+
 def ground_size(point: Point, right: Point, below: Point, crs: str | None) -> float | None:
     """Typical pixel size in metres, from a pixel's corner and the two corners next to it."""
     ref = reference(crs) if crs else None

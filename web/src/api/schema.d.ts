@@ -128,15 +128,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/datasets": {
+    "/api/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Datasets */
-        get: operations["listDatasets"];
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search Map */
+        post: operations["searchMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find Places */
+        get: operations["findPlaces"];
         put?: never;
         post?: never;
         delete?: never;
@@ -169,7 +203,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Preview */
+        /**
+         * Get Preview
+         * @description The preview. The large one is drawn when somebody asks for it, which can take a while.
+         */
         get: operations["getPreview"];
         put?: never;
         post?: never;
@@ -191,23 +228,6 @@ export interface paths {
          * @description The original text of a metadata file. Never sent as XML or HTML a browser would run.
          */
         get: operations["getDocument"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/footprints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Footprints */
-        get: operations["listFootprints"];
         put?: never;
         post?: never;
         delete?: never;
@@ -257,6 +277,133 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BoxArea */
+        BoxArea: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "box";
+            /** West */
+            west: number;
+            /** South */
+            south: number;
+            /** East */
+            east: number;
+            /** North */
+            north: number;
+        };
+        /**
+         * Cell
+         * @description Datasets too small to draw at this scale.
+         */
+        Cell: {
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Count */
+            count: number;
+            /** Bounds */
+            bounds: number[];
+            /** Uid */
+            uid: string | null;
+        };
+        /**
+         * Choices
+         * @description Ticked filters. Several values of one filter mean "any of these".
+         */
+        Choices: {
+            /**
+             * Kind
+             * @default []
+             */
+            kind?: string[];
+            /**
+             * Theme
+             * @default []
+             */
+            theme?: string[];
+            /**
+             * Format
+             * @default []
+             */
+            format?: string[];
+            /**
+             * Crs
+             * @default []
+             */
+            crs?: string[];
+            /**
+             * Geometry
+             * @default []
+             */
+            geometry?: string[];
+            /**
+             * Resolution
+             * @default []
+             */
+            resolution?: string[];
+            /**
+             * Position
+             * @default []
+             */
+            position?: string[];
+            /**
+             * State
+             * @default []
+             */
+            state?: string[];
+            /** Year From */
+            year_from?: number | null;
+            /** Year To */
+            year_to?: number | null;
+        };
+        /** CircleArea */
+        CircleArea: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "circle";
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Radius
+             * @description metres
+             */
+            radius: number;
+        };
+        /**
+         * Copy
+         * @description The same content in another place.
+         */
+        Copy: {
+            /** Uid */
+            uid: string;
+            /** Source Name */
+            source_name: string;
+            /** Path */
+            path: string;
+        };
+        /**
+         * DatasetArea
+         * @description The footprint of another dataset.
+         */
+        DatasetArea: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "dataset";
+            /**
+             * Uid
+             * Format: uuid
+             */
+            uid: string;
+        };
         /** Details */
         Details: {
             /** Uid */
@@ -295,6 +442,15 @@ export interface components {
              * @enum {string}
              */
             placement: "placed" | "doubtful" | "no-crs" | "implausible" | "empty" | "none";
+            /**
+             * Position
+             * @enum {string}
+             */
+            position: "located" | "doubtful" | "missing" | "picture" | "none";
+            /** Theme */
+            theme: string | null;
+            /** Year */
+            year: number | null;
             /** State */
             state: string;
             /** Size */
@@ -332,12 +488,20 @@ export interface components {
             facts: {
                 [key: string]: unknown;
             };
+            /** Year From */
+            year_from: ("name" | "metadata" | "folder") | null;
+            /** Outlined */
+            outlined: boolean;
             /** Siblings */
             siblings: components["schemas"]["Sibling"][];
+            /** Copies */
+            copies: components["schemas"]["Copy"][];
             /** Documents */
             documents: components["schemas"]["Document"][];
             /** Preview Partial */
             preview_partial: boolean;
+            /** Corners */
+            corners: number[][] | null;
             /** Preview Problem */
             preview_problem: string | null;
         };
@@ -353,6 +517,13 @@ export interface components {
             content: {
                 [key: string]: string[];
             };
+        };
+        /** FacetValue */
+        FacetValue: {
+            /** Value */
+            value: string;
+            /** Count */
+            count: number;
         };
         /** FileProblem */
         FileProblem: {
@@ -385,6 +556,13 @@ export interface components {
             /** Datasets */
             datasets: number;
         };
+        /** FolderEntry */
+        FolderEntry: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+        };
         /** FolderProblem */
         FolderProblem: {
             /** Source Name */
@@ -411,27 +589,8 @@ export interface components {
         FootprintProperties: {
             /** Uid */
             uid: string;
-            /** Name */
-            name: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "vector" | "raster" | "table";
-        };
-        /** Footprints */
-        Footprints: {
-            /**
-             * Type
-             * @constant
-             */
-            type: "FeatureCollection";
-            /** Features */
-            features: components["schemas"]["Footprint"][];
-            /** Total */
-            total: number;
-            /** Bounds */
-            bounds: number[] | null;
+            /** Kind */
+            kind: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -444,7 +603,7 @@ export interface components {
              * Name
              * @default GeoDaCat
              */
-            name: string;
+            name?: string;
             /** Version */
             version: string;
             /** Process Id */
@@ -493,6 +652,15 @@ export interface components {
              * @enum {string}
              */
             placement: "placed" | "doubtful" | "no-crs" | "implausible" | "empty" | "none";
+            /**
+             * Position
+             * @enum {string}
+             */
+            position: "located" | "doubtful" | "missing" | "picture" | "none";
+            /** Theme */
+            theme: string | null;
+            /** Year */
+            year: number | null;
             /** State */
             state: string;
             /** Size */
@@ -526,40 +694,82 @@ export interface components {
             /** Unlisted */
             unlisted: number;
         };
+        /** MapAnswer */
+        MapAnswer: {
+            /** Shapes */
+            shapes: components["schemas"]["Footprint"][];
+            /** Cells */
+            cells: components["schemas"]["Cell"][];
+            /** In View */
+            in_view: number;
+            /** Bounds */
+            bounds: number[] | null;
+        };
+        /** MapRequest */
+        MapRequest: {
+            /**
+             * @default {
+             *       "text": "",
+             *       "relation": "intersects",
+             *       "choices": {
+             *         "crs": [],
+             *         "format": [],
+             *         "geometry": [],
+             *         "kind": [],
+             *         "position": [],
+             *         "resolution": [],
+             *         "state": [],
+             *         "theme": []
+             *       },
+             *       "pictures": false
+             *     }
+             */
+            query?: components["schemas"]["Query"];
+            /** View */
+            view?: [
+                number,
+                number,
+                number,
+                number
+            ] | null;
+            /**
+             * Width
+             * @default 1000
+             */
+            width?: number;
+            /**
+             * Limit
+             * @default 1500
+             */
+            limit?: number;
+        };
         /** NewSource */
         NewSource: {
             /**
              * Include
              * @default []
              */
-            include: string[];
+            include?: string[];
             /**
              * Exclude
              * @default []
              */
-            exclude: string[];
+            exclude?: string[];
             /** Max Depth */
             max_depth?: number | null;
             /** Path */
             path: string;
         };
-        /** Page */
-        Page: {
-            /** Total */
-            total: number;
-            /** Kinds */
-            kinds: {
-                [key: string]: number;
-            };
-            /** Items */
-            items: components["schemas"]["Item"][];
-        };
         /** Place */
         Place: {
             /** Name */
             name: string;
-            /** Path */
-            path: string;
+            /** Country */
+            country: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** Places */
         Places: {
@@ -568,7 +778,20 @@ export interface components {
             /** Parent */
             parent: string | null;
             /** Folders */
-            folders: components["schemas"]["Place"][];
+            folders: components["schemas"]["FolderEntry"][];
+        };
+        /** PolygonArea */
+        PolygonArea: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "polygon";
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
         };
         /** Problems */
         Problems: {
@@ -576,6 +799,104 @@ export interface components {
             files: components["schemas"]["FileProblem"][];
             /** Folders */
             folders: components["schemas"]["FolderProblem"][];
+        };
+        /** Query */
+        Query: {
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /** Source */
+            source?: number | null;
+            /** Folder */
+            folder?: number | null;
+            /** Area */
+            area?: (components["schemas"]["BoxArea"] | components["schemas"]["PolygonArea"] | components["schemas"]["CircleArea"] | components["schemas"]["DatasetArea"]) | null;
+            /**
+             * Relation
+             * @default intersects
+             * @enum {string}
+             */
+            relation?: "intersects" | "within" | "contains";
+            /**
+             * @default {
+             *       "kind": [],
+             *       "theme": [],
+             *       "format": [],
+             *       "crs": [],
+             *       "geometry": [],
+             *       "resolution": [],
+             *       "position": [],
+             *       "state": []
+             *     }
+             */
+            choices?: components["schemas"]["Choices"];
+            /**
+             * Pictures
+             * @default false
+             */
+            pictures?: boolean;
+        };
+        /** Results */
+        Results: {
+            /** Total */
+            total: number;
+            /** Hidden Pictures */
+            hidden_pictures: number;
+            /** Items */
+            items: components["schemas"]["Item"][];
+            /** Facets */
+            facets: {
+                [key: string]: components["schemas"]["FacetValue"][];
+            } | null;
+        };
+        /** SearchRequest */
+        SearchRequest: {
+            /**
+             * @default {
+             *       "text": "",
+             *       "relation": "intersects",
+             *       "choices": {
+             *         "crs": [],
+             *         "format": [],
+             *         "geometry": [],
+             *         "kind": [],
+             *         "position": [],
+             *         "resolution": [],
+             *         "state": [],
+             *         "theme": []
+             *       },
+             *       "pictures": false
+             *     }
+             */
+            query?: components["schemas"]["Query"];
+            /**
+             * Sort
+             * @default name
+             * @enum {string}
+             */
+            sort?: "best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year";
+            /**
+             * Descending
+             * @default false
+             */
+            descending?: boolean;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /**
+             * Limit
+             * @default 100
+             */
+            limit?: number;
+            /**
+             * Facets
+             * @default false
+             */
+            facets?: boolean;
         };
         /** Sibling */
         Sibling: {
@@ -616,6 +937,8 @@ export interface components {
             assets: number;
             /** Datasets */
             datasets: number;
+            /** Pictures */
+            pictures: number;
             /** Unreadable */
             unreadable: number;
             /** Missing */
@@ -642,12 +965,12 @@ export interface components {
              * Include
              * @default []
              */
-            include: string[];
+            include?: string[];
             /**
              * Exclude
              * @default []
              */
-            exclude: string[];
+            exclude?: string[];
             /** Max Depth */
             max_depth?: number | null;
         };
@@ -953,17 +1276,76 @@ export interface operations {
             };
         };
     };
-    listDatasets: {
+    search: {
         parameters: {
-            query?: {
-                sort?: "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder";
-                descending?: boolean;
-                offset?: number;
-                limit?: number;
-                source?: number | null;
-                folder?: number | null;
-                kind?: ("vector" | "raster" | "table")[] | null;
-                text?: string;
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Results"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    searchMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    findPlaces: {
+        parameters: {
+            query: {
+                text: string;
             };
             header?: never;
             path?: never;
@@ -977,7 +1359,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page"];
+                    "application/json": components["schemas"]["Place"][];
                 };
             };
             /** @description Validation Error */
@@ -1024,7 +1406,9 @@ export interface operations {
     };
     getPreview: {
         parameters: {
-            query?: never;
+            query?: {
+                large?: boolean;
+            };
             header?: never;
             path: {
                 uid: string;
@@ -1069,43 +1453,6 @@ export interface operations {
                 };
                 content: {
                     "text/plain": string;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    listFootprints: {
-        parameters: {
-            query?: {
-                /** @description west,south,east,north in degrees */
-                view?: string | null;
-                limit?: number;
-                source?: number | null;
-                folder?: number | null;
-                kind?: ("vector" | "raster" | "table")[] | null;
-                text?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Footprints"];
                 };
             };
             /** @description Validation Error */

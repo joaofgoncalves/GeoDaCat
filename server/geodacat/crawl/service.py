@@ -3,14 +3,16 @@
 import logging
 import time
 from pathlib import Path
-from threading import Condition, Event, Thread
+from threading import Condition, Event, Lock, Thread
 
+from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl import jobs, scan
 from geodacat.crawl.readers import READER, TIME_LIMIT
 
 log = logging.getLogger(__name__)
 REST = 5.0  # seconds between looks at the queue when nobody calls
+LARGE = 1600  # pixels of the longer side of a large preview
 
 
 class Crawler:
@@ -33,6 +35,9 @@ class Crawler:
             jobs.Worker(catalogue, thumbs, command, limit)
             for _ in range(workers or jobs.default_workers())
         ]
+        self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
+        self.drawing = Lock()
+        self.working = 0  # readers that found something to do; only a hint, so without a lock
         self.threads = [Thread(target=self._list, name="listing", daemon=True)]
         self.threads += [
             Thread(target=self._work, args=(worker,), name=f"reader-{i}", daemon=True)
@@ -43,6 +48,7 @@ class Crawler:
         jobs.recover(self.catalogue)
         with self.catalogue.write() as db:
             scan.close_interrupted_runs(db)
+            indexing.prepare(db)
         for thread in self.threads:
             thread.start()
 
@@ -50,11 +56,11 @@ class Crawler:
         """Returns within moments. Unfinished work continues at the next start."""
         self.stopping.set()
         self.wake()
-        for worker in self.workers:
+        for worker in (*self.workers, self.viewer):
             worker.abort()
         for thread in self.threads:
             thread.join(timeout=5)
-        for worker in self.workers:
+        for worker in (*self.workers, self.viewer):
             worker.close()
 
     def request(self, source_id: int) -> None:
@@ -63,6 +69,27 @@ class Crawler:
             if source_id not in self.to_list:
                 self.to_list.append(source_id)
         self.wake()
+
+    def is_busy(self) -> bool:
+        return self.listing is not None or bool(self.to_list) or self.working > 0
+
+    def large_preview(self, uid: str) -> Path | None:
+        """Draws a large picture now, unless there is one. One at a time, beside the scan."""
+        file = jobs.large_file(self.thumbs, uid)
+        with self.drawing:
+            if file.is_file():
+                return file
+            job = jobs.find_drawing(self.catalogue, uid)
+            if job is None or self.stopping.is_set():
+                return None
+            made = self.viewer.reader(job.root).draw(
+                job.path, job.format, job.layer, job.kind, job.crs, LARGE
+            )
+            if not made.image:
+                return None
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(made.image)
+            return file
 
     def is_listing(self, source_id: int) -> bool:
         return self.listing == source_id or source_id in self.to_list
@@ -97,10 +124,14 @@ class Crawler:
             self.wake()
 
     def _work(self, worker: jobs.Worker) -> None:
+        had_work = False
         while not self.stopping.is_set():
             seen = self.calls
             try:
-                if worker.step():
+                has_work = worker.step()
+                self.working += has_work - had_work
+                had_work = has_work
+                if has_work:
                     continue
                 with self.catalogue.write() as db:
                     scan.close_finished_runs(db)

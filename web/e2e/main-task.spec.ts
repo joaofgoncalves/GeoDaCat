@@ -81,10 +81,10 @@ test("the results work with the keyboard and in the gallery", async ({ page }) =
   await page.keyboard.press("ArrowRight");
   await expect(selected).toContainText("Land_cover_2018");
 
-  await page.getByRole("searchbox").fill("CAMARA satellite");
+  await page.getByRole("combobox", { name: /Search names/ }).fill("CAMARA satellite");
   await expect(page.getByText("1 dataset", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^Raster/ }).click();
-  await page.getByRole("searchbox").fill("nothing like this");
+  await page.getByRole("combobox", { name: /Search names/ }).fill("nothing like this");
   await page.getByRole("button", { name: "Show everything" }).click();
   await expect(page.getByText("8 datasets")).toBeVisible();
 });

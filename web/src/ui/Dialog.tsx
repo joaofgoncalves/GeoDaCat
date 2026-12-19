@@ -8,16 +8,17 @@ interface Props {
   open: boolean;
   onClose: () => void;
   wide?: boolean;
+  full?: boolean;
   children: ReactNode;
 }
 
-export function Dialog({ title, open, onClose, wide, children }: Props) {
+export function Dialog({ title, open, onClose, wide, full, children }: Props) {
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Radix.Portal>
         <Radix.Overlay className="dialog-shade" />
         <Radix.Content
-          className={wide ? "dialog wide" : "dialog"}
+          className={full ? "dialog full" : wide ? "dialog wide" : "dialog"}
           aria-describedby={undefined}
           // Return to the page as it was, without a focus ring jumping to a menu that is gone.
           onCloseAutoFocus={(event) => event.preventDefault()}

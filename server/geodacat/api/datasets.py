@@ -3,11 +3,11 @@
 import subprocess
 import sys
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from geodacat.api.services import OpenCatalogue, RunningCrawler
@@ -38,6 +38,9 @@ class Item(BaseModel):
     crs_code: str | None
     crs_name: str | None
     placement: Literal["placed", "doubtful", "no-crs", "implausible", "empty", "none"]
+    position: Literal["located", "doubtful", "missing", "picture", "none"]
+    theme: str | None
+    year: int | None
     state: str
     size: int
     modified_at: str
@@ -49,16 +52,18 @@ class Item(BaseModel):
     preview_version: str | None
 
 
-class Page(BaseModel):
-    total: int
-    kinds: dict[str, int]
-    items: list[Item]
-
-
 class Sibling(BaseModel):
     uid: str
     name: str
     kind: Kind
+
+
+class Copy(BaseModel):
+    """The same content in another place."""
+
+    uid: str
+    source_name: str
+    path: str
 
 
 class Document(BaseModel):
@@ -76,63 +81,18 @@ class Details(Item):
     crs_wkt: str | None
     bounds: list[float] | None
     facts: dict[str, Any]
+    year_from: Literal["name", "metadata", "folder"] | None
+    outlined: bool
     siblings: list[Sibling]
+    copies: list[Copy]
     documents: list[Document]
     preview_partial: bool
+    corners: list[list[float]] | None
     preview_problem: str | None
-
-
-class FootprintProperties(BaseModel):
-    uid: str
-    name: str
-    kind: Kind
-
-
-class Footprint(BaseModel):
-    type: Literal["Feature"]
-    geometry: dict[str, Any]
-    properties: FootprintProperties
-
-
-class Footprints(BaseModel):
-    type: Literal["FeatureCollection"]
-    features: list[Footprint]
-    total: int
-    bounds: list[float] | None
-
-
-def filters(
-    source: int | None = None,
-    folder: int | None = None,
-    kind: Annotated[list[Kind] | None, Query()] = None,
-    text: Annotated[str, Query(max_length=200)] = "",
-) -> queries.Filters:
-    return queries.Filters(source, folder, tuple(kind or ()), text)
-
-
-Wanted = Annotated[queries.Filters, Depends(filters)]
 
 
 def full_path(source: str, path: str) -> str:
     return str(Path(source) / path)
-
-
-@router.get("/datasets", operation_id="listDatasets")
-def list_datasets(
-    wanted: Wanted,
-    catalogue: OpenCatalogue,
-    crawler: RunningCrawler,
-    sort: queries.Sort = "name",
-    descending: bool = False,
-    offset: Annotated[int, Query(ge=0)] = 0,
-    limit: Annotated[int, Query(ge=1, le=500)] = 100,
-) -> Page:
-    with catalogue.read() as db:
-        kinds = queries.count(db, wanted)
-        rows = queries.datasets(db, wanted, sort, descending, offset, limit)
-    crawler.look_first_at([row["id"] for row in rows if row["preview"] == "waiting"])
-    total = sum(n for kind, n in kinds.items() if not wanted.kinds or kind in wanted.kinds)
-    return Page(total=total, kinds=kinds, items=[Item(**row) for row in rows])
 
 
 @router.get("/datasets/{uid}", operation_id="getDataset")
@@ -146,9 +106,10 @@ def get_dataset(uid: UUID, catalogue: OpenCatalogue) -> Details:
 
 
 @router.get("/datasets/{uid}/preview", operation_id="getPreview", response_class=FileResponse)
-def get_preview(uid: UUID, crawler: RunningCrawler) -> FileResponse:
-    file = jobs.thumb_file(crawler.thumbs, str(uid))
-    if not file.is_file():
+def get_preview(uid: UUID, crawler: RunningCrawler, large: bool = False) -> FileResponse:
+    """The preview. The large one is drawn when somebody asks for it, which can take a while."""
+    file = crawler.large_preview(str(uid)) if large else jobs.thumb_file(crawler.thumbs, str(uid))
+    if file is None or not file.is_file():
         raise HTTPException(404, "There is no preview of this dataset yet.")
     # The address carries the version, so a browser may keep the picture for good.
     headers = {"Cache-Control": "private, max-age=31536000, immutable"}
@@ -163,27 +124,6 @@ def get_document(number: int, catalogue: OpenCatalogue) -> PlainTextResponse:
     if row is None:
         raise HTTPException(404, "This document is no longer in the catalogue.")
     return PlainTextResponse(row[0], headers={"X-Content-Type-Options": "nosniff"})
-
-
-@router.get("/footprints", operation_id="listFootprints", response_model=Footprints)
-def list_footprints(
-    wanted: Wanted,
-    catalogue: OpenCatalogue,
-    view: Annotated[str | None, Query(description="west,south,east,north in degrees")] = None,
-    limit: Annotated[int, Query(ge=1, le=5000)] = 2000,
-) -> JSONResponse:
-    box = None
-    if view:
-        try:
-            box = queries.Box(*(float(v) for v in view.split(",")))
-        except (TypeError, ValueError) as error:
-            raise HTTPException(400, "The view needs four numbers.") from error
-    with catalogue.read() as db:
-        features, total, bounds = queries.footprints(db, wanted, box, limit)
-    # Thousands of shapes: skip checking each one against the model again.
-    return JSONResponse(
-        {"type": "FeatureCollection", "features": features, "total": total, "bounds": bounds}
-    )
 
 
 @router.post("/assets/{uid}/reveal", operation_id="revealAsset", status_code=204)

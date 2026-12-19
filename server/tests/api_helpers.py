@@ -40,7 +40,22 @@ class Scanned:
         assert answer.status_code == 200, answer.text
         return answer.json()
 
+    def search(self, sort: str = "name", **options: Any) -> dict[str, Any]:
+        """Keywords of a request stay beside the query, everything else goes into it."""
+        beside = ("descending", "offset", "limit", "facets")
+        body = {key: options.pop(key) for key in beside if key in options}
+        answer = self.client.post("/api/search", json={**body, "sort": sort, "query": options})
+        assert answer.status_code == 200, answer.text
+        found: dict[str, Any] = answer.json()
+        return found
+
+    def map(self, view: list[float] | None, **query: Any) -> dict[str, Any]:
+        answer = self.client.post("/api/search/map", json={"view": view, "query": query})
+        assert answer.status_code == 200, answer.text
+        found: dict[str, Any] = answer.json()
+        return found
+
     def item(self, name: str) -> dict[str, Any]:
-        items = self.get("datasets", text=name)["items"]
+        items = self.search(text=f'"{name}"')["items"]
         found: dict[str, Any] = next(i for i in items if i["name"] == name)
         return found

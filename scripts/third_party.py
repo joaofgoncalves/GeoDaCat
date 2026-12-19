@@ -60,6 +60,14 @@ def web_parts() -> list[Part]:
     return parts
 
 
+def data_parts() -> list[Part]:
+    """Data that is copied into GeoDaCat and not installed as a package."""
+    return [
+        Part("GeoNames place names", "2022", "CC BY 4.0, https://www.geonames.org", ()),
+        Part("Natural Earth countries", "110m", "public domain, naturalearthdata.com", ()),
+    ]
+
+
 def go_parts() -> list[Part]:
     """Only modules that are really compiled into GeoDaCat.exe."""
     template = "{{with .Module}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}}"
@@ -82,7 +90,7 @@ def main(environment: Path, target: Path) -> int:
         for part in refused:
             print(f"{part.name} {part.version} is {part.licence}. See ADR 7.")
         return 1
-    parts += web_parts() + go_parts()
+    parts += web_parts() + go_parts() + data_parts()
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
     rows = ["GeoDaCat contains the following software by others. The texts are in this folder.", ""]

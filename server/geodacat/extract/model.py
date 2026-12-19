@@ -2,7 +2,7 @@
 
 import math
 from dataclasses import asdict, dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import shapely
 from shapely.geometry.base import BaseGeometry
@@ -11,6 +11,9 @@ from geodacat.geometry import Place, Status, reference
 
 MAX_ITEMS = 200
 MAX_TEXT = 2000
+
+
+Position = Literal["located", "doubtful", "missing", "picture", "none"]
 
 
 class NotSpatial(Exception):
@@ -35,6 +38,17 @@ class Dataset:
     band_count: int | None = None
     pixel_size: float | None = None
     facts: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def position(self) -> Position:
+        """What to tell the user about its place."""
+        if self.placement == "placed":
+            return "located"
+        if self.placement in ("doubtful", "implausible"):
+            return "doubtful"
+        if self.placement == "no-crs":
+            return "picture" if self.facts.get("is_picture") else "missing"
+        return "none"
 
     def shape(self) -> BaseGeometry | None:
         return shapely.from_wkb(self.footprint) if self.footprint else None

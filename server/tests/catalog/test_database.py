@@ -9,7 +9,7 @@ import pytest
 from shapely.geometry import MultiPolygon, box
 
 from geodacat import paths
-from geodacat.catalog import database, footprints
+from geodacat.catalog import database, footprints, indexing
 from geodacat.catalog.database import Catalogue, CatalogueError, migrate, migration_files
 from geodacat.ids import new_uid
 
@@ -46,6 +46,29 @@ def test_every_earlier_version_ends_with_the_same_schema(start: int) -> None:
     migrate(stepwise, target=start)
     migrate(stepwise)
     assert schema(stepwise) == schema(direct)
+
+
+def test_a_catalogue_of_version_2_keeps_its_data(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=2)
+    first = add_dataset(db, "Orto_Évora_2018")
+    plot = add_dataset(db, "plot")
+    facts = '{"has_coordinates": false, "bands": [{"type": "Byte"}]}'
+    db.execute(
+        "UPDATE dataset SET placement = 'no-crs', band_count = 3, facts = ? WHERE id = ?",
+        (facts, plot),
+    )
+    db.execute("INSERT INTO footprint_part VALUES (1, ?, x'', 0, 0, 2, 3)", (first,))
+    db.close()
+    with Catalogue(tmp_path) as catalogue, catalogue.write() as writer:
+        positions = dict(writer.execute("SELECT name, position FROM dataset").fetchall())
+        assert positions == {"Orto_Évora_2018": "located", "plot": "picture"}
+        indexing.prepare(writer)
+        assert indexing.index_waiting(writer) == 2
+        assert indexing.index_waiting(writer) == 0
+        row = writer.execute("SELECT theme, year, sort_name FROM dataset WHERE id = 1").fetchone()
+        assert tuple(row) == ("Imagery", 2018, "orto_evora_000000002018")
+        assert writer.execute("SELECT area FROM footprint_part").fetchone()[0] == 6
 
 
 def test_a_failing_migration_changes_nothing(

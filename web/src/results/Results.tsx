@@ -1,13 +1,15 @@
 import { LayoutGrid, Map as MapIcon, Rows3 } from "lucide-react";
 import { useCallback, useState } from "react";
+import type { SortKey } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
+import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
-import { type SortKey, useAppState } from "../state/state";
+import { canRank, isFiltered, rememberPictures, sortOf, useAppState } from "../state/state";
 import { Gallery } from "./Gallery";
 import { Table } from "./Table";
 
 const t = en.results;
-const SORTS: SortKey[] = ["name", "kind", "format", "crs", "folder", "size", "modified"];
+const SORTS: SortKey[] = ["name", "kind", "format", "crs", "folder", "size", "modified", "year"];
 
 export function Results() {
   const [state, dispatch] = useAppState();
@@ -16,7 +18,8 @@ export function Results() {
   const sources = useSources().data ?? [];
   const place = state.place;
   const here = place ? sources.filter((s) => s.id === place.source) : sources;
-  const filtered = place?.folder != null || state.kinds.length > 0 || state.text.trim() !== "";
+  const filtered = place?.folder != null || isFiltered(state);
+  const ranked = canRank(state);
   const onRange = useCallback((first: number, last: number) => {
     setRange((old) => (old.first === first && old.last === last ? old : { first, last }));
   }, []);
@@ -29,17 +32,19 @@ export function Results() {
         <p className="quiet" aria-live="polite">
           {results.loaded && t.count(results.total)}
         </p>
+        <Pictures hidden={results.hiddenPictures} />
         <span className="spacer" />
-        {state.view === "gallery" && (
+        {(state.view === "gallery" || ranked) && (
           <label className="sort">
             {t.sort}
             <select
-              value={state.sort}
+              value={sortOf(state)}
               onChange={(e) => dispatch({ do: "sort", by: e.target.value as SortKey })}
             >
+              {ranked && <option value="best">{t.best}</option>}
               {SORTS.map((key) => (
                 <option key={key} value={key}>
-                  {t.columns[key]}
+                  {t.columns[key as keyof typeof t.columns]}
                 </option>
               ))}
             </select>
@@ -72,6 +77,7 @@ export function Results() {
           </button>
         </span>
       </header>
+      <ActiveFilters />
       {results.error ? (
         <p className="bad pad" role="alert">
           {results.error.message}
@@ -80,7 +86,7 @@ export function Results() {
         <div className="nothing">
           <p>{filtered ? t.none : here.some(isBusy) ? t.noneYet : t.noneHere}</p>
           {filtered && (
-            <button type="button" onClick={() => dispatch({ do: "clearFilters" })}>
+            <button type="button" onClick={() => dispatch({ do: "clear" })}>
               {t.clear}
             </button>
           )}
@@ -91,5 +97,23 @@ export function Results() {
         <Gallery {...shared} />
       )}
     </section>
+  );
+}
+
+/** Plots and scans are rasters too, but rarely what somebody looks for in a map catalogue. */
+function Pictures({ hidden }: { hidden: number }) {
+  const [state, dispatch] = useAppState();
+  if (hidden === 0 && !state.pictures) return null;
+  const show = (on: boolean) => {
+    rememberPictures(on);
+    dispatch({ do: "pictures", show: on });
+  };
+  return (
+    <p className="pictures quiet" title={t.pictures.hint}>
+      {!state.pictures && t.pictures.hidden(hidden)}{" "}
+      <button type="button" className="text-button" onClick={() => show(!state.pictures)}>
+        {state.pictures ? t.pictures.hide : t.pictures.show}
+      </button>
+    </p>
   );
 }

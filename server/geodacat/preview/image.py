@@ -1,9 +1,11 @@
 """What raster and vector previews have in common."""
 
 import io
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from PIL import Image
+from shapely.geometry.base import BaseGeometry
 
 SIZE = 512  # pixels of the longer side
 DETAIL = 2  # drawn this much larger, then reduced, for smooth edges
@@ -17,15 +19,18 @@ class NoPreview(Exception):
 class Picture:
     data: bytes
     partial: bool = False
+    # Both in the coordinates of the file.
+    corners: Sequence[tuple[float, float]] = ()  # clockwise from the top left
+    outline: BaseGeometry | None = None  # where there is data, unless that is everywhere
 
 
-def encode(image: Image.Image, partial: bool = False) -> Picture:
+def encode(image: Image.Image, size: int) -> bytes:
     longer = max(image.size)
-    if longer < SIZE // 2:  # show the pixels of a tiny raster as squares instead of a blur
-        factor = SIZE // longer
-        size = (image.width * factor, image.height * factor)
-        image = image.resize(size, Image.Resampling.NEAREST)
-    image.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
+    if longer < size // 2:  # show the pixels of a tiny raster as squares instead of a blur
+        factor = size // longer
+        larger = (image.width * factor, image.height * factor)
+        image = image.resize(larger, Image.Resampling.NEAREST)
+    image.thumbnail((size, size), Image.Resampling.LANCZOS)
     out = io.BytesIO()
     image.save(out, "WEBP", quality=82, method=4)
-    return Picture(out.getvalue(), partial)
+    return out.getvalue()

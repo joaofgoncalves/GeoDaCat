@@ -131,6 +131,23 @@ def parcels(random: np.random.Generator) -> list[tuple[str, str]]:
     return found
 
 
+def plots(folder: Path, random: np.random.Generator) -> None:
+    """Pictures from a statistics program. They are rasters, but show no map."""
+    folder.mkdir(parents=True, exist_ok=True)
+    picture = np.full((3, 360, 480), 255, dtype=np.uint8)
+    picture[:, 320, 40:460] = picture[:, 20:320, 40] = 60
+    for x, y in zip(random.uniform(50, 450, 300), random.normal(170, 45, 300), strict=True):
+        if 20 < y < 315:
+            picture[0, int(y) : int(y) + 4, int(x) : int(x) + 4] = 40
+    for name, driver in (("Residuals_plot.tif", "GTiff"), ("Histogram.png", "PNG")):
+        memory = gdal.GetDriverByName("MEM").Create("", 480, 360, 3, gdal.GDT_Byte)
+        memory.WriteArray(picture)
+        memory.GetRasterBand(1).ComputeStatistics(False)
+        gdal.GetDriverByName(driver).CreateCopy(str(folder / name), memory)
+    # Programs such as QGIS leave such a file beside every image they have shown.
+    (folder / "Histogram.png.aux.xml").write_text("<PAMDataset></PAMDataset>")
+
+
 def build(root: Path) -> None:
     random = np.random.default_rng(7)
     heights = terrain(random)
@@ -171,6 +188,7 @@ def build(root: Path) -> None:
     stations = [(f"Station {i}", f"POINT ({random.uniform(-9.2, -9.0):.5f} "
                  f"{random.uniform(38.65, 38.85):.5f})") for i in range(14)]  # fmt: skip
     vector(root / "Sensors/Weather_stations.geojson", "GeoJSON", {"stations": stations}, 4326)
+    plots(root / "Analysis", random)
     (root / "Sensors/Broken_download.tif").write_bytes(b"II*\x00" + b"\xff" * 400)
 
 

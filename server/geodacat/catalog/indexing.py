@@ -1,0 +1,102 @@
+"""Builds the text that searches look into, and the conclusions drawn from it."""
+
+import json
+import re
+import sqlite3
+
+from geodacat.catalog.themes import plain, split_words, theme, year
+from geodacat.formats import BY_NAME
+
+# Raise this number when the rules for themes, years or texts change. Every dataset is then
+# indexed again at the next start, without opening a single file.
+VERSION = 1
+KEY = "index_version"
+MAX_ABOUT = 8000
+COLUMNS = "(rowid, name, place, fields, about)"
+
+
+def prepare(db: sqlite3.Connection) -> None:
+    row = db.execute("SELECT value FROM setting WHERE key = ?", (KEY,)).fetchone()
+    if row is None or json.loads(row[0]) != VERSION:
+        db.execute("UPDATE dataset SET indexed = 0")
+        db.execute("INSERT OR REPLACE INTO setting VALUES (?, ?)", (KEY, json.dumps(VERSION)))
+
+
+def forget(db: sqlite3.Connection, source_id: int) -> None:
+    """The name of a source is part of the text, so a new name needs a new text."""
+    db.execute(
+        """UPDATE dataset SET indexed = 0
+           WHERE asset_id IN (SELECT id FROM asset WHERE source_id = ?)""",
+        (source_id,),
+    )
+
+
+def index_waiting(db: sqlite3.Connection, limit: int = 200) -> int:
+    """Indexes some datasets and returns how many. 0 means that all are done."""
+    rows = db.execute("SELECT id FROM dataset WHERE indexed = 0 LIMIT ?", (limit,)).fetchall()
+    for (dataset_id,) in rows:
+        index(db, dataset_id)
+    return len(rows)
+
+
+def index(db: sqlite3.Connection, dataset_id: int) -> None:
+    row = db.execute(
+        """SELECT d.name, d.kind, d.format, d.crs_code, d.crs_name, d.geometry_type, d.facts,
+                  d.asset_id, a.path, a.name AS file, s.name AS source
+           FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+           WHERE d.id = ?""",
+        (dataset_id,),
+    ).fetchone()
+    facts = json.loads(row["facts"])
+    documents = [
+        json.loads(content)
+        for (content,) in db.execute(
+            "SELECT content FROM document WHERE asset_id = ?", (row["asset_id"],)
+        )
+    ]
+
+    def stated(*names: str) -> list[str]:
+        return [value for d in documents for name in names for value in d.get(name, [])]
+
+    folders = row["path"].split("/")[:-1]
+    # A layer says more than its file, but "layer1" in "rivers.gpkg" is about rivers.
+    full_name = (
+        row["name"] if row["file"].startswith(row["name"]) else f"{row['file']} {row['name']}"
+    )
+    found_theme = theme(full_name, folders, stated("title", "keywords", "topics"))
+    found_year = year(full_name, folders, stated("dates"))
+    db.execute(
+        """UPDATE dataset SET theme = ?, year = ?, year_from = ?, sort_name = ?, indexed = 1
+           WHERE id = ?""",
+        (found_theme, *(found_year or (None, None)), sort_name(row["name"]), dataset_id),
+    )
+
+    bands = [b.get("description") for b in facts.get("bands", []) if b.get("description")]
+    about = [
+        found_theme, row["kind"], row["format"], *BY_NAME_SUFFIXES.get(row["format"], ()),
+        row["crs_code"], row["crs_name"], row["geometry_type"], *bands[:50],
+        *stated("title", "keywords", "topics", "organisations", "abstract", "purpose", "people"),
+    ]  # fmt: skip
+    texts = (
+        with_words(full_name),
+        with_words(" / ".join([row["source"], *folders])),
+        " ".join(f["name"] for f in facts.get("fields", [])),
+        "\n".join(part for part in about if part)[:MAX_ABOUT],
+    )
+    for table in ("search_words", "search_parts"):
+        db.execute(f"DELETE FROM {table} WHERE rowid = ?", (dataset_id,))
+        db.execute(f"INSERT INTO {table} {COLUMNS} VALUES (?, ?, ?, ?, ?)", (dataset_id, *texts))
+
+
+BY_NAME_SUFFIXES = {name: fmt.suffixes[:2] for name, fmt in BY_NAME.items()}
+
+
+def sort_name(name: str) -> str:
+    """`Tile 2` before `tile 10`, and `Évora` between `Elvas` and `Faro`."""
+    return re.sub(r"\d+", lambda number: number[0].zfill(12), plain(name).casefold())
+
+
+def with_words(text: str) -> str:
+    """`LandCoverMap` is found as such, and by "cover map"."""
+    words = " ".join(split_words(text))
+    return text if words == text.lower() else f"{text} {words}"

@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from geodacat import __version__
-from geodacat.api import browse, datasets, sources
+from geodacat.api import browse, datasets, search, sources
 from geodacat.api.security import LocalRequestsOnly
 from geodacat.api.services import Services
 from geodacat.config import Settings, default_data_dir, default_web_dir
@@ -72,7 +72,7 @@ def create_app(settings: Settings) -> FastAPI:
                     raise HTTPException(500, f"The self-check failed: {error}") from error
             return report[0]
 
-    for part in (sources, datasets, browse):
+    for part in (sources, search, datasets, browse):
         app.include_router(part.router)
 
     @app.get("/api/{path:path}", include_in_schema=False)

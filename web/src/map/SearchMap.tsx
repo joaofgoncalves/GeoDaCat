@@ -1,0 +1,363 @@
+import { Circle, Globe, Image, Maximize, Pentagon, ScanEye, Square, WifiOff } from "lucide-react";
+import {
+  Map as MapLibre,
+  type MapMouseEvent,
+  Marker,
+  NavigationControl,
+  ScaleControl,
+  setWorkerUrl,
+} from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { MapAnswer } from "../api/client";
+import { useDataset, useMap } from "../api/queries";
+import { previewUrl } from "../format";
+import { en, number } from "../i18n/en";
+import { hovered, onHover, setHovered } from "../state/hover";
+import { useAppState } from "../state/state";
+import { AreaPanel } from "./AreaPanel";
+import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
+import { type Bounds, setCamera } from "./camera";
+import { boundsOf, draw, ringOf, type Tool } from "./draw";
+import { addLayers, FILL, SHAPES, showArea, showPreview, showShapes } from "./layers";
+
+setWorkerUrl(workerUrl);
+
+type View = [number, number, number, number];
+
+const t = en.map;
+const SMALL = 14; // pixels; a smaller selected footprint gets a pin
+const PREVIEW_KEY = "geodacat.previewOnMap";
+const TOOLS = { box: Square, polygon: Pentagon, circle: Circle };
+
+/** Web maps end before the poles. */
+function fit(map: MapLibre, bounds: Bounds, animate: boolean) {
+  const [west = 0, south = 0, east = 0, north = 0] = bounds;
+  map.fitBounds([west, Math.max(-80, south), east, Math.min(84, north)], {
+    padding: 44,
+    maxZoom: 15,
+    animate,
+    duration: 600,
+  });
+}
+
+function inView(map: MapLibre, [west = 0, south = 0, east = 0, north = 0]: Bounds) {
+  const view = map.getBounds();
+  const across = west < view.getEast() && east > view.getWest();
+  return across && south < view.getNorth() && north > view.getSouth();
+}
+
+function viewOf(map: MapLibre): View {
+  const b = map.getBounds();
+  const round = (value: number) => Number(value.toFixed(5));
+  const lon = (value: number) => round(Math.max(-540, Math.min(540, value)));
+  return [lon(b.getWest()), round(b.getSouth()), lon(b.getEast()), round(b.getNorth())];
+}
+
+export default function SearchMap() {
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibre | null>(null);
+  const [ready, setReady] = useState(0); // counts loaded styles; each one starts empty
+  const [view, setView] = useState<View | null>(null);
+  const [width, setWidth] = useState(1000);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const toolNow = useRef<Tool | null>(null);
+  toolNow.current = tool;
+  const [basemap, setBasemap] = useState<Basemap>(chosenBasemap);
+  const [overlay, setOverlay] = useState(() => localStorage.getItem(PREVIEW_KEY) !== "false");
+  const [state, dispatch] = useAppState();
+  const details = useDataset(state.selected).data;
+  const selected = details?.uid === state.selected ? details : undefined;
+  const answer = useMap(view, width).data;
+
+  useEffect(() => {
+    if (!box.current) return;
+    const made = new MapLibre({
+      container: box.current,
+      style: { version: 8, sources: {}, layers: [] },
+      center: [0, 25],
+      zoom: 1,
+      attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+    });
+    made.touchZoomRotate.disableRotation();
+    made.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    made.addControl(new ScaleControl({ maxWidth: 110 }), "bottom-left");
+    map.current = made;
+    made.on("style.load", () => {
+      addLayers(made);
+      setReady((n) => n + 1);
+    });
+    made.on("moveend", () => {
+      const next = viewOf(made);
+      setView(next);
+      dispatch({ do: "moved", box: next });
+    });
+    const under = (event: MapMouseEvent): string | null =>
+      (made.getLayer(FILL) &&
+        made.queryRenderedFeatures(event.point, { layers: [FILL] })[0]?.properties.uid) ||
+      null;
+    made.on("mousemove", (event) => {
+      if (toolNow.current) return;
+      const uid = under(event);
+      made.getCanvas().style.cursor = uid ? "pointer" : "";
+      setHovered(uid);
+    });
+    made.on("mouseout", () => setHovered(null));
+    made.on("click", (event) => {
+      const uid = toolNow.current ? null : under(event);
+      if (uid) dispatch({ do: "select", uid });
+    });
+    setCamera((bounds) => fit(made, bounds, true));
+    const observer = new ResizeObserver(([entry]) => {
+      made.resize();
+      if (entry) setWidth(Math.max(50, Math.round(entry.contentRect.width / 100) * 100));
+    });
+    observer.observe(box.current);
+    return () => {
+      observer.disconnect();
+      setCamera(null);
+      map.current = null;
+      made.remove();
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    let current = true;
+    const load = async () => {
+      let style = null;
+      if (basemap === "online") {
+        try {
+          style = await onlineStyle();
+        } catch {
+          if (current) dispatch({ do: "notify", text: t.fallback });
+        }
+      }
+      style ??= await offlineStyle();
+      if (current) map.current?.setStyle(style, { diff: false });
+    };
+    load();
+    return () => {
+      current = false;
+    };
+  }, [basemap, dispatch]);
+
+  useEffect(() => {
+    if (map.current && ready) showShapes(map.current, answer?.shapes ?? []);
+  }, [ready, answer]);
+
+  useCells(map, ready, answer);
+
+  useEffect(() => {
+    if (!map.current || !ready) return;
+    showArea(map.current, state.area && !state.follow ? ringOf(state.area) : null);
+  }, [ready, state.area, state.follow]);
+
+  // Move only when the user asks for something else, not when a scan adds to the results.
+  const asked = JSON.stringify([
+    state.place,
+    state.text,
+    state.choices,
+    state.years,
+    state.follow ? null : state.area,
+    state.pictures,
+  ]);
+  const fitted = useRef<string | null>(null);
+  const bounds = answer?.bounds;
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready || fitted.current === asked || state.follow) return;
+    const ring = state.area && ringOf(state.area);
+    const target = ring ? boundsOf(ring) : bounds;
+    if (!target) return;
+    fit(made, target, fitted.current !== null);
+    fitted.current = asked;
+  }, [ready, bounds, asked, state.area, state.follow]);
+
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready) return;
+    let last: string | null = null;
+    return onHover(() => {
+      if (!made.getSource(SHAPES)) return;
+      if (last) made.removeFeatureState({ source: SHAPES, id: last }, "hover");
+      last = hovered();
+      if (last) made.setFeatureState({ source: SHAPES, id: last }, { hover: true });
+    });
+  }, [ready]);
+
+  useEffect(() => {
+    const made = map.current;
+    const uid = state.selected;
+    if (!made || !ready || !uid || !made.getSource(SHAPES)) return;
+    made.setFeatureState({ source: SHAPES, id: uid }, { selected: true });
+    return () => {
+      if (map.current && made.getSource(SHAPES)) {
+        made.removeFeatureState({ source: SHAPES, id: uid }, "selected");
+      }
+    };
+  }, [ready, state.selected]);
+
+  // Bring the selected dataset into sight, and mark it when it is too small to see.
+  const target = selected?.bounds;
+  useEffect(() => {
+    if (map.current && target && !inView(map.current, target)) fit(map.current, target, true);
+  }, [target]);
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !target || !view) return;
+    const [west = 0, south = 0, east = 0, north = 0] = target;
+    if (made.project([west, south]).dist(made.project([east, north])) > SMALL) return;
+    const pin = new Marker({ color: "#0a6670", scale: 0.7 })
+      .setLngLat([(west + east) / 2, (south + north) / 2])
+      .addTo(made);
+    return () => {
+      pin.remove();
+    };
+  }, [target, view]);
+
+  const corners = selected?.preview === "ready" ? selected.corners : null;
+  const url = selected ? previewUrl(selected) : "";
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready) return;
+    showPreview(made, overlay && corners ? { url: window.location.origin + url, corners } : null);
+  }, [ready, overlay, corners, url]);
+
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !tool) return;
+    return draw(made, tool, {
+      sketch: (ring) => showArea(made, ring && ring.length > 1 ? ring : null),
+      done: (area) => {
+        setTool(null);
+        if (area) dispatch({ do: "area", area });
+      },
+    });
+  }, [tool, dispatch]);
+
+  const switchBasemap = useCallback(() => {
+    const next = basemap === "online" ? "offline" : "online";
+    chooseBasemap(next);
+    setBasemap(next);
+  }, [basemap]);
+  const switchOverlay = () => {
+    localStorage.setItem(PREVIEW_KEY, String(!overlay));
+    setOverlay(!overlay);
+  };
+  const other = basemap === "online" ? t.offline : t.online;
+
+  return (
+    <section className="map" aria-label={t.label}>
+      <div className="map-canvas" ref={box} />
+      <div className="map-tools">
+        <fieldset>
+          <legend className="hidden">{t.tools}</legend>
+          {(Object.keys(TOOLS) as Tool[]).map((name) => {
+            const Icon = TOOLS[name];
+            return (
+              <ToolButton
+                key={name}
+                label={t[name]}
+                pressed={tool === name}
+                onClick={() => setTool(tool === name ? null : name)}
+              >
+                <Icon size={15} />
+              </ToolButton>
+            );
+          })}
+          <ToolButton
+            label={t.follow}
+            pressed={state.follow}
+            onClick={() => {
+              dispatch({ do: "follow", on: !state.follow });
+              if (!state.follow && view) dispatch({ do: "moved", box: view });
+            }}
+          >
+            <ScanEye size={15} />
+          </ToolButton>
+        </fieldset>
+        <div>
+          <ToolButton
+            label={t.everything}
+            disabled={!bounds}
+            onClick={() => bounds && map.current && fit(map.current, bounds, true)}
+          >
+            <Maximize size={15} />
+          </ToolButton>
+          <ToolButton label={t.preview} pressed={overlay} onClick={switchOverlay}>
+            <Image size={15} />
+          </ToolButton>
+          <ToolButton label={other} onClick={switchBasemap}>
+            {basemap === "online" ? <WifiOff size={15} /> : <Globe size={15} />}
+          </ToolButton>
+        </div>
+      </div>
+      {tool ? (
+        <p className="map-note" role="status">
+          {t.drawing[tool]}
+        </p>
+      ) : (
+        <AreaPanel />
+      )}
+      {answer && !bounds && !state.area && <p className="map-note">{t.none}</p>}
+    </section>
+  );
+}
+
+interface ToolProps {
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+function ToolButton({ label, pressed, disabled, onClick, children }: ToolProps) {
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      title={label}
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Buttons with a number where datasets are too small to draw. */
+function useCells(map: { current: MapLibre | null }, ready: number, answer: MapAnswer | undefined) {
+  const [, dispatch] = useAppState();
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready) return;
+    const markers = (answer?.cells ?? []).map((cell) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = cell.uid ? "cell one" : "cell";
+      button.textContent = cell.uid ? "" : number(cell.count);
+      button.title = cell.uid ? t.one : t.group(cell.count);
+      button.ariaLabel = button.title;
+      if (!cell.uid) {
+        const size = 24 + Math.min(22, Math.log10(cell.count) * 8);
+        button.style.minWidth = `${size}px`;
+        button.style.height = `${size}px`;
+      }
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (cell.uid) dispatch({ do: "select", uid: cell.uid });
+        else fit(made, cell.bounds, true);
+      });
+      return new Marker({ element: button }).setLngLat([cell.lon, cell.lat]).addTo(made);
+    });
+    return () => {
+      for (const marker of markers) marker.remove();
+    };
+  }, [map, ready, answer, dispatch]);
+}

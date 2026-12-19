@@ -102,6 +102,24 @@ def write_vector(
     ds = None
 
 
+def write_sensor_scene(path: Path) -> None:
+    """A scene without coordinates but with a sensor model, here a simple linear one."""
+    ds = gdal.GetDriverByName("GTiff").CreateCopy(str(path), memory_raster(epsg=None))
+
+    def terms(**values: int) -> str:
+        return " ".join(str(values.get(name, 0)) for name in ("one", "lon", "lat", *"x" * 17))
+
+    model = {
+        "LINE_OFF": "5", "SAMP_OFF": "10", "LINE_SCALE": "5", "SAMP_SCALE": "10",
+        "LAT_OFF": "38.76", "LONG_OFF": "-9.13", "LAT_SCALE": "0.005", "LONG_SCALE": "0.01",
+        "HEIGHT_OFF": "0", "HEIGHT_SCALE": "500",
+        "LINE_NUM_COEFF": terms(lat=-1), "LINE_DEN_COEFF": terms(one=1),
+        "SAMP_NUM_COEFF": terms(lon=1), "SAMP_DEN_COEFF": terms(one=1),
+    }  # fmt: skip
+    ds.SetMetadata(model, "RPC")
+    ds = None
+
+
 def write_esri_grid(folder: Path) -> None:
     """GDAL reads this old binary format but cannot write it, so the bytes are laid out here."""
     folder.mkdir(parents=True)
@@ -247,6 +265,10 @@ def build(root: Path) -> list[Expected]:
            size=(360, 180), box=(-180, -90, 180, 90))  # fmt: skip
     raster("places/pacífico_170_190.tif", epsg=4326, crs="EPSG:4326", origin=(170, 10), pixel=1,
            size=(20, 20), box=(170, -10, -170, 10))  # fmt: skip
+    write_sensor_scene(root / "places/sensor.tif")
+    made.append(
+        Expected("places/sensor.tif", crs="EPSG:4326", box=(-9.142, 38.754, -9.118, 38.766))
+    )
     raster("places/sem_crs.tif", epsg=None, crs=None, placement="no-crs", box=None)
     raster("places/errado.tif", epsg=4326, crs="EPSG:4326", origin=LISBON, placement="implausible",
            box=None)  # fmt: skip

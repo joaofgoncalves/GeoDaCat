@@ -157,10 +157,15 @@ def read_asset(path: Path, format_name: str) -> list[Dataset]:
     # A .csv or .parquet with nothing but a table is not for this catalogue. A geodatabase is.
     if fmt.ambiguous and all(d.kind == "table" for d in found):
         raise NotSpatial
+    # Programs also write .xml files beside pictures that show no map.
+    if fmt.name == "Image with position" and found[0].position == "picture":
+        raise NotSpatial
     return found
 
 
-def draw_preview(path: Path, format_name: str, layer: str, kind: str, on_network: bool) -> Picture:
+def draw_preview(
+    path: Path, format_name: str, layer: str, kind: str, size: int, on_network: bool
+) -> Picture:
     """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
     ds = open_dataset(path, fmt)
@@ -168,10 +173,10 @@ def draw_preview(path: Path, format_name: str, layer: str, kind: str, on_network
         source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
         if source is None:
             raise NoPreview("The layer is no longer in the file.")
-        return draw_vector(source)
+        return draw_vector(source, size)
     if ds.RasterCount == 0:
         part = open_subdataset(ds, layer, fmt)
         if part is None:
             raise NoPreview("The raster is no longer in the file.")
-        return draw_raster(part, layer, on_network)
-    return draw_raster(ds, path.stem, on_network)
+        return draw_raster(part, layer, size, on_network)
+    return draw_raster(ds, path.stem, size, on_network)

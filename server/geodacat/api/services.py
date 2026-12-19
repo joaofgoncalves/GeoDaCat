@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.config import Settings
 from geodacat.crawl.service import Crawler
+from geodacat.search.engine import Engine
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +19,7 @@ class Services:
     settings: Settings
     catalogue: Catalogue | None = None
     crawler: Crawler | None = None
+    engine: Engine | None = None
     problem: str | None = None
 
     def start(self) -> None:
@@ -30,6 +32,7 @@ class Services:
             return
         self.crawler = Crawler(self.catalogue, self.settings.thumbs)
         self.crawler.start()
+        self.engine = Engine(self.catalogue, self.crawler.is_busy)
 
     def stop(self) -> None:
         if self.crawler:

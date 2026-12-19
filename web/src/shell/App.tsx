@@ -3,11 +3,13 @@ import { lazy, Suspense, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useFreshResults, useSources } from "../api/queries";
 import { DetailsPanel } from "../details/DetailsPanel";
+import { FilterPanel } from "../filters/FilterPanel";
 import { en } from "../i18n/en";
 import { Results } from "../results/Results";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
+import { useAddress } from "../state/useAddress";
 import { SystemCheck } from "../system/SystemCheck";
 import { Dialog } from "../ui/Dialog";
 import { CommandBar } from "./CommandBar";
@@ -15,13 +17,14 @@ import { StatusBar } from "./StatusBar";
 import { useNarrow } from "./useNarrow";
 
 // The map library is larger than everything else together, so the rest appears first.
-const FootprintMap = lazy(() => import("../map/FootprintMap"));
+const SearchMap = lazy(() => import("../map/SearchMap"));
 
 export function App() {
   const [dialog, setDialog] = useState<"add" | "system" | null>(null);
   const sources = useSources();
   const narrow = useNarrow();
   useFreshResults();
+  useAddress();
   const add = () => setDialog("add");
   return (
     <div className="app">
@@ -55,8 +58,8 @@ function SideBySide() {
   const layout = useDefaultLayout({ id: "geodacat.columns", storage: localStorage });
   return (
     <Group {...layout} className="columns">
-      <Panel id="sources" defaultSize={250} minSize={180} maxSize="35">
-        <SourcesPanel />
+      <Panel id="sources" defaultSize={270} minSize={200} maxSize="35">
+        <Finder />
       </Panel>
       <Separator className="divider" />
       <Panel id="workspace" minSize={360}>
@@ -70,6 +73,15 @@ function SideBySide() {
   );
 }
 
+function Finder() {
+  return (
+    <div className="panel finder">
+      <SourcesPanel />
+      <FilterPanel />
+    </div>
+  );
+}
+
 function Workspace() {
   const [state] = useAppState();
   const layout = useDefaultLayout({ id: "geodacat.workspace", storage: localStorage });
@@ -78,7 +90,7 @@ function Workspace() {
     <Group {...layout} orientation="vertical" className="columns">
       <Panel id="map" defaultSize="45" minSize={120}>
         <Suspense fallback={<div className="map" />}>
-          <FootprintMap />
+          <SearchMap />
         </Suspense>
       </Panel>
       <Separator className="divider flat" />
@@ -93,7 +105,7 @@ function Stacked() {
   const [state] = useAppState();
   return (
     <div className="stacked">
-      <SourcesPanel />
+      <Finder />
       <Results />
       {state.selected && <DetailsPanel />}
     </div>

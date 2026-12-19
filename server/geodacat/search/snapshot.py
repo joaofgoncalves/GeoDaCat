@@ -1,0 +1,164 @@
+"""The searchable columns of all datasets, in memory (ADR 10)."""
+
+import sqlite3
+import time
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+Ints = NDArray[np.int64]
+Floats = NDArray[np.float64]
+
+NOTHING = ""  # the label of datasets without a value, for example without a theme
+RESOLUTIONS = (  # upper limit in metres, label
+    (0.5, "up to 50 cm"), (2, "50 cm to 2 m"), (5, "2 to 5 m"), (15, "5 to 15 m"),
+    (50, "15 to 50 m"), (250, "50 to 250 m"), (1500, "250 m to 1.5 km"),
+    (float("inf"), "over 1.5 km"),
+)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Coded:
+    """A text column: the different values once, and for each dataset the number of its value."""
+
+    labels: list[str]
+    codes: Ints
+
+    @classmethod
+    def of(cls, values: list[str | None]) -> "Coded":
+        numbers: dict[str, int] = {}
+        codes = [numbers.setdefault(value or NOTHING, len(numbers)) for value in values]
+        return cls(list(numbers), np.asarray(codes, dtype=np.int64))
+
+
+def shape_name(geometry: str | None) -> str | None:
+    """`Multi Polygon Z` is a polygon to people."""
+    if geometry is None:
+        return None
+    name = geometry.removeprefix("Multi ").removesuffix(" Z").removesuffix(" M").strip()
+    return {"Line String": "Line", "Curve": "Line", "Surface": "Polygon"}.get(name, name)
+
+
+@dataclass
+class Snapshot:
+    revision: int
+    seconds: float  # how long loading took
+    loaded_at: float
+    ids: Ints  # in rising order; all other columns follow this order
+    uids: list[str]
+    sources: Ints
+    folders: Ints
+    sizes: Ints
+    years: Ints  # 0 means unknown
+    text: dict[str, Coded]
+    order: dict[str, list[Any]]  # what to compare when sorting
+    # Footprint parts: their id, the position of their dataset above, and their bounds.
+    parts: Ints
+    owners: Ints
+    west: Floats
+    south: Floats
+    east: Floats
+    north: Floats
+    areas: Floats
+    cache: dict[Any, Any] = field(default_factory=dict)
+
+    def __len__(self) -> int:
+        return len(self.ids)
+
+    def rank(self, key: str) -> Ints:
+        """What to sort numbers by instead of the column itself. Equal values share a rank."""
+        name = ("rank", key)
+        if name not in self.cache:
+            values = self.order[key]
+            number = {value: i for i, value in enumerate(sorted(set(values)))}
+            self.cache[name] = np.asarray([number[v] for v in values], dtype=np.int64)
+        found: Ints = self.cache[name]
+        return found
+
+    @cached_property
+    def bounds(self) -> Floats:
+        """West, south, east and north of each dataset. Empty ones have west > east."""
+        result = np.empty((len(self), 4))
+        result[:, :2], result[:, 2:] = np.inf, -np.inf
+        np.minimum.at(result[:, 0], self.owners, self.west)
+        np.minimum.at(result[:, 1], self.owners, self.south)
+        np.maximum.at(result[:, 2], self.owners, self.east)
+        np.maximum.at(result[:, 3], self.owners, self.north)
+        return result
+
+
+def current_revision(db: sqlite3.Connection) -> int:
+    return int(db.execute("SELECT number FROM revision").fetchone()[0])
+
+
+def load(db: sqlite3.Connection) -> Snapshot:
+    started = time.perf_counter()
+    revision = current_revision(db)
+    rows = db.execute(
+        """SELECT d.id, d.uid, d.kind, d.format, d.crs_code, d.crs_name, d.theme, d.geometry_type,
+                  d.position, d.year, d.pixel_size, d.sort_name, a.source_id, a.folder_id, a.size,
+                  a.modified_at, a.path, CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
+           FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+           WHERE d.present = 1 ORDER BY d.id"""
+    ).fetchall()
+    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 18
+    ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
+    positions, years, pixels, names, sources, folders, sizes, modified, paths, states = columns[8:]
+    id_array = np.asarray(ids, dtype=np.int64)
+
+    limits = [limit for limit, _ in RESOLUTIONS]
+    labels = [label for _, label in RESOLUTIONS]
+    resolution = [labels[int(np.searchsorted(limits, p))] if p else None for p in pixels]
+    crs_labels = [code or name for code, name in zip(crs, crs_names, strict=True)]
+
+    parts = db.execute(
+        "SELECT id, dataset_id, west, south, east, north, area FROM footprint_part ORDER BY id"
+    ).fetchall()
+    table = np.asarray([tuple(p) for p in parts], dtype=np.float64).reshape(-1, 7)
+    owners = np.searchsorted(id_array, table[:, 1].astype(np.int64))
+    # Layers that are gone keep their footprint, but do not take part in searches.
+    known = owners < len(id_array)
+    known[known] = id_array[owners[known]] == table[known, 1]
+    table, owners = table[known], owners[known]
+
+    return Snapshot(
+        revision=revision,
+        seconds=time.perf_counter() - started,
+        loaded_at=time.monotonic(),
+        ids=id_array,
+        uids=uids,
+        sources=np.asarray(sources, dtype=np.int64),
+        folders=np.asarray(folders, dtype=np.int64),
+        sizes=np.asarray(sizes, dtype=np.int64),
+        years=np.asarray([y or 0 for y in years], dtype=np.int64),
+        text={
+            "kind": Coded.of(kinds),
+            "format": Coded.of(formats),
+            "crs": Coded.of(crs_labels),
+            "theme": Coded.of(themes),
+            "geometry": Coded.of([shape_name(g) for g in geometries]),
+            "resolution": Coded.of(resolution),
+            "position": Coded.of(positions),
+            "state": Coded.of(states),
+        },
+        order={
+            "name": names,
+            "kind": kinds,
+            "format": formats,
+            "crs": [c or NOTHING for c in crs_labels],
+            "size": sizes,
+            "modified": modified,
+            "folder": [p.casefold() for p in paths],
+            "year": [y or 0 for y in years],
+        },
+        parts=table[:, 0].astype(np.int64),
+        owners=owners.astype(np.int64),
+        west=table[:, 2],
+        south=table[:, 3],
+        east=table[:, 4],
+        north=table[:, 5],
+        areas=table[:, 6],
+    )

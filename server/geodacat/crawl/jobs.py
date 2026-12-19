@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from threading import Event
 
+from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.datasets import save_answer, save_drawing
 from geodacat.crawl.readers import (
@@ -51,6 +52,7 @@ class DrawJob:
     format: str
     layer: str
     kind: str
+    crs: str | None
     signature: str
 
 
@@ -116,15 +118,26 @@ def claim(catalogue: Catalogue) -> Job | None:
     return Job(row["id"], root, root / row["path"], row["format"], members, row["signature"])
 
 
+DRAWABLE = """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.kind,
+                     a.signature, d.position, coalesce(d.crs_code, d.crs_wkt) AS crs
+              FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+              JOIN preview p ON p.dataset_id = d.id
+              WHERE a.state = 'current' AND d.present = 1 AND s.online = 1"""
+
+
+def draw_job(row: sqlite3.Row) -> DrawJob:
+    root = Path(row["root"])
+    return DrawJob(
+        row["id"], row["uid"], root, root / row["path"], row["format"], row["layer"],
+        row["kind"], row["crs"] if row["position"] == "located" else None, row["signature"],
+    )  # fmt: skip
+
+
 def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
     with catalogue.write() as db:
         row = db.execute(
-            """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.kind, a.signature
-               FROM preview p JOIN dataset d ON d.id = p.dataset_id
-               JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
-               WHERE p.state = 'waiting' AND p.running = 0 AND a.state = 'current'
-                 AND d.present = 1 AND s.online = 1 AND s.paused = 0
-               ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
+            f"""{DRAWABLE} AND p.state = 'waiting' AND p.running = 0 AND s.paused = 0
+                ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
         ).fetchone()
         if row is None:
             return None
@@ -132,11 +145,14 @@ def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
             "UPDATE preview SET running = 1, attempts = attempts + 1 WHERE dataset_id = ?",
             (row["id"],),
         )
-    root = Path(row["root"])
-    return DrawJob(
-        row["id"], row["uid"], root, root / row["path"], row["format"], row["layer"],
-        row["kind"], row["signature"],
-    )  # fmt: skip
+    return draw_job(row)
+
+
+def find_drawing(catalogue: Catalogue, uid: str) -> DrawJob | None:
+    """The same work for one dataset, outside the queue."""
+    with catalogue.read() as db:
+        row = db.execute(f"{DRAWABLE} AND d.uid = ?", (uid,)).fetchone()
+    return draw_job(row) if row else None
 
 
 def finish(db: sqlite3.Connection, asset_id: int, signature: str, answer: Answer) -> None:
@@ -192,9 +208,12 @@ class Worker:
                 finish(db, job.asset_id, job.signature, answer)
             self.on_done(job, answer)
             return True
+        with self.catalogue.write() as db:
+            if indexing.index_waiting(db):
+                return True
         if self.thumbs and (drawing := claim_drawing(self.catalogue)):
             made = self.reader(drawing.root).draw(
-                drawing.path, drawing.format, drawing.layer, drawing.kind
+                drawing.path, drawing.format, drawing.layer, drawing.kind, drawing.crs
             )
             if self.aborted:
                 self.give_back("preview", "dataset_id", drawing.dataset_id)
@@ -213,6 +232,7 @@ class Worker:
             unfinished = target.with_suffix(".part")
             unfinished.write_bytes(made.image)
             unfinished.replace(target)
+            large_file(thumbs, job.uid).unlink(missing_ok=True)  # shows the old content
         with self.catalogue.write() as db:
             save_drawing(db, job.dataset_id, job.signature, made)
 
@@ -238,6 +258,10 @@ class Worker:
 def thumb_file(thumbs: Path, uid: str) -> Path:
     """The end of a uid is random, so the files spread evenly over 256 folders."""
     return thumbs / uid[-2:] / f"{uid}.webp"
+
+
+def large_file(thumbs: Path, uid: str) -> Path:
+    return thumb_file(thumbs, uid).with_suffix(".large.webp")
 
 
 def run(

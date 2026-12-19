@@ -1,0 +1,119 @@
+import type {
+  ExpressionSpecification,
+  GeoJSONSource,
+  ImageSource,
+  Map as MapLibre,
+} from "maplibre-gl";
+import type { MapAnswer } from "../api/client";
+
+/** Everything GeoDaCat draws on top of the background map. */
+
+export const SHAPES = "footprints";
+export const FILL = "footprints-fill";
+const AREA = "search-area";
+const PREVIEW = "preview";
+
+type Point = [number, number];
+type Corners = [Point, Point, Point, Point];
+
+const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+// The type colours of theme.css. The map cannot read CSS variables.
+const colour: ExpressionSpecification = [
+  "match",
+  ["get", "kind"],
+  "raster",
+  "#a85b08",
+  "vector",
+  "#2f66cf",
+  "#4b5b6b",
+];
+const has = (state: string): ExpressionSpecification => [
+  "boolean",
+  ["feature-state", state],
+  false,
+];
+
+export function addLayers(map: MapLibre) {
+  if (map.getSource(SHAPES)) return;
+  map.addSource(AREA, { type: "geojson", data: empty });
+  map.addSource(SHAPES, { type: "geojson", data: empty, promoteId: "uid" });
+  map.addLayer({
+    id: "area-fill",
+    type: "fill",
+    source: AREA,
+    paint: { "fill-color": "#0a6670", "fill-opacity": 0.08 },
+  });
+  map.addLayer({
+    id: FILL,
+    type: "fill",
+    source: SHAPES,
+    paint: {
+      "fill-color": colour,
+      "fill-opacity": ["case", has("selected"), 0.12, has("hover"), 0.2, 0.05],
+    },
+  });
+  map.addLayer({
+    id: "footprints-line",
+    type: "line",
+    source: SHAPES,
+    paint: {
+      "line-color": colour,
+      "line-width": ["case", has("hover"), 2.5, 1.2],
+      "line-opacity": ["case", has("hover"), 1, 0.75],
+    },
+  });
+  map.addLayer({
+    id: "footprints-selected",
+    type: "line",
+    source: SHAPES,
+    paint: { "line-color": "#0a6670", "line-width": ["case", has("selected"), 3, 0] },
+  });
+  map.addLayer({
+    id: "area-line",
+    type: "line",
+    source: AREA,
+    paint: { "line-color": "#0a6670", "line-width": 2, "line-dasharray": [2.5, 1.5] },
+  });
+}
+
+export function showShapes(map: MapLibre, shapes: MapAnswer["shapes"]) {
+  // The API description does not spell out the geometries.
+  const features = shapes as unknown as GeoJSON.Feature[];
+  map.getSource<GeoJSONSource>(SHAPES)?.setData({ type: "FeatureCollection", features });
+}
+
+export function showArea(map: MapLibre, ring: Point[] | null) {
+  const geometry: GeoJSON.Polygon | null = ring && { type: "Polygon", coordinates: [ring] };
+  map
+    .getSource<GeoJSONSource>(AREA)
+    ?.setData(geometry ? { type: "Feature", properties: {}, geometry } : empty);
+}
+
+/** Lays a picture on the map, below all outlines. */
+export function showPreview(map: MapLibre, picture: { url: string; corners: number[][] } | null) {
+  if (!map.getSource(SHAPES)) return;
+  const known = map.getSource<ImageSource>(PREVIEW);
+  if (!picture) {
+    if (known) {
+      map.removeLayer(PREVIEW);
+      map.removeSource(PREVIEW);
+    }
+    return;
+  }
+  const image = { url: picture.url, coordinates: picture.corners as Corners };
+  if (known) {
+    known.updateImage(image);
+    return;
+  }
+  map.addSource(PREVIEW, { type: "image", ...image });
+  map.addLayer(
+    {
+      id: PREVIEW,
+      type: "raster",
+      source: PREVIEW,
+      paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 },
+    },
+    "area-fill",
+  );
+}

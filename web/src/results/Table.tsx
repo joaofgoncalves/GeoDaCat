@@ -1,11 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
-import type { Item } from "../api/client";
+import type { Item, SortKey } from "../api/client";
 import { content, crsLabel, day, fileSize, folderOf } from "../format";
 import { en } from "../i18n/en";
 import { setHovered, useIsHovered } from "../state/hover";
-import { type SortKey, useAppState } from "../state/state";
+import { sortOf, useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
 import { StateMark } from "./StateMark";
 import { Thumb } from "./Thumb";
@@ -49,7 +49,7 @@ export function Table(props: ListProps) {
             {sort ? (
               <button type="button" onClick={() => dispatch({ do: "sort", by: sort })}>
                 {t[key]}
-                {state.sort === sort &&
+                {sortOf(state) === sort &&
                   (state.descending ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
               </button>
             ) : (

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.0.1"
+    "version": "0.0.3"
   },
   "paths": {
     "/api/health": {
@@ -344,130 +344,103 @@
         }
       }
     },
-    "/api/datasets": {
+    "/api/search": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search",
+        "operationId": "search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/map": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search Map",
+        "operationId": "searchMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places": {
       "get": {
         "tags": [
-          "datasets"
+          "search"
         ],
-        "summary": "List Datasets",
-        "operationId": "listDatasets",
+        "summary": "Find Places",
+        "operationId": "findPlaces",
         "parameters": [
-          {
-            "name": "sort",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "name",
-                "kind",
-                "format",
-                "crs",
-                "size",
-                "modified",
-                "folder"
-              ],
-              "type": "string",
-              "default": "name",
-              "title": "Sort"
-            }
-          },
-          {
-            "name": "descending",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Descending"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 500,
-              "minimum": 1,
-              "default": 100,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Source"
-            }
-          },
-          {
-            "name": "folder",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Folder"
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "vector",
-                      "raster",
-                      "table"
-                    ],
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          },
           {
             "name": "text",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "maxLength": 200,
-              "default": "",
               "title": "Text"
             }
           }
@@ -478,7 +451,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Place"
+                  },
+                  "title": "Response Findplaces"
                 }
               }
             }
@@ -545,6 +522,7 @@
           "datasets"
         ],
         "summary": "Get Preview",
+        "description": "The preview. The large one is drawn when somebody asks for it, which can take a while.",
         "operationId": "getPreview",
         "parameters": [
           {
@@ -555,6 +533,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Uid"
+            }
+          },
+          {
+            "name": "large",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Large"
             }
           }
         ],
@@ -601,136 +589,6 @@
               "text/plain": {
                 "schema": {
                   "type": "string"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/footprints": {
-      "get": {
-        "tags": [
-          "datasets"
-        ],
-        "summary": "List Footprints",
-        "operationId": "listFootprints",
-        "parameters": [
-          {
-            "name": "view",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "west,south,east,north in degrees",
-              "title": "View"
-            },
-            "description": "west,south,east,north in degrees"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 5000,
-              "minimum": 1,
-              "default": 2000,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Source"
-            }
-          },
-          {
-            "name": "folder",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Folder"
-            }
-          },
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "vector",
-                      "raster",
-                      "table"
-                    ],
-                    "type": "string"
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          },
-          {
-            "name": "text",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 200,
-              "default": "",
-              "title": "Text"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Footprints"
                 }
               }
             }
@@ -831,6 +689,290 @@
   },
   "components": {
     "schemas": {
+      "BoxArea": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "box",
+            "title": "Type"
+          },
+          "west": {
+            "type": "number",
+            "maximum": 540.0,
+            "minimum": -540.0,
+            "title": "West"
+          },
+          "south": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "South"
+          },
+          "east": {
+            "type": "number",
+            "maximum": 540.0,
+            "minimum": -540.0,
+            "title": "East"
+          },
+          "north": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "North"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "west",
+          "south",
+          "east",
+          "north"
+        ],
+        "title": "BoxArea"
+      },
+      "Cell": {
+        "properties": {
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "bounds": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Bounds"
+          },
+          "uid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lon",
+          "lat",
+          "count",
+          "bounds",
+          "uid"
+        ],
+        "title": "Cell",
+        "description": "Datasets too small to draw at this scale."
+      },
+      "Choices": {
+        "properties": {
+          "kind": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Kind",
+            "default": []
+          },
+          "theme": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Theme",
+            "default": []
+          },
+          "format": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Format",
+            "default": []
+          },
+          "crs": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Crs",
+            "default": []
+          },
+          "geometry": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Geometry",
+            "default": []
+          },
+          "resolution": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Resolution",
+            "default": []
+          },
+          "position": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Position",
+            "default": []
+          },
+          "state": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "State",
+            "default": []
+          },
+          "year_from": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year From"
+          },
+          "year_to": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Choices",
+        "description": "Ticked filters. Several values of one filter mean \"any of these\"."
+      },
+      "CircleArea": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "circle",
+            "title": "Type"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 540.0,
+            "minimum": -540.0,
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "radius": {
+            "type": "number",
+            "maximum": 5000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Radius",
+            "description": "metres"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "lon",
+          "lat",
+          "radius"
+        ],
+        "title": "CircleArea"
+      },
+      "Copy": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "source_name",
+          "path"
+        ],
+        "title": "Copy",
+        "description": "The same content in another place."
+      },
+      "DatasetArea": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "dataset",
+            "title": "Type"
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "uid"
+        ],
+        "title": "DatasetArea",
+        "description": "The footprint of another dataset."
+      },
       "Details": {
         "properties": {
           "uid": {
@@ -962,6 +1104,39 @@
             ],
             "title": "Placement"
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "located",
+              "doubtful",
+              "missing",
+              "picture",
+              "none"
+            ],
+            "title": "Position"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
           "state": {
             "type": "string",
             "title": "State"
@@ -1074,12 +1249,39 @@
             "type": "object",
             "title": "Facts"
           },
+          "year_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "metadata",
+                  "folder"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year From"
+          },
+          "outlined": {
+            "type": "boolean",
+            "title": "Outlined"
+          },
           "siblings": {
             "items": {
               "$ref": "#/components/schemas/Sibling"
             },
             "type": "array",
             "title": "Siblings"
+          },
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/Copy"
+            },
+            "type": "array",
+            "title": "Copies"
           },
           "documents": {
             "items": {
@@ -1091,6 +1293,23 @@
           "preview_partial": {
             "type": "boolean",
             "title": "Preview Partial"
+          },
+          "corners": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corners"
           },
           "preview_problem": {
             "anyOf": [
@@ -1121,6 +1340,9 @@
           "crs_code",
           "crs_name",
           "placement",
+          "position",
+          "theme",
+          "year",
           "state",
           "size",
           "modified_at",
@@ -1137,9 +1359,13 @@
           "crs_wkt",
           "bounds",
           "facts",
+          "year_from",
+          "outlined",
           "siblings",
+          "copies",
           "documents",
           "preview_partial",
+          "corners",
           "preview_problem"
         ],
         "title": "Details"
@@ -1177,6 +1403,24 @@
           "content"
         ],
         "title": "Document"
+      },
+      "FacetValue": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "count"
+        ],
+        "title": "FacetValue"
       },
       "FileProblem": {
         "properties": {
@@ -1261,6 +1505,24 @@
         ],
         "title": "Folder"
       },
+      "FolderEntry": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "path"
+        ],
+        "title": "FolderEntry"
+      },
       "FolderProblem": {
         "properties": {
           "source_name": {
@@ -1314,69 +1576,17 @@
             "type": "string",
             "title": "Uid"
           },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
           "kind": {
             "type": "string",
-            "enum": [
-              "vector",
-              "raster",
-              "table"
-            ],
             "title": "Kind"
           }
         },
         "type": "object",
         "required": [
           "uid",
-          "name",
           "kind"
         ],
         "title": "FootprintProperties"
-      },
-      "Footprints": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "FeatureCollection",
-            "title": "Type"
-          },
-          "features": {
-            "items": {
-              "$ref": "#/components/schemas/Footprint"
-            },
-            "type": "array",
-            "title": "Features"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "bounds": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bounds"
-          }
-        },
-        "type": "object",
-        "required": [
-          "type",
-          "features",
-          "total",
-          "bounds"
-        ],
-        "title": "Footprints"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1557,6 +1767,39 @@
             ],
             "title": "Placement"
           },
+          "position": {
+            "type": "string",
+            "enum": [
+              "located",
+              "doubtful",
+              "missing",
+              "picture",
+              "none"
+            ],
+            "title": "Position"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
           "state": {
             "type": "string",
             "title": "State"
@@ -1624,6 +1867,9 @@
           "crs_code",
           "crs_name",
           "placement",
+          "position",
+          "theme",
+          "year",
           "state",
           "size",
           "modified_at",
@@ -1679,6 +1925,115 @@
         ],
         "title": "LastScan"
       },
+      "MapAnswer": {
+        "properties": {
+          "shapes": {
+            "items": {
+              "$ref": "#/components/schemas/Footprint"
+            },
+            "type": "array",
+            "title": "Shapes"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/Cell"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "in_view": {
+            "type": "integer",
+            "title": "In View"
+          },
+          "bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shapes",
+          "cells",
+          "in_view",
+          "bounds"
+        ],
+        "title": "MapAnswer"
+      },
+      "MapRequest": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/Query",
+            "default": {
+              "text": "",
+              "relation": "intersects",
+              "choices": {
+                "crs": [],
+                "format": [],
+                "geometry": [],
+                "kind": [],
+                "position": [],
+                "resolution": [],
+                "state": [],
+                "theme": []
+              },
+              "pictures": false
+            }
+          },
+          "view": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 4,
+                "minItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View"
+          },
+          "width": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 50.0,
+            "title": "Width",
+            "default": 1000
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 1500
+          }
+        },
+        "type": "object",
+        "title": "MapRequest"
+      },
       "NewSource": {
         "properties": {
           "include": {
@@ -1725,50 +2080,31 @@
         ],
         "title": "NewSource"
       },
-      "Page": {
-        "properties": {
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "kinds": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Kinds"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/Item"
-            },
-            "type": "array",
-            "title": "Items"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total",
-          "kinds",
-          "items"
-        ],
-        "title": "Page"
-      },
       "Place": {
         "properties": {
           "name": {
             "type": "string",
             "title": "Name"
           },
-          "path": {
+          "country": {
             "type": "string",
-            "title": "Path"
+            "title": "Country"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
           }
         },
         "type": "object",
         "required": [
           "name",
-          "path"
+          "country",
+          "lat",
+          "lon"
         ],
         "title": "Place"
       },
@@ -1791,7 +2127,7 @@
           },
           "folders": {
             "items": {
-              "$ref": "#/components/schemas/Place"
+              "$ref": "#/components/schemas/FolderEntry"
             },
             "type": "array",
             "title": "Folders"
@@ -1804,6 +2140,45 @@
           "folders"
         ],
         "title": "Places"
+      },
+      "PolygonArea": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "polygon",
+            "title": "Type"
+          },
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "maximum": 540.0,
+                  "minimum": -540.0
+                },
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 3,
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "points"
+        ],
+        "title": "PolygonArea"
       },
       "Problems": {
         "properties": {
@@ -1828,6 +2203,209 @@
           "folders"
         ],
         "title": "Problems"
+      },
+      "Query": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Text",
+            "default": ""
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BoxArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PolygonArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CircleArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DatasetArea"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "type",
+                  "mapping": {
+                    "box": "#/components/schemas/BoxArea",
+                    "circle": "#/components/schemas/CircleArea",
+                    "dataset": "#/components/schemas/DatasetArea",
+                    "polygon": "#/components/schemas/PolygonArea"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "intersects",
+              "within",
+              "contains"
+            ],
+            "title": "Relation",
+            "default": "intersects"
+          },
+          "choices": {
+            "$ref": "#/components/schemas/Choices",
+            "default": {
+              "kind": [],
+              "theme": [],
+              "format": [],
+              "crs": [],
+              "geometry": [],
+              "resolution": [],
+              "position": [],
+              "state": []
+            }
+          },
+          "pictures": {
+            "type": "boolean",
+            "title": "Pictures",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Query"
+      },
+      "Results": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "hidden_pictures": {
+            "type": "integer",
+            "title": "Hidden Pictures"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "facets": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/FacetValue"
+                  },
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "hidden_pictures",
+          "items",
+          "facets"
+        ],
+        "title": "Results"
+      },
+      "SearchRequest": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/Query",
+            "default": {
+              "text": "",
+              "relation": "intersects",
+              "choices": {
+                "crs": [],
+                "format": [],
+                "geometry": [],
+                "kind": [],
+                "position": [],
+                "resolution": [],
+                "state": [],
+                "theme": []
+              },
+              "pictures": false
+            }
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "best",
+              "name",
+              "kind",
+              "format",
+              "crs",
+              "size",
+              "modified",
+              "folder",
+              "year"
+            ],
+            "title": "Sort",
+            "default": "name"
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending",
+            "default": false
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 100
+          },
+          "facets": {
+            "type": "boolean",
+            "title": "Facets",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "SearchRequest"
       },
       "Sibling": {
         "properties": {
@@ -1923,6 +2501,10 @@
             "type": "integer",
             "title": "Datasets"
           },
+          "pictures": {
+            "type": "integer",
+            "title": "Pictures"
+          },
           "unreadable": {
             "type": "integer",
             "title": "Unreadable"
@@ -1967,6 +2549,7 @@
           "activity",
           "assets",
           "datasets",
+          "pictures",
           "unreadable",
           "missing",
           "cloud_only",

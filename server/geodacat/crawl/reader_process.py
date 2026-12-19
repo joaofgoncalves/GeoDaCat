@@ -9,10 +9,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import shapely
+
 from geodacat.crawl.protection import crash_quietly, lower_own_rights
 from geodacat.extract.documents import read_documents
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.reader import draw_preview, fingerprint, read_asset, set_up_gdal
+from geodacat.geometry import picture_corners, place_shape
 from geodacat.preview.image import NoPreview
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
@@ -48,12 +51,20 @@ def describe(task: Task, read: Read) -> dict[str, Any]:
 def picture(task: Task) -> dict[str, Any]:
     try:
         made = draw_preview(
-            Path(task["path"]), task["format"], task["layer"], task["kind"], NETWORK in sys.argv
-        )
+            Path(task["path"]), task["format"], task["layer"], task["kind"], task["size"],
+            NETWORK in sys.argv,
+        )  # fmt: skip
     except NoPreview as error:
         return {"status": "unreadable", "problem": str(error)}
-    image = base64.b64encode(made.data).decode("ascii")
-    return {"status": "drawn", "image": image, "partial": made.partial}
+    crs = task["crs"]
+    outline = place_shape(made.outline, crs) if crs and made.outline is not None else None
+    return {
+        "status": "drawn",
+        "image": base64.b64encode(made.data).decode("ascii"),
+        "partial": made.partial,
+        "corners": picture_corners(made.corners, crs) if crs and made.corners else None,
+        "outline": shapely.to_wkb(outline, hex=True) if outline is not None else None,
+    }
 
 
 def answer(task: Task, read: Read) -> dict[str, Any]:

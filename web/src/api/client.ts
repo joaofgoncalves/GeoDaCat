@@ -8,8 +8,15 @@ export type SourceOptions = Schemas["SourceOptions"];
 export type Folder = Schemas["Folder"];
 export type Item = Schemas["Item"];
 export type Details = Schemas["Details"];
-export type Page = Schemas["Page"];
-export type Footprints = Schemas["Footprints"];
+export type Results = Schemas["Results"];
+export type Facets = NonNullable<Results["facets"]>;
+export type MapAnswer = Schemas["MapAnswer"];
+export type FoundPlace = Schemas["Place"];
+export type Query = Schemas["Query"];
+export type Choices = Schemas["Choices"];
+export type Area = NonNullable<Query["area"]>;
+export type Relation = NonNullable<Query["relation"]>;
+export type SortKey = NonNullable<Schemas["SearchRequest"]["sort"]>;
 export type Kind = Item["kind"];
 
 export const api = createClient<paths>({ baseUrl: window.location.origin });

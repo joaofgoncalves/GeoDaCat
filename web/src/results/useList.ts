@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect } from "react";
 import type { Item } from "../api/client";
-import { useAppState } from "../state/state";
+import { queryOf, sortOf, useAppState } from "../state/state";
 
 export interface ListProps {
   total: number;
@@ -44,10 +44,11 @@ export function useListKeys(
 
 /** A new filter or order starts at the top again. */
 export function useScrollReset(element: { current: HTMLElement | null }) {
-  const [{ place, kinds, text, sort, descending }] = useAppState();
+  const [state] = useAppState();
+  const asked = JSON.stringify([queryOf(state), sortOf(state), state.descending]);
   useEffect(() => {
-    element.current?.scrollTo({ top: 0 });
-  }, [place, kinds, text, sort, descending, element]);
+    if (asked) element.current?.scrollTo({ top: 0 });
+  }, [asked, element]);
 }
 
 export const optionId = (uid: string) => `result-${uid}`;

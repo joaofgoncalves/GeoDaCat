@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from osgeo import gdal
+from pyproj import CRS
 
 from geodacat.extract.crs import read_crs
 from geodacat.extract.model import Crs, Dataset, number, placed, short_metadata
@@ -13,6 +14,7 @@ from geodacat.geometry import Place, ground_size, place
 MAX_SUBDATASETS = 200
 MAX_BANDS = 64
 IDENTITY = (0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+WGS84 = CRS.from_epsg(4326)
 
 
 def read_rasters(ds: Any, path: Path, fmt: Format) -> list[Dataset]:
@@ -54,6 +56,7 @@ def open_subdataset(ds: Any, layer: str, fmt: Format) -> Any | None:
 def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
     transform, crs = georeference(ds)
     key = crs.key if crs else None
+    sensor = None if transform else sensor_corners(ds)
     width, height = ds.RasterXSize, ds.RasterYSize
     status = placed(Place("no-crs"), crs)
     pixel_size = None
@@ -69,6 +72,13 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
         pixel_size = ground_size(
             at(*middle), at(middle[0] + 1, middle[1]), at(middle[0], middle[1] + 1), key
         )
+    elif sensor:
+        crs = Crs(WGS84.to_wkt(), "EPSG:4326")
+        status = placed(place(sensor, "EPSG:4326"), crs)
+        pixel_size = ground_size(
+            sensor[0], along(sensor[0], sensor[1], width), along(sensor[0], sensor[3], height),
+            "EPSG:4326",
+        )  # fmt: skip
     bands = [ds.GetRasterBand(i + 1) for i in range(min(ds.RasterCount, MAX_BANDS))]
     structure = ds.GetMetadata("IMAGE_STRUCTURE") or {}
     return Dataset(
@@ -82,7 +92,9 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
         pixel_size=pixel_size,
         facts={
             "driver": ds.GetDriver().ShortName,
-            "has_coordinates": transform is not None,
+            "has_coordinates": transform is not None or sensor is not None,
+            "placed_by_sensor": sensor is not None,
+            "is_picture": not transform and not sensor and not crs and looks_like_picture(bands),
             "transform": list(transform) if transform else None,
             "compression": structure.get("COMPRESSION"),
             "cloud_optimized": structure.get("LAYOUT") == "COG",
@@ -92,6 +104,35 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
         },
         **status,
     )
+
+
+def looks_like_picture(bands: list[Any]) -> bool:
+    """Plots, scans and photos are stored as ordinary images. Measured values rarely are."""
+    return 0 < len(bands) <= 4 and all(
+        b.DataType in (gdal.GDT_Byte, gdal.GDT_UInt16) for b in bands
+    )
+
+
+def along(start: tuple[float, float], end: tuple[float, float], steps: int) -> tuple[float, float]:
+    return start[0] + (end[0] - start[0]) / steps, start[1] + (end[1] - start[1]) / steps
+
+
+def sensor_corners(ds: Any) -> list[tuple[float, float]] | None:
+    """Satellite scenes may carry only a model of the sensor (RPC). It gives a rough place."""
+    if not ds.GetMetadata("RPC"):
+        return None
+    try:
+        model = gdal.Transformer(ds, None, ["METHOD=RPC", "RPC_HEIGHT=0"])
+        width, height = ds.RasterXSize, ds.RasterYSize
+        found = []
+        for column, row in ((0, 0), (width, 0), (width, height), (0, height)):
+            ok, point = model.TransformPoint(0, column, row)
+            if not ok:
+                return None
+            found.append((float(point[0]), float(point[1])))
+    except RuntimeError:
+        return None
+    return found
 
 
 def georeference(ds: Any) -> tuple[tuple[float, ...] | None, Crs | None]:

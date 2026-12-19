@@ -18,9 +18,9 @@ def store(db: sqlite3.Connection, dataset_id: int, shape: BaseGeometry | None) -
     for part in polygons(shape) if shape else []:
         west, south, east, north = part.bounds
         row = db.execute(
-            """INSERT INTO footprint_part (dataset_id, shape, west, south, east, north)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (dataset_id, shapely.to_wkb(part), west, south, east, north),
+            """INSERT INTO footprint_part (dataset_id, shape, west, south, east, north, area)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (dataset_id, shapely.to_wkb(part), west, south, east, north, part.area),
         )
         db.execute(
             "INSERT INTO footprint_index VALUES (?, ?, ?, ?, ?)",

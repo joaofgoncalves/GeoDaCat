@@ -2,24 +2,10 @@
 
 import json
 import sqlite3
-import unicodedata
-from dataclasses import dataclass
-from typing import Any, Literal
-
-import shapely
+from typing import Any
 
 Row = dict[str, Any]
-Sort = Literal["name", "kind", "format", "crs", "size", "modified", "folder"]
 
-ORDER = {
-    "name": "d.name COLLATE NOCASE",
-    "kind": "d.kind",
-    "format": "d.format",
-    "crs": "d.crs_code",
-    "size": "a.size",
-    "modified": "a.modified_at",
-    "folder": "a.path",
-}
 FROM = """
     FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
 """
@@ -27,83 +13,33 @@ ITEM = """
     d.uid, d.name, d.kind, d.format, d.layer, d.geometry_type, d.feature_count, d.width, d.height,
     d.band_count, d.pixel_size, d.crs_code, d.crs_name, d.placement, a.uid AS asset_uid, a.state,
     a.size, a.modified_at, a.path, s.id AS source_id, s.name AS source_name, s.online,
-    coalesce(p.state, 'none') AS preview, p.made_at AS preview_version
+    d.position, d.theme, d.year, p.made_at AS preview_version, p.state = 'waiting' AS to_draw,
+    -- The old picture stays until the new one is drawn.
+    CASE WHEN p.state = 'waiting' AND p.made_at IS NOT NULL THEN 'ready'
+         ELSE coalesce(p.state, 'none') END AS preview
 """
 
 
 EXTENT = "min(f.west), min(f.south), max(f.east), max(f.north)"
 
 
-def fold(text: str | None) -> str:
-    """`Região` and `REGIAO` become the same."""
-    parts = unicodedata.normalize("NFKD", text or "")
-    return "".join(c for c in parts if not unicodedata.combining(c)).casefold()
-
-
-@dataclass(frozen=True)
-class Filters:
-    source: int | None = None
-    folder: int | None = None
-    kinds: tuple[str, ...] = ()
-    text: str = ""
-
-
-def condition(db: sqlite3.Connection, filters: Filters) -> tuple[str, list[Any]]:
-    parts: list[str] = ["d.present = 1"]
-    values: list[Any] = []
-    if filters.source is not None:
-        parts.append("a.source_id = ?")
-        values.append(filters.source)
-    if filters.folder is not None:
-        folder = db.execute(
-            "SELECT source_id, path FROM folder WHERE id = ?", (filters.folder,)
-        ).fetchone()
-        if folder is None:
-            return "0", []
-        parts.append("a.source_id = ?")
-        values.append(folder["source_id"])
-        if folder["path"]:
-            # Everything that starts with "path/": "0" is the sign after "/".
-            parts.append("a.path >= ? AND a.path < ?")
-            values += [folder["path"] + "/", folder["path"] + "0"]
-    if filters.kinds:
-        parts.append(f"d.kind IN ({', '.join('?' * len(filters.kinds))})")
-        values += filters.kinds
-    words = fold(filters.text).split()
-    if words:
-        db.create_function("fold", 1, fold, deterministic=True)
-        for word in words:
-            parts.append("instr(fold(s.name || '/' || a.path || ' ' || d.name), ?) > 0")
-            values.append(word)
-    return " AND ".join(parts), values
-
-
-def datasets(
-    db: sqlite3.Connection, filters: Filters, sort: Sort, descending: bool, offset: int, limit: int
-) -> list[Row]:
-    where, values = condition(db, filters)
-    direction = "DESC" if descending else "ASC"
+def items(db: sqlite3.Connection, ids: list[int]) -> list[Row]:
+    """The rows of these datasets, in the same order. Those that are gone are left out."""
+    marks = ", ".join("?" * len(ids))
     rows = db.execute(
         f"""SELECT d.id, {ITEM} {FROM} LEFT JOIN preview p ON p.dataset_id = d.id
-            WHERE {where} ORDER BY {ORDER[sort]} {direction}, d.id LIMIT ? OFFSET ?""",
-        (*values, limit, offset),
+            WHERE d.id IN ({marks})""",
+        ids,
     )
-    return [dict(row) for row in rows]
-
-
-def count(db: sqlite3.Connection, filters: Filters) -> dict[str, int]:
-    """How many datasets of each kind match, apart from the choice of kinds itself."""
-    everything = Filters(filters.source, filters.folder, (), filters.text)
-    where, values = condition(db, everything)
-    rows = db.execute(f"SELECT d.kind, count(*) {FROM} WHERE {where} GROUP BY d.kind", values)
-    return dict(rows.fetchall())
+    found = {row["id"]: dict(row) for row in rows}
+    return [found[i] for i in ids if i in found]
 
 
 def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
     row = db.execute(
         f"""SELECT d.id, {ITEM}, d.asset_id, d.crs_wkt, d.facts, a.members, a.problem, a.read_at,
-                   s.path AS source_path, p.partial AS preview_partial,
-                   p.problem AS preview_problem
+                   s.path AS source_path, p.partial AS preview_partial, p.corners,
+                   p.problem AS preview_problem, d.year_from, d.outlined, a.fingerprint
             {FROM} LEFT JOIN preview p ON p.dataset_id = d.id WHERE d.uid = ?""",
         (uid,),
     ).fetchone()
@@ -116,6 +52,17 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
         f"SELECT {EXTENT} FROM footprint_part f WHERE f.dataset_id = ?", (found["id"],)
     ).fetchone()
     found["bounds"] = None if extent[0] is None else [float(v) for v in extent]
+    found["corners"] = json.loads(found["corners"]) if found["corners"] else None
+    found["copies"] = [
+        dict(r)
+        for r in db.execute(
+            """SELECT d.uid, a.path, s.name AS source_name
+               FROM asset a JOIN dataset d ON d.asset_id = a.id JOIN source s ON s.id = a.source_id
+               WHERE a.fingerprint = ? AND a.id <> ? AND d.layer = ? AND d.present = 1
+                 AND a.state <> 'missing' ORDER BY s.name, a.path LIMIT 50""",
+            (found["fingerprint"], found["asset_id"], found["layer"]),
+        )
+    ]
     found["siblings"] = [
         dict(r)
         for r in db.execute(
@@ -134,60 +81,20 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
     return found
 
 
-@dataclass(frozen=True)
-class Box:
-    west: float
-    south: float
-    east: float
-    north: float
-
-
-def footprints(
-    db: sqlite3.Connection, filters: Filters, view: Box | None, limit: int
-) -> tuple[list[Row], int, list[float] | None]:
-    """Footprints as GeoJSON features, how many there are, and the box around all of them."""
-    where, values = condition(db, filters)
-    tables = f"{FROM} JOIN footprint_part f ON f.dataset_id = d.id"
-    around = None
-    if view is None:
-        found = db.execute(f"SELECT {EXTENT}, count(*) {tables} WHERE {where}", values).fetchone()
-        total = int(found[4])
-        around = None if found[0] is None else [float(v) for v in found[:4]]
-    else:
-        where += """ AND f.id IN (SELECT id FROM footprint_index
-                     WHERE east >= ? AND west <= ? AND north >= ? AND south <= ?)"""
-        values = [*values, view.west, view.east, view.south, view.north]
-        total = int(db.execute(f"SELECT count(*) {tables} WHERE {where}", values).fetchone()[0])
-    # Large ones first, so that small ones are drawn on top and can be clicked.
-    rows = db.execute(
-        f"""SELECT d.uid, d.name, d.kind, f.shape {tables} WHERE {where}
-            ORDER BY (f.east - f.west) * (f.north - f.south) DESC LIMIT ?""",
-        (*values, limit),
-    ).fetchall()
-    shapes = shapely.to_geojson(shapely.from_wkb([row["shape"] for row in rows])) if rows else []
-    features = [
-        {
-            "type": "Feature",
-            "geometry": json.loads(shape),
-            "properties": {"uid": row["uid"], "name": row["name"], "kind": row["kind"]},
-        }
-        for row, shape in zip(rows, shapes, strict=True)
-    ]
-    return features, total, around
-
-
 def sources(db: sqlite3.Connection) -> list[Row]:
     states: dict[int, dict[str, int]] = {}
     for source, state, number in db.execute(
         "SELECT source_id, state, count(*) FROM asset GROUP BY source_id, state"
     ):
         states.setdefault(source, {})[state] = number
-    found_datasets = dict(
-        db.execute(
-            """SELECT a.source_id, count(*) FROM dataset d JOIN asset a ON a.id = d.asset_id
-               WHERE d.present = 1 GROUP BY a.source_id"""
-        ).fetchall()
-    )
+    found_datasets: dict[int, int] = {}
+    pictures: dict[int, int] = {}
+    for source, is_picture, number in db.execute(
+        """SELECT a.source_id, d.position = 'picture', count(*)
+           FROM dataset d JOIN asset a ON a.id = d.asset_id
+           WHERE d.present = 1 GROUP BY 1, 2"""
+    ):
+        (pictures if is_picture else found_datasets)[source] = number
     to_draw = dict(
         db.execute(
             """SELECT a.source_id, count(*) FROM preview p JOIN dataset d ON d.id = p.dataset_id
@@ -212,6 +119,7 @@ def sources(db: sqlite3.Connection) -> list[Row]:
                 "exclude": json.loads(source["exclude"]),
                 "assets": sum(count_of.values()) - count_of.get("not-spatial", 0),
                 "datasets": found_datasets.get(source["id"], 0),
+                "pictures": pictures.get(source["id"], 0),
                 "unreadable": count_of.get("unreadable", 0),
                 "missing": count_of.get("missing", 0),
                 "cloud_only": count_of.get("cloud-only", 0),
@@ -242,7 +150,7 @@ def folders(db: sqlite3.Connection, source: int, parent: int | None) -> list[Row
     for row in rows:
         number = db.execute(
             """SELECT count(*) FROM asset a JOIN dataset d ON d.asset_id = a.id AND d.present = 1
-               WHERE a.source_id = ? AND a.path >= ? AND a.path < ?""",
+               WHERE d.position <> 'picture' AND a.source_id = ? AND a.path >= ? AND a.path < ?""",
             (source, row["path"] + "/", row["path"] + "0"),
         ).fetchone()[0]
         result.append({**dict(row), "datasets": number})

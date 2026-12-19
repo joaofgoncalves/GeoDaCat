@@ -1,5 +1,5 @@
-import { Copy, FolderOpen, MapPin, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { Copy, FolderOpen, MapPin, SquaresIntersect, TriangleAlert } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset, useReveal } from "../api/queries";
 import { day, extent, fileSize, length, previewUrl } from "../format";
@@ -8,6 +8,7 @@ import { showOnMap } from "../map/camera";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
 import { KindIcon } from "../ui/KindIcon";
+import { LargePreview } from "./LargePreview";
 
 const t = en.details;
 const SHORT_LIST = 60;
@@ -36,6 +37,8 @@ function Content({ dataset }: { dataset: Details }) {
     await copyText(dataset.full_path);
     dispatch({ do: "notify", text: t.copied });
   };
+  const overlapping = () =>
+    dispatch({ do: "area", area: { type: "dataset", uid: dataset.uid }, name: dataset.name });
   return (
     <div className="details-body">
       <Preview dataset={dataset} />
@@ -55,6 +58,11 @@ function Content({ dataset }: { dataset: Details }) {
             <MapPin size={15} /> {t.zoom}
           </button>
         )}
+        {bounds && (
+          <button type="button" className="plain" onClick={overlapping}>
+            <SquaresIntersect size={15} /> {t.overlapping}
+          </button>
+        )}
       </div>
       <Notices dataset={dataset} />
       <Facts dataset={dataset} />
@@ -62,16 +70,21 @@ function Content({ dataset }: { dataset: Details }) {
       <Fields dataset={dataset} />
       <Bands dataset={dataset} />
       <Siblings dataset={dataset} />
+      <Copies dataset={dataset} />
       <Files dataset={dataset} />
     </div>
   );
 }
 
 function Preview({ dataset }: { dataset: Details }) {
+  const [large, setLarge] = useState(false);
   if (dataset.preview === "ready") {
     return (
       <figure className="preview">
-        <img src={previewUrl(dataset)} alt={t.preview(dataset.name)} />
+        <button type="button" title={t.larger} onClick={() => setLarge(true)}>
+          <img src={previewUrl(dataset)} alt={t.preview(dataset.name)} />
+        </button>
+        {large && <LargePreview dataset={dataset} onClose={() => setLarge(false)} />}
         {dataset.preview_partial && <figcaption>{t.partial[dataset.kind]}</figcaption>}
       </figure>
     );
@@ -92,7 +105,8 @@ function Notices({ dataset }: { dataset: Details }) {
   if (!dataset.online) found.push(t.notices.offline);
   if (state === "missing" || state === "waiting") found.push(t.notices[state]);
   if (state === "unreadable") found.push(`${t.notices.unreadable} ${dataset.problem ?? ""}`);
-  if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
+  if (dataset.position === "picture") found.push(t.notices.picture);
+  else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
   return found.map((text) => (
     <p key={text} className="notice">
@@ -113,7 +127,10 @@ function Section(props: { title: string; open?: boolean; children: ReactNode }) 
 function Facts({ dataset }: { dataset: Details }) {
   const { facts } = dataset;
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
+  const { year, year_from } = dataset;
   const rows: [string, ReactNode][] = [
+    [t.rows.theme, dataset.theme],
+    [t.rows.year, year && `${year}${year_from ? `, ${t.yearFrom[year_from]}` : ""}`],
     [t.rows.format, dataset.format],
     [t.rows.geometry, dataset.geometry_type],
     [t.rows.features, dataset.feature_count === null ? null : number(dataset.feature_count)],
@@ -253,6 +270,26 @@ function Siblings({ dataset }: { dataset: Details }) {
           <li key={other.uid}>
             <button type="button" onClick={() => dispatch({ do: "select", uid: other.uid })}>
               <KindIcon kind={other.kind} /> {other.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Copies({ dataset }: { dataset: Details }) {
+  const [, dispatch] = useAppState();
+  if (dataset.copies.length === 0) return null;
+  return (
+    <Section title={`${t.copies} (${number(dataset.copies.length)})`} open>
+      <ul className="siblings">
+        {dataset.copies.map((copy) => (
+          <li key={copy.uid}>
+            <button type="button" onClick={() => dispatch({ do: "select", uid: copy.uid })}>
+              <span className="path">
+                {copy.source_name} / {copy.path.replaceAll("/", " / ")}
+              </span>
             </button>
           </li>
         ))}

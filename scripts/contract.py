@@ -33,7 +33,9 @@ def typescript(description: str) -> str:
         source, target = Path(folder) / "openapi.json", Path(folder) / "schema.d.ts"
         source.write_text(description, encoding="utf-8")
         subprocess.run(
-            [node, str(tool), str(source), "-o", str(target)], check=True, capture_output=True
+            [node, str(tool), str(source), "-o", str(target), "--default-non-nullable", "false"],
+            check=True,
+            capture_output=True,
         )
         return target.read_text(encoding="utf-8")
 

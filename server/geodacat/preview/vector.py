@@ -5,11 +5,13 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
+import numpy as np
 import shapely
 from osgeo import ogr
 from PIL import Image, ImageDraw
 
-from geodacat.preview.image import DETAIL, SIZE, NoPreview, Picture, encode
+from geodacat.preview import outline
+from geodacat.preview.image import DETAIL, NoPreview, Picture, encode
 
 MOST = 20_000  # features drawn
 PATIENCE = 8.0  # seconds
@@ -21,7 +23,7 @@ POINT_SIZE = 3.5
 Place = tuple[float, float]
 
 
-def draw(layer: Any) -> Picture:
+def draw(layer: Any, size: int) -> Picture:
     try:
         west, east, south, north = layer.GetExtent()
     except RuntimeError as error:
@@ -32,7 +34,7 @@ def draw(layer: Any) -> Picture:
     narrow = 1.0
     if srs is not None and srs.IsGeographic():
         narrow = max(0.2, math.cos(math.radians(max(-85.0, min(85.0, (south + north) / 2)))))
-    canvas = Canvas(west, south, east, north, narrow)
+    canvas = Canvas((west, south, east, north), narrow, size * DETAIL)
     drawn, partial = 0, False
     started = time.monotonic()
     for shape in shapes(layer):
@@ -43,13 +45,29 @@ def draw(layer: Any) -> Picture:
             break
     if drawn == 0:
         raise NoPreview("The layer has no shapes.")
-    return encode(canvas.image, partial)
+    used = np.asarray(canvas.image)[:, :, 3] > 0
+    evenly = partial and drawn >= MOST and can_sample(layer)
+    found = outline.of_shapes(used, canvas.to_map, evenly) if evenly or not partial else None
+    if found is not None:
+        # Symbols are wider than the points they stand for.
+        found = found.intersection(shapely.box(west, south, east, north))
+    if found is not None and (found.is_empty or found.area == 0):
+        found = None
+    wide, high = canvas.image.size
+    corners = canvas.to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
+    return Picture(
+        encode(canvas.image, size), partial, [(float(x), float(y)) for x, y in corners], found
+    )
+
+
+def can_sample(layer: Any) -> bool:
+    return bool(layer.TestCapability(ogr.OLCRandomRead))
 
 
 def shapes(layer: Any) -> Iterator[Any]:
     """All shapes, or an even selection when there are too many."""
     count = layer.GetFeatureCount()
-    if count > MOST and layer.TestCapability(ogr.OLCRandomRead):
+    if count > MOST and can_sample(layer):
         step = count / MOST
         features: Iterator[Any] = (layer.GetFeature(int(i * step) + 1) for i in range(MOST))
     else:
@@ -76,12 +94,12 @@ def shapes(layer: Any) -> Iterator[Any]:
 
 
 class Canvas:
-    def __init__(self, west: float, south: float, east: float, north: float, narrow: float) -> None:
+    def __init__(self, extent: tuple[float, float, float, float], narrow: float, side: int) -> None:
+        west, south, east, north = extent
         width, height = max(0.0, east - west) * narrow, max(0.0, north - south)
         largest = max(width, height)
         if largest <= 0:  # a single point
             largest = 1.0
-        side = SIZE * DETAIL
         room = side * (1 - 2 * MARGIN)
         self.scale = room / largest
         # A straight line of points still gets a picture with some height.
@@ -94,6 +112,12 @@ class Canvas:
         self.pen = ImageDraw.Draw(self.image, "RGBA")
         self.stroke = 2 * DETAIL
         self.tolerance = 0.6 / self.scale
+
+    def to_map(self, points: Any) -> Any:
+        """From pixels of the canvas to coordinates of the file."""
+        x = self.left + points[:, 0] / (self.narrow * self.scale)
+        y = self.top - points[:, 1] / self.scale
+        return np.column_stack([x, y])
 
     def at(self, points: Any) -> list[Place]:
         return [

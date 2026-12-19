@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { type State, useAppState } from "../state/state";
+import { queryOf, sortOf, useAppState } from "../state/state";
 import { api, type Item, type Source, type SourceOptions, unwrap } from "./client";
 
 export const PAGE = 100;
@@ -36,7 +36,7 @@ export function useFreshResults() {
     const wait = Math.max(0, last.current.at + 1500 - Date.now());
     const timer = setTimeout(() => {
       last.current = { mark, at: Date.now() };
-      for (const key of ["datasets", "dataset", "folders", "footprints", "problems"]) {
+      for (const key of ["search", "map", "dataset", "folders", "problems"]) {
         client.invalidateQueries({ queryKey: [key] });
       }
     }, wait);
@@ -44,30 +44,22 @@ export function useFreshResults() {
   }, [mark, client]);
 }
 
-function filters(state: State) {
-  return {
-    source: state.place?.folder ? undefined : state.place?.source,
-    folder: state.place?.folder ?? undefined,
-    kind: state.kinds.length ? state.kinds : undefined,
-    text: state.text.trim() || undefined,
-  };
-}
-
-/** The totals, and the rows between two positions as far as they have arrived. */
+/** The totals, the counts of the filters, and the rows between two positions that have arrived. */
 export function useResults(first: number, last: number) {
   const [state] = useAppState();
-  const wanted = { ...filters(state), sort: state.sort, descending: state.descending };
+  const query = queryOf(state);
+  const order = { sort: sortOf(state), descending: state.descending };
   const pages: number[] = [0];
   for (let page = Math.floor(first / PAGE); page <= Math.floor(last / PAGE); page++) {
     if (page > 0) pages.push(page);
   }
   const answers = useQueries({
     queries: pages.map((page) => ({
-      queryKey: ["datasets", wanted, page],
+      queryKey: ["search", query, order, page],
       queryFn: () =>
         unwrap(
-          api.GET("/api/datasets", {
-            params: { query: { ...wanted, offset: page * PAGE, limit: PAGE } },
+          api.POST("/api/search", {
+            body: { query, ...order, offset: page * PAGE, limit: PAGE, facets: page === 0 },
           }),
         ),
       placeholderData: page === 0 ? keepPreviousData : undefined,
@@ -82,7 +74,8 @@ export function useResults(first: number, last: number) {
   const head = answers[0];
   return {
     total: head?.data?.total ?? 0,
-    kinds: head?.data?.kinds ?? {},
+    hiddenPictures: head?.data?.hidden_pictures ?? 0,
+    facets: head?.data?.facets ?? null,
     row: (index: number) => rows.get(index),
     loaded: head?.data !== undefined,
     error: answers.find((answer) => answer.error)?.error ?? null,
@@ -112,17 +105,24 @@ export function useFolders(source: number, parent: number | null, enabled = true
   });
 }
 
-export function useFootprints(view: string | null, enabled = true) {
+/** What to draw in a part of the world, and the box around all results. */
+export function useMap(view: [number, number, number, number] | null, width: number) {
   const [state] = useAppState();
-  const wanted = filters(state);
+  const query = queryOf(state);
   return useQuery({
-    queryKey: ["footprints", wanted, view],
-    queryFn: () =>
-      unwrap(
-        api.GET("/api/footprints", { params: { query: { ...wanted, view: view ?? undefined } } }),
-      ),
-    enabled,
-    placeholderData: view ? keepPreviousData : undefined,
+    queryKey: ["map", query, view, width],
+    queryFn: () => unwrap(api.POST("/api/search/map", { body: { query, view, width } })),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePlaces(text: string) {
+  return useQuery({
+    queryKey: ["places", text],
+    queryFn: () => unwrap(api.GET("/api/places", { params: { query: { text } } })),
+    enabled: text.trim().length >= 2,
+    staleTime: Number.POSITIVE_INFINITY,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -23,7 +23,7 @@ export function SourcesPanel() {
   const [state, dispatch] = useAppState();
   const total = sources?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
   return (
-    <section className="panel sources" aria-labelledby="sources-title">
+    <section className="sources" aria-labelledby="sources-title">
       <h2 id="sources-title">{t.title}</h2>
       {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
       {sources && sources.length > 0 && (

@@ -3,19 +3,19 @@
 import json
 import sqlite3
 
-from geodacat.catalog import footprints
+from geodacat.catalog import footprints, indexing
 from geodacat.crawl.readers import Answer, Drawing
 from geodacat.extract.model import Dataset
 from geodacat.ids import new_uid, now
 
 COLUMNS = (
     "name", "kind", "format", "crs_code", "crs_name", "crs_wkt", "placement", "geometry_type",
-    "feature_count", "width", "height", "band_count", "pixel_size",
+    "feature_count", "width", "height", "band_count", "pixel_size", "position",
 )  # fmt: skip
 UPSERT = f"""
     INSERT INTO dataset (uid, asset_id, layer, facts, {", ".join(COLUMNS)})
     VALUES (?, ?, ?, ?, {", ".join("?" * len(COLUMNS))})
-    ON CONFLICT (asset_id, layer) DO UPDATE SET present = 1, facts = excluded.facts,
+    ON CONFLICT (asset_id, layer) DO UPDATE SET present = 1, facts = excluded.facts, outlined = 0,
       {", ".join(f"{c} = excluded.{c}" for c in COLUMNS)}
     RETURNING id
 """
@@ -32,8 +32,7 @@ def save_answer(db: sqlite3.Connection, asset_id: int, answer: Answer) -> None:
         return  # what was known before may still help the user
     # A layer that is gone stays, marked as absent, because tags and projects may refer to it.
     db.execute("UPDATE dataset SET present = 0 WHERE asset_id = ?", (asset_id,))
-    for dataset in answer.datasets:
-        save_dataset(db, asset_id, dataset)
+    ids = [save_dataset(db, asset_id, dataset) for dataset in answer.datasets]
     db.execute("DELETE FROM document WHERE asset_id = ?", (asset_id,))
     db.executemany(
         """INSERT INTO document (asset_id, file, standard, content, original)
@@ -43,9 +42,11 @@ def save_answer(db: sqlite3.Connection, asset_id: int, answer: Answer) -> None:
             for d in answer.documents
         ],
     )
+    for dataset_id in ids:  # last, because the text includes the documents
+        indexing.index(db, dataset_id)
 
 
-def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> None:
+def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> int:
     facts = json.dumps(dataset.facts, ensure_ascii=False)
     values = [getattr(dataset, column) for column in COLUMNS]
     row = db.execute(UPSERT, (new_uid(), asset_id, dataset.layer, facts, *values)).fetchone()
@@ -58,6 +59,7 @@ def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> Non
                SET state = 'waiting', attempts = 0, problem = NULL""",
             (row[0],),
         )
+    return int(row[0])
 
 
 def save_drawing(db: sqlite3.Connection, dataset_id: int, signature: str, drawing: Drawing) -> None:
@@ -72,13 +74,17 @@ def save_drawing(db: sqlite3.Connection, dataset_id: int, signature: str, drawin
         db.execute("UPDATE preview SET running = 0 WHERE dataset_id = ?", (dataset_id,))
         return
     db.execute(
-        """UPDATE preview SET state = ?, running = 0, made_at = ?, partial = ?, problem = ?
-           WHERE dataset_id = ?""",
+        """UPDATE preview SET state = ?, running = 0, made_at = ?, partial = ?, corners = ?,
+                  problem = ? WHERE dataset_id = ?""",
         (
             "ready" if drawing.image else "failed",
             now(),
             drawing.partial,
+            json.dumps(drawing.corners) if drawing.corners else None,
             drawing.problem,
             dataset_id,
         ),
     )
+    if drawing.outline is not None and not drawing.outline.is_empty:
+        footprints.store(db, dataset_id, drawing.outline)
+        db.execute("UPDATE dataset SET outlined = 1 WHERE id = ?", (dataset_id,))

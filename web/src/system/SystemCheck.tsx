@@ -25,6 +25,7 @@ export function SystemCheck() {
         </>
       )}
       {check.data && <Report report={check.data} />}
+      <p className="quiet credits">{t.credits}</p>
     </section>
   );
 }

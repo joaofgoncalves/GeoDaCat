@@ -10,7 +10,8 @@ from numpy.typing import NDArray
 from osgeo import gdal
 from PIL import Image
 
-from geodacat.preview.image import DETAIL, SIZE, NoPreview, Picture, encode
+from geodacat.preview import outline
+from geodacat.preview.image import DETAIL, NoPreview, Picture, encode
 
 # How much may be read for one picture. Over a network, patience is shorter.
 LOCAL_LIMIT = 400_000_000
@@ -47,11 +48,11 @@ class Window:
     partial: bool = False
 
 
-def draw(ds: Any, name: str, on_network: bool = False) -> Picture:
+def draw(ds: Any, name: str, size: int, on_network: bool = False) -> Picture:
     if ds.RasterCount == 0 or ds.RasterXSize == 0 or ds.RasterYSize == 0:
         raise NoPreview("The raster has no bands.")
     bands = choose_bands(ds)
-    window = choose_window(ds, len(bands), NETWORK_LIMIT if on_network else LOCAL_LIMIT)
+    window = choose_window(ds, len(bands), size, NETWORK_LIMIT if on_network else LOCAL_LIMIT)
     layers = [read(ds.GetRasterBand(b), window) for b in bands]
     visible = np.all([np.isfinite(layer) for layer in layers], axis=0)
     visible &= read_mask(ds.GetRasterBand(bands[0]), window)
@@ -66,7 +67,27 @@ def draw(ds: Any, name: str, on_network: bool = False) -> Picture:
         colours = single_band(ds, band, layers[0], visible, name, window)
     alpha = np.where(visible, 255, 0).astype(np.uint8)
     image = Image.fromarray(np.dstack([colours, alpha]), "RGBA")
-    return encode(square_pixels(image, ds), window.partial)
+    data = encode(square_pixels(image, ds), size)
+    transform = ds.GetGeoTransform(can_return_null=True)
+    if not transform:
+        return Picture(data, window.partial)
+
+    def to_map(points: Array) -> Array:
+        """From pixels of the picture to coordinates of the file."""
+        column = window.x + points[:, 0] * window.width / window.out_width
+        row = window.y + points[:, 1] * window.height / window.out_height
+        x = transform[0] + column * transform[1] + row * transform[2]
+        y = transform[3] + column * transform[4] + row * transform[5]
+        return np.column_stack([x, y])
+
+    wide, high = window.out_width, window.out_height
+    corners = to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
+    return Picture(
+        data,
+        window.partial,
+        [(float(x), float(y)) for x, y in corners],
+        None if window.partial else outline.of_raster(visible, to_map),
+    )
 
 
 def choose_bands(ds: Any) -> list[int]:
@@ -83,17 +104,17 @@ def choose_bands(ds: Any) -> list[int]:
     return [3, 2, 1] if count <= 16 else [1]
 
 
-def choose_window(ds: Any, bands: int, limit: int) -> Window:
+def choose_window(ds: Any, bands: int, size: int, limit: int) -> Window:
     """The whole raster if that is affordable, otherwise its centre."""
     width, height = ds.RasterXSize, ds.RasterYSize
     for factor in (DETAIL, 1, 0.5):
-        scale = min(1.0, SIZE * factor / max(width, height))
+        scale = min(1.0, size * factor / max(width, height))
         out = max(1, round(width * scale)), max(1, round(height * scale))
         if max(out) < min(LEAST, max(width, height)):
             break
         if cost(ds, bands, (0, 0, width, height), out) <= limit:
             return Window(0, 0, width, height, *out)
-    side = SIZE * DETAIL
+    side = size * DETAIL
     w, h = min(width, side), min(height, side)
     return Window((width - w) // 2, (height - h) // 2, w, h, w, h, partial=True)
 

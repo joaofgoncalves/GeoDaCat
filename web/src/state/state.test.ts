@@ -1,23 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { initial, reduce } from "./state";
+import { readAddress, writeAddress } from "./address";
+import { initial, nothing, queryOf, reduce, type Search, sortOf } from "./state";
 
 describe("reduce", () => {
-  it("reverses the order when the same column is chosen twice", () => {
-    const once = reduce(initial, { do: "sort", by: "size" });
-    expect([once.sort, once.descending]).toEqual(["size", true]);
-    expect(reduce(once, { do: "sort", by: "size" }).descending).toBe(false);
-    expect(reduce(once, { do: "sort", by: "name" }).descending).toBe(false);
+  it("ranks by match only when there is something to match", () => {
+    expect(sortOf(initial)).toBe("name");
+    const searching = reduce(initial, { do: "text", text: "roads" });
+    expect(sortOf(searching)).toBe("best");
+    const bySize = reduce(searching, { do: "sort", by: "size" });
+    expect([sortOf(bySize), bySize.descending]).toEqual(["size", true]);
+    expect(reduce(bySize, { do: "sort", by: "size" }).descending).toBe(false);
+    expect(sortOf(reduce(bySize, { do: "sort", by: "best" }))).toBe("best");
   });
 
-  it("switches kinds on and off", () => {
-    const on = reduce(initial, { do: "toggleKind", kind: "raster" });
-    expect(on.kinds).toEqual(["raster"]);
-    expect(reduce(on, { do: "toggleKind", kind: "raster" }).kinds).toEqual([]);
+  it("switches values on and off and keeps the others", () => {
+    const one = reduce(initial, { do: "toggle", facet: "kind", value: "raster" });
+    const two = reduce(one, { do: "toggle", facet: "crs", value: "EPSG:3763" });
+    expect(queryOf(two).choices).toMatchObject({ kind: ["raster"], crs: ["EPSG:3763"] });
+    const off = reduce(two, { do: "toggle", facet: "kind", value: "raster" });
+    expect(queryOf(off).choices?.kind).toBeUndefined();
   });
 
-  it("keeps the view and the selection when filters are cleared", () => {
-    const state = { ...initial, text: "x", view: "gallery" as const, selected: "a" };
-    const cleared = reduce(state, { do: "clearFilters" });
-    expect([cleared.text, cleared.view, cleared.selected]).toEqual(["", "gallery", "a"]);
+  it("moves the area with the map only while following it", () => {
+    const box: [number, number, number, number] = [1, 2, 3, 4];
+    expect(reduce(initial, { do: "moved", box }).area).toBeNull();
+    const following = reduce(reduce(initial, { do: "follow", on: true }), { do: "moved", box });
+    expect(following.area).toEqual({ type: "box", west: 1, south: 2, east: 3, north: 4 });
+    const drawn = { type: "circle", lon: 0, lat: 0, radius: 5 } as const;
+    expect(reduce(following, { do: "area", area: drawn }).follow).toBe(false);
+  });
+
+  it("clears the search but keeps the view, the selection and the pictures", () => {
+    const state = {
+      ...initial,
+      text: "x",
+      view: "gallery" as const,
+      selected: "a",
+      pictures: true,
+    };
+    const cleared = reduce(state, { do: "clear" });
+    expect([cleared.text, cleared.view, cleared.selected, cleared.pictures]).toEqual([
+      "",
+      "gallery",
+      "a",
+      true,
+    ]);
+  });
+});
+
+describe("address", () => {
+  it("brings back the whole search", () => {
+    const search: Search = {
+      ...nothing,
+      text: 'estradas "de ferro" & mais',
+      place: { source: 3, folder: 17, trail: ["Câmara", "Rios"] },
+      area: { type: "circle", lon: -9.14, lat: 38.72, radius: 25000 },
+      areaName: "Évora",
+      relation: "within",
+      choices: { kind: ["raster", "vector"], theme: [""] },
+      years: [2018, null],
+      sort: "size",
+      descending: true,
+    };
+    expect(readAddress(`#${writeAddress(search)}`)).toEqual(search);
+  });
+
+  it("knows every kind of area", () => {
+    const areas: Search["area"][] = [
+      { type: "box", west: -9.5, south: 38, east: -9, north: 39 },
+      {
+        type: "polygon",
+        points: [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+        ],
+      },
+      { type: "dataset", uid: "01900000-0000-7000-8000-000000000000" },
+    ];
+    for (const area of areas) {
+      expect(readAddress(writeAddress({ ...nothing, area })).area).toEqual(area);
+    }
+  });
+
+  it("ignores what it does not understand", () => {
+    expect(readAddress("#area=circle:a,b&years=x")).toEqual(nothing);
+    expect(readAddress("")).toEqual(nothing);
   });
 });
