@@ -1,0 +1,33 @@
+# Roadmap
+
+Task cards for the active milestone are in this folder (`M0.md`, `M1.md`, …).
+
+Each milestone ends with a working installer.
+
+| | Content | Done when |
+|---|---|---|
+| **M0 Skeleton** | Repo, AGENTS.md, SPEC, ADRs, `pixi`, CI, minimal server and page, `GeoDaCat.exe`, installer, uninstall | Installs without admin rights on a clean Windows machine, into a path with spaces and accents; opens a window; reads a test GeoTIFF; uninstalls cleanly |
+| **M1 Catalogue core** | Schema and migrations, file listing and grouping, worker pool, vector and raster extractors, job queue, command line | Fixture folder is catalogued correctly; corrupt and hanging files are contained; the before/after comparison finds no change |
+| **M2 Interface** | Panels, source management with progress, table and gallery, details, metadata, previews, open folder | A new user adds a folder and opens a dataset's location without help |
+| **M3 Search** | Map, footprints, drawing tools, text, filters, ranking | Combined text and map search meets the speed target on 100,000 synthetic datasets |
+| **M4 Staying fresh → v0.1** | Incremental scan, schedules, states, move detection, offline handling, automatic backup before upgrades | Add, edit, move, delete and unplug all give the right state. **First release for testers** |
+| **M5 Network → v0.2** | Network switch with firewall rule (private networks only), network paths, client installer, "changes only from this computer" | A second PC searches and opens a NAS folder in Explorer |
+| **M6 Organise → v0.3** | Projects, tags, editable metadata, smart collections, repair, backup and restore | 1,000 moved files are repaired in one action and undone; restore gives back the same catalogue |
+| **M7 3D → v0.4** | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |
+| **M8 Projects, databases, CAD → v0.5** | QGZ, APRX, PostGIS (passwords in Windows Credential Manager), DXF, DWG, IFC, ECW/MrSID through QGIS | A project lists its datasets and flags missing ones |
+| **M9 v1.0** | Speed and accessibility pass, export to GeoPackage/CSV/STAC, update notice, signing, user guide | All targets met; outside testers' blocking issues closed |
+
+**After 1.0:** crawler agents, macOS and Linux, a read-only STAC or OGC API so QGIS can query the catalogue, named accounts.
+
+**Targets to confirm by measurement in M1–M3:** first page of search results under 300 ms for 95% of searches; unchanged rescan of 100,000 local files under 60 s; under 300 MB of memory when idle; installer under 250 MB.
+
+**Main risks, tested first in M0:** whether the packed environment runs from any folder; installer size; antivirus reaction to an unsigned installer. Windows will probably show a SmartScreen warning until releases are signed. [SignPath Foundation](https://signpath.org/terms) signs open-source projects for free; apply after v0.1.
+
+## Verification
+
+- **Each change:** `pixi run check`. Extractors are compared with expected results for generated fixtures, including non-Latin names, paths over 260 characters, missing CRS, antimeridian, empty and corrupt files.
+- **Always:** the before/after comparison of crawled folders.
+- **Interface:** the agent runs each milestone's main task in a browser; Playwright repeats it in CI.
+- **Scale:** generated catalogue of 100,000 datasets, timed against the targets.
+- **Installer:** CI installs, starts, scans, upgrades and uninstalls on a fresh Windows runner. Also check by hand on a second PC before each release.
+- **Real data:** before v0.1, a read-only scan of a real folder chosen by the maintainer.

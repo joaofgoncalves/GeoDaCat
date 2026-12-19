@@ -1,0 +1,98 @@
+# GeoDaCat specification
+
+What the product is and must do. Decisions and their reasons are in [adr/](adr/), the order of work in [plan/ROADMAP.md](plan/ROADMAP.md). If code and this file disagree, raise it; do not silently change either.
+
+GeoDaCat crawls folders the user chooses, records what each spatial dataset is and where on Earth it lies, and makes everything searchable by text and by map. It never changes the data. One Windows PC (the host) keeps the catalogue; other computers on the local network use it through a browser.
+
+Design scale: 100,000 datasets in one catalogue.
+
+## Architecture
+
+```
+ HOST PC                                               OTHER PCs
+ GeoDaCat.exe  tray, starts and restarts server        browser, or GeoDaCat Client
+   └ server    FastAPI: API + web interface  ◄──HTTP── (opens window, reveals folders)
+       ├ catalogue.sqlite   local disk, WAL
+       ├ thumbs\            WebP files, can be regenerated
+       └ crawler workers    separate processes ──reads──► D:\  E:\  \\NAS  \\PC2
+```
+
+| Part | Choice | Reason |
+|---|---|---|
+| Server, crawler | Python 3.13, FastAPI | Best access to GDAL, PDAL, laspy, trimesh, ifcopenshell |
+| Formats | GDAL 3.13 and drivers from conda-forge, through `pyogrio`/`rasterio` | All needed Windows drivers are there; PyPI wheels leave many out |
+| Catalogue | SQLite: WAL, R\*Tree, FTS5 | One file, nothing to administer. Only the server writes |
+| Interface | React, TypeScript, Vite, MapLibre GL, TanStack Table/Virtual, Radix, terra-draw | Same interface for host and network users |
+| `GeoDaCat.exe` | Small Go program | Tray, launcher and `geodacat://` link handler in one file; also the whole client install |
+| Packaging | `pixi` lockfile → packed environment → Inno Setup, per user, no admin rights | Avoids PyInstaller's [recurring antivirus false alarms](https://discuss.python.org/t/pyinstaller-false-positive/43171). Builds locally and in CI |
+
+It does not run as a Windows service: services cannot see mapped drives or use the user's NAS sign-in.
+
+### Rules the code must always keep
+
+1. **Never write inside crawled folders.** GDAL can leave `.aux.xml` files and GeoPackage can leave `-wal`/`-shm` files, so open read-only, send GDAL side files to our own folder, and test with a before/after file comparison.
+2. **One bad file never stops a scan.** Extraction runs in worker processes with a time limit; a crash marks that file "unreadable" and the scan goes on.
+3. **An unreachable drive is "offline", not "deleted".** If a large share of a source vanishes at once, hold the change and ask.
+4. **Cloud-only files** (OneDrive placeholders) are listed but not opened, because opening downloads them.
+5. **What the scan found and what the user typed are stored apart.** A rescan never overwrites user edits.
+6. **Listen on 127.0.0.1 by default.** Check `Host` and `Origin` on every request, so no website can drive the app.
+
+### Catalogue model
+
+`source` → `folder` → `asset` (what sits on disk: a shapefile with its sidecars, a `.gdb` folder, a `.gpkg`) → `dataset` (one layer, raster, cloud or mesh) → `footprint_part` (WGS84 shape, indexed; split at the antimeridian).
+
+Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_search`, `job`, `scan_run`, `change_batch`, `backup`, `setting`. Assets and datasets have permanent IDs, so tags and project membership survive moves and repairs.
+
+### Crawling and staying fresh
+
+- **Three passes, each visible immediately:** list files → read metadata and footprint → make previews. Items on screen are processed first. Jobs resume after a restart.
+- **Per source:** include/exclude patterns, depth, schedule (manual, every N hours, daily, weekly), read speed limit, pause, live progress, error list.
+- **Incremental:** every scan lists all files but reopens only those whose size, date or sidecars changed. Folder dates alone are not reliable enough to skip folders.
+- **Moves:** each asset has a quick fingerprint (size plus a hash of its first and last 64 KB). One unique match relinks automatically; several matches become a suggestion.
+- **States:** current, modified, missing, offline, unreadable.
+
+### Footprints and previews
+
+- **Footprint:** the extent first, refined in the background to the valid-data outline (raster), a hull (vector) or occupied cells (point cloud), then simplified. The interface says which kind it is.
+- **No CRS or implausible coordinates:** flagged. The user can assign a CRS or place the item on the map, in the catalogue only.
+- **Previews:** 512 px WebP from overviews or reduced reads, with a cap on bytes read from network drives. Elevation gets hillshade and colour, imagery a percentile stretch, vectors a style by geometry type. Clouds and meshes share one software renderer, so no graphics card is needed.
+
+### Search
+
+- **Text:** names, path words, fields, metadata, tags. Accents are ignored and parts of words match. Names are split into keywords and years (`Lisboa_DTM_2019` → lisboa, dtm, 2019), kept separate from user tags.
+- **Map:** current view, rectangle, polygon, point with a distance in metres or km, or "overlaps this dataset". Relations: intersects, within, contains.
+- **Ranking:** spatial results sort by how closely the footprint fits the search area. Otherwise world-wide datasets would top every search.
+- **Filters with counts:** type, format, CRS, resolution, year, source, project, tag, state. Any search can be saved as a smart collection.
+- **Many results:** the map draws the top footprints in view and shows counts per grid cell for the rest.
+
+### Organising, repair, backup
+
+- **Projects:** a free tree separate from folders. A dataset can be in several projects; nothing moves on disk. "Create projects from folders" gives a starting point.
+- **Repair:** relink one file, replace a folder prefix (`D:\GIS` → `E:\Archive\GIS`), or search chosen folders for matches. Each shows a trial result with match confidence first and can be undone. Removing missing entries is always a separate, deliberate action.
+- **Backup:** on demand, scheduled, and before every upgrade. Verified after writing, keeps the last N, restored from the interface.
+
+### Opening data
+
+- **On the host:** "Open folder" shows the file selected in Explorer.
+- **On other PCs:** each source also stores its network path. With GeoDaCat Client installed the button opens Explorer; without it, "Copy path".
+- **Safety:** the link carries only a dataset ID and the client asks its own configured host for the path. A website therefore cannot send a PC to a hostile share.
+
+### Formats
+
+| Level | What you get | Formats |
+|---|---|---|
+| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles; later LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON/CityGML, DXF, PostGIS |
+| Partial | Whatever can be read | DWG (often only version and embedded preview), E57, IFC (site location if present), QGZ/APRX (layers used, and whether each is catalogued), MXD |
+| Through QGIS | Full, if QGIS is installed | ECW and MrSID. QGIS for Windows ships both plugins; GeoDaCat calls its GDAL as a separate program |
+
+Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and shown in readable form, with the original available.
+
+### Interface
+
+Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Panels resize and collapse.
+
+- **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
+- **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.
+- **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` opens commands. Multi-select works everywhere, with keyboard support throughout.
+- **Basemaps:** [OpenFreeMap](https://openfreemap.org/) by default (no key, commercial use allowed), OSM, any XYZ/WMTS/PMTiles address you add, and a bundled low-detail world map for offline use.
+- **Language:** English, with all text kept in one place for translation.

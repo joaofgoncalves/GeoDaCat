@@ -1,0 +1,111 @@
+package main
+
+import (
+	_ "embed"
+	"flag"
+	"log"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"fyne.io/systray"
+)
+
+//go:embed winres/icon.ico
+var icon []byte
+
+func main() {
+	background := flag.Bool("background", false, "start without opening a window")
+	quit := flag.Bool("quit", false, "ask the running copy to quit, then wait for it")
+	flag.Parse()
+
+	l, err := findLayout()
+	if err != nil {
+		fail(err, *quit)
+	}
+	if *quit {
+		if err := quitRunningCopy(l, 20*time.Second); err != nil {
+			fail(err, true)
+		}
+		return
+	}
+	running, err := claimInstance(l)
+	if err != nil {
+		fail(err, false)
+	}
+	if running == nil {
+		signal(l, "show")
+		return
+	}
+	logToFile(filepath.Join(l.logs(), "launcher.log"))
+	runTray(l, running, !*background)
+}
+
+func fail(err error, silent bool) {
+	if !silent {
+		showError("GeoDaCat could not start: " + err.Error())
+	}
+	os.Exit(1)
+}
+
+func logToFile(path string) {
+	if info, err := os.Stat(path); err == nil && info.Size() > 1_000_000 {
+		os.Rename(path, path+".old")
+	}
+	if file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		log.SetOutput(file)
+	}
+}
+
+func runTray(l layout, running *instance, openAtStart bool) {
+	server := newSupervisor(l)
+	ready := func() {
+		systray.SetIcon(icon)
+		systray.SetTooltip("GeoDaCat is starting")
+		open := systray.AddMenuItem("Open GeoDaCat", "")
+		open.Disable()
+		systray.AddSeparator()
+		logs := systray.AddMenuItem("Show log files", "")
+		quit := systray.AddMenuItem("Quit", "")
+
+		var first sync.Once
+		server.start(func(url string) {
+			if url == "" {
+				open.Disable()
+				systray.SetTooltip("GeoDaCat is not running")
+				return
+			}
+			open.Enable()
+			systray.SetTooltip("GeoDaCat is running")
+			first.Do(func() {
+				if openAtStart {
+					openWindow(url)
+				}
+			})
+		})
+		show := func() {
+			if url := server.address(); url != "" {
+				openWindow(url)
+			}
+		}
+		systray.SetOnTapped(show)
+		go running.listen(show, systray.Quit)
+		go func() {
+			for {
+				select {
+				case <-open.ClickedCh:
+					show()
+				case <-logs.ClickedCh:
+					openWithWindows(l.logs())
+				case <-quit.ClickedCh:
+					systray.Quit()
+					return
+				}
+			}
+		}()
+	}
+	// systray does not wait for its own exit function, so the server is stopped after it.
+	systray.Run(ready, nil)
+	server.stop()
+}

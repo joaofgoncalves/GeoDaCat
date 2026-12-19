@@ -1,0 +1,222 @@
+:root {
+  --canvas: #eef1f4;
+  --panel: #ffffff;
+  --line: #d9dfe5;
+  --text: #1b2530;
+  --text-quiet: #586673;
+  --accent: #0a6670;
+  --accent-hover: #084f57;
+  --good: #23703f;
+  --bad: #a8321f;
+
+  /* One fixed colour per data type, always paired with an icon or label. */
+  --type-vector: #2f66cf;
+  --type-raster: #a85b08;
+  --type-pointcloud: #7a4bbd;
+  --type-mesh: #b8326f;
+  --type-cad: #4b5b6b;
+  --type-project: #2a7a4b;
+
+  font:
+    400 13px / 1.45 "IBM Plex Sans",
+    "Segoe UI",
+    sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+.app {
+  display: grid;
+  height: 100vh;
+  grid-template: 44px minmax(0, 1fr) 26px / 260px minmax(0, 1fr) 300px;
+  grid-template-areas: "bar bar bar" "sources workspace details" "status status status";
+}
+
+.command-bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.command-bar h1 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel {
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+
+.panel h2 {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sources {
+  grid-area: sources;
+  border-right: 1px solid var(--line);
+}
+
+.details {
+  grid-area: details;
+  border-left: 1px solid var(--line);
+}
+
+.workspace {
+  grid-area: workspace;
+  overflow: auto;
+  padding: 24px;
+}
+
+.quiet {
+  color: var(--text-quiet);
+}
+
+.system-check {
+  max-width: 560px;
+}
+
+.system-check h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.verdict {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.facts {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 6px 12px;
+}
+
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--text-quiet);
+}
+
+.facts dd {
+  text-align: right;
+}
+
+button {
+  padding: 5px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--accent);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-hover);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.status-bar {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--text-quiet);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.connection::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--text-quiet);
+}
+
+.connection.connected::before {
+  background: var(--good);
+}
+
+.connection.lost {
+  color: var(--bad);
+}
+
+.connection.lost::before {
+  background: var(--bad);
+}
+
+/* Narrow windows and tablets: one column, the workspace first. */
+@media (max-width: 900px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+    grid-template: 44px 1fr auto auto 26px / minmax(0, 1fr);
+    grid-template-areas: "bar" "workspace" "sources" "details" "status";
+  }
+
+  .panel {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .workspace {
+    padding: 16px 12px;
+  }
+}

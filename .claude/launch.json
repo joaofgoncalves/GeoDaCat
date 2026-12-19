@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "geodacat",
+      "runtimeExecutable": "pixi",
+      "runtimeArgs": ["run", "dev"],
+      "port": 8737
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# environments and dependencies
+.pixi/
+node_modules/
+__pycache__/
+*.egg-info/
+
+# build output
+/web/dist/
+/build/
+/dist/
+/native/*.exe
+*.syso
+
+# caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo
+
+# local data, never commit
+.dev-data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# per-person tool settings
+.claude/settings.local.json
+.claude/worktrees/
+.vscode/
+.idea/

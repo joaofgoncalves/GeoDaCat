@@ -1,0 +1,65 @@
+# Builds GeoDaCat.exe, gathers all parts in build\app and packs them into dist\.
+# Run through pixi: pixi run package
+param([switch]$SkipInstaller, [switch]$Fast)
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$root = Split-Path $PSScriptRoot
+$app = Join-Path $root 'build\app'
+$dist = Join-Path $root 'dist'
+Set-Location $root
+
+$version = (Select-String -Path server\geodacat\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+Write-Host "GeoDaCat $version"
+
+Write-Host '1/5 Web interface'
+Push-Location web
+if (-not (Test-Path node_modules)) { npm ci --no-audit --no-fund }
+npm run --silent build
+Pop-Location
+
+Write-Host '2/5 GeoDaCat.exe'
+if (Test-Path $app) { Remove-Item $app -Recurse -Force }
+New-Item -ItemType Directory -Force $app, $dist | Out-Null
+$env:CGO_ENABLED = '0'
+Push-Location native
+go tool go-winres make --arch amd64 --product-version $version --file-version $version
+go build -trimpath -ldflags "-H=windowsgui -s -w" -o "$app\GeoDaCat.exe" .
+Pop-Location
+
+Write-Host '3/5 Runtime'
+pixi install --frozen -e runtime --no-progress
+$runtime = Join-Path $root '.pixi\envs\runtime'
+# Files for developers, and parts of Python and Tcl that GeoDaCat never uses.
+$skipFolders = @(
+    'conda-meta', 'include', 'Tools', 'Scripts', 'tcl', 'etc', 'Menu', 'man',
+    'Library\include', 'Library\lib\cmake', 'Library\lib\pkgconfig', 'Library\lib\tcl8.6', 'Library\lib\tk8.6',
+    'Library\cmake', 'Library\mingw-w64', 'Library\share\doc', 'Library\share\man', 'Library\share\info',
+    'Library\share\bash-completion', 'Library\share\icu',
+    'Lib\test', 'Lib\idlelib', 'Lib\tkinter', 'Lib\turtledemo', 'Lib\ensurepip', 'Lib\pydoc_data'
+) | ForEach-Object { Join-Path $runtime $_ }
+$skipFiles = '*.lib', '*.pdb', '*.a', '*.pyc', 'lzo2.dll', 'tcl86t.dll', 'tk86t.dll', '_tkinter.pyd'
+$PSNativeCommandUseErrorActionPreference = $false
+robocopy $runtime "$app\runtime" /E /MT:16 /NFL /NDL /NJH /NJS /NP /XD @skipFolders '__pycache__' /XF @skipFiles | Out-Null
+if ($LASTEXITCODE -ge 8) { throw "Copying the runtime failed ($LASTEXITCODE)." }
+robocopy server\geodacat "$app\server\geodacat" /E /NFL /NDL /NJH /NJS /NP /XD '__pycache__' | Out-Null
+robocopy web\dist "$app\web" /E /NFL /NDL /NJH /NJS /NP | Out-Null
+$PSNativeCommandUseErrorActionPreference = $true
+Copy-Item LICENSE $app
+# Compiled once here: the installed program never writes into its own folder.
+python -m compileall -q -j 0 --invalidation-mode unchecked-hash "$app\runtime\Lib" "$app\server"
+
+Write-Host '4/5 Licences'
+python scripts\third_party.py $runtime "$app\licenses"
+
+$size = (Get-ChildItem $app -Recurse -File | Measure-Object Length -Sum)
+Write-Host ('    {0:N0} MB in {1:N0} files' -f ($size.Sum / 1MB), $size.Count)
+if ($SkipInstaller) { return }
+
+Write-Host '5/5 Installer'
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup' }
+$compression = if ($Fast) { 'zip/1' } else { 'lzma2/max' }
+& $iscc /Qp "/DVersion=$version" "/DCompressionMethod=$compression" packaging\geodacat.iss
+Get-ChildItem $dist -Filter "*$version*.exe" | ForEach-Object { Write-Host ('    {0}: {1:N0} MB' -f $_.Name, ($_.Length / 1MB)) }

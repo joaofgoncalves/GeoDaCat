@@ -1,0 +1,137 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GeoDaCat",
+    "version": "0.0.1"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system": {
+      "get": {
+        "summary": "System",
+        "operationId": "getSystem",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Health": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "GeoDaCat"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "process_id": {
+            "type": "integer",
+            "title": "Process Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "process_id"
+        ],
+        "title": "Health"
+      },
+      "SystemReport": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "gdal": {
+            "type": "string",
+            "title": "Gdal"
+          },
+          "geos": {
+            "type": "string",
+            "title": "Geos"
+          },
+          "sqlite": {
+            "type": "string",
+            "title": "Sqlite"
+          },
+          "sqlite_features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Sqlite Features"
+          },
+          "raster_formats": {
+            "type": "integer",
+            "title": "Raster Formats"
+          },
+          "vector_formats": {
+            "type": "integer",
+            "title": "Vector Formats"
+          },
+          "missing_drivers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Drivers"
+          },
+          "sample_raster_ok": {
+            "type": "boolean",
+            "title": "Sample Raster Ok"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "python",
+          "gdal",
+          "geos",
+          "sqlite",
+          "sqlite_features",
+          "raster_formats",
+          "vector_formats",
+          "missing_drivers",
+          "sample_raster_ok"
+        ],
+        "title": "SystemReport",
+        "description": "Result of the self-check: which libraries work on this computer."
+      }
+    }
+  }
+}

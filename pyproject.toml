@@ -1,0 +1,24 @@
+# Tool settings only. Dependencies are in pixi.toml.
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["server"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "RUF", "S110", "T10"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+mypy_path = "server"
+files = ["server", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["rasterio.*", "pyogrio.*", "shapely.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["server/tests"]
+pythonpath = ["server"]
+markers = ["slow: needs more than a few seconds; runs in check-full"]
+addopts = "-q"
