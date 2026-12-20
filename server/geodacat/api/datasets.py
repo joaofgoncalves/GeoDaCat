@@ -15,6 +15,7 @@ from geodacat.api.security import host_only
 from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import queries
 from geodacat.crawl import jobs
+from geodacat.databases import is_database, joined
 from geodacat.network.shares import network_path
 from geodacat.organise.edits import Edit
 from geodacat.paths import extended
@@ -124,7 +125,7 @@ class Details(Item):
 
 
 def full_path(source: str, path: str) -> str:
-    return str(Path(source) / path)
+    return joined(source, path)
 
 
 @router.get("/datasets/{uid}", operation_id="getDataset")
@@ -135,6 +136,8 @@ def get_dataset(uid: UUID, catalogue: OpenCatalogue) -> Details:
         raise HTTPException(404, "This dataset is no longer in the catalogue.")
     row["preview_partial"] = bool(row["preview_partial"])
     root = row["source_network_path"] or network_path(row["source_path"])
+    if is_database(row["source_path"]):
+        root = row["source_path"]  # the same for everybody
     return Details(
         **row,
         full_path=full_path(row["source_path"], row["path"]),

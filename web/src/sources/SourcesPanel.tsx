@@ -8,6 +8,7 @@ import {
   HardDrive,
   Network,
   RefreshCw,
+  Server,
   TriangleAlert,
   Unplug,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import { copyText } from "../ui/copy";
 import { PanelSection } from "../ui/PanelSection";
 import { TreeRow } from "../ui/TreeRow";
 import { Opened, useOpened } from "../ui/useOpened";
+import { AddDatabaseDialog } from "./AddDatabaseDialog";
 import { HistoryDialog } from "./HistoryDialog";
 import { arrange, joined, useListView } from "./listView";
 import { HeldDialog, OptionsDialog, ProblemsDialog, RemoveDialog } from "./SourceDialogs";
@@ -101,7 +103,7 @@ export function SourcesPanel() {
 }
 
 type OpenDialog =
-  "options" | "remove" | "problems" | "history" | "held" | "moved" | "projects" | null;
+  "options" | "remove" | "problems" | "history" | "held" | "moved" | "password" | "projects" | null;
 
 function SourceNode({ source }: { source: Source }) {
   const [state, dispatch] = useAppState();
@@ -117,7 +119,15 @@ function SourceNode({ source }: { source: Source }) {
   return (
     <li>
       <TreeRow
-        icon={isShare ? <Network size={15} /> : <HardDrive size={15} />}
+        icon={
+          source.is_database ? (
+            <Server size={15} />
+          ) : isShare ? (
+            <Network size={15} />
+          ) : (
+            <HardDrive size={15} />
+          )
+        }
         name={paths ? path : source.name}
         title={path}
         count={source.datasets}
@@ -137,7 +147,7 @@ function SourceNode({ source }: { source: Source }) {
       {!source.online && (
         <p className="source-note">
           <Unplug size={13} /> {t.offline}
-          {may_change && (
+          {may_change && !source.is_database && (
             <button type="button" className="text-button" onClick={() => setDialog("moved")}>
               {t.moved}
             </button>
@@ -166,6 +176,9 @@ function SourceNode({ source }: { source: Source }) {
       {dialog === "held" && <HeldDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "remove" && <RemoveDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "problems" && <ProblemsDialog source={source} onClose={() => setDialog(null)} />}
+      {dialog === "password" && (
+        <AddDatabaseDialog source={source} onClose={() => setDialog(null)} />
+      )}
       {dialog === "moved" && <MoveSourceDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "projects" && (
         <FromFoldersDialog
@@ -225,7 +238,7 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: OpenD
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content className="menu" align="start">
-          {is_host && (
+          {is_host && !source.is_database && (
             <Menu.Item onSelect={() => reveal.mutate({ id: source.id })}>{t.openFolder}</Menu.Item>
           )}
           <Menu.Item onSelect={copy}>{t.copyPath}</Menu.Item>
@@ -242,7 +255,12 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: OpenD
           {may_change && (
             <>
               <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>
-              <Menu.Item onSelect={() => onOpen("moved")}>{t.movedMenu}</Menu.Item>
+              {!source.is_database && (
+                <Menu.Item onSelect={() => onOpen("moved")}>{t.movedMenu}</Menu.Item>
+              )}
+              {source.is_database && is_host && (
+                <Menu.Item onSelect={() => onOpen("password")}>{t.password}</Menu.Item>
+              )}
               <Menu.Item onSelect={() => onOpen("projects")}>{t.makeProjects}</Menu.Item>
               <Menu.Separator />
               <Menu.Item onSelect={() => onOpen("remove")}>{t.remove}</Menu.Item>
@@ -322,7 +340,7 @@ function FolderMenu({ folder, source, path }: { folder: Folder; source: Source; 
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className="menu" align="start">
-            {is_host && (
+            {is_host && !source.is_database && (
               <Menu.Item onSelect={() => reveal.mutate({ id: source.id, folder: folder.id })}>
                 {t.openFolder}
               </Menu.Item>

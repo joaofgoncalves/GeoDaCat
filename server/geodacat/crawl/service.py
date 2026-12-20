@@ -17,6 +17,7 @@ from geodacat.crawl import jobs, scan
 from geodacat.crawl.protection import temporary_folder
 from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
 from geodacat.crawl.schedule import Schedule, next_due
+from geodacat.databases import is_database
 from geodacat.geometry import from_globe
 from geodacat.paths import extended, has_content, on_network
 from geodacat.preview.image import Output, encode
@@ -227,14 +228,19 @@ class Crawler:
             if row["paused"] or self.is_listing(row["id"]):
                 continue
             root = Path(row["path"])
-            if not row["online"]:
+            if is_database(row["path"]):
+                if not row["online"]:
+                    if self.looks % SELDOM == 1:
+                        self.request(row["id"])
+                    continue
+            elif not row["online"]:
                 if on_network(root) and self.looks % SELDOM != 1:
                     continue  # asking a share that does not answer takes long
                 if has_content(root):  # a drive was plugged in, or the network is back
                     self.request(row["id"])
                 continue
             # Asking a sleeping network drive every minute would keep it awake.
-            if not on_network(root) and not Path(extended(root)).is_dir():
+            elif not on_network(root) and not Path(extended(root)).is_dir():
                 with self.catalogue.write() as db:
                     db.execute("UPDATE source SET online = 0 WHERE id = ?", (row["id"],))
                 continue

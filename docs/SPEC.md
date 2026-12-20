@@ -103,8 +103,8 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 | Level | What you get | Formats |
 |---|---|---|
-| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles, LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON; later DXF, PostGIS |
-| Partial | Whatever can be read | DWG (often only version and embedded preview), E57, IFC (site location if present), QGZ/APRX (layers used, and whether each is catalogued), MXD |
+| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles, LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, DXF, tables of a PostGIS database |
+| Partial | Whatever can be read | DWG (version and embedded picture), E57, IFC (contents, and the site location if present), QGZ/QGS and APRX/MAPX/LYRX (layers used, and whether each is catalogued), MXD (paths only) |
 | Through QGIS | Full, if QGIS is installed | ECW and MrSID. QGIS for Windows ships both plugins; GeoDaCat calls its GDAL as a separate program |
 
 Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and shown in readable form, with the original available.

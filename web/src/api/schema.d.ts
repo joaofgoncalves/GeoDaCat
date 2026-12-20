@@ -56,6 +56,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/database": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Database
+         * @description Adds a PostGIS database, after trying it. Windows keeps the password, not the catalogue.
+         *     Adding one again gives it another password.
+         */
+        post: operations["addDatabase"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/{source_id}": {
         parameters: {
             query?: never;
@@ -1826,6 +1847,34 @@ export interface components {
             /** Let In */
             let_in: boolean;
         };
+        /** NewDatabase */
+        NewDatabase: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 5432
+             */
+            port?: number;
+            /** Database */
+            database: string;
+            /** User */
+            user: string;
+            /**
+             * Password
+             * @default
+             */
+            password?: string;
+            /**
+             * @default {
+             *       "every": "manual",
+             *       "hours": 6,
+             *       "at": "03:00",
+             *       "weekday": 0
+             *     }
+             */
+            schedule?: components["schemas"]["Schedule"];
+        };
         /** NewName */
         NewName: {
             /** Name */
@@ -2254,6 +2303,8 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+            /** Is Database */
+            is_database: boolean;
             /** Network Path */
             network_path: string | null;
             /** Own Network Path */
@@ -2594,6 +2645,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewSource"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addDatabase: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDatabase"];
             };
         };
         responses: {

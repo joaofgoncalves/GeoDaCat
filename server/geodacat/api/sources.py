@@ -2,6 +2,7 @@
 
 import json
 import re
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
@@ -9,6 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from geodacat import secrets
 from geodacat.api.browse import check_server
 from geodacat.api.datasets import open_in_explorer
 from geodacat.api.security import AnyCaller, host_only
@@ -16,7 +18,10 @@ from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
+from geodacat.crawl.readers import ReaderProcess
 from geodacat.crawl.schedule import Schedule, next_due
+from geodacat.databases import Address, is_database
+from geodacat.errors import Refused
 from geodacat.paths import cloud_drive, extended
 
 router = APIRouter(prefix="/api", tags=["sources"])
@@ -44,6 +49,7 @@ class Source(BaseModel):
     uid: str
     name: str
     path: str
+    is_database: bool
     network_path: str | None  # the same folder for other computers
     own_network_path: str | None  # where the user gave it
     online: bool
@@ -169,6 +175,39 @@ def add_source(
     return one(source_id, catalogue, crawler)
 
 
+class NewDatabase(BaseModel):
+    host: str = Field(min_length=1, max_length=255)
+    port: int = Field(default=5432, ge=1, le=65535)
+    database: str = Field(min_length=1, max_length=255)
+    user: str = Field(min_length=1, max_length=255)
+    password: str = Field(default="", max_length=1000)
+    schedule: Schedule = Schedule()
+
+
+@router.post("/sources/database", operation_id="addDatabase", status_code=201,
+             dependencies=[Depends(host_only)])  # fmt: skip
+def add_database(new: NewDatabase, catalogue: OpenCatalogue, crawler: RunningCrawler) -> Source:
+    """Adds a PostGIS database, after trying it. Windows keeps the password, not the catalogue.
+    Adding one again gives it another password."""
+    address = Address.checked(new.host, new.port, new.database, new.user)
+    reader = ReaderProcess()
+    try:
+        answer = reader.ask({"do": "tables", "path": str(address), "password": new.password})
+    finally:
+        reader.close()
+    if answer["status"] != "read":
+        raise Refused(answer.get("problem") or "The database does not answer.")
+    secrets.save(str(address), new.password)
+    source_id = scan.add_database(catalogue, address)
+    with catalogue.write() as db:
+        db.execute(
+            "UPDATE source SET schedule = ? WHERE id = ?",
+            (new.schedule.model_dump_json(), source_id),
+        )
+    crawler.request(source_id)
+    return one(source_id, catalogue, crawler)
+
+
 @router.patch("/sources/{source_id}", operation_id="changeSource")
 def change_source(
     source_id: int, change: SourceChange, catalogue: OpenCatalogue, crawler: RunningCrawler
@@ -219,6 +258,8 @@ def reveal_source(source_id: int, catalogue: OpenCatalogue, folder: int | None =
         ).fetchone()
     if row is None:
         raise HTTPException(404, "This folder is no longer in the catalogue.")
+    if is_database(row[0]):
+        raise HTTPException(409, "A database has no folder.")
     path = Path(row[0]) / row[1]
     if not Path(extended(path)).is_dir():
         raise HTTPException(409, f"{path} cannot be reached at the moment.")
@@ -228,7 +269,9 @@ def reveal_source(source_id: int, catalogue: OpenCatalogue, folder: int | None =
 @router.delete("/sources/{source_id}", operation_id="removeSource", status_code=204)
 def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> None:
     """Forgets a folder. The data itself is not touched."""
-    one(source_id, catalogue, crawler)
+    source = one(source_id, catalogue, crawler)
+    if source.is_database:
+        secrets.forget(source.path)
     with catalogue.write() as db:
         uids = db.execute(
             """SELECT d.uid FROM dataset d JOIN asset a ON a.id = d.asset_id
@@ -241,8 +284,9 @@ def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCraw
 
 def remove_pictures(crawler: RunningCrawler, uids: list[str]) -> None:
     for uid in uids:
-        jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
-        jobs.large_file(crawler.thumbs, uid).unlink(missing_ok=True)
+        with suppress(OSError):  # in use at this moment. The next start removes it.
+            jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
+            jobs.large_file(crawler.thumbs, uid).unlink(missing_ok=True)
 
 
 @router.post("/sources/{source_id}/scan", operation_id="scanSource", status_code=202)

@@ -61,6 +61,7 @@ FORMATS = (
     Format("ArcGIS project", (".aprx", ".mapx", ".lyrx"), "own"),
     Format("ArcMap document", (".mxd",), "own"),
     Format("DXF", (".dxf",), "vector"),
+    Format("PostGIS", (), "own"),
     Format("DWG", (".dwg",), "own"),
     Format("IFC", (".ifc",), "own"),
     Format("ECW", (".ecw",), "own"),

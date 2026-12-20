@@ -1,19 +1,23 @@
 """Compares a folder with the catalogue and reads what is new or changed."""
 
+import hashlib
 import json
 import os
 import sqlite3
+import time
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Event
+from typing import Any
 
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Rules, walk
-from geodacat.crawl.readers import READER, TIME_LIMIT, Answer
+from geodacat.crawl.readers import READER, TIME_LIMIT, Answer, ReaderProcess
+from geodacat.databases import FORMAT, Address, is_database
 from geodacat.ids import from_ns, new_uid, now
 from geodacat.paths import extended
 
@@ -49,6 +53,19 @@ def add_source(catalogue: Catalogue, folder: Path) -> int:
         added = db.execute(
             "INSERT INTO source (uid, path, name, created_at) VALUES (?, ?, ?, ?)",
             (new_uid(), path, Path(path).name or path, now()),
+        )
+    assert added.lastrowid
+    return added.lastrowid
+
+
+def add_database(catalogue: Catalogue, address: Address) -> int:
+    with catalogue.write() as db:
+        row = db.execute("SELECT id FROM source WHERE path = ?", (str(address),)).fetchone()
+        if row:
+            return int(row["id"])
+        added = db.execute(
+            "INSERT INTO source (uid, path, name, created_at) VALUES (?, ?, ?, ?)",
+            (new_uid(), str(address), address.database, now()),
         )
     assert added.lastrowid
     return added.lastrowid
@@ -123,7 +140,12 @@ def list_source(
     result = Listing()
     found: dict[str, Asset] = {}
     files = 0
-    for folder in walk(source["path"], rules, result.problems):
+    if is_database(source["path"]):
+        for asset in tables_of(source["path"], result.problems):
+            files += 1
+            found[asset.path.lower()] = asset
+    places = () if is_database(source["path"]) else walk(source["path"], rules, result.problems)
+    for folder in places:
         files += len(folder.files)
         for asset in group(folder, rules):
             if source["list_only"]:
@@ -146,6 +168,47 @@ def list_source(
     return result
 
 
+def same_tables(gone: dict[str, sqlite3.Row], fresh: list[Asset]) -> list[tuple[moves.Gone, Asset]]:
+    """The number of a table in its database stays when it gets another name."""
+    numbers = {row["members"]: row for row in gone.values()}
+    found = []
+    for asset in fresh:
+        if row := numbers.get(json.dumps(asset.members)):
+            old = moves.Gone(
+                row["id"], row["source_id"], row["path"], row["name"], row["signature"]
+            )
+            found.append((old, asset))
+    return found
+
+
+def signature_of_table(table: dict[str, Any]) -> str:
+    """Counters and columns. Another one means: read again."""
+    parts = [str(table[key]) for key in ("oid", "file", "changes", "columns", "shapes")]
+    if table["kind"] in ("v", "f", "p"):  # views and the like count nothing, so once a day
+        parts.append(now()[:10])
+    return hashlib.blake2b("|".join(parts).encode(), digest_size=16).hexdigest()
+
+
+def tables_of(root: str, problems: list[tuple[str, str]]) -> list[Asset]:
+    """The tables of a database in the place of files."""
+    reader = ReaderProcess()
+    try:
+        answer = reader.ask({"do": "tables", "path": root})
+    finally:
+        reader.close()
+    if answer["status"] != "read":
+        problems.append(("", answer.get("problem") or "The database does not answer."))
+        return []
+    return [
+        Asset(
+            path=f"{t['schema']}/{t['name']}", folder=t["schema"], name=t["name"], format=FORMAT,
+            members=(str(t["oid"]),), size=int(t["size"] or 0), modified_ns=time.time_ns(),
+            signature=signature_of_table(t),             cloud_only=False,
+        )
+        for t in answer["tables"]
+    ]  # fmt: skip
+
+
 def compare(
     db: sqlite3.Connection,
     source: sqlite3.Row,
@@ -159,8 +222,8 @@ def compare(
     source_id = source["id"]
     unlisted = [path.lower() for path, _ in result.problems]
     rows = db.execute(
-        """SELECT id, source_id, path, name, signature, state, fingerprint, problem FROM asset
-           WHERE source_id = ?""",
+        """SELECT id, source_id, path, name, signature, state, fingerprint, problem, members
+           FROM asset WHERE source_id = ?""",
         (source_id,),
     )
     known = {row["path"].lower(): row for row in rows}
@@ -187,8 +250,16 @@ def compare(
         if rules.allows(row["path"])
     ]
     moved = set()
-    for old, asset in moves.match([*olds, *elsewhere], fresh):
+    in_database = is_database(source["path"])
+    pairs = same_tables(gone, fresh) if in_database else moves.match([*olds, *elsewhere], fresh)
+    for old, asset in pairs:
         follow(db, source_id, folders, old, asset)
+        if in_database and asset.signature != old.signature:
+            row = db.execute(
+                "SELECT id, signature, state, fingerprint, problem FROM asset WHERE id = ?",
+                (old.id,),
+            ).fetchone()
+            update(db, source_id, folders, asset, row)
         moved.add(asset.path.lower())
         if old.source_id == source_id:
             del gone[old.path.lower()]

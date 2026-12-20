@@ -105,6 +105,48 @@
         }
       }
     },
+    "/api/sources/database": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Add Database",
+        "description": "Adds a PostGIS database, after trying it. Windows keeps the password, not the catalogue.\nAdding one again gives it another password.",
+        "operationId": "addDatabase",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDatabase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/{source_id}": {
       "patch": {
         "tags": [
@@ -5085,6 +5127,57 @@
         ],
         "title": "NetworkState"
       },
+      "NewDatabase": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "default": 5432
+          },
+          "database": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Database"
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "User"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Password",
+            "default": ""
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule",
+            "default": {
+              "every": "manual",
+              "hours": 6,
+              "at": "03:00",
+              "weekday": 0
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "database",
+          "user"
+        ],
+        "title": "NewDatabase"
+      },
       "NewName": {
         "properties": {
           "name": {
@@ -6179,6 +6272,10 @@
             "type": "string",
             "title": "Path"
           },
+          "is_database": {
+            "type": "boolean",
+            "title": "Is Database"
+          },
           "network_path": {
             "anyOf": [
               {
@@ -6316,6 +6413,7 @@
           "uid",
           "name",
           "path",
+          "is_database",
           "network_path",
           "own_network_path",
           "online",

@@ -14,6 +14,7 @@ import { ProjectsPanel } from "../organise/ProjectsPanel";
 import { useUndo } from "../organise/queries";
 import { SavedSearches } from "../organise/SavedSearches";
 import { Results } from "../results/Results";
+import { AddDatabaseDialog } from "../sources/AddDatabaseDialog";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
@@ -32,9 +33,9 @@ import { useNarrow } from "./useNarrow";
 const SearchMap = lazy(() => import("../map/SearchMap"));
 
 export function App() {
-  const [dialog, setDialog] = useState<"add" | "system" | "network" | "backups" | "changes" | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    "add" | "database" | "system" | "network" | "backups" | "changes" | null
+  >(null);
   const sources = useSources();
   const narrow = useNarrow();
   useFreshResults();
@@ -44,6 +45,7 @@ export function App() {
     <div className="app">
       <CommandBar
         onAdd={add}
+        onDatabase={() => setDialog("database")}
         onNetwork={() => setDialog("network")}
         onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
@@ -67,6 +69,7 @@ export function App() {
       <StatusBar onNetwork={() => setDialog("network")} />
       <Notice />
       {dialog === "network" && <NetworkDialog onClose={() => setDialog(null)} />}
+      {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
       {dialog === "backups" && <BackupsDialog onClose={() => setDialog(null)} />}
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}
       <ClientDialog />

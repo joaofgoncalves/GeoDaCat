@@ -48,9 +48,13 @@ export function OptionsDialog({ source, onClose }: { source: Source; onClose: ()
           <input id="source-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <ScheduleFields schedule={schedule} onChange={setSchedule} />
-        <OptionsFields draft={draft} onChange={setDraft} />
-        <ListOnly checked={listOnly} onChange={setListOnly} />
-        {!source.path.startsWith("\\\\") && (
+        {!source.is_database && (
+          <>
+            <OptionsFields draft={draft} onChange={setDraft} />
+            <ListOnly checked={listOnly} onChange={setListOnly} />
+          </>
+        )}
+        {!source.is_database && !source.path.startsWith("\\\\") && (
           <div className="field">
             <label htmlFor="network-path">{en.options.networkPath}</label>
             <input

@@ -4,6 +4,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from geodacat.databases import Address, is_database
 from geodacat.paths import cloud_drive, extended, on_network
 
 
@@ -45,6 +46,9 @@ def layers(db: sqlite3.Connection, facts: dict[str, Any]) -> list[dict[str, Any]
     seen: dict[str, bool | None] = {}
     for layer in facts.get("layers", []):
         entry = {**layer, "status": "elsewhere", "uid": None}
+        if layer.get("kind") == "database" and layer.get("where"):
+            entry["uid"] = table_in_database(db, layer["where"], layer.get("inside") or "")
+            entry["status"] = "known" if entry["uid"] else "elsewhere"
         if layer.get("path"):
             asset = locate(db, layer["path"])
             if asset is None:
@@ -62,6 +66,24 @@ def layers(db: sqlite3.Connection, facts: dict[str, Any]) -> list[dict[str, Any]
                 entry["uid"] = row["uid"] if row else None
         found.append(entry)
     return found
+
+
+def table_in_database(db: sqlite3.Connection, where: str, table: str) -> str | None:
+    """The entry of a table that a project names by server, database and table."""
+    host, _, name = where.partition("/")
+    for source in db.execute("SELECT id, path FROM source").fetchall():
+        if not is_database(source["path"]):
+            continue
+        at = Address.parse(source["path"])
+        if (at.host, at.database) == (host.lower(), name):
+            row = db.execute(
+                """SELECT d.uid FROM asset a JOIN dataset d ON d.asset_id = a.id
+                   WHERE a.source_id = ? AND a.path = ? AND d.present = 1 LIMIT 1""",
+                (source["id"], table.replace(".", "/", 1)),
+            ).fetchone()
+            if row:
+                return str(row["uid"])
+    return None
 
 
 def is_there(path: str) -> bool | None:

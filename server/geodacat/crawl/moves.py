@@ -17,6 +17,7 @@ from pathlib import Path
 
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.grouping import Asset
+from geodacat.databases import is_database
 from geodacat.paths import extended, has_content
 
 
@@ -40,7 +41,7 @@ class Disk:
 
     def has_lost(self, root: str, path: str, state: str) -> bool:
         if root not in self.roots:
-            self.roots[root] = has_content(root)
+            self.roots[root] = not is_database(root) and has_content(root)
         if not self.roots[root]:
             return state == "missing"  # it was gone already when the drive was last seen
         folder, _, name = path.lower().rpartition("/")

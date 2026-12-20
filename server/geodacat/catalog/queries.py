@@ -5,6 +5,7 @@ import sqlite3
 from typing import Any
 
 from geodacat.catalog import uses
+from geodacat.databases import is_database
 from geodacat.network.shares import network_path
 from geodacat.organise import edits, projects
 
@@ -153,7 +154,10 @@ def sources(db: sqlite3.Connection) -> list[Row]:
         result.append(
             source
             | {
-                "network_path": source["network_path"] or network_path(source["path"]),
+                "network_path": source["path"]
+                if is_database(source["path"])
+                else source["network_path"] or network_path(source["path"]),
+                "is_database": is_database(source["path"]),
                 "own_network_path": source["network_path"],
                 "include": json.loads(source["include"]),
                 "exclude": json.loads(source["exclude"]),

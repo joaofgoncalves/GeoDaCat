@@ -90,6 +90,10 @@ button:hover {
   background: var(--accent-hover);
 }
 
+input:read-only {
+  background: var(--canvas);
+  color: var(--text-quiet);
+}
 button:disabled {
   opacity: 0.5;
   cursor: default;

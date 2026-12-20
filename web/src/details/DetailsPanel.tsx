@@ -78,9 +78,11 @@ function Content({ dataset }: { dataset: Details }) {
         </span>
       </h3>
       <div className="actions">
-        <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
-          <FolderOpen size={15} /> {t.openFolder}
-        </button>
+        {dataset.format !== "PostGIS" && (
+          <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
+            <FolderOpen size={15} /> {t.openFolder}
+          </button>
+        )}
         {hasTable(dataset) && (
           <button type="button" className="plain" onClick={openTable}>
             <Table2 size={15} /> {t.openTable}
@@ -330,6 +332,7 @@ function Facts({ dataset }: { dataset: Details }) {
     ],
     [t.rows.pixel, dataset.pixel_size ? length(dataset.pixel_size) : null],
     ...solidRows(dataset),
+    [t.rows.comment, facts.comment as string | null],
     [t.rows.crs, crs && crs + (dataset.own_place && !dataset.drawn_place ? `, ${t.yours}` : "")],
     [t.rows.extent, extent(dataset.bounds)],
     [t.rows.compression, facts.compression as string | null],

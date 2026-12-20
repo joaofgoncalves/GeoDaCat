@@ -103,6 +103,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-hdf5-3.13.4-h5f1d5df_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-jp2openjpeg-3.13.4-hb20757c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-netcdf-3.13.4-h4b0e232_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-pg-3.13.4-heeab73e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgoogle-cloud-3.14.2-hd64e1af_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgoogle-cloud-storage-3.14.2-he1f485d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgrpc-1.85.4-hcb9a861_1.conda
@@ -121,6 +122,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libopentelemetry-cpp-headers-1.30.0-h57928b3_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libparquet-26.0.1-hebf1afd_15_cpu.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libpq-19.0-h8f5314d_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libprotobuf-7.35.1-h3f53d0f_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h6a2ebfe_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpython-3.13.18-h33ed8cb_101_cp313.conda
@@ -136,6 +138,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libxslt-1.1.45-ha5384fd_1.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libzip-1.12.1-h0ac0a2c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-h6590445_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.11.1-h6a83c73_0.conda
@@ -151,6 +154,8 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/orc-2.3.1-hce62bb9_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/pcre2-10.49-h8466c1e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/pillow-13.0.0-py313h8a2f7de_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-19.0-hb4c92f6_5.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-client-19.0-h88c288f_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/proj-9.9.1-h70d9081_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/prometheus-cpp-1.3.0-hd90327e_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/psutil-7.2.2-py313h5fd188c_4.conda
@@ -252,6 +257,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-hdf5-3.13.4-h5f1d5df_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-jp2openjpeg-3.13.4-hb20757c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-netcdf-3.13.4-h4b0e232_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-pg-3.13.4-heeab73e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgoogle-cloud-3.14.2-hd64e1af_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgoogle-cloud-storage-3.14.2-he1f485d_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libgrpc-1.85.4-hcb9a861_1.conda
@@ -270,6 +276,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libopentelemetry-cpp-headers-1.30.0-h57928b3_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libparquet-26.0.1-hebf1afd_15_cpu.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpng-1.6.59-hdc8cecf_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libpq-19.0-h8f5314d_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libprotobuf-7.35.1-h3f53d0f_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpsl-0.23.1-h6a2ebfe_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libpython-3.13.18-h33ed8cb_101_cp313.conda
@@ -285,6 +292,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-16-2.15.4-hff74698_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-2.15.4-hf08daa0_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libxml2-devel-2.15.4-hf08daa0_2.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/libxslt-1.1.45-ha5384fd_1.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libzip-1.12.1-h0ac0a2c_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/libzlib-1.3.2-h6590445_4.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/lz4-c-1.11.1-h6a83c73_0.conda
@@ -298,6 +306,8 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/win-64/orc-2.3.1-hce62bb9_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/pcre2-10.49-h8466c1e_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/pillow-13.0.0-py313h8a2f7de_1.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-19.0-hb4c92f6_5.conda
+      - conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-client-19.0-h88c288f_5.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/proj-9.9.1-h70d9081_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/prometheus-cpp-1.3.0-hd90327e_2.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/pydantic-core-2.50.5-py313h2580140_0.conda
@@ -1921,6 +1931,47 @@ packages:
   run_exports: {}
   size: 738532
   timestamp: 1797079870233
+- conda: https://conda.anaconda.org/conda-forge/win-64/libgdal-pg-3.13.4-heeab73e_0.conda
+  sha256: 0bf26a4ba6c4a77d44e7d81ee11390f1a1890665fc1ed4861b6c6c16c87aff03
+  md5: 579754f071152209ba6a316a7ffd6aab
+  depends:
+  - libgdal-core ==3.13.4 hc750d8e_0
+  - postgresql
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35211
+  - ucrt >=10.0.20348.0
+  - openssl >=3.5.10,<4.0a0
+  - libspatialite >=5.1.0,<5.2.0a0
+  - libexpat >=2.11.0,<3.0a0
+  - libsqlite >=3.55.0,<4.0a0
+  - liblzma >=5.8.5,<6.0a0
+  - libwebp-base >=1.6.0,<2.0a0
+  - libzlib >=1.3.2,<2.0a0
+  - libdeflate >=1.27,<1.28.0a0
+  - libkml >=1.3.0,<1.4.0a0
+  - muparser >=2.3.5,<2.4.0a0
+  - libarchive >=3.8.11,<3.9.0a0
+  - libpng >=1.6.59,<1.7.0a0
+  - blosc >=1.21.7,<2.0a0
+  - libxml2
+  - libxml2-16 >=2.15.4
+  - xerces-c >=3.3.0,<3.4.0a0
+  - proj >=9.9.0,<9.10.0a0
+  - lerc >=4.3.0,<5.0a0
+  - libjpeg-turbo >=3.2.1,<4.0a0
+  - geos >=3.15.1,<3.15.2.0a0
+  - pcre2 >=10.49,<10.50.0a0
+  - libcurl >=8.24.0,<9.0a0
+  - libiconv >=1.18,<2.0a0
+  - zstd >=1.6.0,<1.7.0a0
+  - libjxl >=0.13.0,<0.14.0a0
+  - lz4-c >=1.11.1,<1.12.0a0
+  - libpq >=19.0,<20.0a0
+  license: MIT
+  license_family: MIT
+  run_exports: {}
+  size: 586729
+  timestamp: 1797079870233
 - conda: https://conda.anaconda.org/conda-forge/win-64/libgoogle-cloud-3.14.2-hd64e1af_0.conda
   sha256: eae4a047889168c35eeced8a0322de5d1e3c4e5b03c045a6021d58882c356085
   md5: 6470c060d98c2be466f534bee8a966fd
@@ -2236,6 +2287,21 @@ packages:
     - libpng >=1.6.59,<1.7.0a0
   size: 385760
   timestamp: 1790805156982
+- conda: https://conda.anaconda.org/conda-forge/win-64/libpq-19.0-h8f5314d_5.conda
+  sha256: 35f2972b02c00f6f44820f17e24a51bf6b8146eb63117f89e170faf746aef62c
+  md5: 3655e451cdab672577ea9875397902f5
+  depends:
+  - krb5 >=1.22.3,<1.23.0a0
+  - openssl >=3.5.10,<4.0a0
+  - ucrt >=10.0.20348.0
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35211
+  license: PostgreSQL
+  run_exports:
+    weak:
+    - libpq >=19.0,<20.0a0
+  size: 248039
+  timestamp: 1796657072899
 - conda: https://conda.anaconda.org/conda-forge/win-64/libprotobuf-7.35.1-h3f53d0f_4.conda
   sha256: f088ebb9339d4f6c823a3ed0fba7da6094a505dadec6fdbe6f3ea3f134e6475c
   md5: 454f07f60bd1574e5653363e6e7b27e5
@@ -2497,6 +2563,22 @@ packages:
     - libxml2-16 >=2.15.4
   size: 123443
   timestamp: 1795746010911
+- conda: https://conda.anaconda.org/conda-forge/win-64/libxslt-1.1.45-ha5384fd_1.conda
+  sha256: 7a2402fa33b7e4a99bba6250ce21c36269a8acbfcb3652057dce0f4a60b7f6bd
+  md5: ea7b3abfe39c180d1dce620867e267d1
+  depends:
+  - libxml2
+  - libxml2-16 >=2.15.3
+  - ucrt >=10.0.20348.0
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35208
+  license: MIT
+  license_family: MIT
+  run_exports:
+    weak:
+    - libxslt >=1.1.45,<2.0a0
+  size: 421402
+  timestamp: 1788534969422
 - conda: https://conda.anaconda.org/conda-forge/win-64/libzip-1.12.1-h0ac0a2c_0.conda
   sha256: 74f6d43be12c2e1696e8e964056dc7adcdde2ce3f5ab63bd92dd8955f48df332
   md5: ed4a79f0016b70070105e77d71cde087
@@ -2740,6 +2822,47 @@ packages:
   run_exports: {}
   size: 973330
   timestamp: 1794884434835
+- conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-19.0-hb4c92f6_5.conda
+  sha256: 71f253ff264f9132a3aa28bbc7f750b66cc7c76d93a4733f71e915cd4325edce
+  md5: 55a69ec5fb60f32e6cf7aa924762d730
+  depends:
+  - icu >=79.1,<80.0a0
+  - krb5 >=1.22.3,<1.23.0a0
+  - libpq 19.0 h8f5314d_5
+  - libxml2
+  - libxml2-16 >=2.15.4
+  - libxslt >=1.1.45,<2.0a0
+  - libzlib >=1.3.2,<2.0a0
+  - lz4-c >=1.11.1,<1.12.0a0
+  - openssl >=3.5.10,<4.0a0
+  - postgresql-client 19.0 h88c288f_5
+  - ucrt >=10.0.20348.0
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35211
+  - zstd >=1.6.0,<1.7.0a0
+  license: PostgreSQL
+  run_exports:
+    weak:
+    - libpq >=19.0,<20.0a0
+  size: 6770580
+  timestamp: 1796657169122
+- conda: https://conda.anaconda.org/conda-forge/win-64/postgresql-client-19.0-h88c288f_5.conda
+  sha256: a57ab83c2cf7808edeec24f49a756080ec82f4a2bbb177d88be5f7a326e40c49
+  md5: 5264cbca9a0a6828bb1c960e48e44a5d
+  depends:
+  - krb5 >=1.22.3,<1.23.0a0
+  - libpq 19.0 h8f5314d_5
+  - libzlib >=1.3.2,<2.0a0
+  - lz4-c >=1.11.1,<1.12.0a0
+  - openssl >=3.5.10,<4.0a0
+  - ucrt >=10.0.20348.0
+  - vc >=14.3,<15
+  - vc14_runtime >=14.44.35211
+  - zstd >=1.6.0,<1.7.0a0
+  license: PostgreSQL
+  run_exports: {}
+  size: 624351
+  timestamp: 1796657104089
 - conda: https://conda.anaconda.org/conda-forge/win-64/proj-9.9.1-h70d9081_0.conda
   sha256: 6228dcfc1e49f9457c84d671863152d623da02eccb2713e9a405ae841383dc30
   md5: 7d55973794fa433e736255a67afcdf83

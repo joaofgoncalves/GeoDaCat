@@ -17,6 +17,8 @@ from geodacat.crawl.protection import (
     lower_own_rights,
     use_own_temporary_folder,
 )
+from geodacat.databases import is_database
+from geodacat.extract import postgis
 from geodacat.extract.documents import read_documents
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.reader import (
@@ -29,7 +31,7 @@ from geodacat.extract.reader import (
 from geodacat.extract.table import Order, Table
 from geodacat.geometry import picture_corners, place_shape
 from geodacat.paths import extended
-from geodacat.preview.image import NoPreview, Output
+from geodacat.preview.image import NoPreview, Output, Picture
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
 MAX_PROBLEM = 500
@@ -49,6 +51,9 @@ def explain(error: Exception, path: Path) -> str:
 
 
 def describe(task: Task, read: Read) -> dict[str, Any]:
+    if is_database(task["path"]):
+        found = postgis.read(task["path"], task["password"])
+        return {"status": "read", "datasets": [d.to_json() for d in found]}
     path = Path(task["path"])
     try:
         datasets = read(path, task["format"])
@@ -63,15 +68,23 @@ def describe(task: Task, read: Read) -> dict[str, Any]:
 
 
 def picture(task: Task) -> dict[str, Any]:
+    output = Output.from_json(task["output"])
+    if is_database(task["path"]):
+        return drawn(
+            postgis.picture(task["path"], task["password"], task["layer"], output, task["crs"]),
+            task["crs"],
+        )
     try:
         made = draw_preview(
             Path(task["path"]), task["format"], task["layer"], task["kind"],
-            Output.from_json(task["output"]),
-            NETWORK in sys.argv, task["crs"],
+            output, NETWORK in sys.argv, task["crs"],
         )  # fmt: skip
     except NoPreview as error:
         return {"status": "unreadable", "problem": str(error)}
-    crs = task["crs"]
+    return drawn(made, task["crs"])
+
+
+def drawn(made: Picture, crs: str | None) -> dict[str, Any]:
     outline = place_shape(made.outline, crs) if crs and made.outline is not None else None
     return {
         "status": "drawn",
@@ -87,12 +100,18 @@ opened: dict[tuple[Any, ...], Table] = {}
 
 
 def table(task: Task) -> dict[str, Any]:
-    path = Path(task["path"])
-    info = Path(extended(path)).stat()
-    key = (str(path), task["layer"], info.st_mtime_ns, info.st_size)
+    key: tuple[Any, ...]
+    if is_database(task["path"]):
+        key = (task["path"], task["layer"])
+    else:
+        info = Path(extended(task["path"])).stat()
+        key = (task["path"], task["layer"], info.st_mtime_ns, info.st_size)
     if key not in opened:
         opened.clear()
-        opened[key] = open_table(path, task["format"], task["layer"])
+        if is_database(task["path"]):
+            opened[key] = postgis.open_table(task["path"], task["password"], task["layer"])
+        else:
+            opened[key] = open_table(Path(task["path"]), task["format"], task["layer"])
     found = opened[key]
     if task["do"] == "rows":
         order = Order(task["sort"], task["descending"], task["text"])
@@ -104,11 +123,16 @@ def table(task: Task) -> dict[str, Any]:
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "tables":
+            return {"status": "read", "tables": postgis.list_tables(task["path"], task["password"])}
         if task["do"] == "draw":
             return picture(task)
         return describe(task, read) if task["do"] == "read" else table(task)
     except Exception as error:  # any failure concerns this one file only
-        return {"status": "unreadable", "problem": explain(error, Path(task["path"]))}
+        problem = explain(error, Path(task["path"]))
+        if secret := task.get("password"):
+            problem = problem.replace(secret, "…")
+        return {"status": "unreadable", "problem": problem}
 
 
 def main(read: Read = read_asset) -> None:

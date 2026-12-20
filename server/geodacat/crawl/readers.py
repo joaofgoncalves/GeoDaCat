@@ -14,6 +14,8 @@ from typing import Any
 import shapely
 from shapely.geometry.base import BaseGeometry
 
+from geodacat import secrets
+from geodacat.databases import Address, is_database
 from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
 from geodacat.preview.image import Output
@@ -68,7 +70,7 @@ class ReaderProcess:
             creationflags=flags,
         )
 
-    def read(self, path: Path, format_name: str, members: Sequence[str] = ()) -> Answer:
+    def read(self, path: Path | str, format_name: str, members: Sequence[str] = ()) -> Answer:
         result = self.ask(
             {"do": "read", "path": str(path), "format": format_name, "members": list(members)}
         )
@@ -82,7 +84,7 @@ class ReaderProcess:
 
     def draw(
         self,
-        path: Path,
+        path: Path | str,
         format_name: str,
         layer: str,
         kind: str,
@@ -104,6 +106,10 @@ class ReaderProcess:
 
     def ask(self, task: dict[str, Any]) -> dict[str, Any]:
         """Sends one task and waits. The status is `unreadable` when anything goes wrong."""
+        if is_database(task["path"]):
+            # Windows keeps the password. It goes to the reader and nowhere else.
+            root = str(Address.parse(task["path"]))
+            task = {**task, "password": task.get("password") or secrets.load(root)}
         if self.process is None or self.process.poll() is not None or self.done >= RENEW_AFTER:
             self.close()
             self.process = self._start()

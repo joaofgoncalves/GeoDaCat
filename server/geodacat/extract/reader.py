@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 
 from osgeo import gdal, osr
 
-from geodacat.extract import borrowed, clouds, drawings, meshes, projects
+from geodacat.extract import borrowed, clouds, drawings, meshes, postgis, projects
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
@@ -55,6 +55,7 @@ def set_up_gdal() -> None:
         "OGR_CSV_MAX_LINE_SIZE": "1000000",
     }.items():
         gdal.SetConfigOption(name, value)
+    postgis.remember_driver()
     for name in NETWORK_DRIVERS:
         driver = gdal.GetDriverByName(name)
         if driver:

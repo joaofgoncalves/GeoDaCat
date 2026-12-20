@@ -28,6 +28,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 | `pixi run dev` | Server with reload on http://127.0.0.1:8747, data in `.dev-data/`. The installed program uses 8737 |
 | `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Adds or updates a folder in the development catalogue; `list` shows it |
 | `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data for trying things |
+| `GEODACAT_TEST_POSTGRES=FOLDER` before the tests | Also runs the tests that need PostgreSQL, with the programs in that folder (conda-forge package `postgresql`) |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |
 | `pixi run package` | Builds the installer into `dist/` |
@@ -51,6 +52,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 - **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else; the exception is `repair/`, on the user's word.
 - **What users add** lives in tables of its own (ADR 13). Change them only inside `organise.changes.recorded(...)`, so that it can be undone. A new column there also belongs into `changes.TABLES` and the triggers of a new migration. What the user may read as an explanation is raised as `errors.Refused`.
 - **Searching for changes of one's own:** `revision.number` counts changes of datasets, `revision.marks` those of tags, projects and texts. A search loads only what is out of date.
+- **Databases:** a source whose path starts with `postgresql://` is a PostGIS database. Ask `databases.is_database` before treating a source as a folder, and join paths with `databases.joined`. Passwords live in the Windows Credential Manager (`secrets.py`); `ReaderProcess.ask` adds them to a task. They must never reach the catalogue, a log or an answer.
 - **Trying network access:** `scripts/e2e_server.py` treats visitors of `127.0.0.2` as another computer, so nothing has to be opened to the real network. Tests must never listen on a real address or ask Windows for rights.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 

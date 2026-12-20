@@ -6,6 +6,7 @@ Reading facts always goes before drawing previews, so that everything is findabl
 import json
 import os
 import sqlite3
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ from geodacat.crawl.readers import (
     Drawing,
     ReaderProcess,
 )
+from geodacat.databases import is_database, joined
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
@@ -36,8 +38,8 @@ class Job:
     """Read the facts of one asset."""
 
     asset_id: int
-    root: Path
-    path: Path
+    root: Path | str  # a folder, or the address of a database
+    path: Path | str
     format: str
     members: tuple[str, ...]
     signature: str
@@ -49,8 +51,8 @@ class DrawJob:
 
     dataset_id: int
     uid: str
-    root: Path
-    path: Path
+    root: Path | str  # a folder, or the address of a database
+    path: Path | str
     format: str
     layer: str
     kind: str
@@ -134,9 +136,15 @@ def claim(catalogue: Catalogue) -> Job | None:
         db.execute(
             "UPDATE job SET running = 1, attempts = attempts + 1 WHERE asset_id = ?", (row["id"],)
         )
-    root = Path(row["root"])
+    root, path = place_of(row)
     members = tuple(json.loads(row["members"]))
-    return Job(row["id"], root, root / row["path"], row["format"], members, row["signature"])
+    return Job(row["id"], root, path, row["format"], members, row["signature"])
+
+
+def place_of(row: sqlite3.Row) -> tuple[Path | str, Path | str]:
+    if is_database(row["root"]):
+        return row["root"], joined(row["root"], row["path"])
+    return Path(row["root"]), Path(row["root"]) / row["path"]
 
 
 # A place drawn on the map says nothing about the coordinates in the file.
@@ -151,9 +159,9 @@ DRAWABLE = """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.k
 
 
 def draw_job(row: sqlite3.Row) -> DrawJob:
-    root = Path(row["root"])
+    root, path = place_of(row)
     return DrawJob(
-        row["id"], row["uid"], root, root / row["path"], row["format"], row["layer"],
+        row["id"], row["uid"], root, path, row["format"], row["layer"],
         row["kind"], row["crs"] if row["position"] == "located" else None, row["signature"],
     )  # fmt: skip
 
@@ -238,6 +246,22 @@ def want_previews(catalogue: Catalogue, dataset_ids: list[int], priority: int) -
         )
 
 
+def needs_network_rights(root: Path | str) -> bool:
+    """A share asks who we are, which a protected reader cannot answer. A database does not."""
+    return isinstance(root, Path) and on_network(root)
+
+
+def patiently(change: Callable[[], object]) -> None:
+    """Replaces or deletes a picture. Windows refuses while a browser is reading it."""
+    for pause in (0.02, 0.1, 0.5, 2):
+        try:
+            change()
+            return
+        except PermissionError:
+            time.sleep(pause)
+    change()
+
+
 class Worker:
     """Does one piece of work after the other, with reader processes of its own."""
 
@@ -254,37 +278,49 @@ class Worker:
         self.on_done = on_done
         self.local = ReaderProcess(command, limit)
         self.remote = ReaderProcess((*command, *FOR_NETWORK), limit)
-        self.is_remote = lru_cache(on_network)
+        self.is_remote = lru_cache(needs_network_rights)
         self.aborted = False
 
     def step(self) -> bool:
         """False when there was nothing to do."""
         if job := claim(self.catalogue):
-            answer = self.reader(job.root).read(job.path, job.format, job.members)
-            if self.aborted:
-                self.give_back("job", "asset_id", job.asset_id)
-                return False
-            # Looks at the disk, which may take a while, so it is done before others must wait.
-            old = moves.find_by_content(self.catalogue, job.asset_id, answer.fingerprint)
-            with self.catalogue.write() as db:
-                finish(db, job.asset_id, job.signature, answer, old)
-            self.on_done(job, answer)
-            return True
+            try:
+                return self.read(job)
+            except Exception:
+                self.try_again(job)
+                raise
         with self.catalogue.write() as db:
             if indexing.index_waiting(db):
                 return True
         if self.thumbs and (drawing := claim_drawing(self.catalogue)):
-            made = self.reader(drawing.root).draw(
-                drawing.path, drawing.format, drawing.layer, drawing.kind, drawing.crs
-            )
-            if self.aborted:
-                self.give_back("preview", "dataset_id", drawing.dataset_id)
-                return False
-            self.keep(drawing, made, self.thumbs)
-            return True
+            try:
+                return self.draw(drawing, self.thumbs)
+            except Exception:
+                self.try_again(drawing)
+                raise
         return False
 
-    def reader(self, root: Path) -> ReaderProcess:
+    def read(self, job: Job) -> bool:
+        answer = self.reader(job.root).read(job.path, job.format, job.members)
+        if self.aborted:
+            self.give_back("job", "asset_id", job.asset_id)
+            return False
+        # Looks at the disk, which may take a while, so it is done before others must wait.
+        old = moves.find_by_content(self.catalogue, job.asset_id, answer.fingerprint)
+        with self.catalogue.write() as db:
+            finish(db, job.asset_id, job.signature, answer, old)
+        self.on_done(job, answer)
+        return True
+
+    def draw(self, job: DrawJob, thumbs: Path) -> bool:
+        made = self.reader(job.root).draw(job.path, job.format, job.layer, job.kind, job.crs)
+        if self.aborted:
+            self.give_back("preview", "dataset_id", job.dataset_id)
+            return False
+        self.keep(job, made, thumbs)
+        return True
+
+    def reader(self, root: Path | str) -> ReaderProcess:
         return self.remote if self.is_remote(root) else self.local
 
     def keep(self, job: DrawJob, made: Drawing, thumbs: Path) -> None:
@@ -293,10 +329,32 @@ class Worker:
             target.parent.mkdir(parents=True, exist_ok=True)
             unfinished = target.with_suffix(".part")
             unfinished.write_bytes(made.image)
-            unfinished.replace(target)
-            large_file(thumbs, job.uid).unlink(missing_ok=True)  # shows the old content
+            patiently(lambda: unfinished.replace(target))
+            old = large_file(thumbs, job.uid)  # shows the old content
+            patiently(lambda: old.unlink(missing_ok=True))
         with self.catalogue.write() as db:
             save_drawing(db, job.dataset_id, job.signature, made)
+
+    def try_again(self, job: Job | DrawJob) -> None:
+        """After a fault of ours. Work that stayed marked as running would never be done."""
+        problem = "GeoDaCat could not save the result. Its log says why."
+        with self.catalogue.write() as db:
+            if isinstance(job, Job):
+                given_up = db.execute(
+                    "UPDATE job SET running = 0 WHERE asset_id = ? RETURNING attempts >= ?",
+                    (job.asset_id, MAX_ATTEMPTS),
+                ).fetchone()
+                if given_up and given_up[0]:
+                    answer = Answer("unreadable", problem=problem)
+                    finish(db, job.asset_id, job.signature, answer)
+                return
+            db.execute(
+                """UPDATE preview SET running = 0,
+                     state = CASE WHEN attempts >= ?1 THEN 'failed' ELSE state END,
+                     problem = CASE WHEN attempts >= ?1 THEN ?2 ELSE problem END
+                   WHERE dataset_id = ?3""",
+                (MAX_ATTEMPTS, problem, job.dataset_id),
+            )
 
     def give_back(self, table: str, key: str, value: int) -> None:
         """Quitting in the middle is not the file's fault, so it does not count as an attempt."""

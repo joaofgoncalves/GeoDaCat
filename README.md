@@ -16,6 +16,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Repair: when files or whole folders were moved, find them again and connect them with their entries. You see first what would change.
 - Back up the catalogue by schedule or by hand, and go back to a backup from the interface.
 - Point clouds (LAS, LAZ, COPC, E57) and 3D models (OBJ, PLY, STL, glTF, CityJSON, 3D Tiles) beside rasters and vector data, with previews and on the map.
+- GIS projects (QGIS, ArcGIS Pro) with the data they use and what is missing, drawings (DXF, DWG) and building models (IFC), and the tables of a PostGIS database. ECW and MrSID are read if QGIS is installed.
 - Say where data lies that does not say so itself: choose its coordinate system, with suggestions, or draw its area on the map.
 
 GIS projects, databases and CAD drawings are still to come.

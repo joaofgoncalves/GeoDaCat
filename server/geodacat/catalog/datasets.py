@@ -68,7 +68,9 @@ def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> int
 
 def save_drawing(db: sqlite3.Connection, dataset_id: int, signature: str, drawing: Drawing) -> None:
     changed = db.execute(
-        """SELECT a.signature <> ? FROM dataset d JOIN asset a ON a.id = d.asset_id
+        # Somebody who asks for a new picture meanwhile sets the attempts to 0.
+        """SELECT a.signature <> ? OR p.attempts = 0 FROM dataset d
+           JOIN asset a ON a.id = d.asset_id JOIN preview p ON p.dataset_id = d.id
            WHERE d.id = ?""",
         (signature, dataset_id),
     ).fetchone()

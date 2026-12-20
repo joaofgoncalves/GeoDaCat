@@ -11,6 +11,7 @@ from pathlib import Path
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Rules, walk
+from geodacat.databases import is_database
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import from_ns
 from geodacat.paths import extended
@@ -76,6 +77,8 @@ def try_source(
         source = db.execute("SELECT * FROM source WHERE id = ?", (source_id,)).fetchone()
         if source is None:
             raise NotThere("This folder is no longer in the catalogue.")
+        if is_database(source["path"]):
+            raise Refused("A database is not a folder. Remove it and add the other one.")
         check_free(db, folder, source_id)
         known = {
             path.lower(): (path, signature)

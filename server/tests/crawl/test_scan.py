@@ -5,7 +5,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
-from threading import Event
+from threading import Event, Timer
 from typing import Any
 
 import fixtures
@@ -15,8 +15,9 @@ from shapely.geometry import box
 
 from geodacat.catalog import footprints
 from geodacat.catalog.database import Catalogue, CatalogueError
+from geodacat.catalog.datasets import save_drawing
 from geodacat.crawl import jobs, listing, scan
-from geodacat.crawl.readers import Answer, ReaderProcess
+from geodacat.crawl.readers import Answer, Drawing, ReaderProcess
 
 TROUBLED = (sys.executable, str(Path(__file__).parent / "troubled_reader.py"))
 
@@ -264,6 +265,59 @@ def test_a_file_that_keeps_ending_the_program_is_given_up(small: Path, tmp_path:
         assert states(catalogue)["sub/b.tif"] == "current"
 
 
+def drawings(catalogue: Catalogue) -> list[tuple[str, int, int]]:
+    with catalogue.read() as db:
+        rows = db.execute("SELECT state, running, attempts FROM preview ORDER BY dataset_id")
+        return [tuple(row) for row in rows]
+
+
+def test_a_picture_that_cannot_be_saved_does_not_block_the_queue(
+    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(change: object) -> None:
+        raise PermissionError("in use")
+
+    shutil.rmtree(small / "sub")
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        worker = jobs.Worker(catalogue, tmp_path / "thumbs")
+        try:
+            with monkeypatch.context() as patch:
+                patch.setattr(jobs, "patiently", refuse)
+                for attempt in (1, 2):
+                    with pytest.raises(PermissionError):
+                        worker.step()
+                    assert drawings(catalogue) == [("waiting", 0, attempt)]
+                with pytest.raises(PermissionError):
+                    worker.step()
+            assert drawings(catalogue) == [("failed", 0, 3)]
+            assert worker.step() is False
+        finally:
+            worker.close()
+
+
+def test_a_picture_is_replaced_once_nobody_reads_it(tmp_path: Path) -> None:
+    old, new = tmp_path / "a.webp", tmp_path / "a.part"
+    old.write_bytes(b"old")
+    new.write_bytes(b"new")
+    reading = old.open("rb")
+    Timer(0.3, reading.close).start()
+    jobs.patiently(lambda: new.replace(old))
+    assert old.read_bytes() == b"new"
+
+
+def test_a_place_given_while_drawing_is_drawn_again(small: Path, tmp_path: Path) -> None:
+    shutil.rmtree(small / "sub")
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        job = jobs.claim_drawing(catalogue)
+        assert job
+        with catalogue.write() as db:
+            db.execute("UPDATE preview SET state = 'waiting', attempts = 0")
+            save_drawing(db, job.dataset_id, job.signature, Drawing(image=b"x"))
+        assert drawings(catalogue) == [("waiting", 0, 0)]
+
+
 def test_priority_decides_the_order(small: Path, tmp_path: Path) -> None:
     with Catalogue(tmp_path / "catalogue") as catalogue:
         scan.list_source(catalogue, scan.add_source(catalogue, small))
@@ -271,7 +325,9 @@ def test_priority_decides_the_order(small: Path, tmp_path: Path) -> None:
             (wanted,) = db.execute("SELECT id FROM asset WHERE path = 'sub/c.tif'").fetchone()
             jobs.add(db, wanted, priority=5)
         order: list[str] = []
-        jobs.run(catalogue, workers=1, on_done=lambda job, answer: order.append(job.path.name))
+        jobs.run(
+            catalogue, workers=1, on_done=lambda job, answer: order.append(Path(job.path).name)
+        )
         assert order[0] == "c.tif"
 
 
