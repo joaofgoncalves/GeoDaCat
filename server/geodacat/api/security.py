@@ -18,7 +18,7 @@ from geodacat.network.addresses import is_loopback
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 QUESTIONS = frozenset(
-    {"/api/search", "/api/search/map", "/api/search/uids"}
+    {"/api/search", "/api/search/map", "/api/search/uids", "/api/lists"}
 )  # POST only because they are long
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 

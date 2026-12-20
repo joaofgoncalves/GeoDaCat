@@ -1,8 +1,10 @@
-import { ImageDown, LayoutGrid, Rows3, Rows4 } from "lucide-react";
+import { LayoutGrid, Rows3, Rows4 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
+import { ExportMenu } from "../export/ExportMenu";
+import { ListDialog } from "../export/ListDialog";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
 import { SelectionBar } from "../organise/SelectionBar";
@@ -12,6 +14,7 @@ import {
   isFiltered,
   queryOf,
   rememberPictures,
+  selectionOf,
   sortOf,
   useAppState,
 } from "../state/state";
@@ -41,6 +44,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
   }, []);
 
   const [exporting, setExporting] = useState<"all" | "marked" | null>(null);
+  const [listing, setListing] = useState<"all" | "marked" | null>(null);
   const some = exporting === "marked" && !state.allMarked;
   const wanted = async () => {
     const body = { query: queryOf(state), sort: sortOf(state), descending: state.descending };
@@ -66,15 +70,12 @@ export function Results({ isClosed }: { isClosed: boolean }) {
         <Pictures hidden={results.hiddenPictures} />
         <span className="spacer" />
         {results.total > 0 && (
-          <button
-            type="button"
+          <ExportMenu
             className="icon-button"
-            title={en.export.all}
-            aria-label={en.export.all}
-            onClick={() => setExporting("all")}
-          >
-            <ImageDown size={16} />
-          </button>
+            label={en.exportMenu.all}
+            onPictures={() => setExporting("all")}
+            onList={() => setListing("all")}
+          />
         )}
         {(state.view === "gallery" || ranked) && (
           <label className="sort">
@@ -121,6 +122,13 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           onClose={() => setExporting(null)}
         />
       )}
+      {listing && (
+        <ListDialog
+          what={listing === "marked" ? selectionOf(state) : { query: queryOf(state) }}
+          count={listing === "marked" && !state.allMarked ? state.marked.size : results.total}
+          onClose={() => setListing(null)}
+        />
+      )}
       <ActiveFilters />
       {results.error ? (
         <p className="bad pad" role="alert">
@@ -148,7 +156,15 @@ export function Results({ isClosed }: { isClosed: boolean }) {
       ) : (
         <Gallery {...shared} />
       )}
-      <SelectionBar total={results.total} onExport={() => setExporting("marked")} />
+      <SelectionBar total={results.total}>
+        <ExportMenu
+          className="plain"
+          label={en.selection.export}
+          withText
+          onPictures={() => setExporting("marked")}
+          onList={() => setListing("marked")}
+        />
+      </SelectionBar>
     </section>
   );
 }

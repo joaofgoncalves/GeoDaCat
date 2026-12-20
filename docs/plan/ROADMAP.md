@@ -15,7 +15,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M6 Organise → v0.3** ✓ | Projects, tags, editable metadata, smart collections, repair, backup and restore | 1,000 moved files are repaired in one action and undone; restore gives back the same catalogue |
 | **M7 3D → v0.4** ✓ | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |
 | **M8 Projects, databases, CAD → v0.5** ✓ | QGZ, APRX, PostGIS (passwords in Windows Credential Manager), DXF, DWG, IFC, ECW/MrSID through QGIS | A project lists its datasets and flags missing ones |
-| **M9 v1.0** | Speed and accessibility pass, export to GeoPackage/CSV/STAC, update notice, signing, user guide | All targets met; outside testers' blocking issues closed |
+| **M9 → v0.9** ✓ | Speed and accessibility pass, lists as GeoPackage/CSV/GeoJSON/STAC, update notice, signing, user guide | All targets met. **1.0 follows when** outside testers have no blocking issues and the installer is signed |
 
 **After 1.0:** crawler agents, macOS and Linux, a read-only STAC or OGC API so QGIS can query the catalogue, named accounts.
 

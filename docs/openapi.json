@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.5.0"
+    "version": "0.9.0"
   },
   "paths": {
     "/api/health": {
@@ -2143,6 +2143,41 @@
         }
       }
     },
+    "/api/lists": {
+      "post": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Save List",
+        "description": "The datasets with their properties and footprints, as one file.",
+        "operationId": "saveList",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/browse": {
       "get": {
         "tags": [
@@ -2818,6 +2853,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/updates": {
+      "get": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Get Updates",
+        "operationId": "getUpdates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateReport"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Set Updates",
+        "operationId": "setUpdates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Looking"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/updates/look": {
+      "post": {
+        "tags": [
+          "updates"
+        ],
+        "summary": "Look For Updates",
+        "operationId": "lookForUpdates",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateReport"
                 }
               }
             }
@@ -4815,6 +4931,29 @@
         ],
         "title": "LastScan"
       },
+      "ListRequest": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "gpkg",
+              "geojson",
+              "csv",
+              "stac"
+            ],
+            "title": "Format"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "format"
+        ],
+        "title": "ListRequest"
+      },
       "Location": {
         "properties": {
           "path": {
@@ -4827,6 +4966,19 @@
           "path"
         ],
         "title": "Location"
+      },
+      "Looking": {
+        "properties": {
+          "look": {
+            "type": "boolean",
+            "title": "Look"
+          }
+        },
+        "type": "object",
+        "required": [
+          "look"
+        ],
+        "title": "Looking"
       },
       "Made": {
         "properties": {
@@ -6859,6 +7011,78 @@
           "fits"
         ],
         "title": "Unfound"
+      },
+      "UpdateReport": {
+        "properties": {
+          "look": {
+            "type": "boolean",
+            "title": "Look",
+            "default": false
+          },
+          "newest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Newest"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "looked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Looked At"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "possible": {
+            "type": "boolean",
+            "title": "Possible"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "is_newer": {
+            "type": "boolean",
+            "title": "Is Newer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "possible",
+          "version",
+          "is_newer"
+        ],
+        "title": "UpdateReport"
       },
       "Use": {
         "properties": {

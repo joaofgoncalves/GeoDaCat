@@ -174,6 +174,7 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       role="option"
       tabIndex={-1}
       aria-selected={selected || marked}
+      aria-checked={marked}
       className={`table-row${hover ? " hover" : ""}${marked ? " marked" : ""}${
         selected ? " selected" : ""
       }${item.state === "missing" ? " faded" : ""}`}
@@ -184,7 +185,7 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       onDoubleClick={on.onOpen}
       onMouseEnter={() => setHovered(item.uid)}
     >
-      <PickBox name={shownName(item)} marked={marked} onMark={on.onMark} />
+      <PickBox marked={marked} onMark={on.onMark} />
       <span className="cell-name">
         {!compact && <Thumb item={item} />}
         {(compact || item.preview === "ready") && <KindIcon kind={item.kind} />}

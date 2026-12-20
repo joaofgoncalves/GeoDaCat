@@ -4,10 +4,17 @@ import { api, unwrap } from "../api/client";
 import { isBusy, useSources } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { useUpdates } from "../system/AboutDialog";
+import { NewVersion } from "../system/NewVersion";
 
 const t = en.status;
 
-export function StatusBar({ onNetwork }: { onNetwork: () => void }) {
+interface Props {
+  onNetwork: () => void;
+  onAbout: () => void;
+}
+
+export function StatusBar({ onNetwork, onAbout }: Props) {
   const { is_host, shared, computer } = useAccess();
   const health = useQuery({
     queryKey: ["health"],
@@ -15,6 +22,7 @@ export function StatusBar({ onNetwork }: { onNetwork: () => void }) {
     refetchInterval: 5000,
     retry: false,
   });
+  const updates = useUpdates().data;
   const sources = useSources().data ?? [];
   const state = health.isError ? "lost" : health.data ? "connected" : "connecting";
   const sum = (key: "to_read" | "to_draw" | "assets") =>
@@ -27,6 +35,7 @@ export function StatusBar({ onNetwork }: { onNetwork: () => void }) {
   };
   return (
     <footer className="status-bar">
+      <NewVersion server={health.data?.version} />
       <span role="status" className={`connection ${state}`}>
         {t[state]}
       </span>
@@ -39,9 +48,11 @@ export function StatusBar({ onNetwork }: { onNetwork: () => void }) {
       )}
       {!is_host && computer && <span>{t.guest(computer)}</span>}
       {health.data && (
-        <span>
-          {t.version} {health.data.version}
-        </span>
+        <button type="button" className="link" onClick={onAbout}>
+          {updates?.is_newer && updates.newest
+            ? en.about.newer(updates.newest)
+            : `${t.version} ${health.data.version}`}
+        </button>
       )}
     </footer>
   );

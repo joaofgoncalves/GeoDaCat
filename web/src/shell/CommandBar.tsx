@@ -17,7 +17,8 @@ interface Props {
   onNetwork: () => void;
   onBackups: () => void;
   onChanges: () => void;
-  onSystemCheck: () => void;
+  onGuide: () => void;
+  onAbout: () => void;
 }
 
 export function CommandBar(props: Props) {
@@ -57,7 +58,11 @@ export function CommandBar(props: Props) {
                 {en.client.menu}
               </Menu.Item>
             )}
-            <Menu.Item onSelect={props.onSystemCheck}>{t.systemCheck}</Menu.Item>
+            <Menu.Separator />
+            <Menu.Item onSelect={props.onGuide}>
+              {t.guide} <kbd>F1</kbd>
+            </Menu.Item>
+            <Menu.Item onSelect={props.onAbout}>{t.about}</Menu.Item>
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>

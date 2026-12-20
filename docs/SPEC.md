@@ -65,6 +65,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 - **Attribute table:** vector layers and tables inside databases open beside the results. Rows are read as they come into view; sorting, text search and a summary of each column work on the whole table. Choosing a row shows its shape on the map. The file is closed again 20 seconds after the last look, so that it can be renamed or deleted.
 - **Image export:** one dataset or all results (at most 500, as a ZIP). PNG, JPEG, WebP or TIFF; the size of the longer side in pixels, centimetres or inches, up to 6,000 pixels; resolution, quality and transparent background. A title, a scale bar, a north arrow and the name of the coordinate system can be added around the map, never on it. Scale and true north are measured on the globe at the centre of the map; where the scale differs clearly elsewhere, the image says so. The dialog shows the result as it is put together.
+- **Lists:** what the catalogue knows about the results or the selection, with footprints, as GeoPackage, CSV, GeoJSON or a STAC catalogue. Others on the network may save them too.
 - Files that are only a table (XLSX, DBF, CSV without coordinates) are not catalogued yet.
 
 ### Search
@@ -86,6 +87,11 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 - **Undo:** every change of these can be undone, right after it and from the list of recent changes, as long as no later step built on it ([ADR 13](adr/0013-own-data-and-undo.md)).
 - **Repair:** a source that lies in another place now (drive letter, NAS, folder name) is compared with that place first. Missing files are looked for in the whole catalogue or in a folder. Each trial sorts its matches into certain, likely and possible, changes nothing, and opens no file. The user decides by group or by file. A single file can be chosen by hand. Repairs can be undone. Removing missing entries is always a separate, deliberate action.
 - **Backup:** on demand, by schedule (every day at first) and before every upgrade. Copies are checked after writing, also on a NAS. Those made by the schedule are limited in number, and none is made when nothing has changed. Restoring first makes a copy of the present catalogue. The settings for network access and backups belong to the computer and stay as they are.
+
+### Updates
+
+- Off until switched on. Then GeoDaCat asks GitHub once a day for the newest version and shows it in the status bar. The question says nothing about the user or the catalogue. Nothing is downloaded by itself.
+- An open window that belongs to an older version offers to load the new one.
 
 ### Opening data
 

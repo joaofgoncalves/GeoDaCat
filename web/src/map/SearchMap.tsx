@@ -141,7 +141,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
         try {
           style = await onlineStyle();
         } catch {
-          if (current) dispatch({ do: "notify", text: t.fallback });
+          if (current) dispatch({ do: "notify", text: t.fallback, minor: true });
         }
       }
       style ??= await offlineStyle();

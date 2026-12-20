@@ -72,7 +72,8 @@ export type Action =
   | { do: "closeTable" }
   | { do: "pane"; pane: State["pane"] }
   | { do: "row"; fid: number | null }
-  | { do: "notify"; text: string; bad?: boolean; undo?: number | null }
+  /** A minor message never takes the place of another one. */
+  | { do: "notify"; text: string; bad?: boolean; undo?: number | null; minor?: boolean }
   | { do: "client"; uid: string | null }
   | { do: "placing"; target: State["placing"] }
   | { do: "dismiss" };
@@ -190,6 +191,7 @@ function step(state: State, action: Action): State {
     case "client":
       return { ...state, client: action.uid };
     case "notify":
+      if (action.minor && state.notice) return state;
       return {
         ...state,
         notice: { text: action.text, bad: action.bad ?? false, undo: action.undo ?? null },

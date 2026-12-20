@@ -1,23 +1,26 @@
-import { en } from "../i18n/en";
+import { Check } from "lucide-react";
 
 interface Props {
-  name: string;
   marked: boolean;
   onMark: () => void;
 }
 
-/** Picks a dataset together with others. The keyboard does the same with the space bar. */
-export function PickBox({ name, marked, onMark }: Props) {
+/**
+ * Picks a dataset together with others. Only for the mouse: the row itself says whether it is
+ * picked, and the space bar does the same.
+ */
+export function PickBox({ marked, onMark }: Props) {
   return (
-    <input
-      type="checkbox"
-      className="pick"
-      tabIndex={-1}
-      aria-label={en.selection.pick(name)}
-      checked={marked}
-      onChange={onMark}
-      onClick={(event) => event.stopPropagation()}
+    <span
+      className={marked ? "pick marked" : "pick"}
+      aria-hidden="true"
+      onClick={(event) => {
+        event.stopPropagation();
+        onMark();
+      }}
       onDoubleClick={(event) => event.stopPropagation()}
-    />
+    >
+      {marked && <Check size={12} strokeWidth={3} />}
+    </span>
   );
 }

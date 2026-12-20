@@ -769,6 +769,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save List
+         * @description The datasets with their properties and footprints, as one file.
+         */
+        post: operations["saveList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/browse": {
         parameters: {
             query?: never;
@@ -1052,6 +1072,41 @@ export interface paths {
          * @description Replaces the catalogue with this copy of it. A copy of the present one is made first.
          */
         post: operations["restoreBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Updates */
+        get: operations["getUpdates"];
+        /** Set Updates */
+        put: operations["setUpdates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/updates/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look For Updates */
+        post: operations["lookForUpdates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1727,10 +1782,24 @@ export interface components {
             /** Unlisted */
             unlisted: number;
         };
+        /** ListRequest */
+        ListRequest: {
+            what: components["schemas"]["Selection"];
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "gpkg" | "geojson" | "csv" | "stac";
+        };
         /** Location */
         Location: {
             /** Path */
             path: string;
+        };
+        /** Looking */
+        Looking: {
+            /** Look */
+            look: boolean;
         };
         /** Made */
         Made: {
@@ -2492,6 +2561,28 @@ export interface components {
             path: string;
             /** Fits */
             fits: number;
+        };
+        /** UpdateReport */
+        UpdateReport: {
+            /**
+             * Look
+             * @default false
+             */
+            look?: boolean;
+            /** Newest */
+            newest?: string | null;
+            /** Page */
+            page?: string | null;
+            /** Looked At */
+            looked_at?: string | null;
+            /** Problem */
+            problem?: string | null;
+            /** Possible */
+            possible: boolean;
+            /** Version */
+            version: string;
+            /** Is Newer */
+            is_newer: boolean;
         };
         /**
          * Use
@@ -4016,6 +4107,37 @@ export interface operations {
             };
         };
     };
+    saveList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     browse: {
         parameters: {
             query?: {
@@ -4542,6 +4664,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateReport"];
+                };
+            };
+        };
+    };
+    setUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Looking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lookForUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateReport"];
                 };
             };
         };

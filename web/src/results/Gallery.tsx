@@ -124,6 +124,7 @@ function Card({ item, selected, marked, ...on }: CardProps) {
       role="option"
       tabIndex={-1}
       aria-selected={selected || marked}
+      aria-checked={marked}
       className={`card${hover ? " hover" : ""}${marked ? " marked" : ""}${
         selected ? " selected" : ""
       }${item.state === "missing" ? " faded" : ""}`}
@@ -132,7 +133,7 @@ function Card({ item, selected, marked, ...on }: CardProps) {
       onClick={on.onSelect}
       onMouseEnter={() => setHovered(item.uid)}
     >
-      <PickBox name={shownName(item)} marked={marked} onMark={on.onMark} />
+      <PickBox marked={marked} onMark={on.onMark} />
       <Thumb item={item} icon={28} />
       <span className="card-name">
         <KindIcon kind={item.kind} />

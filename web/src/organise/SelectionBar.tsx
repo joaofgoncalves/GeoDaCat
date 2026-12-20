@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
-import { FolderInput, FolderMinus, ImageDown, MapPin, Pencil, Plus, Tag, X } from "lucide-react";
-import { useState } from "react";
+import { FolderInput, FolderMinus, MapPin, Pencil, Plus, Tag, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { selectionOf, useAppState } from "../state/state";
@@ -13,8 +13,13 @@ import { TagInput } from "./TagInput";
 
 const t = en.selection;
 
+interface Props {
+  total: number;
+  children: ReactNode;
+}
+
 /** What can be done with the picked datasets. Lies over the foot of the results. */
-export function SelectionBar({ total, onExport }: { total: number; onExport: () => void }) {
+export function SelectionBar({ total, children }: Props) {
   const [state, dispatch] = useAppState();
   const { may_change } = useAccess();
   const [editing, setEditing] = useState(false);
@@ -57,9 +62,7 @@ export function SelectionBar({ total, onExport }: { total: number; onExport: () 
           </button>
         </>
       )}
-      <button type="button" className="plain" onClick={onExport}>
-        <ImageDown size={15} /> {t.export}
-      </button>
+      {children}
       <button
         type="button"
         className="icon-button"

@@ -9,18 +9,22 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.responses import Response
+from starlette.types import Scope
 
 from geodacat import __version__
 from geodacat.api import (
     backups,
     browse,
     datasets,
+    lists,
     network,
     organise,
     repair,
     search,
     sources,
     table,
+    updates,
 )
 from geodacat.api.security import Guard, Rules
 from geodacat.api.services import Services
@@ -49,6 +53,17 @@ class SystemReport(BaseModel):
     vector_formats: int
     missing_drivers: list[str]
     sample_raster_ok: bool
+
+
+class Pages(StaticFiles):
+    """The web interface. Browsers must ask for the start page each time, or they would show the
+    one from before an update. Everything else has a name that changes with its content."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        answer = await super().get_response(path, scope)
+        if answer.headers.get("content-type", "").startswith("text/html"):
+            answer.headers["Cache-Control"] = "no-cache"
+        return answer
 
 
 def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
@@ -92,7 +107,10 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
                     raise HTTPException(500, f"The self-check failed: {error}") from error
             return report[0]
 
-    for part in (sources, search, organise, datasets, table, browse, network, repair, backups):
+    for part in (
+        sources, search, organise, datasets, table, lists, browse, network, repair, backups,
+        updates,
+    ):  # fmt: skip
         app.include_router(part.router)
 
     @app.get("/api/{path:path}", include_in_schema=False)
@@ -100,7 +118,7 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
         raise HTTPException(404, f"There is no /api/{path}.")
 
     if (settings.web_dir / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=settings.web_dir, html=True), name="web")
+        app.mount("/", Pages(directory=settings.web_dir, html=True), name="web")
     return app
 
 

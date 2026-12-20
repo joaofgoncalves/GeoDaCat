@@ -330,6 +330,10 @@ a {
   gap: 6px;
 }
 
+.frame {
+  min-height: 0;
+}
+
 .columns {
   height: 100%;
 }
@@ -1234,6 +1238,24 @@ input[type="checkbox"] {
   box-shadow: inset 3px 0 var(--accent);
 }
 
+.pick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  background: var(--panel);
+  border: 1px solid #7b8995;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.pick.marked {
+  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
 /* The boxes appear when they are useful: under the mouse, and once something is picked. */
 .table-row > .pick,
 .card > .pick {
@@ -1243,7 +1265,7 @@ input[type="checkbox"] {
 .table-row:hover > .pick,
 .card:hover > .pick,
 .picking .pick,
-.pick:checked {
+.pick.marked {
   opacity: 1;
 }
 
@@ -3031,4 +3053,147 @@ a.button {
 
 .project-layers button:hover {
   text-decoration: underline;
+}
+
+/* ---------- about, guide and new versions ---------- */
+
+.about {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.about .product {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.dialog h3 {
+  margin: 14px 0 6px;
+}
+
+.updates {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding-bottom: 8px;
+}
+
+.menu [role^="menuitem"]:has(> svg),
+.menu [role^="menuitem"]:has(> kbd) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu [role^="menuitem"] > svg {
+  color: var(--text-quiet);
+}
+
+kbd,
+.guide code {
+  padding: 0 5px;
+  font:
+    500 11.5px / 18px "IBM Plex Sans",
+    sans-serif;
+  color: var(--text);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.menu kbd {
+  margin-left: auto;
+}
+
+.new-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  font-weight: 500;
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-radius: 3px;
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 24px;
+  height: min(560px, calc(100vh - 120px));
+}
+
+.guide nav {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+
+.guide nav ul {
+  overflow: auto;
+}
+
+.guide nav button {
+  justify-content: flex-start;
+  width: 100%;
+  font-weight: 400;
+  color: var(--text);
+  background: none;
+}
+
+.guide nav button:hover {
+  background: var(--hover);
+}
+
+.guide nav button[aria-current] {
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.guide article {
+  padding-right: 8px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.guide article h3 {
+  margin-top: 0;
+  font-size: 16px;
+}
+
+.guide article :is(p, ul, ol, table) {
+  margin: 0 0 12px;
+}
+
+.guide article :is(ul, ol) {
+  padding-left: 20px;
+  list-style: revert;
+}
+
+.guide article li + li {
+  margin-top: 4px;
+}
+
+.guide article table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guide article :is(th, td) {
+  padding: 5px 12px 5px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 700px) {
+  .guide {
+    grid-template-columns: 1fr;
+    grid-template-rows: 140px minmax(0, 1fr);
+  }
 }

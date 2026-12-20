@@ -1,5 +1,5 @@
 import { Table2, X } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useFreshResults, useSources } from "../api/queries";
 import { BackupsDialog } from "../backup/BackupsDialog";
@@ -19,9 +19,8 @@ import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
-import { SystemCheck } from "../system/SystemCheck";
+import { AboutDialog } from "../system/AboutDialog";
 import { AttributeTable } from "../table/AttributeTable";
-import { Dialog } from "../ui/Dialog";
 import { CommandBar } from "./CommandBar";
 import { BAR, LayoutProvider, RAIL, useLayout } from "./layout";
 import { PaneButtons } from "./PaneButtons";
@@ -31,16 +30,26 @@ import { useNarrow } from "./useNarrow";
 
 // The map library is larger than everything else together, so the rest appears first.
 const SearchMap = lazy(() => import("../map/SearchMap"));
+const GuideDialog = lazy(() => import("../help/GuideDialog"));
 
 export function App() {
   const [dialog, setDialog] = useState<
-    "add" | "database" | "system" | "network" | "backups" | "changes" | null
+    "add" | "database" | "about" | "guide" | "network" | "backups" | "changes" | null
   >(null);
   const sources = useSources();
   const narrow = useNarrow();
   useFreshResults();
   useAddress();
   const add = () => setDialog("add");
+  useEffect(() => {
+    const help = (event: KeyboardEvent) => {
+      if (event.key !== "F1") return;
+      event.preventDefault();
+      setDialog("guide");
+    };
+    window.addEventListener("keydown", help);
+    return () => window.removeEventListener("keydown", help);
+  }, []);
   return (
     <div className="app">
       <CommandBar
@@ -49,7 +58,8 @@ export function App() {
         onNetwork={() => setDialog("network")}
         onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
-        onSystemCheck={() => setDialog("system")}
+        onGuide={() => setDialog("guide")}
+        onAbout={() => setDialog("about")}
       />
       {sources.data === undefined ? (
         <main className="welcome">
@@ -66,7 +76,7 @@ export function App() {
       ) : (
         <SideBySide />
       )}
-      <StatusBar onNetwork={() => setDialog("network")} />
+      <StatusBar onNetwork={() => setDialog("network")} onAbout={() => setDialog("about")} />
       <Notice />
       {dialog === "network" && <NetworkDialog onClose={() => setDialog(null)} />}
       {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
@@ -74,9 +84,12 @@ export function App() {
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}
       <ClientDialog />
       <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
-      <Dialog title={en.system.title} open={dialog === "system"} onClose={() => setDialog(null)}>
-        <SystemCheck />
-      </Dialog>
+      {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
+      {dialog === "guide" && (
+        <Suspense>
+          <GuideDialog onClose={() => setDialog(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -84,7 +97,9 @@ export function App() {
 function SideBySide() {
   return (
     <LayoutProvider>
-      <Columns />
+      <main className="frame">
+        <Columns />
+      </main>
     </LayoutProvider>
   );
 }
@@ -190,10 +205,13 @@ function LowerPane() {
   if (!table) return <Results isClosed={isClosed} />;
   return (
     <div className={isClosed ? "lower-pane closed" : "lower-pane"}>
-      <div className="tabs" role="tablist" aria-label={en.table.tabs}>
+      <div className="tabs">
+        {/* Only tabs may be in a list of tabs, and one of ours has a button to close it. */}
+        <span role="tablist" aria-label={en.table.tabs} aria-owns="tab-results tab-table" />
         <button
           type="button"
           role="tab"
+          id="tab-results"
           aria-selected={pane === "results"}
           onClick={() => dispatch({ do: "pane", pane: "results" })}
         >
@@ -203,6 +221,7 @@ function LowerPane() {
           <button
             type="button"
             role="tab"
+            id="tab-table"
             aria-selected={pane === "table"}
             onClick={() => dispatch({ do: "pane", pane: "table" })}
           >
@@ -233,11 +252,11 @@ function LowerPane() {
 function Stacked() {
   const [state] = useAppState();
   return (
-    <div className="stacked">
+    <main className="stacked">
       <Finder />
       <LowerPane />
       {state.selected && <DetailsPanel />}
-    </div>
+    </main>
   );
 }
 

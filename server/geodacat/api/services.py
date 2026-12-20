@@ -15,6 +15,7 @@ from geodacat.crawl.service import Crawler
 from geodacat.network.service import Network
 from geodacat.repair.service import Repairs
 from geodacat.search.engine import Engine
+from geodacat.updates import Updates
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ class Services:
     network: Network | None = None
     backups: Backups | None = None
     repairs: Repairs | None = None
+    updates: Updates | None = None
     problem: str | None = None
 
     def start(self, app: ASGIApp) -> None:
@@ -43,6 +45,8 @@ class Services:
         self.network.start(self.catalogue)
         self.backups = Backups(self.catalogue, self.settings.data_dir)
         self.backups.start()
+        self.updates = Updates(self.catalogue)
+        self.updates.start()
 
     def keeps_changes_to_host(self) -> bool:
         return self.network is not None and self.network.settings.changes_from_host_only
@@ -66,6 +70,8 @@ class Services:
         self.repairs = Repairs(self.catalogue)
 
     def stop(self) -> None:
+        if self.updates:
+            self.updates.stop()
         if self.network:
             self.network.stop()
         if self.backups:
@@ -109,12 +115,17 @@ def running_repairs(services: Running) -> Repairs:
     return needed(services.repairs, services, "GeoDaCat is busy with the catalogue.")
 
 
+def running_updates(services: Running) -> Updates:
+    return needed(services.updates, services, "The server has not finished starting.")
+
+
 def running_engine(services: Running) -> Engine:
     return needed(services.engine, services, "GeoDaCat is busy with the catalogue.")
 
 
 RunningNetwork = Annotated[Network, Depends(running_network)]
 RunningBackups = Annotated[Backups, Depends(running_backups)]
+RunningUpdates = Annotated[Updates, Depends(running_updates)]
 RunningRepairs = Annotated[Repairs, Depends(running_repairs)]
 SearchEngine = Annotated[Engine, Depends(running_engine)]
 OpenCatalogue = Annotated[Catalogue, Depends(open_catalogue)]

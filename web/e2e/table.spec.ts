@@ -43,6 +43,30 @@ async function download(page: Page, submit: string) {
   return { name: file.suggestedFilename(), data: readFileSync(await file.path()) };
 }
 
+async function exportAll(page: Page, what: string) {
+  await page.getByRole("button", { name: "Export all results" }).click();
+  await page.getByRole("menuitem", { name: what }).click();
+}
+
+test("save a list of the results and of a selection", async ({ page }) => {
+  await exportAll(page, "List of datasets…");
+  const dialog = page.getByRole("dialog", { name: "Save a list of 8 datasets" });
+  await dialog.getByRole("radio", { name: /CSV/ }).check();
+  const all = await download(page, "Save");
+  expect(all.name).toMatch(/^geodacat-datasets-.+\.csv$/);
+  expect(all.data.toString("utf8")).toContain("Orthophoto_2023");
+  await expect(page.getByText("The list of 8 datasets was saved.")).toBeVisible();
+
+  await page.getByRole("option", { name: /Roads/ }).click({ modifiers: ["Control"] });
+  await page.getByRole("button", { name: "Export the selected datasets" }).click();
+  await page.getByRole("menuitem", { name: "List of datasets…" }).click();
+  await page.getByRole("radio", { name: /GeoJSON/ }).check();
+  const one = JSON.parse((await download(page, "Save")).data.toString("utf8"));
+  expect(one.features.map((f: { properties: { name: string } }) => f.properties.name)).toEqual([
+    "Roads",
+  ]);
+});
+
 test("export one image in a printed size, then all", async ({ page }) => {
   await page.getByRole("option", { name: /Roads/ }).click();
   await page.getByRole("button", { name: "Export image", exact: true }).click();
@@ -60,7 +84,7 @@ test("export one image in a printed size, then all", async ({ page }) => {
   expect(Math.max(one.data.readUInt32BE(16), one.data.readUInt32BE(20))).toBe(591);
   await expect(page.getByText("The image was saved.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Export images" }).click();
+  await exportAll(page, "Images…");
   await dialog.getByRole("radio", { name: /JPEG/ }).check();
   await expect(dialog.getByLabel(/^Quality/)).toBeVisible();
   const all = await download(page, "Export 8 images");
@@ -103,7 +127,7 @@ test("a title, a scale bar and a north arrow around the map", async ({ page }) =
   await expect(dialog.getByLabel("Text of the title")).toHaveValue("Roads");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "Export images" }).click();
+  await exportAll(page, "Images…");
   await expect(dialog.getByLabel("Title (the name of each dataset)")).toBeChecked();
   await expect(dialog.getByRole("img", { name: /^Preview, with / })).toBeVisible();
 });

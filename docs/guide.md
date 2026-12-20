@@ -1,0 +1,139 @@
+# GeoDaCat user guide
+
+GeoDaCat lists the spatial data in your folders, shows what each dataset is and where on Earth it lies, and finds it again. This guide is also in the program: press `F1`.
+
+## First steps
+
+1. Choose **Add folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share.
+2. GeoDaCat looks for data in it and in all folders below. Names appear at once, previews a little later. You can go on working meanwhile.
+3. Click a dataset in the list or its outline on the map. The panel on the right shows what is known about it.
+4. **Open folder** in that panel shows the file in Windows Explorer.
+
+**GeoDaCat never changes your files.** It only reads them. What you add, such as tags and titles, is kept in the catalogue.
+
+GeoDaCat runs in the background. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit.
+
+## Sources and scans
+
+A *source* is a folder that you added. The menu beside its name has everything that can be done with it.
+
+- **Scan again** looks for new, changed, moved and deleted files. Only files that changed are opened.
+- **Options** sets a schedule, leaves out files by pattern, or limits how deep GeoDaCat looks.
+- **History** shows what each scan found.
+- The button at the top of the list switches between short names and full paths, and sorts or groups the sources.
+
+If a drive or share cannot be reached, its data stays in the catalogue and is marked as *not reachable*. GeoDaCat scans it again when it is back.
+
+Cloud drives such as OneDrive or Google Drive are only listed at first, because opening a file there would download it.
+
+## Searching
+
+Type in the box at the top, or press `Ctrl+K`. GeoDaCat looks at names, folders, field names, metadata, tags and descriptions. Capitals and accents do not matter, and parts of words are found too.
+
+| You type | You find |
+|---|---|
+| `land cover` | both words, anywhere |
+| `"land cover"` | exactly these words together |
+| `roads -old` | roads, without the word old |
+| `field:height` | layers with a field of that name |
+| `folder:rivers` | data in folders of that name |
+
+Type the name of a town and choose it from the list to search around it.
+
+**Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Theme and year are guesses from names and metadata; you can correct them.
+
+**Save a search** under a name to use it again. It always shows what matches at that moment.
+
+## The map
+
+- The tools on the map search in a rectangle, in a polygon or around a point. The eye keeps the search on what the map shows.
+- You can look for data that *touches*, lies *inside* or *covers* the area.
+- Datasets too small to draw are shown as numbers. Click one to zoom in.
+- The globe button changes between a detailed map from the internet and a simple one that needs no connection.
+- The picture button lays the preview of the selected dataset on the map.
+
+Every panel can be closed to make room. Drag the lines between them, or use the small buttons in their corners. `Ctrl+B` closes the left side and `Ctrl+I` the details.
+
+## Looking inside a dataset
+
+- Click the preview to see it larger.
+- **Attribute table** opens the table of a vector layer. Sort it by clicking a column, search in it, or sum up a column. A click on a row shows its shape on the map.
+- GIS projects (QGIS, ArcGIS Pro) list the layers they use and flag those that are missing.
+- Metadata files beside the data are shown in readable form, and the original is one click away.
+
+## Organising
+
+Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the list, or all with `Ctrl+A`. A bar appears with everything that can be done with them.
+
+- **Tags** are your own words for data.
+- **Projects** group datasets without moving any file. A dataset can be in several projects, and projects can lie inside others. Drag datasets onto a project to add them.
+- **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link.
+
+Every change can be undone: right away, or later under **⋮ → Recent changes**.
+
+## Exporting
+
+The download button above the list exports all results. The one in the selection bar exports only what you picked.
+
+- **Images** saves previews as PNG, JPEG, WebP or TIFF, in pixels or in a printed size, with a title, a scale bar and a north arrow if you like.
+- **List of datasets** saves what the catalogue knows: GeoPackage with footprints for QGIS and ArcGIS, CSV for Excel, GeoJSON, or STAC for Earth observation tools.
+
+## Data without a place
+
+Some files do not say where they lie. The filter **Place on the map → Not stated** finds them.
+
+Choose **Place** to set the coordinate system, with suggestions that fit the data nearby, or to draw the area on the map. This is kept in the catalogue only. The file stays as it is.
+
+## Moved and missing files
+
+GeoDaCat recognises files that were moved or renamed inside your sources, and keeps their tags and descriptions.
+
+- If a whole folder moved to another drive, choose **It is in another place now** in the menu of the source.
+- If single files are missing, choose **Find missing files**. You see the matches first and decide which ones to use.
+
+Missing entries stay until you remove them.
+
+## PostGIS databases
+
+Choose **⋮ → Add a database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. Windows keeps the password, encrypted for your account.
+
+## Use from other computers
+
+Choose **⋮ → Use from other computers** and switch it on. Others on your network then open the address shown there in a browser.
+
+There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. Use this only on a network you trust.
+
+With **GeoDaCat Client** installed, other computers can open folders in their own Explorer. They can download it from the catalogue.
+
+## Backups
+
+GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backups** changes the schedule or the folder, makes a copy now, or brings an older one back. Your data files are not part of the backup.
+
+## Keyboard
+
+| Key | What it does |
+|---|---|
+| `F1` | This guide |
+| `Ctrl+K` | Go to the search box |
+| `Ctrl+B` | Close or open the left side |
+| `Ctrl+I` | Close or open the details |
+| `↑` `↓` | Move through the list |
+| `Space` | Pick the dataset |
+| `Ctrl+A` | Pick all results |
+| `Esc` | Pick nothing, close a dialog, stop drawing |
+
+## Formats
+
+| What you get | Formats |
+|---|---|
+| Everything | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML, GML, GPX, CSV with coordinates, MapInfo, DXF, GeoTIFF, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII and Esri grids, Erdas Imagine, MBTiles, PMTiles, LAS, LAZ, COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, PostGIS |
+| Part of it | DWG, IFC, E57, projects of QGIS and ArcGIS |
+| With QGIS installed | ECW, MrSID |
+
+## Privacy and problems
+
+- Your data never leaves your network. The detailed background map is loaded from the internet; the simple map is not.
+- **A file is unreadable:** the source shows how many files need attention. Click the number to see why.
+- **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
+- **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.
+- **⋮ → About GeoDaCat** checks that all parts work on this computer.

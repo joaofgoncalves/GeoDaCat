@@ -1,6 +1,9 @@
 # Builds GeoDaCat.exe, gathers all parts in build\app and packs them into dist\.
 # Run through pixi: pixi run package
 # -AppFolder: where to gather the parts, for example when build\app is in use.
+# Signing: set GEODACAT_SIGN to a command that signs the file put in place of {file}, for example
+#   signtool sign /sha1 THUMBPRINT /fd sha256 /tr http://timestamp.digicert.com /td sha256 {file}
+# Without it nothing is signed. See docs/agents/releases.md.
 # -TestCopy: only packs what was gathered before, as a twin that can be installed beside GeoDaCat.
 param([switch]$SkipInstaller, [switch]$Fast, [switch]$TestCopy, [string]$AppFolder = 'build\app')
 
@@ -13,6 +16,14 @@ Set-Location $root
 
 $version = (Select-String -Path server\geodacat\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
 Write-Host "GeoDaCat $version"
+
+function Add-Signature([string[]]$files) {
+    if (-not $env:GEODACAT_SIGN) { return }
+    foreach ($file in $files) {
+        cmd /c $env:GEODACAT_SIGN.Replace('{file}', "`"$file`"")
+        if ($LASTEXITCODE) { throw "Signing $file failed ($LASTEXITCODE)." }
+    }
+}
 
 function Build-Installer($script, $more) {
     $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
@@ -55,6 +66,8 @@ Copy-Item "$root\LICENSE" $client
 Get-Content "$(go env GOROOT)\LICENSE", "$(go list -m -f '{{.Dir}}' golang.org/x/sys)\LICENSE" | Set-Content "$client\THIRD-PARTY.txt"
 Pop-Location
 
+Add-Signature "$app\GeoDaCat.exe", "$client\GeoDaCat Client.exe"
+
 Write-Host '3/5 Runtime'
 pixi install --frozen -e runtime --no-progress
 $runtime = Join-Path $root '.pixi\envs\runtime'
@@ -89,6 +102,8 @@ if ($SkipInstaller) { return }
 Write-Host '5/5 Installer'
 # Carried inside, so that other computers can get it from the catalogue itself.
 Build-Installer client @("/DOutput=..\$AppFolder\client")
+Add-Signature (Get-ChildItem "$app\client" -Filter *.exe).FullName
 $compression = if ($Fast) { 'zip/1' } else { 'lzma2/max' }
 Build-Installer geodacat @("/DCompressionMethod=$compression", "/DAppFolder=$AppFolder")
+Add-Signature (Get-ChildItem $dist -Filter "*$version*.exe").FullName
 Get-ChildItem $dist -Filter "*$version*.exe" | ForEach-Object { Write-Host ('    {0}: {1:N0} MB' -f $_.Name, ($_.Length / 1MB)) }

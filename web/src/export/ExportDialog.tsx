@@ -4,6 +4,7 @@ import { explain } from "../api/client";
 import { en, number } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
+import { save } from "./save";
 import {
   canBeTransparent,
   convert,
@@ -312,12 +313,4 @@ function Draft(props: { address: string; label: string; onShape: (aspect: number
       <figcaption>{failed ? t.noPreview : label}</figcaption>
     </figure>
   );
-}
-
-function save(data: Blob, name: string) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(data);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
