@@ -15,8 +15,10 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Organise: tags, projects, your own titles and descriptions, and saved searches that stay up to date. On one dataset or on thousands at once, and every step can be undone.
 - Repair: when files or whole folders were moved, find them again and connect them with their entries. You see first what would change.
 - Back up the catalogue by schedule or by hand, and go back to a backup from the interface.
+- Point clouds (LAS, LAZ, COPC, E57) and 3D models (OBJ, PLY, STL, glTF, CityJSON, 3D Tiles) beside rasters and vector data, with previews and on the map.
+- Say where data lies that does not say so itself: choose its coordinate system, with suggestions, or draw its area on the map.
 
-Point clouds, 3D models, GIS projects and databases are still to come.
+GIS projects, databases and CAD drawings are still to come.
 
 ## Build it yourself
 

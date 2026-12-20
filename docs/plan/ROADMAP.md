@@ -13,7 +13,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M4 Staying fresh → v0.1** ✓ | Incremental scan, schedules, states, move detection, offline handling, automatic backup before upgrades | Add, edit, move, delete and unplug all give the right state. **First release for testers** |
 | **M5 Network → v0.2** (built; the test with a second computer is open) | Network switch with firewall rule (private networks only), network paths, client installer, "changes only from this computer" | A second PC searches and opens a NAS folder in Explorer |
 | **M6 Organise → v0.3** ✓ | Projects, tags, editable metadata, smart collections, repair, backup and restore | 1,000 moved files are repaired in one action and undone; restore gives back the same catalogue |
-| **M7 3D → v0.4** | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |
+| **M7 3D → v0.4** ✓ | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |
 | **M8 Projects, databases, CAD → v0.5** | QGZ, APRX, PostGIS (passwords in Windows Credential Manager), DXF, DWG, IFC, ECW/MrSID through QGIS | A project lists its datasets and flags missing ones |
 | **M9 v1.0** | Speed and accessibility pass, export to GeoPackage/CSV/STAC, update notice, signing, user guide | All targets met; outside testers' blocking issues closed |
 

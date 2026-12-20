@@ -28,7 +28,7 @@ from geodacat.crawl.readers import (
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
-READERS = 2  # raise it when files can be read that failed before
+READERS = 3  # raise it when files can be read that failed before
 
 
 @dataclass(frozen=True)
@@ -139,9 +139,13 @@ def claim(catalogue: Catalogue) -> Job | None:
     return Job(row["id"], root, root / row["path"], row["format"], members, row["signature"])
 
 
+# A place drawn on the map says nothing about the coordinates in the file.
 DRAWABLE = """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.kind,
-                     a.signature, d.position, coalesce(d.crs_code, d.crs_wkt) AS crs
+                     a.signature, CASE WHEN o.ring IS NOT NULL THEN 'drawn'
+                                       ELSE coalesce(o.position, d.position) END AS position,
+                     coalesce(o.crs, d.crs_code, d.crs_wkt) AS crs
               FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+              LEFT JOIN own_place o ON o.dataset_id = d.id
               JOIN preview p ON p.dataset_id = d.id
               WHERE a.state = 'current' AND d.present = 1 AND s.online = 1"""
 

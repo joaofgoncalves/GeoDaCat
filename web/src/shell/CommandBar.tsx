@@ -9,7 +9,7 @@ import { KindIcon } from "../ui/KindIcon";
 import { SearchBox } from "./SearchBox";
 
 const t = en.command;
-const KINDS: Kind[] = ["raster", "vector", "table"];
+const KINDS: Kind[] = ["raster", "vector", "pointcloud", "mesh", "cad", "project", "table"];
 
 interface Props {
   onAdd: () => void;

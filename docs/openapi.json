@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.3.1"
+    "version": "0.4.0"
   },
   "paths": {
     "/api/health": {
@@ -939,6 +939,144 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/place": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Place Datasets",
+        "description": "Says where data lies that does not say so itself. Data that does is left alone.",
+        "operationId": "placeDatasets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/crs": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Find Crs",
+        "description": "Coordinate systems by EPSG code or name.",
+        "operationId": "findCrs",
+        "parameters": [
+          {
+            "name": "text",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "title": "Text"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoordinateSystem"
+                  },
+                  "title": "Response Findcrs"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/crs": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Suggest Crs",
+        "description": "Coordinate systems that make sense of the coordinates of this dataset.",
+        "operationId": "suggestCrs",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoordinateSystem"
+                  },
+                  "title": "Response Suggestcrs"
                 }
               }
             }
@@ -3238,6 +3376,29 @@
         "title": "Contents",
         "description": "What is in a backup."
       },
+      "CoordinateSystem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "near": {
+            "type": "boolean",
+            "title": "Near",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CoordinateSystem"
+      },
       "Copy": {
         "properties": {
           "uid": {
@@ -3368,7 +3529,11 @@
             "enum": [
               "vector",
               "raster",
-              "table"
+              "table",
+              "pointcloud",
+              "mesh",
+              "cad",
+              "project"
             ],
             "title": "Kind"
           },
@@ -3490,6 +3655,10 @@
               "none"
             ],
             "title": "Position"
+          },
+          "own_place": {
+            "type": "boolean",
+            "title": "Own Place"
           },
           "theme": {
             "anyOf": [
@@ -3652,6 +3821,14 @@
             ],
             "title": "Year From"
           },
+          "drawn_place": {
+            "type": "boolean",
+            "title": "Drawn Place"
+          },
+          "scanned_position": {
+            "type": "string",
+            "title": "Scanned Position"
+          },
           "scanned_theme": {
             "anyOf": [
               {
@@ -3762,6 +3939,7 @@
           "crs_name",
           "placement",
           "position",
+          "own_place",
           "theme",
           "year",
           "state",
@@ -3782,6 +3960,8 @@
           "bounds",
           "facts",
           "year_from",
+          "drawn_place",
+          "scanned_position",
           "scanned_theme",
           "scanned_year",
           "own",
@@ -4304,7 +4484,11 @@
             "enum": [
               "vector",
               "raster",
-              "table"
+              "table",
+              "pointcloud",
+              "mesh",
+              "cad",
+              "project"
             ],
             "title": "Kind"
           },
@@ -4427,6 +4611,10 @@
             ],
             "title": "Position"
           },
+          "own_place": {
+            "type": "boolean",
+            "title": "Own Place"
+          },
           "theme": {
             "anyOf": [
               {
@@ -4519,6 +4707,7 @@
           "crs_name",
           "placement",
           "position",
+          "own_place",
           "theme",
           "year",
           "state",
@@ -5049,6 +5238,56 @@
           "lon"
         ],
         "title": "Place"
+      },
+      "PlaceChange": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "crs": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crs"
+          },
+          "ring": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ring"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "title": "PlaceChange",
+        "description": "Either a coordinate system or an area. Neither: back to what the file says."
       },
       "Places": {
         "properties": {
@@ -5897,7 +6136,11 @@
             "enum": [
               "vector",
               "raster",
-              "table"
+              "table",
+              "pointcloud",
+              "mesh",
+              "cad",
+              "project"
             ],
             "title": "Kind"
           }

@@ -115,6 +115,23 @@ export const useEdit = () =>
     (_, { changed }) => en.edit.saved(changed),
   );
 
+interface Place {
+  what: Selection;
+  crs: string | null;
+  ring: [number, number][] | null;
+}
+
+export const usePlace = () =>
+  useOrganise(
+    (body: Place) => unwrap(api.POST("/api/datasets/place", { body })),
+    ({ crs, ring }, { changed }) =>
+      changed === 0
+        ? en.place.nothing
+        : crs || ring
+          ? en.place.placed(changed)
+          : en.place.removed(changed),
+  );
+
 interface ProjectFields {
   name: string;
   parent_id?: number | null;

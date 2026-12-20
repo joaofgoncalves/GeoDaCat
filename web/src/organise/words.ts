@@ -42,6 +42,8 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
       return en.tags.gone(name);
     case "edit":
       return en.edit.saved(count);
+    case "place":
+      return en.place.placed(count);
     case "project-made":
       return en.projects.made(name);
     case "project-from-folders":

@@ -44,6 +44,8 @@ export interface State extends Search {
   /** The file to open when the client is installed; empty without one; null: no question. */
   client: string | null;
   /** `undo` is the number of the change that the message is about. */
+  /** The dataset whose place is being drawn on the map. */
+  placing: { uid: string; name: string } | null;
   notice: { text: string; bad: boolean; undo: number | null } | null;
 }
 
@@ -72,6 +74,7 @@ export type Action =
   | { do: "row"; fid: number | null }
   | { do: "notify"; text: string; bad?: boolean; undo?: number | null }
   | { do: "client"; uid: string | null }
+  | { do: "placing"; target: State["placing"] }
   | { do: "dismiss" };
 
 export const nothing: Search = {
@@ -97,6 +100,7 @@ export const initial: State = {
   table: null,
   pane: "results",
   client: null,
+  placing: null,
   notice: null,
 };
 
@@ -190,6 +194,8 @@ function step(state: State, action: Action): State {
         ...state,
         notice: { text: action.text, bad: action.bad ?? false, undo: action.undo ?? null },
       };
+    case "placing":
+      return { ...state, placing: action.target };
     case "dismiss":
       return { ...state, notice: null };
   }

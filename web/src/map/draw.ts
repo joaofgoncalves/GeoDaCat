@@ -58,6 +58,20 @@ export function ringOf(area: Area): Point[] | null {
   }
 }
 
+/** The corners of what was drawn, clockwise from the top left, as a picture lies in them. */
+export function cornersOf(area: Area): Point[] {
+  if (area.type === "box") {
+    const { west, south, east, north } = area;
+    return [
+      [west, north],
+      [east, north],
+      [east, south],
+      [west, south],
+    ];
+  }
+  return (ringOf(area) ?? []).slice(0, -1);
+}
+
 export const boundsOf = (ring: Point[]) => {
   const lons = ring.map(([lon]) => lon);
   const lats = ring.map(([, lat]) => lat);

@@ -1,6 +1,6 @@
 [workspace]
 name = "geodacat"
-version = "0.3.1"
+version = "0.4.0"
 description = "Local catalogue for geospatial data"
 license = "Apache-2.0"
 channels = ["conda-forge"]
@@ -24,6 +24,8 @@ pyproj = "*"
 pillow = "*"
 # OpenBLAS instead of Intel MKL, which would add about 700 MB.
 libblas = { version = "*", build = "*openblas" }
+lazrs-python = ">=0.9.0,<0.10"
+trimesh = ">=5.2.5,<6"
 
 [feature.dev.dependencies]
 pytest = "*"

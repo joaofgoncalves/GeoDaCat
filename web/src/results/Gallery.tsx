@@ -140,9 +140,7 @@ function Card({ item, selected, marked, ...on }: CardProps) {
           {shownName(item)}
         </span>
       </span>
-      <span className="quiet name">
-        {item.format}, {content(item)}
-      </span>
+      <span className="quiet name">{[item.format, content(item)].filter(Boolean).join(", ")}</span>
       <TagMarks tags={item.tags} />
       <StateMark item={item} />
     </div>

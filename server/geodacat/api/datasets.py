@@ -22,7 +22,7 @@ from geodacat.preview.image import LARGEST, Format, Output
 from geodacat.preview.layout import Layout
 
 router = APIRouter(prefix="/api", tags=["datasets"])
-Kind = Literal["vector", "raster", "table"]
+Kind = Literal["vector", "raster", "table", "pointcloud", "mesh", "cad", "project"]
 WINDOWS_LIMIT = 259  # Explorer cannot select a file with a longer path
 
 
@@ -47,6 +47,7 @@ class Item(BaseModel):
     crs_name: str | None
     placement: Literal["placed", "doubtful", "no-crs", "implausible", "empty", "none"]
     position: Literal["located", "doubtful", "missing", "picture", "none"]
+    own_place: bool  # a user said where it is
     theme: str | None
     year: int | None
     state: str
@@ -98,6 +99,8 @@ class Details(Item):
     bounds: list[float] | None
     facts: dict[str, Any]
     year_from: Literal["name", "metadata", "folder"] | None
+    drawn_place: bool  # as an area on the map, not as a coordinate system
+    scanned_position: str
     scanned_theme: str | None
     scanned_year: int | None
     own: Edit  # what users said themselves

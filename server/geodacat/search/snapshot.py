@@ -132,13 +132,15 @@ def load(db: sqlite3.Connection) -> Snapshot:
     started = time.perf_counter()
     revision, marks = current_revision(db)
     rows = db.execute(
-        """SELECT d.id, d.uid, d.kind, d.format, d.crs_code, d.crs_name,
-                  coalesce(e.theme, d.theme), d.geometry_type,
-                  d.position, coalesce(e.year, d.year), d.pixel_size, d.sort_name, a.source_id,
+        """SELECT d.id, d.uid, d.kind, d.format, coalesce(o.crs, d.crs_code),
+                  coalesce(o.crs_name, d.crs_name), coalesce(e.theme, d.theme), d.geometry_type,
+                  coalesce(o.position, d.position), coalesce(e.year, d.year),
+                  d.pixel_size, d.sort_name, a.source_id,
                   a.folder_id, a.size,
                   a.modified_at, a.path, CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
-           LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
+           LEFT JOIN edit e ON e.dataset_id = d.id
+           LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     ).fetchall()
     columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 18
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]

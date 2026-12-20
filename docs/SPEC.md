@@ -57,9 +57,9 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 ### Footprints and previews
 
 - **Footprint:** the extent first, refined in the background to the valid-data outline (raster), a hull (vector) or occupied cells (point cloud), then simplified. The interface says which kind it is.
-- **No CRS or implausible coordinates:** flagged. The user can assign a CRS or place the item on the map, in the catalogue only.
+- **No CRS or implausible coordinates:** flagged. The user can choose the CRS, with suggestions that would put the data near its neighbours, or draw its area on the map. Both stay in the catalogue, survive rescans and can be undone.
 - **Previews on the map:** the preview of the selected dataset is laid on the map in its place.
-- **Previews:** 512 px WebP from overviews or reduced reads, with a cap on bytes read from network drives. Elevation gets hillshade and colour, imagery a percentile stretch, vectors a style by geometry type. Clouds and meshes share one software renderer, so no graphics card is needed.
+- **Previews:** 512 px WebP from overviews or reduced reads, with a cap on bytes read from network drives. Elevation gets hillshade and colour, imagery a percentile stretch, vectors a style by geometry type. Clouds and models share one software renderer, so no graphics card is needed. What is flat and wide is shown from above and lies on the map; everything else is shown from the side. Their place comes from the file or from the files that photogrammetry programs write beside it.
 
 ### Looking inside
 
@@ -103,7 +103,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 | Level | What you get | Formats |
 |---|---|---|
-| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles; later LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON/CityGML, DXF, PostGIS |
+| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles, LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON; later DXF, PostGIS |
 | Partial | Whatever can be read | DWG (often only version and embedded preview), E57, IFC (site location if present), QGZ/APRX (layers used, and whether each is catalogued), MXD |
 | Through QGIS | Full, if QGIS is installed | ECW and MrSID. QGIS for Windows ships both plugins; GeoDaCat calls its GDAL as a separate program |
 

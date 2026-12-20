@@ -150,8 +150,8 @@ class Crawler:
         job = jobs.find_dataset(self.catalogue, uid)
         if job is None or self.stopping.is_set():
             return None
-        if job.kind == "raster":
-            return {"status": "unreadable", "problem": "A raster has no attribute table."}
+        if job.kind not in ("vector", "table", "cad"):
+            return {"status": "unreadable", "problem": "This dataset has no attribute table."}
         task = {
             "path": str(job.path), "format": job.format, "layer": job.layer, "crs": job.crs,
             **question,

@@ -38,6 +38,8 @@ export function content(item: Item): string {
     return bands > 1 ? `${size}, ${en.content.bands(bands)}` : size;
   }
   const count = item.feature_count;
+  if (item.kind === "pointcloud") return count === null ? "" : en.content.points(compact(count));
+  if (item.kind === "mesh") return count === null ? "" : en.content.triangles(compact(count));
   if (item.kind === "table") return count === null ? "" : en.content.rows(count);
   const shape = (item.geometry_type ?? "").replace(/^Multi /, "").replace(/ [ZM]+$/, "");
   const [one, many] = en.content.shapes[shape] ?? en.content.shapes.other ?? ["", ""];
@@ -46,6 +48,16 @@ export function content(item: Item): string {
 
 /** The name a user gave it, or the one it has on disk. */
 export const shownName = (item: Pick<Item, "name" | "title">) => item.title ?? item.name;
+
+/** 1.2 million says more in a list than seven digits. */
+export function compact(value: number): string {
+  if (value < 100_000) return number(value);
+  const [size, unit] = value < 1e9 ? [1e6, "M"] : [1e9, "G"];
+  return `${Number((value / size).toPrecision(3))} ${unit}`;
+}
+
+export const hasTable = (item: Pick<Item, "kind">) =>
+  item.kind === "vector" || item.kind === "table" || item.kind === "cad";
 
 export function folderOf(item: Item): string {
   const inside = item.path.split("/").slice(0, -1).join(" / ");

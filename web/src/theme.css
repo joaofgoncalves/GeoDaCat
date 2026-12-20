@@ -250,6 +250,22 @@ a {
   color: var(--type-vector);
 }
 
+.kind-pointcloud {
+  color: var(--type-pointcloud);
+}
+
+.kind-mesh {
+  color: var(--type-mesh);
+}
+
+.kind-cad {
+  color: var(--type-cad);
+}
+
+.kind-project {
+  color: var(--type-project);
+}
+
 .kind-table {
   color: var(--type-table);
 }
@@ -2925,4 +2941,44 @@ a.button {
 .unfold {
   justify-self: start;
   gap: 4px;
+}
+
+/* ---------- placing by hand ---------- */
+
+.systems {
+  display: grid;
+  max-height: 250px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.systems legend {
+  font-size: 12px;
+}
+
+.systems label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--canvas);
+}
+
+.systems small {
+  display: block;
+  color: var(--text-quiet);
+}
+
+.map-note.placing {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.map-note.placing button {
+  color: inherit;
+  text-decoration: underline;
+  background: none;
 }

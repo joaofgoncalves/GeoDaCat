@@ -8,7 +8,8 @@ from typing import Literal
 class Format:
     name: str
     suffixes: tuple[str, ...]
-    reads: Literal["raster", "vector", "both"]
+    # With GDAL as raster, vector or both. `own`: with a reader in `extract/` of its own.
+    reads: Literal["raster", "vector", "both", "own"]
     # Can hold several datasets with names of their own.
     container: bool = False
     # Often something else entirely (.json, .csv): then it is left out instead of reported.
@@ -48,6 +49,14 @@ FORMATS = (
     Format("GPX", (".gpx",), "vector", container=True),
     Format("CSV", (".csv", ".tsv"), "vector", ambiguous=True),
     Format("MapInfo", (".tab", ".mif"), "vector", ambiguous=True),
+    Format("LAS point cloud", (".las", ".laz"), "own", ambiguous=True),
+    Format("E57", (".e57",), "own"),
+    Format("Wavefront OBJ", (".obj",), "own", ambiguous=True),
+    Format("PLY", (".ply",), "own", ambiguous=True),
+    Format("STL", (".stl",), "own", ambiguous=True),
+    Format("glTF", (".glb", ".gltf"), "own"),
+    Format("CityJSON", (".city.json", ".city.jsonl"), "own"),
+    Format("3D Tiles", (), "own"),
 )
 
 BY_NAME = {f.name: f for f in FORMATS}

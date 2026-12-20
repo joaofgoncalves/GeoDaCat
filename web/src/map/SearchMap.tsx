@@ -14,13 +14,14 @@ import type { MapAnswer } from "../api/client";
 import { useDataset, useMap, useRowShape } from "../api/queries";
 import { previewUrl } from "../format";
 import { en, number } from "../i18n/en";
+import { usePlace } from "../organise/queries";
 import { PaneButtons } from "../shell/PaneButtons";
 import { hovered, onHover, setHovered } from "../state/hover";
 import { useAppState } from "../state/state";
 import { AreaPanel } from "./AreaPanel";
 import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
 import { type Bounds, setCamera } from "./camera";
-import { boundsOf, boundsOfShape, draw, ringOf, type Tool } from "./draw";
+import { boundsOf, boundsOfShape, cornersOf, draw, ringOf, type Tool } from "./draw";
 import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes } from "./layers";
 
 setWorkerUrl(workerUrl);
@@ -68,6 +69,13 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   const [basemap, setBasemap] = useState<Basemap>(chosenBasemap);
   const [overlay, setOverlay] = useState(() => localStorage.getItem(PREVIEW_KEY) !== "false");
   const [state, dispatch] = useAppState();
+  const { mutate: place } = usePlace();
+  const { placing } = state;
+  const placingNow = useRef(placing);
+  placingNow.current = placing;
+  useEffect(() => {
+    if (placing) setTool("box");
+  }, [placing]);
   const details = useDataset(state.selected).data;
   const selected = details?.uid === state.selected ? details : undefined;
   const answer = useMap(view, width, isShown).data;
@@ -243,10 +251,14 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       sketch: (ring) => showArea(made, ring && ring.length > 1 ? ring : null),
       done: (area) => {
         setTool(null);
-        if (area) dispatch({ do: "area", area });
+        const target = placingNow.current;
+        dispatch({ do: "placing", target: null });
+        if (!area) return;
+        if (target) place({ what: { uids: [target.uid] }, crs: null, ring: cornersOf(area) });
+        else dispatch({ do: "area", area });
       },
     });
-  }, [tool, dispatch]);
+  }, [tool, dispatch, place]);
 
   const switchBasemap = useCallback(() => {
     const next = basemap === "online" ? "offline" : "online";
@@ -308,7 +320,21 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           </ToolButton>
         </div>
       </div>
-      {tool ? (
+      {placing ? (
+        <p className="map-note placing" role="status">
+          {en.place.drawing(placing.name)}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setTool(null);
+              dispatch({ do: "placing", target: null });
+            }}
+          >
+            {en.cancel}
+          </button>
+        </p>
+      ) : tool ? (
         <p className="map-note" role="status">
           {t.drawing[tool]}
         </p>

@@ -7,6 +7,7 @@ from geodacat.catalog import footprints, indexing
 from geodacat.crawl.readers import Answer, Drawing
 from geodacat.extract.model import Dataset
 from geodacat.ids import new_uid, now
+from geodacat.organise import placing
 
 COLUMNS = (
     "name", "kind", "format", "crs_code", "crs_name", "crs_wkt", "placement", "geometry_type",
@@ -51,6 +52,7 @@ def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> int
     values = [getattr(dataset, column) for column in COLUMNS]
     row = db.execute(UPSERT, (new_uid(), asset_id, dataset.layer, facts, *values)).fetchone()
     footprints.store(db, row[0], dataset.shape())
+    placing.after_scan(db, row[0])
     if dataset.kind == "table" or dataset.placement == "empty":
         db.execute("DELETE FROM preview WHERE dataset_id = ?", (row[0],))
     else:

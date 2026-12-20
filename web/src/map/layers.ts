@@ -28,6 +28,12 @@ const colour: ExpressionSpecification = [
   "#a85b08",
   "vector",
   "#2f66cf",
+  "pointcloud",
+  "#7a4bbd",
+  "mesh",
+  "#b8326f",
+  "project",
+  "#2a7a4b",
   "#4b5b6b",
 ];
 const has = (state: string): ExpressionSpecification => [

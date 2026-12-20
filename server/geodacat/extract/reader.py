@@ -4,12 +4,14 @@ import hashlib
 import locale
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
 from osgeo import gdal, osr
 
+from geodacat.extract import clouds, meshes
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
@@ -18,6 +20,7 @@ from geodacat.formats import BY_NAME, Format
 from geodacat.paths import extended, openable
 from geodacat.preview.image import NoPreview, Output, Picture
 from geodacat.preview.raster import draw as draw_raster
+from geodacat.preview.solid import draw as draw_solid
 from geodacat.preview.vector import draw as draw_vector
 
 # A file in a scanned folder may point to the internet. The catalogue must not follow it.
@@ -149,9 +152,21 @@ def open_dataset(path: Path, fmt: Format) -> Any:
     return gdal.OpenEx(address, flags, open_options=options)
 
 
+# Formats that GDAL does not read.
+OWN_READERS: dict[str, Callable[[Path, Format], list[Dataset]]] = {
+    "LAS point cloud": clouds.read_las,
+    "E57": clouds.read_e57,
+    "CityJSON": meshes.read_city,
+    "3D Tiles": meshes.read_tiles,
+    **dict.fromkeys(("Wavefront OBJ", "PLY", "STL", "glTF"), meshes.read_mesh),
+}
+
+
 def read_asset(path: Path, format_name: str) -> list[Dataset]:
     """Raises NotSpatial when there is nothing for the catalogue, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
+    if fmt.reads == "own":
+        return OWN_READERS[format_name](path, fmt)
     if looks_unrelated(path, fmt):
         raise NotSpatial
     try:
@@ -186,6 +201,8 @@ def draw_preview(
 ) -> Picture:
     """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
+    if kind in ("pointcloud", "mesh"):
+        return draw_solid(path, format_name, output, crs)
     ds = open_dataset(path, fmt)
     if kind == "vector":
         source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)

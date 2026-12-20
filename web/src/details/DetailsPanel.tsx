@@ -14,10 +14,11 @@ import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
-import { day, extent, fileSize, length, previewUrl, shownName } from "../format";
+import { day, extent, fileSize, hasTable, length, previewUrl, shownName } from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
 import { EditDialog } from "../organise/EditDialog";
+import { hasCoordinates, PlaceDialog } from "../organise/PlaceDialog";
 import { RepairDialog } from "../repair/RepairDialog";
 import { useShowOnMap } from "../shell/layout";
 import { PaneButtons } from "../shell/PaneButtons";
@@ -79,7 +80,7 @@ function Content({ dataset }: { dataset: Details }) {
         <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
           <FolderOpen size={15} /> {t.openFolder}
         </button>
-        {dataset.kind !== "raster" && (
+        {hasTable(dataset) && (
           <button type="button" className="plain" onClick={openTable}>
             <Table2 size={15} /> {t.openTable}
           </button>
@@ -184,8 +185,12 @@ function Preview({ dataset }: { dataset: Details }) {
   );
 }
 
+/** Data that may need a word from the user about where it is. */
+const unplaced = ["missing", "doubtful", "picture"];
+
 function Notices({ dataset }: { dataset: Details }) {
   const [finding, setFinding] = useState(false);
+  const [placing, setPlacing] = useState(false);
   const { may_change } = useAccess();
   const found: string[] = [];
   const { placement, state, facts } = dataset;
@@ -193,6 +198,7 @@ function Notices({ dataset }: { dataset: Details }) {
   if (state === "missing" || state === "waiting") found.push(t.notices[state]);
   if (state === "unreadable") found.push(`${t.notices.unreadable} ${dataset.problem ?? ""}`);
   if (dataset.position === "picture") found.push(t.notices.picture);
+  else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);
   else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
   return (
@@ -206,6 +212,19 @@ function Notices({ dataset }: { dataset: Details }) {
         <button type="button" className="plain" onClick={() => setFinding(true)}>
           {t.find}
         </button>
+      )}
+      {may_change && (dataset.own_place || unplaced.includes(dataset.scanned_position)) && (
+        <button type="button" className="plain" onClick={() => setPlacing(true)}>
+          <MapPin size={14} /> {dataset.own_place ? t.placeAgain : t.place}
+        </button>
+      )}
+      {placing && (
+        <PlaceDialog
+          what={{ uids: [dataset.uid] }}
+          count={1}
+          dataset={dataset}
+          onClose={() => setPlacing(false)}
+        />
       )}
       {finding && (
         <RepairDialog
@@ -232,6 +251,40 @@ function Section({ id, title, open = false, children }: SectionProps) {
   );
 }
 
+const countName = ({ kind }: Details) =>
+  kind === "pointcloud" ? t.rows.points : kind === "mesh" ? t.rows.triangles : t.rows.features;
+
+interface Share {
+  name: string;
+  share: number;
+}
+
+/** What only point clouds and 3D models have. */
+function solidRows({ kind, facts, position }: Details): [string, ReactNode][] {
+  if (kind !== "pointcloud" && kind !== "mesh") return [];
+  const metres = (value: number) => `${Number(value.toFixed(2)).toLocaleString("en-GB")} m`;
+  const range = facts.heights as [number, number] | null | undefined;
+  const size = facts.size as number[] | undefined;
+  const density = facts.density as number | null | undefined;
+  const tiles = facts.tiles as number | undefined;
+  const classes = (facts.classes ?? []) as Share[];
+  const kinds = (facts.kinds ?? []) as { name: string; count: number }[];
+  const percent = (share: number) => (share < 0.01 ? "under 1%" : `${Math.round(share * 100)}%`);
+  return [
+    [t.rows.density, density && position === "located" && t.density(density)],
+    [t.rows.heights, range && `${metres(range[0])} to ${metres(range[1])}`],
+    [t.rows.measures, size && position !== "located" && size.map(metres).join(" × ")],
+    [t.rows.classes, classes.map((c) => `${c.name} ${percent(c.share)}`).join(", ")],
+    [t.rows.objects, kinds.map((k) => `${k.name} ${number(k.count)}`).join(", ")],
+    [t.rows.colours, kind === "pointcloud" && facts.has_colours === true && t.hasColours],
+    [t.rows.textures, (facts.textures as number) || null],
+    [t.rows.tiles, tiles ? t.tiles(tiles, facts.levels as number) : null],
+    [t.rows.scans, (facts.scan_count as number) || null],
+    [t.rows.version, facts.version as string | null],
+    [t.rows.software, facts.software as string | null],
+  ];
+}
+
 const yours = (own: string | number | null | undefined) => (own == null ? "" : `, ${t.yours}`);
 
 function Facts({ dataset }: { dataset: Details }) {
@@ -247,13 +300,14 @@ function Facts({ dataset }: { dataset: Details }) {
     ],
     [t.rows.format, dataset.format],
     [t.rows.geometry, dataset.geometry_type],
-    [t.rows.features, dataset.feature_count === null ? null : number(dataset.feature_count)],
+    [countName(dataset), dataset.feature_count === null ? null : number(dataset.feature_count)],
     [
       t.rows.pixels,
       dataset.width && dataset.height ? en.content.pixels(dataset.width, dataset.height) : null,
     ],
     [t.rows.pixel, dataset.pixel_size ? length(dataset.pixel_size) : null],
-    [t.rows.crs, crs],
+    ...solidRows(dataset),
+    [t.rows.crs, crs && crs + (dataset.own_place && !dataset.drawn_place ? `, ${t.yours}` : "")],
     [t.rows.extent, extent(dataset.bounds)],
     [t.rows.compression, facts.compression as string | null],
     [t.rows.overviews, (facts.overviews as number) || null],

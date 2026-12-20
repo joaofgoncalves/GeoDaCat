@@ -27,6 +27,8 @@ OWN_PARTS = {
     ".bip": (".hdr", ".clr", ".stx"),
     ".bsq": (".hdr", ".clr", ".stx"),
     ".flt": (".hdr",),
+    ".obj": (".mtl",),
+    ".gltf": (".bin",),
 }  # fmt: skip
 PICTURES = (".jpg", ".jpeg", ".png", ".bmp", ".gif")
 HEADER_DATA = ("", ".dat", ".raw", ".bin")  # what `name.hdr` may describe, besides known formats
@@ -72,8 +74,11 @@ def whole_folder_format(folder: Folder) -> str | None:
         return None
     if folder.path.lower().endswith(".gdb"):
         return "File geodatabase"
-    if any(f.name.lower() == "hdr.adf" for f in folder.files):
+    names = {f.name.lower() for f in folder.files}
+    if "hdr.adf" in names:
         return "Esri grid"
+    if "tileset.json" in names:
+        return "3D Tiles"
     return None
 
 
@@ -84,7 +89,8 @@ def split(name: str) -> tuple[str, str]:
 
 def file_format(name: str, by_name: dict[str, File]) -> str | None:
     stem, suffix = split(name)
-    fmt = BY_SUFFIX.get(suffix)
+    # `town.city.json` is more than a `.json`.
+    fmt = BY_SUFFIX.get(split(stem)[1] + suffix) or BY_SUFFIX.get(suffix)
     has_header = f"{stem}.hdr" in by_name or f"{name}.hdr" in by_name
     if fmt is None:
         # ENVI data files can have any ending or none. Their header gives them away.

@@ -10,6 +10,7 @@ from typing import Any
 from geodacat.catalog import indexing
 from geodacat.errors import Refused
 from geodacat.ids import now
+from geodacat.organise import placing
 
 KEEP = 100  # batches
 # The tables that triggers watch: their key, and all their columns.
@@ -18,6 +19,10 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("dataset_id",),
         ("dataset_id", "title", "description", "theme", "year", "credit", "licence", "link",
          "changed_at"),
+    ),
+    "own_place": (
+        ("dataset_id",),
+        ("dataset_id", "crs", "crs_name", "ring", "position", "changed_at"),
     ),
     "tag": (("id",), ("id", "name", "key")),
     "dataset_tag": (("dataset_id", "tag_id"), ("dataset_id", "tag_id")),
@@ -108,6 +113,7 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
         (batch_id,),
     ).fetchall()
     texts: set[int] = set()
+    places: set[int] = set()
     for place, row_key, dataset_id, before in rows:
         keys, columns = TABLES[place]
         if before is None:
@@ -125,6 +131,8 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
                     ON CONFLICT ({", ".join(keys)}) DO {otherwise}""",
                 [values[c] for c in columns],
             )
+        if place == "own_place":
+            places.add(dataset_id)
         if place in IN_TEXT:
             texts.add(dataset_id)
         elif place == "tag":
@@ -134,6 +142,8 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
             raise CannotUndo("Something this step belongs to was removed since.")
     close_batch(db, batch_id)
     indexing.renew(db, sorted(texts))
+    for dataset_id in places:
+        placing.apply(db, dataset_id)
 
 
 def is_used(db: sqlite3.Connection, place: str, row_key: str) -> bool:

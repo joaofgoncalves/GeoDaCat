@@ -11,14 +11,18 @@ Row = dict[str, Any]
 
 FROM = """
     FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
-    LEFT JOIN edit e ON e.dataset_id = d.id
+    LEFT JOIN edit e ON e.dataset_id = d.id LEFT JOIN own_place o ON o.dataset_id = d.id
 """
 ITEM = """
     d.uid, d.name, e.title, d.kind, d.format, d.layer, d.geometry_type, d.feature_count,
     d.width, d.height,
-    d.band_count, d.pixel_size, d.crs_code, d.crs_name, d.placement, a.uid AS asset_uid, a.state,
+    d.band_count, d.pixel_size, coalesce(o.crs, d.crs_code) AS crs_code,
+    coalesce(o.crs_name, d.crs_name) AS crs_name,
+    CASE WHEN o.dataset_id IS NULL THEN d.placement ELSE 'placed' END AS placement,
+    a.uid AS asset_uid, a.state,
     a.size, a.modified_at, a.path, s.id AS source_id, s.name AS source_name, s.online,
-    d.position, nullif(coalesce(e.theme, d.theme), '') AS theme,
+    coalesce(o.position, d.position) AS position, o.dataset_id IS NOT NULL AS own_place,
+    nullif(coalesce(e.theme, d.theme), '') AS theme,
     nullif(coalesce(e.year, d.year), 0) AS year,
     p.made_at AS preview_version, p.state = 'waiting' AS to_draw,
     -- The old picture stays until the new one is drawn.
@@ -53,7 +57,8 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
     row = db.execute(
         f"""SELECT d.id, {ITEM}, d.asset_id, d.crs_wkt, d.facts, a.members, a.problem, a.read_at,
                    s.path AS source_path, s.network_path AS source_network_path,
-                   p.partial AS preview_partial, p.corners,
+                   p.partial AS preview_partial, coalesce(o.ring, p.corners) AS corners,
+                   o.ring IS NOT NULL AS drawn_place, d.position AS scanned_position,
                    p.problem AS preview_problem, d.outlined, a.fingerprint,
                    d.theme AS scanned_theme, d.year AS scanned_year,
                    CASE WHEN e.year IS NULL THEN d.year_from END AS year_from
@@ -79,7 +84,9 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
         f"SELECT {EXTENT} FROM footprint_part f WHERE f.dataset_id = ?", (found["id"],)
     ).fetchone()
     found["bounds"] = None if extent[0] is None else [float(v) for v in extent]
-    found["corners"] = json.loads(found["corners"]) if found["corners"] else None
+    corners = json.loads(found["corners"]) if found["corners"] else None
+    # A picture can only be laid into an area with four corners.
+    found["corners"] = corners if corners and len(corners) == 4 else None
     found["copies"] = [
         dict(r)
         for r in db.execute(

@@ -1,18 +1,19 @@
 """Tags, projects, own metadata and saved searches, and taking changes back."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from geodacat.api.security import who_may_change
 from geodacat.api.services import OpenCatalogue, RunningCrawler, SearchEngine
-from geodacat.organise import changes, edits, projects, searches, tags
+from geodacat.organise import changes, edits, placing, projects, searches, tags
 from geodacat.organise.selection import Selection
 from geodacat.repair import apply as repairs
 from geodacat.search.areas import BadArea
 from geodacat.search.engine import Engine
-from geodacat.search.query import Query
+from geodacat.search.query import Query as SearchQuery
 
 router = APIRouter(prefix="/api", tags=["organise"])
 Name = Field(min_length=1, max_length=200)
@@ -78,20 +79,20 @@ class ProjectItems(BaseModel):
 
 class SearchToSave(BaseModel):
     name: str = Name
-    query: Query
+    query: SearchQuery
     view: searches.View = searches.View()
 
 
 class SearchUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    query: Query | None = None
+    query: SearchQuery | None = None
     view: searches.View = searches.View()
 
 
 class SavedSearch(BaseModel):
     id: int
     name: str
-    query: Query | None  # None when the folder or project it looks in is gone
+    query: SearchQuery | None  # None when the folder or project it looks in is gone
     view: searches.View
     trail: list[str]
     datasets: int | None
@@ -200,6 +201,47 @@ def edit_datasets(
     return outcome(changed, batch)
 
 
+# ---------- places ----------
+
+
+class PlaceChange(BaseModel):
+    """Either a coordinate system or an area. Neither: back to what the file says."""
+
+    what: Selection
+    crs: str | None = Field(default=None, max_length=10_000)
+    ring: list[tuple[float, float]] | None = Field(default=None, max_length=500)
+
+
+@router.post("/datasets/place", operation_id="placeDatasets")
+def place_datasets(
+    wanted: PlaceChange, catalogue: OpenCatalogue, engine: SearchEngine, crawler: RunningCrawler
+) -> Change:
+    """Says where data lies that does not say so itself. Data that does is left alone."""
+    with catalogue.write() as db:
+        ids = wanted.what.resolve(db, engine)
+        with changes.recorded(db, "place", crs=wanted.crs) as batch:
+            changed = placing.put(db, ids, wanted.crs, wanted.ring)
+            count(db, batch, changed)
+    crawler.wake()
+    return outcome(changed, batch)
+
+
+@router.get("/crs", operation_id="findCrs")
+def find_crs(text: Annotated[str, Query(max_length=100)]) -> list[placing.CoordinateSystem]:
+    """Coordinate systems by EPSG code or name."""
+    return placing.search(text)
+
+
+@router.get("/datasets/{uid}/crs", operation_id="suggestCrs")
+def suggest_crs(uid: UUID, catalogue: OpenCatalogue) -> list[placing.CoordinateSystem]:
+    """Coordinate systems that make sense of the coordinates of this dataset."""
+    with catalogue.read() as db:
+        row = db.execute("SELECT id FROM dataset WHERE uid = ?", (str(uid),)).fetchone()
+        if row is None:
+            raise HTTPException(404, "This dataset is no longer in the catalogue.")
+        return placing.suggest(db, row["id"])
+
+
 # ---------- projects ----------
 
 
@@ -283,7 +325,7 @@ def list_searches(catalogue: OpenCatalogue, engine: SearchEngine) -> list[SavedS
         ]
 
 
-def matches(db: Any, engine: Engine, query: Query | None) -> int | None:
+def matches(db: Any, engine: Engine, query: SearchQuery | None) -> int | None:
     if query is None:
         return None
     try:

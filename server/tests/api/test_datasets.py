@@ -240,7 +240,7 @@ def test_the_attribute_table(scanned: Scanned) -> None:
     assert scanned.client.get(f"/api/{address}/rows/99999/shape").status_code == 409
     raster = scanned.client.get(f"/api/datasets/{scanned.item('DTM_25m_2021')['uid']}/rows")
     assert raster.status_code == 409
-    assert "A raster has no attribute table" in raster.json()["detail"]
+    assert "has no attribute table" in raster.json()["detail"]
 
 
 def test_a_table_does_not_keep_its_file_open(

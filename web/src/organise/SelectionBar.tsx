@@ -1,10 +1,11 @@
 import * as Popover from "@radix-ui/react-popover";
-import { FolderInput, FolderMinus, ImageDown, Pencil, Plus, Tag, X } from "lucide-react";
+import { FolderInput, FolderMinus, ImageDown, MapPin, Pencil, Plus, Tag, X } from "lucide-react";
 import { useState } from "react";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { selectionOf, useAppState } from "../state/state";
 import { EditDialog } from "./EditDialog";
+import { PlaceDialog } from "./PlaceDialog";
 import { ProjectDialog } from "./ProjectDialogs";
 import { flat, treeOf } from "./projectTree";
 import { useChangeTags, useProjectItems, useProjects, useTagsAmong } from "./queries";
@@ -17,6 +18,7 @@ export function SelectionBar({ total, onExport }: { total: number; onExport: () 
   const [state, dispatch] = useAppState();
   const { may_change } = useAccess();
   const [editing, setEditing] = useState(false);
+  const [placing, setPlacing] = useState(false);
   const items = useProjectItems();
   const count = state.allMarked ? total : state.marked.size;
   const project = state.place?.project;
@@ -50,6 +52,9 @@ export function SelectionBar({ total, onExport }: { total: number; onExport: () 
           <button type="button" className="plain" onClick={() => setEditing(true)}>
             <Pencil size={14} /> {t.edit}
           </button>
+          <button type="button" className="plain" onClick={() => setPlacing(true)}>
+            <MapPin size={14} /> {t.place}
+          </button>
         </>
       )}
       <button type="button" className="plain" onClick={onExport}>
@@ -64,6 +69,7 @@ export function SelectionBar({ total, onExport }: { total: number; onExport: () 
       >
         <X size={15} />
       </button>
+      {placing && <PlaceDialog what={what} count={count} onClose={() => setPlacing(false)} />}
       {editing && <EditDialog what={what} count={count} onClose={() => setEditing(false)} />}
     </div>
   );

@@ -24,7 +24,7 @@ class NotSpatial(Exception):
 class Dataset:
     layer: str  # '' when the asset holds one nameless dataset
     name: str
-    kind: str  # raster, vector or table
+    kind: str  # raster, vector, table, pointcloud or mesh
     format: str
     placement: Status
     footprint: str | None = None  # WGS84 as hexadecimal WKB

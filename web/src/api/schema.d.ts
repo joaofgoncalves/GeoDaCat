@@ -380,6 +380,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place Datasets
+         * @description Says where data lies that does not say so itself. Data that does is left alone.
+         */
+        post: operations["placeDatasets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/crs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find Crs
+         * @description Coordinate systems by EPSG code or name.
+         */
+        get: operations["findCrs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/crs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest Crs
+         * @description Coordinate systems that make sense of the coordinates of this dataset.
+         */
+        get: operations["suggestCrs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -1207,6 +1267,18 @@ export interface components {
             /** Projects */
             projects: number;
         };
+        /** CoordinateSystem */
+        CoordinateSystem: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Near
+             * @default false
+             */
+            near?: boolean;
+        };
         /**
          * Copy
          * @description The same content in another place.
@@ -1275,7 +1347,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "vector" | "raster" | "table";
+            kind: "vector" | "raster" | "table" | "pointcloud" | "mesh" | "cad" | "project";
             /** Format */
             format: string;
             /** Layer */
@@ -1306,6 +1378,8 @@ export interface components {
              * @enum {string}
              */
             position: "located" | "doubtful" | "missing" | "picture" | "none";
+            /** Own Place */
+            own_place: boolean;
             /** Theme */
             theme: string | null;
             /** Year */
@@ -1351,6 +1425,10 @@ export interface components {
             };
             /** Year From */
             year_from: ("name" | "metadata" | "folder") | null;
+            /** Drawn Place */
+            drawn_place: boolean;
+            /** Scanned Position */
+            scanned_position: string;
             /** Scanned Theme */
             scanned_theme: string | null;
             /** Scanned Year */
@@ -1556,7 +1634,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "vector" | "raster" | "table";
+            kind: "vector" | "raster" | "table" | "pointcloud" | "mesh" | "cad" | "project";
             /** Format */
             format: string;
             /** Layer */
@@ -1587,6 +1665,8 @@ export interface components {
              * @enum {string}
              */
             position: "located" | "doubtful" | "missing" | "picture" | "none";
+            /** Own Place */
+            own_place: boolean;
             /** Theme */
             theme: string | null;
             /** Year */
@@ -1809,6 +1889,20 @@ export interface components {
             lat: number;
             /** Lon */
             lon: number;
+        };
+        /**
+         * PlaceChange
+         * @description Either a coordinate system or an area. Neither: back to what the file says.
+         */
+        PlaceChange: {
+            what: components["schemas"]["Selection"];
+            /** Crs */
+            crs?: string | null;
+            /** Ring */
+            ring?: [
+                number,
+                number
+            ][] | null;
         };
         /** Places */
         Places: {
@@ -2146,7 +2240,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "vector" | "raster" | "table";
+            kind: "vector" | "raster" | "table" | "pointcloud" | "mesh" | "cad" | "project";
         };
         /** Source */
         Source: {
@@ -3094,6 +3188,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    placeDatasets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    findCrs: {
+        parameters: {
+            query: {
+                text: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoordinateSystem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestCrs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoordinateSystem"][];
                 };
             };
             /** @description Validation Error */

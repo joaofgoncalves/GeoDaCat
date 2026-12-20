@@ -9,7 +9,7 @@ import {
   useRef,
 } from "react";
 import type { Item, SortKey } from "../api/client";
-import { content, crsLabel, day, fileSize, shownName } from "../format";
+import { content, crsLabel, day, fileSize, hasTable, shownName } from "../format";
 import { en } from "../i18n/en";
 import { useAccess, useFolderText } from "../network/access";
 import { dragDatasets } from "../organise/drag";
@@ -134,8 +134,7 @@ export function Table(props: ListProps) {
                 may_change ? (event) => dragDatasets(event, state, item.uid, total) : undefined
               }
               onOpen={() =>
-                item.kind !== "raster" &&
-                dispatch({ do: "openTable", uid: item.uid, name: item.name })
+                hasTable(item) && dispatch({ do: "openTable", uid: item.uid, name: item.name })
               }
             />
           ) : (
