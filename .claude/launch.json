@@ -6,6 +6,12 @@
       "runtimeExecutable": "pixi",
       "runtimeArgs": ["run", "dev"],
       "port": 8747
+    },
+    {
+      "name": "try-with-guest",
+      "runtimeExecutable": "pixi",
+      "runtimeArgs": ["run", "python", "scripts/e2e_server.py", "build/try", "8748"],
+      "port": 8748
     }
   ]
 }

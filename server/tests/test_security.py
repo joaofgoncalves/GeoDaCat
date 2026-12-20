@@ -1,15 +1,14 @@
 import pytest
+from api_helpers import BASE, HOST
 from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
 from geodacat.config import Settings
 
-BASE = "http://127.0.0.1:8737"
-
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    return TestClient(create_app(settings), base_url=BASE)
+    return TestClient(create_app(settings), base_url=BASE, client=HOST)
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1:8737", "localhost:8737", "[::1]:8737", "LOCALHOST"])

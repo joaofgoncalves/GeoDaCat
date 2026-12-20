@@ -35,9 +35,22 @@ class Expected:
     geometry: str | None = None
 
 
-def srs(epsg: int) -> Any:
+# A national grid as other programs write it: own names and no official code.
+OWN_GRID = (
+    'PROJCS["Own_grid",GEOGCS["own",DATUM["own",SPHEROID["International_1924",6378388,297]],'
+    'PRIMEM["Greenwich",0],UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+    'PARAMETER["False_Easting",200000],PARAMETER["False_Northing",300000],'
+    'PARAMETER["Central_Meridian",-8.13190611111111],PARAMETER["Scale_Factor",1],'
+    'PARAMETER["Latitude_Of_Origin",39.6666666666667],UNIT["Meter",1]]'
+)
+
+
+def srs(system: int | str) -> Any:
     result = osr.SpatialReference()
-    result.ImportFromEPSG(epsg)
+    if isinstance(system, str):
+        result.ImportFromWkt(system)
+    else:
+        result.ImportFromEPSG(system)
     result.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     return result
 
@@ -45,7 +58,7 @@ def srs(epsg: int) -> Any:
 def memory_raster(
     origin: tuple[float, float] = LISBON,
     pixel: float = 50,
-    epsg: int | None = 3763,
+    epsg: int | str | None = 3763,
     size: tuple[int, int] = (20, 10),
     bands: int = 1,
     cells: int = gdal.GDT_Float32,

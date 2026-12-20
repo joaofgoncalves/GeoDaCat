@@ -6,7 +6,7 @@ from typing import Any
 
 import fixtures
 import pytest
-from api_helpers import BASE, wait_for, wait_until_idle
+from api_helpers import BASE, HOST, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
@@ -81,7 +81,10 @@ def test_picking_a_folder(client: TestClient, folder: Path) -> None:
 
 
 def test_a_catalogue_in_use_is_explained_not_a_crash(settings: Settings) -> None:
-    with Catalogue(settings.data_dir), TestClient(create_app(settings), base_url=BASE) as client:
+    with (
+        Catalogue(settings.data_dir),
+        TestClient(create_app(settings), base_url=BASE, client=HOST) as client,
+    ):
         assert "Another copy" in client.get("/api/health").json()["problem"]
         answer = client.get("/api/sources")
         assert answer.status_code == 503

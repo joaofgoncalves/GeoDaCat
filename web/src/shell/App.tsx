@@ -5,6 +5,9 @@ import { useFreshResults, useSources } from "../api/queries";
 import { DetailsPanel } from "../details/DetailsPanel";
 import { FilterPanel } from "../filters/FilterPanel";
 import { en } from "../i18n/en";
+import { useAccess } from "../network/access";
+import { ClientDialog } from "../network/ClientDialog";
+import { NetworkDialog } from "../network/NetworkDialog";
 import { Results } from "../results/Results";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
@@ -21,7 +24,7 @@ import { useNarrow } from "./useNarrow";
 const SearchMap = lazy(() => import("../map/SearchMap"));
 
 export function App() {
-  const [dialog, setDialog] = useState<"add" | "system" | null>(null);
+  const [dialog, setDialog] = useState<"add" | "system" | "network" | null>(null);
   const sources = useSources();
   const narrow = useNarrow();
   useFreshResults();
@@ -29,7 +32,11 @@ export function App() {
   const add = () => setDialog("add");
   return (
     <div className="app">
-      <CommandBar onAdd={add} onSystemCheck={() => setDialog("system")} />
+      <CommandBar
+        onAdd={add}
+        onNetwork={() => setDialog("network")}
+        onSystemCheck={() => setDialog("system")}
+      />
       {sources.data === undefined ? (
         <main className="welcome">
           {sources.error && (
@@ -45,8 +52,10 @@ export function App() {
       ) : (
         <SideBySide />
       )}
-      <StatusBar />
+      <StatusBar onNetwork={() => setDialog("network")} />
       <Notice />
+      {dialog === "network" && <NetworkDialog onClose={() => setDialog(null)} />}
+      <ClientDialog />
       <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
       <Dialog title={en.system.title} open={dialog === "system"} onClose={() => setDialog(null)}>
         <SystemCheck />
@@ -154,14 +163,18 @@ function Stacked() {
 }
 
 function Welcome({ onAdd }: { onAdd: () => void }) {
+  const { may_change, computer } = useAccess();
+  if (!computer) return <main className="welcome" />; // not known yet who is asking
   return (
     <main className="welcome">
       <img src="/icon.svg" alt="" width={56} height={56} />
-      <h2>{en.welcome.title}</h2>
-      <p>{en.welcome.text}</p>
-      <button type="button" onClick={onAdd}>
-        {en.command.addFolder}
-      </button>
+      <h2>{may_change ? en.welcome.title : en.welcome.guestTitle}</h2>
+      <p>{may_change ? en.welcome.text : en.welcome.guestText}</p>
+      {may_change && (
+        <button type="button" onClick={onAdd}>
+          {en.command.addFolder}
+        </button>
+      )}
     </main>
   );
 }

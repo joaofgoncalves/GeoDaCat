@@ -74,6 +74,17 @@ def to_globe(points: Sequence[Point], ref: Reference) -> list[Point]:
     return list(zip(lons, lats, strict=True))
 
 
+def from_globe(points: Sequence[Point], crs: str) -> list[Point]:
+    """The way back, for places that were brought to the globe before."""
+    ref = reference(crs)
+    if ref is None:
+        return []
+    lons, lats = zip(*points, strict=True)
+    xs, ys = ref.to_wgs84.transform(lons, lats, direction="INVERSE")
+    found = list(zip(xs, ys, strict=True))
+    return found if len(finite(found)) == len(found) else []
+
+
 def split_at_meridian(shape: BaseGeometry) -> BaseGeometry:
     """Brings a shape that runs past 180 degrees back as parts on both sides."""
     west, _, east, _ = shape.bounds
@@ -224,3 +235,60 @@ def ground_size(point: Point, right: Point, below: Point, crs: str | None) -> fl
     sides = [GEOD.inv(lon, lat, x, y)[2] for x, y in others]
     size = math.sqrt(sides[0] * sides[1])
     return size if math.isfinite(size) and size > 0 else None
+
+
+@dataclass(frozen=True)
+class Ground:
+    """What a picture of a map shows at its centre."""
+
+    metres: float  # on the ground, for one pixel to the right
+    north: float | None  # direction of true north, degrees clockwise from the top of the picture
+    varies: bool  # the scale is clearly different elsewhere in the picture
+
+
+def measure(corners: Sequence[Point], size: tuple[int, int], crs: str | None) -> Ground | None:
+    """Scale and north of a picture with these corners, clockwise from the top left.
+
+    Measured on the globe, because maps stretch distances, and turn away from true north.
+    """
+    ref = reference(crs) if crs else None
+    if ref is None or len(corners) != 4 or min(size) < 1:
+        return None
+    width, height = size
+    step = 0.005  # of the width or height, to both sides
+
+    def at(u: float, v: float) -> Point:
+        weights = ((1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v)
+        return (
+            sum(w * x for w, (x, _) in zip(weights, corners, strict=True)),
+            sum(w * y for w, (_, y) in zip(weights, corners, strict=True)),
+        )
+
+    def metres_along(u: float, v: float, du: float, dv: float) -> tuple[float, float] | None:
+        """East and north, in metres, of a short way through the picture."""
+        ends = to_globe([at(u - du, v - dv), at(u + du, v + dv)], ref)
+        if len(finite(ends)) < 2:
+            return None
+        azimuth, _, distance = GEOD.inv(*ends[0], *ends[1])
+        turn = math.radians(azimuth)
+        return distance * math.sin(turn), distance * math.cos(turn)
+
+    right, down = metres_along(0.5, 0.5, step, 0), metres_along(0.5, 0.5, 0, step)
+    if right is None or math.hypot(*right) == 0:
+        return None
+    metres = math.hypot(*right) / (2 * step * width)
+    places = ((0.5, 0.05), (0.5, 0.95), (0.05, 0.5), (0.95, 0.5))
+    others = [metres_along(u, v, step, 0) for u, v in places]
+    scales = [math.hypot(*way) / (2 * step * width) / metres if way else 0 for way in others]
+    varies = min(scales) < 0.9 or max(scales) > 1.1
+
+    north = None
+    if down is not None:
+        # Which way through the picture leads north and neither east nor west?
+        a, b = right[0] / width, down[0] / height
+        c, d = right[1] / width, down[1] / height
+        turned = a * d - b * c
+        if turned:
+            x, y = -b / turned, a / turned  # the y of a picture grows downwards
+            north = math.degrees(math.atan2(x, -y))
+    return Ground(metres, north, varies)

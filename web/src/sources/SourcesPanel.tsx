@@ -12,59 +12,108 @@ import {
   TriangleAlert,
   Unplug,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { createContext, Fragment, type ReactNode, useContext, useState } from "react";
 import type { Folder, Source } from "../api/client";
-import { useChangeSource, useFolders, useScanSource, useSources } from "../api/queries";
+import {
+  useChangeSource,
+  useFolders,
+  useRevealSource,
+  useScanSource,
+  useSources,
+} from "../api/queries";
 import { en, number } from "../i18n/en";
+import { useAccess, usePathOf } from "../network/access";
 import { useAppState } from "../state/state";
+import { copyText } from "../ui/copy";
 import { HistoryDialog } from "./HistoryDialog";
+import { arrange, joined, useListView } from "./listView";
 import { HeldDialog, OptionsDialog, ProblemsDialog, RemoveDialog } from "./SourceDialogs";
+import { ViewMenu } from "./ViewMenu";
 
 const t = en.sources;
+
+/** Which sources and folders are open. Kept here, so that another order does not close them. */
+const Opened = createContext<[ReadonlySet<string>, (opened: ReadonlySet<string>) => void]>([
+  new Set(),
+  () => {},
+]);
+
+function useOpened(key: string): [boolean, () => void] {
+  const [opened, setOpened] = useContext(Opened);
+  const toggle = () => {
+    const next = new Set(opened);
+    if (!next.delete(key)) next.add(key);
+    setOpened(next);
+  };
+  return [opened.has(key), toggle];
+}
 
 export function SourcesPanel() {
   const sources = useSources().data;
   const [state, dispatch] = useAppState();
   const scan = useScanSource();
+  const { may_change } = useAccess();
+  const view = useListView();
+  const pathOf = usePathOf();
+  const opened = useState<ReadonlySet<string>>(new Set());
   const total = sources?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
   return (
-    <section className="sources" aria-labelledby="sources-title">
-      <header>
-        <h2 id="sources-title">{t.title}</h2>
+    <Opened value={opened}>
+      <section className="sources" aria-labelledby="sources-title">
+        <header>
+          <h2 id="sources-title">{t.title}</h2>
+          {sources && sources.length > 0 && (
+            <span className="tools">
+              <ViewMenu onCollapse={() => opened[1](new Set())} />
+              {may_change && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={t.scanAll}
+                  title={t.scanAll}
+                  disabled={sources.every((source) => source.activity === "listing")}
+                  onClick={() => {
+                    for (const { id } of sources) scan.mutate({ id });
+                  }}
+                >
+                  <RefreshCw size={14} />
+                </button>
+              )}
+            </span>
+          )}
+        </header>
+        {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
         {sources && sources.length > 0 && (
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={t.scanAll}
-            title={t.scanAll}
-            disabled={sources.every((source) => source.activity === "listing")}
-            onClick={() => {
-              for (const { id } of sources) scan.mutate({ id });
-            }}
-          >
-            <RefreshCw size={14} />
-          </button>
+          <ul className={view.paths ? "tree paths" : "tree"}>
+            <li>
+              <Row
+                icon={<Database size={15} />}
+                name={t.all}
+                count={total}
+                current={state.place === null}
+                onSelect={() => dispatch({ do: "go", place: null })}
+              />
+            </li>
+            {arrange(sources, view, pathOf).map(({ place, sources: members }) => (
+              <Fragment key={place ?? ""}>
+                {place && <li className="place">{place}</li>}
+                {members.map((source) => (
+                  <SourceNode key={source.id} source={source} />
+                ))}
+              </Fragment>
+            ))}
+          </ul>
         )}
-      </header>
-      {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
-      {sources && sources.length > 0 && (
-        <ul className="tree">
-          <li>
-            <Row
-              icon={<Database size={15} />}
-              name={t.all}
-              count={total}
-              current={state.place === null}
-              onSelect={() => dispatch({ do: "go", place: null })}
-            />
-          </li>
-          {sources.map((source) => (
-            <SourceNode key={source.id} source={source} />
-          ))}
-        </ul>
-      )}
-    </section>
+      </section>
+    </Opened>
   );
+}
+
+/** Lets a long path continue on the next line after a backslash, not inside a word. */
+function breakable(text: string): ReactNode {
+  const parts = text.split(/(?<=\\)(?!\\)/);
+  if (parts.length < 2) return text;
+  return parts.map((part, i) => [part, <wbr key={i} />]);
 }
 
 interface RowProps {
@@ -106,7 +155,7 @@ function Row(props: RowProps) {
         onDoubleClick={onToggle}
       >
         {icon}
-        <span className="name">{name}</span>
+        <span className="name">{breakable(name)}</span>
         <span className="count">{number(count)}</span>
       </button>
       {props.children}
@@ -114,13 +163,16 @@ function Row(props: RowProps) {
   );
 }
 
-type Opened = "options" | "remove" | "problems" | "history" | "held" | null;
+type OpenDialog = "options" | "remove" | "problems" | "history" | "held" | null;
 
 function SourceNode({ source }: { source: Source }) {
   const [state, dispatch] = useAppState();
-  const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<Opened>(null);
-  const isShare = source.path.startsWith("\\\\");
+  const [open, toggle] = useOpened(`source-${source.id}`);
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const { paths } = useListView();
+  const { may_change } = useAccess();
+  const path = usePathOf()(source);
+  const isShare = path.startsWith("\\\\");
   // Where files are only listed on purpose, that is nothing to worry about.
   const troubled = source.unreadable + source.missing + (source.list_only ? 0 : source.cloud_only);
   const unlisted = source.last_scan?.unlisted ?? 0;
@@ -128,8 +180,8 @@ function SourceNode({ source }: { source: Source }) {
     <li>
       <Row
         icon={isShare ? <Network size={15} /> : <HardDrive size={15} />}
-        name={source.name}
-        title={source.path}
+        name={paths ? path : source.name}
+        title={path}
         count={source.datasets}
         current={state.place?.source === source.id && state.place.folder === null}
         onSelect={() =>
@@ -139,7 +191,7 @@ function SourceNode({ source }: { source: Source }) {
           })
         }
         open={open}
-        onToggle={source.datasets > 0 ? () => setOpen(!open) : undefined}
+        onToggle={source.datasets > 0 ? toggle : undefined}
       >
         <SourceMenu source={source} onOpen={setDialog} />
       </Row>
@@ -149,7 +201,7 @@ function SourceNode({ source }: { source: Source }) {
           <Unplug size={13} /> {t.offline}
         </p>
       )}
-      {source.held > 0 && source.activity === "idle" && (
+      {source.held > 0 && may_change && source.activity === "idle" && (
         <button type="button" className="source-note link" onClick={() => setDialog("held")}>
           <CircleQuestionMark size={13} /> {t.held(source.held)}
         </button>
@@ -199,9 +251,17 @@ function Progress({ source }: { source: Source }) {
   );
 }
 
-function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: Opened) => void }) {
+function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: OpenDialog) => void }) {
   const scan = useScanSource();
   const change = useChangeSource();
+  const reveal = useRevealSource();
+  const { is_host, may_change } = useAccess();
+  const pathOf = usePathOf();
+  const [, dispatch] = useAppState();
+  const copy = async () => {
+    await copyText(pathOf(source));
+    dispatch({ do: "notify", text: en.details.copied });
+  };
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -213,14 +273,27 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: Opene
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content className="menu" align="start">
-          <Menu.Item onSelect={() => scan.mutate({ id: source.id })}>{t.scan}</Menu.Item>
-          <Menu.Item onSelect={() => change.mutate({ id: source.id, paused: !source.paused })}>
-            {source.paused ? t.resume : t.pause}
-          </Menu.Item>
-          <Menu.Item onSelect={() => onOpen("history")}>{t.history}</Menu.Item>
-          <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>
+          {is_host && (
+            <Menu.Item onSelect={() => reveal.mutate({ id: source.id })}>{t.openFolder}</Menu.Item>
+          )}
+          <Menu.Item onSelect={copy}>{t.copyPath}</Menu.Item>
           <Menu.Separator />
-          <Menu.Item onSelect={() => onOpen("remove")}>{t.remove}</Menu.Item>
+          {may_change && (
+            <>
+              <Menu.Item onSelect={() => scan.mutate({ id: source.id })}>{t.scan}</Menu.Item>
+              <Menu.Item onSelect={() => change.mutate({ id: source.id, paused: !source.paused })}>
+                {source.paused ? t.resume : t.pause}
+              </Menu.Item>
+            </>
+          )}
+          <Menu.Item onSelect={() => onOpen("history")}>{t.history}</Menu.Item>
+          {may_change && (
+            <>
+              <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>
+              <Menu.Separator />
+              <Menu.Item onSelect={() => onOpen("remove")}>{t.remove}</Menu.Item>
+            </>
+          )}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
@@ -248,13 +321,16 @@ function Folders({ source, parent, trail, depth }: FoldersProps) {
 function FolderNode(props: { folder: Folder; source: Source; trail: string[]; depth: number }) {
   const { folder, source, depth } = props;
   const [state, dispatch] = useAppState();
-  const [open, setOpen] = useState(false);
+  const [open, toggle] = useOpened(`folder-${folder.id}`);
   const trail = [...props.trail, folder.name];
+  const { paths } = useListView();
+  const path = joined(usePathOf()(source), folder.path);
   return (
     <li>
       <Row
         icon={<FolderIcon size={15} />}
-        name={folder.name}
+        name={paths ? path : folder.name}
+        title={path}
         count={folder.datasets}
         current={state.place?.folder === folder.id}
         onSelect={() =>
@@ -262,7 +338,7 @@ function FolderNode(props: { folder: Folder; source: Source; trail: string[]; de
         }
         depth={depth}
         open={open}
-        onToggle={folder.has_children ? () => setOpen(!open) : undefined}
+        onToggle={folder.has_children ? toggle : undefined}
       />
       {open && <Folders source={source} parent={folder.id} trail={trail} depth={depth + 1} />}
     </li>

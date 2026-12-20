@@ -7,6 +7,11 @@ export interface ExportSettings {
   dpi: number;
   quality: number;
   transparent: boolean;
+  /** What stands around the map. */
+  title: boolean;
+  scaleBar: boolean;
+  northArrow: boolean;
+  coordinateSystem: boolean;
 }
 
 export const LARGEST = 6000; // pixels, as in the server
@@ -21,6 +26,10 @@ export const standard: ExportSettings = {
   dpi: 300,
   quality: 90,
   transparent: false,
+  title: false,
+  scaleBar: false,
+  northArrow: false,
+  coordinateSystem: false,
 };
 
 export function remembered(): ExportSettings {
@@ -65,15 +74,29 @@ export const hasQuality = ({ format }: ExportSettings) => format === "jpeg" || f
 export const hasResolution = ({ format }: ExportSettings) => format !== "webp";
 export const canBeTransparent = ({ format }: ExportSettings) => format !== "jpeg";
 
-export function exportUrl(uid: string, settings: ExportSettings): string {
+const DRAFT = 900; // pixels, sharp enough for the dialog
+
+/** `title` is the text. It counts only while the title is switched on. */
+export function exportUrl(uid: string, settings: ExportSettings, title = ""): string {
   const query = new URLSearchParams({
     size: String(pixels(settings)),
     format: settings.format,
     quality: String(settings.quality),
     dpi: String(settings.dpi),
     transparent: String(settings.transparent && canBeTransparent(settings)),
+    title: settings.title ? title.trim() : "",
+    scale_bar: String(settings.scaleBar),
+    north_arrow: String(settings.northArrow),
+    coordinate_system: String(settings.coordinateSystem),
   });
   return `/api/datasets/${uid}/image?${query}`;
+}
+
+/** The same picture at once and small, for the dialog. */
+export function draftUrl(uid: string, settings: ExportSettings, title: string): string {
+  const transparent = settings.transparent && canBeTransparent(settings);
+  const small = { ...settings, transparent, format: "png", unit: "px", size: DRAFT } as const;
+  return `${exportUrl(uid, { ...small, dpi: 96 }, title)}&draft=true`;
 }
 
 const ENDINGS = { png: "png", jpeg: "jpg", webp: "webp", tiff: "tif" };

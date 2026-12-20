@@ -37,6 +37,8 @@ export interface State extends Search {
   table: { uid: string; name: string; row: number | null } | null;
   /** What the lower pane shows while a table is open. */
   pane: "results" | "table";
+  /** The file to open when the client is installed; empty without one; null: no question. */
+  client: string | null;
   notice: { text: string; bad: boolean } | null;
 }
 
@@ -62,6 +64,7 @@ export type Action =
   | { do: "pane"; pane: State["pane"] }
   | { do: "row"; fid: number | null }
   | { do: "notify"; text: string; bad?: boolean }
+  | { do: "client"; uid: string | null }
   | { do: "dismiss" };
 
 export const nothing: Search = {
@@ -85,6 +88,7 @@ export const initial: State = {
   selected: null,
   table: null,
   pane: "results",
+  client: null,
   notice: null,
 };
 
@@ -141,6 +145,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, pane: action.pane };
     case "row":
       return { ...state, table: state.table && { ...state.table, row: action.fid } };
+    case "client":
+      return { ...state, client: action.uid };
     case "notify":
       return { ...state, notice: { text: action.text, bad: action.bad ?? false } };
     case "dismiss":

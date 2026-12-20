@@ -7,6 +7,7 @@ export type Source = Schemas["Source"];
 export type SourceOptions = Schemas["SourceOptions"];
 export type NewSource = Pick<Schemas["NewSource"], "path"> & Partial<Schemas["NewSource"]>;
 export type SourceChange = Partial<Schemas["SourceChange"]>;
+export type Access = Schemas["Access"];
 export type Schedule = Schemas["Schedule"];
 export type ScanRun = Schemas["ScanRun"];
 export type Folder = Schemas["Folder"];

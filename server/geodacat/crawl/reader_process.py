@@ -6,12 +6,17 @@ import json
 import os
 import sys
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
 import shapely
 
-from geodacat.crawl.protection import crash_quietly, lower_own_rights
+from geodacat.crawl.protection import (
+    crash_quietly,
+    lower_own_rights,
+    use_own_temporary_folder,
+)
 from geodacat.extract.documents import read_documents
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.reader import (
@@ -39,6 +44,7 @@ def explain(error: Exception, path: Path) -> str:
     text = " ".join(str(error).split()) or type(error).__name__
     if "SHAPE_RESTORE_SHX" in text:  # GDAL offers to create the file, which we never do
         return "The .shx file that belongs to this shapefile is missing or damaged."
+    text = text.split(" on SELECT ")[0]  # a whole database query helps nobody
     return text.replace(f"{path.parent}{os.sep}", "")[:MAX_PROBLEM]
 
 
@@ -60,8 +66,8 @@ def picture(task: Task) -> dict[str, Any]:
     try:
         made = draw_preview(
             Path(task["path"]), task["format"], task["layer"], task["kind"],
-            Output(**task["output"]),
-            NETWORK in sys.argv,
+            Output.from_json(task["output"]),
+            NETWORK in sys.argv, task["crs"],
         )  # fmt: skip
     except NoPreview as error:
         return {"status": "unreadable", "problem": str(error)}
@@ -111,6 +117,8 @@ def main(read: Read = read_asset) -> None:
     os.dup2(2, 1)
     crash_quietly()
     if NETWORK not in sys.argv:
+        with suppress(OSError):  # without it, only a few files cannot be read
+            use_own_temporary_folder()
         lower_own_rights()
     set_up_gdal()
     for line in sys.stdin:

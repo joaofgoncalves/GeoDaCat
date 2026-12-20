@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import { Wifi } from "lucide-react";
 import { api, unwrap } from "../api/client";
 import { isBusy, useSources } from "../api/queries";
 import { en } from "../i18n/en";
+import { useAccess } from "../network/access";
 
 const t = en.status;
 
-export function StatusBar() {
+export function StatusBar({ onNetwork }: { onNetwork: () => void }) {
+  const { is_host, shared, computer } = useAccess();
   const health = useQuery({
     queryKey: ["health"],
     queryFn: () => unwrap(api.GET("/api/health")),
@@ -29,6 +32,12 @@ export function StatusBar() {
       </span>
       {state === "connected" && sources.length > 0 && <span>{work()}</span>}
       <span className="spacer" />
+      {is_host && shared && (
+        <button type="button" className="link" onClick={onNetwork}>
+          <Wifi size={13} /> {t.shared}
+        </button>
+      )}
+      {!is_host && computer && <span>{t.guest(computer)}</span>}
       {health.data && (
         <span>
           {t.version} {health.data.version}

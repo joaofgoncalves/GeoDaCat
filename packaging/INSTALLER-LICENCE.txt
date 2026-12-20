@@ -1,0 +1,13 @@
+GeoDaCat installer: conditions of use
+
+GeoDaCat is free software. You may use, copy, change and pass on this installer and the program
+it installs under the terms of the GNU General Public License, version 3, printed below.
+There is no warranty.
+
+Why the GPL: the installer contains GDAL as built by conda-forge, and inside it the library
+librttopo, which is under the GPL. The licence therefore covers the installer as a whole.
+
+The source code of GeoDaCat itself is also available under the Apache License 2.0, which has
+fewer conditions (file LICENSE). The other parts have their own licences. They are listed in
+licenses\THIRD-PARTY.txt, and licenses\SOURCES.txt says where the source code of every part is.
+All these files are in the program folder.

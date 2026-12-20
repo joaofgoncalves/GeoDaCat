@@ -23,7 +23,11 @@ def identify(wkt: str) -> Crs | None:
     srs.ImportFromWkt(wkt)
     code = None
     if not srs.IsLocal():
-        for match, confidence in srs.FindMatches()[:1]:
+        try:
+            matches = srs.FindMatches()
+        except RuntimeError:
+            matches = []  # the file can be read and placed without an official code
+        for match, confidence in matches[:1]:
             if confidence >= SURE:
                 code = f"{match.GetAuthorityName(None)}:{match.GetAuthorityCode(None)}"
     return Crs(wkt, code)

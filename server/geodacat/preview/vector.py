@@ -23,7 +23,7 @@ POINT_SIZE = 3.5
 Place = tuple[float, float]
 
 
-def draw(layer: Any, output: Output) -> Picture:
+def draw(layer: Any, output: Output, crs: str | None = None) -> Picture:
     try:
         west, east, south, north = layer.GetExtent()
     except RuntimeError as error:
@@ -54,10 +54,9 @@ def draw(layer: Any, output: Output) -> Picture:
     if found is not None and (found.is_empty or found.area == 0):
         found = None
     wide, high = canvas.image.size
-    corners = canvas.to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
-    return Picture(
-        encode(canvas.image, output), partial, [(float(x), float(y)) for x, y in corners], found
-    )
+    places = canvas.to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
+    corners = [(float(x), float(y)) for x, y in places]
+    return Picture(encode(canvas.image, output, corners, crs), partial, corners, found)
 
 
 def can_sample(layer: Any) -> bool:

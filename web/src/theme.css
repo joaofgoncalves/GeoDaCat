@@ -1526,14 +1526,14 @@ summary {
   box-shadow: 0 6px 20px rgb(27 37 48 / 18%);
 }
 
-.menu [role="menuitem"] {
+.menu [role^="menuitem"] {
   padding: 5px 10px;
   border-radius: 3px;
   outline: none;
   cursor: default;
 }
 
-.menu [role="menuitem"][data-highlighted] {
+.menu [role^="menuitem"][data-highlighted] {
   background: var(--accent-soft);
 }
 
@@ -2007,4 +2007,225 @@ input[type="range"] {
 
 .confirm p {
   flex-basis: 100%;
+}
+
+/* ---------- list of sources ---------- */
+
+.sources .tools {
+  display: flex;
+  gap: 2px;
+}
+
+.menu.marked [role^="menuitem"] {
+  position: relative;
+  padding-left: 28px;
+}
+
+.menu .mark {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  color: var(--accent);
+}
+
+.menu > div:not([role]) {
+  padding: 5px 10px 3px;
+  font-size: 11px;
+  color: var(--text-quiet);
+}
+
+.tree .place {
+  padding: 8px 8px 2px 26px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-quiet);
+}
+
+/* A path that is cut off helps nobody, so it may take several lines. */
+.tree.paths .row-name {
+  height: auto;
+  padding-block: 4px;
+}
+
+.tree.paths .row-name .name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+/* ---------- network ---------- */
+
+.network {
+  display: grid;
+  gap: 12px;
+}
+
+.network small {
+  font-weight: 400;
+}
+
+.network .switch input {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  width: 32px;
+  height: 18px;
+  margin: 1px 0 0;
+  appearance: none;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 9px;
+  transition: background 0.15s;
+}
+
+.network .switch input::after {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  content: "";
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.network .switch input:checked {
+  background: var(--accent);
+}
+
+.network .switch input:checked::after {
+  transform: translateX(14px);
+}
+
+.hint-box:has(svg) {
+  display: flex;
+  gap: 8px;
+}
+
+.hint-box svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.hint-box.warn {
+  background: #fdf3e1;
+}
+
+.hint-box.warn svg {
+  color: var(--warn);
+}
+
+.addresses li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 2px 10px;
+}
+
+.addresses li + li {
+  border-top: 1px solid var(--canvas);
+}
+
+.addresses code {
+  font: inherit;
+  user-select: all;
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  color: var(--accent);
+  text-decoration: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+}
+
+.status-bar button {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--accent);
+  background: none;
+}
+
+.status-bar button:hover {
+  text-decoration: underline;
+}
+
+/* ---------- export: choices beside the preview ---------- */
+
+.export .beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.export .choices {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.export .choice {
+  grid-template-columns: 1fr 1fr;
+}
+
+.around {
+  display: grid;
+  gap: 6px;
+}
+
+.around legend {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.around small {
+  color: var(--text-quiet);
+}
+
+.draft {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-top: 4px;
+  margin: 0;
+}
+
+.draft img {
+  justify-self: center;
+  max-width: 100%;
+  max-height: 46vh;
+  /* Squares show where the picture is transparent. */
+  background: repeating-conic-gradient(#e9edf0 0% 25%, #ffffff 0% 50%) 0 0 / 14px 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 10px rgb(27 37 48 / 12%);
+}
+
+.draft img.failed {
+  display: none;
+}
+
+.draft figcaption {
+  font-size: 12px;
+  color: var(--text-quiet);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .export .beside {
+    grid-template-columns: 1fr;
+  }
 }

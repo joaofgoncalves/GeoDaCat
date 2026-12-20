@@ -28,6 +28,7 @@ from geodacat.crawl.readers import (
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
+READERS = 2  # raise it when files can be read that failed before
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,25 @@ def add(db: sqlite3.Connection, asset_id: int, priority: int = 0) -> None:
            ON CONFLICT (asset_id) DO UPDATE SET priority = excluded.priority, attempts = 0""",
         (asset_id, priority),
     )
+
+
+def retry_after_update(db: sqlite3.Connection) -> None:
+    """Files that an older version could not read may work now."""
+    row = db.execute("SELECT value FROM setting WHERE key = 'readers'").fetchone()
+    if row is None or json.loads(row[0]) != READERS:
+        retry_unreadable(db)
+        db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', ?)", (json.dumps(READERS),))
+
+
+def retry_unreadable(db: sqlite3.Connection, source_id: int | None = None) -> int:
+    rows = db.execute(
+        """UPDATE asset SET state = 'waiting', problem = NULL
+           WHERE state = 'unreadable' AND (?1 IS NULL OR source_id = ?1) RETURNING id""",
+        (source_id,),
+    ).fetchall()
+    for (asset_id,) in rows:
+        add(db, asset_id)
+    return len(rows)
 
 
 def recover(catalogue: Catalogue) -> None:

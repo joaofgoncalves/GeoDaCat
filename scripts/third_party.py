@@ -1,4 +1,5 @@
-"""Collects the licence texts of everything in the installer and refuses unexpected GPL code.
+"""Collects licence texts and source addresses of everything in the installer, and refuses parts
+that may not be passed on under GPL-3.0 (ADR 7).
 
 python scripts/third_party.py RUNTIME_ENV TARGET_FOLDER
 """
@@ -12,8 +13,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+HOME = "see the page where you got this installer"  # the address of the repository, once public
 LEFT_OUT = {"lzo"}  # not used by any bundled file, removed by packaging/build.ps1
-KNOWN_GPL = {"librttopo"}  # see docs/adr/0007-gpl-code-inside-gdal.md
+# The package says MPL-1.1, which does not go with the GPL. The source files offer a choice.
+CHOICE = "MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later"
+CORRECTED = {"freexl": CHOICE, "libspatialite": CHOICE}
+# Parts of Windows and its compiler, which the GPL exempts as system libraries.
+SYSTEM = {"ucrt", "vc14_runtime", "vcomp14"}
+NOT_WITH_GPL3 = re.compile(
+    r"AGPL|(?<!L)GPL-[12]\.\d(-only)?$|MPL-1|CDDL|EPL|SSPL|BUSL|CC-BY-NC|Proprietary|not stated",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -22,11 +32,33 @@ class Part:
     version: str
     licence: str
     texts: tuple[Path, ...]
+    source: str
 
 
-def is_gpl_only(licence: str) -> bool:
-    """True when every alternative of `A OR B` is GPL or AGPL. LGPL is fine: those are DLLs."""
-    return all(re.search(r"(?<!L)GPL", choice) for choice in re.split(r"\s+OR\s+", licence))
+def fits_gpl3(licence: str) -> bool:
+    """True when one of the alternatives of `A OR B` can be combined with GPL-3.0."""
+    choices = re.split(r"\s+OR\s+", licence.strip("()"))
+    return any(not any(map(NOT_WITH_GPL3.search, re.split(r"\s+AND\s+", c))) for c in choices)
+
+
+def source_of(recipe: Path) -> str:
+    """Where conda-forge took the source code from, as noted in the package."""
+    for name in ("rendered_recipe.yaml", "meta.yaml"):
+        if not (recipe / name).is_file():
+            continue
+        lines = (recipe / name).read_text(encoding="utf-8").splitlines()
+        found, inside = [], -1
+        for line in lines:
+            indent = len(line) - len(line.lstrip(" -"))
+            if re.match(r"^\s*source:", line):
+                inside = len(line) - len(line.lstrip())
+            elif inside >= 0 and line.strip() and indent <= inside:
+                break
+            elif inside >= 0:
+                found += re.findall(r"https?://[^\s'\"]+", line)
+        if found:
+            return " ".join(found)
+    return ""
 
 
 def licence_files(folder: Path) -> tuple[Path, ...]:
@@ -42,8 +74,10 @@ def conda_parts(environment: Path) -> list[Part]:
         meta = json.loads(path.read_text(encoding="utf-8"))
         texts = Path(meta.get("extracted_package_dir") or "missing") / "info" / "licenses"
         found = tuple(p for p in sorted(texts.rglob("*")) if p.is_file()) if texts.is_dir() else ()
-        licence = str(meta.get("license") or "not stated")
-        parts.append(Part(meta["name"], meta["version"], licence, found))
+        licence = CORRECTED.get(meta["name"]) or str(meta.get("license") or "not stated")
+        source = source_of(Path(meta.get("extracted_package_dir") or "missing") / "info/recipe")
+        source = f"{source} (built by conda-forge: {meta['url']})"
+        parts.append(Part(meta["name"], meta["version"], licence, found, source.strip()))
     return parts
 
 
@@ -55,7 +89,13 @@ def web_parts() -> list[Part]:
             name = location.split("node_modules/")[-1]
             licence = meta.get("license", "not stated")
             parts.append(
-                Part(name, meta["version"], licence, licence_files(ROOT / "web" / location))
+                Part(
+                    name,
+                    meta["version"],
+                    licence,
+                    licence_files(ROOT / "web" / location),
+                    meta["resolved"],
+                )
             )
     return parts
 
@@ -63,8 +103,14 @@ def web_parts() -> list[Part]:
 def data_parts() -> list[Part]:
     """Data that is copied into GeoDaCat and not installed as a package."""
     return [
-        Part("GeoNames place names", "2022", "CC BY 4.0, https://www.geonames.org", ()),
-        Part("Natural Earth countries", "110m", "public domain, naturalearthdata.com", ()),
+        Part("GeoNames place names", "2022", "CC BY 4.0", (), "https://www.geonames.org"),
+        Part(
+            "Natural Earth countries",
+            "110m",
+            "public domain",
+            (),
+            "https://www.naturalearthdata.com",
+        ),
     ]
 
 
@@ -75,20 +121,26 @@ def go_parts() -> list[Part]:
         ["go", "list", "-deps", "-f", template, "."],
         cwd=ROOT / "native", check=True, capture_output=True, text=True,
     )  # fmt: skip
-    parts = []
+    root = subprocess.run(
+        ["go", "env", "GOROOT", "GOVERSION"], check=True, capture_output=True, text=True
+    ).stdout.splitlines()  # fmt: skip
+    go = Part("Go", root[1].removeprefix("go"), "BSD-3-Clause", (Path(root[0]) / "LICENSE",),
+              f"https://go.dev/dl/{root[1]}.src.tar.gz")  # fmt: skip
+    parts = [go]
     for line in sorted({x for x in done.stdout.splitlines() if x.count("|") == 2}):
         name, version, folder = line.split("|")
         if version:
-            parts.append(Part(name, version, "see text", licence_files(Path(folder))))
+            address = f"https://{name}/tree/{version}" if "github" in name else f"https://{name}"
+            parts.append(Part(name, version, "see text", licence_files(Path(folder)), address))
     return parts
 
 
 def main(environment: Path, target: Path) -> int:
     parts = [p for p in conda_parts(environment) if p.name not in LEFT_OUT]
-    refused = [p for p in parts if is_gpl_only(p.licence) and p.name not in KNOWN_GPL]
+    refused = [p for p in parts if p.name not in SYSTEM and not fits_gpl3(p.licence)]
     if refused:
         for part in refused:
-            print(f"{part.name} {part.version} is {part.licence}. See ADR 7.")
+            print(f"{part.name} {part.version} is {part.licence}. That does not fit GPL-3.0.")
         return 1
     parts += web_parts() + go_parts() + data_parts()
     shutil.rmtree(target, ignore_errors=True)
@@ -101,6 +153,15 @@ def main(environment: Path, target: Path) -> int:
             folder.mkdir(exist_ok=True)
             shutil.copyfile(text, folder / text.name)
     (target / "THIRD-PARTY.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    rows = [
+        "Where the source code of every part of this installer is.",
+        "",
+        f"GeoDaCat: {HOME}",
+        *(f"{p.name} {p.version}: {p.source}" for p in sorted(parts, key=lambda p: p.name.lower())),
+    ]
+    (target / "SOURCES.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    unknown = [p.name for p in parts if not p.source or p.source.startswith("(")]
+    print(f"No source address in the package: {', '.join(unknown) or 'none'}")
     without = [p.name for p in parts if not p.texts]
     print(f"{len(parts)} parts, {len(without)} without a licence text: {', '.join(without)}")
     return 0

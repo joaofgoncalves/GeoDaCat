@@ -48,7 +48,9 @@ class Window:
     partial: bool = False
 
 
-def draw(ds: Any, name: str, output: Output, on_network: bool = False) -> Picture:
+def draw(
+    ds: Any, name: str, output: Output, on_network: bool = False, crs: str | None = None
+) -> Picture:
     if ds.RasterCount == 0 or ds.RasterXSize == 0 or ds.RasterYSize == 0:
         raise NoPreview("The raster has no bands.")
     bands = choose_bands(ds)
@@ -67,10 +69,10 @@ def draw(ds: Any, name: str, output: Output, on_network: bool = False) -> Pictur
         colours = single_band(ds, band, layers[0], visible, name, window)
     alpha = np.where(visible, 255, 0).astype(np.uint8)
     image = Image.fromarray(np.dstack([colours, alpha]), "RGBA")
-    data = encode(square_pixels(image, ds), output)
+    image = square_pixels(image, ds)
     transform = ds.GetGeoTransform(can_return_null=True)
     if not transform:
-        return Picture(data, window.partial)
+        return Picture(encode(image, output), window.partial)
 
     def to_map(points: Array) -> Array:
         """From pixels of the picture to coordinates of the file."""
@@ -81,11 +83,12 @@ def draw(ds: Any, name: str, output: Output, on_network: bool = False) -> Pictur
         return np.column_stack([x, y])
 
     wide, high = window.out_width, window.out_height
-    corners = to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
+    found = to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
+    corners = [(float(x), float(y)) for x, y in found]
     return Picture(
-        data,
+        encode(image, output, corners, crs),
         window.partial,
-        [(float(x), float(y)) for x, y in corners],
+        corners,
         None if window.partial else outline.of_raster(visible, to_map),
     )
 

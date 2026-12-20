@@ -1,19 +1,25 @@
 """The crawler inside the server: lists sources on request and reads in the background."""
 
+import json
 import logging
 import time
+from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread, Timer
 from typing import Any
 
+from PIL import Image
+
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl import jobs, scan
+from geodacat.crawl.protection import temporary_folder
 from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
 from geodacat.crawl.schedule import Schedule, next_due
+from geodacat.geometry import from_globe
 from geodacat.paths import extended, has_content, on_network
-from geodacat.preview.image import Output
+from geodacat.preview.image import Output, encode
 
 log = logging.getLogger(__name__)
 REST = 5.0  # seconds between looks at the queue when nobody calls
@@ -64,6 +70,7 @@ class Crawler:
         jobs.recover(self.catalogue)
         with self.catalogue.write() as db:
             scan.close_interrupted_runs(db)
+            jobs.retry_after_update(db)
             indexing.prepare(db)
         for thread in self.threads:
             thread.start()
@@ -119,6 +126,24 @@ class Crawler:
             if job is None or self.stopping.is_set():
                 return None
             return self._draw(job, output)
+
+    def draft_picture(self, uid: str, output: Output) -> Drawing | None:
+        """Nearly the same, made at once from the small preview. Does not open the file."""
+        job = jobs.find_drawing(self.catalogue, uid)
+        file = jobs.thumb_file(self.thumbs, uid)
+        if job is None or not file.is_file():
+            return None
+        with self.catalogue.read() as db:
+            row = db.execute(
+                "SELECT corners FROM preview WHERE dataset_id = ?", (job.dataset_id,)
+            ).fetchone()
+        corners = json.loads(row["corners"]) if row and row["corners"] else None
+        needs_place = output.layout and (output.layout.scale_bar or output.layout.north_arrow)
+        if needs_place and job.crs and not corners:
+            return self.export_picture(uid, output)  # too large for a flat map, so look again
+        native = from_globe(corners, job.crs) if corners and job.crs else []
+        with Image.open(file) as small:
+            return Drawing(encode(small.convert("RGBA"), output, native, job.crs))
 
     def ask_table(self, uid: str, **question: Any) -> dict[str, Any] | None:
         """Asks about the attribute table of a dataset. None when it is not available now."""
@@ -221,6 +246,10 @@ class Crawler:
     def _sweep(self) -> None:
         """Removes pictures of datasets that are no longer in the catalogue."""
         begin = self.started.timestamp()
+        for file in temporary_folder().glob("*"):  # left behind by readers that were ended
+            if file.is_file() and file.stat().st_mtime < begin - 86_400:
+                with suppress(OSError):
+                    file.unlink()
         with self.catalogue.read() as db:
             known = {row[0] for row in db.execute("SELECT uid FROM dataset")}
         for file in self.thumbs.glob("*/*.webp"):

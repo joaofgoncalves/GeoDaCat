@@ -6,13 +6,14 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 **What works now**
 
+- Use the catalogue from other computers on your network, in the browser, without login. Off until you switch it on.
 - Scan folders on this computer, on external drives and on network shares, on request or on a schedule. Moved and renamed files keep their entry.
 - Browse previews, metadata and footprints on a map.
 - Search by words, by place or by an area drawn on the map, and narrow the results with filters.
 - Open the attribute table of vector data: sort it, search in it, sum up a column, and see a row on the map.
-- Export previews as PNG, JPEG, WebP or TIFF in the size, resolution and quality you need.
+- Export previews as PNG, JPEG, WebP or TIFF in the size, resolution and quality you need, with title, scale bar and north arrow.
 
-Use from other computers, projects, tags and repair are still to come.
+Projects, tags and repair are still to come.
 
 ## Build it yourself
 
@@ -38,4 +39,4 @@ Read [AGENTS.md](AGENTS.md) first. It holds the rules for people and coding agen
 
 ## Licence
 
-The source code is under [Apache-2.0](LICENSE). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0).
+The source code is under [Apache-2.0](LICENSE). The Windows installer as a whole is under [GPL-3.0](packaging/GPL-3.0.txt), because it contains a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0).

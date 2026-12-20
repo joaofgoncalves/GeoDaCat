@@ -5,9 +5,11 @@ import os
 import sys
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from geodacat.api.security import AnyCaller, Caller, who_may_change
+from geodacat.network.addresses import is_on_private_network
 from geodacat.paths import cloud_drive, drive_label, extended
 
 router = APIRouter(prefix="/api", tags=["sources"])
@@ -28,9 +30,10 @@ class Places(BaseModel):
     cloud: str | None = None  # the name of the cloud drive this is on
 
 
-@router.get("/browse", operation_id="browse")
-def browse(path: str = "") -> Places:
+@router.get("/browse", operation_id="browse", dependencies=[Depends(who_may_change)])
+def browse(who: AnyCaller, path: str = "") -> Places:
     path = path.strip().strip('"')
+    check_server(who, path)
     if not path:
         return Places(path="", parent=None, folders=starting_points())
     folder = Path(path)
@@ -50,6 +53,16 @@ def browse(path: str = "") -> Places:
     return Places(
         path=str(folder), parent=parent, folders=found[:MAX_FOLDERS], cloud=cloud_drive(folder)
     )
+
+
+def check_server(who: Caller, path: str) -> None:
+    """Windows signs in to every server it is sent to. Another computer may not choose one on the
+    internet for us."""
+    if who.is_host or not path.startswith("\\\\"):
+        return
+    server = path[2:].split("\\")[0]
+    if not is_on_private_network(server):
+        raise HTTPException(400, f"{server} was not found on this network.")
 
 
 def starting_points() -> list[FolderEntry]:

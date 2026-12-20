@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   convert,
+  draftUrl,
   type ExportSettings,
   exportUrl,
   fileNames,
@@ -44,6 +45,27 @@ describe("files", () => {
       "transparent=false",
     );
     expect(exportUrl("a", settings({ transparent: true }))).toContain("transparent=true");
+  });
+
+  it("asks for a title only while it is switched on", () => {
+    const query = (address: string) => new URLSearchParams(address.split("?")[1]);
+    const on = settings({ title: true, scaleBar: true });
+    expect(query(exportUrl("a", on, " Rios & ribeiras ")).get("title")).toBe("Rios & ribeiras");
+    expect(query(exportUrl("a", settings({}), "Rios")).get("title")).toBe("");
+    expect(query(exportUrl("a", on)).get("scale_bar")).toBe("true");
+  });
+
+  it("makes a small draft whatever was chosen, also while a number is being typed", () => {
+    const typing = settings({
+      format: "jpeg",
+      transparent: true,
+      size: Number.NaN,
+      dpi: Number.NaN,
+    });
+    const address = draftUrl("a", typing, "");
+    expect(address).toContain("size=900&format=png");
+    expect(address).toContain("transparent=false");
+    expect(address).toMatch(/draft=true$/);
   });
 
   it("gives every file a name of its own that Windows accepts", () => {

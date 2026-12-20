@@ -69,6 +69,45 @@ test("export one image in a printed size, then all", async ({ page }) => {
   expect(all.data.toString("latin1")).toContain("Orthophoto_2023.jpg");
 });
 
+test("a title, a scale bar and a north arrow around the map", async ({ page }) => {
+  await page.getByRole("option", { name: /DTM_25m_2021/ }).click();
+  await page.getByRole("button", { name: "Export image", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const draft = dialog.getByRole("img", { name: "Preview of the image" });
+  const shape = () =>
+    draft.evaluate((image: HTMLImageElement) => image.naturalWidth / image.naturalHeight);
+  await expect.poll(shape).toBe(1); // only the map, which is square
+
+  await dialog.getByLabel("Title", { exact: true }).check();
+  await expect(dialog.getByLabel("Text of the title")).toHaveValue("DTM_25m_2021");
+  await dialog.getByLabel("Text of the title").fill("Relief of the coast");
+  await dialog.getByLabel("Scale bar").check();
+  await dialog.getByLabel("North arrow").check();
+  await dialog.getByLabel("Coordinate system").check();
+  await expect.poll(shape).toBeLessThan(0.9);
+  await expect(draft).toHaveAttribute("src", /title=Relief\+of\+the\+coast.*draft=true/);
+
+  await dialog.getByRole("radio", { name: /PNG/ }).check();
+  await dialog.getByLabel("Unit").selectOption("px");
+  await dialog.getByLabel("Longer side").fill("1200");
+  const drawn = await shape();
+  const file = await download(page, "Export");
+  const [width, height] = [file.data.readUInt32BE(16), file.data.readUInt32BE(20)];
+  expect(height).toBe(1200);
+  expect(Math.abs(width / height - drawn)).toBeLessThan(0.01); // as the preview promised
+
+  // The choices are remembered, the text of the title is not.
+  await page.getByRole("option", { name: /Roads/ }).click();
+  await page.getByRole("button", { name: "Export image", exact: true }).click();
+  await expect(dialog.getByLabel("Scale bar")).toBeChecked();
+  await expect(dialog.getByLabel("Text of the title")).toHaveValue("Roads");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Export images" }).click();
+  await expect(dialog.getByLabel("Title (the name of each dataset)")).toBeChecked();
+  await expect(dialog.getByRole("img", { name: /^Preview, with / })).toBeVisible();
+});
+
 test("a source follows its folder and asks before it gives up many files", async ({
   page,
   server,

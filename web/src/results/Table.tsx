@@ -2,8 +2,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { Item, SortKey } from "../api/client";
-import { content, crsLabel, day, fileSize, folderOf } from "../format";
+import { content, crsLabel, day, fileSize } from "../format";
 import { en } from "../i18n/en";
+import { useFolderText } from "../network/access";
 import { setHovered, useIsHovered } from "../state/hover";
 import { sortOf, useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
@@ -105,6 +106,7 @@ interface RowProps {
 
 function TableRow({ item, top, selected, onSelect, onOpen }: RowProps) {
   const hover = useIsHovered(item.uid);
+  const folder = useFolderText()(item);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the list handles the keys for all its rows
     <div
@@ -129,8 +131,8 @@ function TableRow({ item, top, selected, onSelect, onOpen }: RowProps) {
       <span>{item.format}</span>
       <span>{content(item)}</span>
       <span title={item.crs_name ?? undefined}>{crsLabel(item)}</span>
-      <span className="keep-end" title={folderOf(item)}>
-        <bdi>{folderOf(item)}</bdi>
+      <span className="keep-end" title={folder}>
+        <bdi>{folder}</bdi>
       </span>
       <span className="right">{fileSize(item.size)}</span>
       <span className="right">{day(item.modified_at)}</span>

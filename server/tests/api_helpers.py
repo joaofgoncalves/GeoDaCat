@@ -8,6 +8,8 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 BASE = "http://127.0.0.1:8737"
+HOST = ("127.0.0.1", 50000)  # who asks: somebody on the computer of the server
+GUEST = ("192.168.1.50", 50000)  # somebody on another computer
 
 
 def wait_for(check: Callable[[], Any], seconds: float = 30) -> Any:

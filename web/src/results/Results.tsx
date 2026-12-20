@@ -41,6 +41,7 @@ export function Results() {
     return page.items.filter((item) => item.preview === "ready");
   };
 
+  const example = [0, 1, 2, 3, 4].map(results.row).find((item) => item?.preview === "ready");
   const shared = { total: results.total, row: results.row, onRange };
   return (
     <section className="results" aria-label={t.count(results.total)}>
@@ -108,6 +109,7 @@ export function Results() {
       {exporting && (
         <ExportDialog
           subject={allResults}
+          example={example}
           count={Math.min(results.total, en.export.most)}
           onClose={() => setExporting(false)}
         />

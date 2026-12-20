@@ -4,6 +4,8 @@ import json
 import sqlite3
 from typing import Any
 
+from geodacat.network.shares import network_path
+
 Row = dict[str, Any]
 
 FROM = """
@@ -38,7 +40,8 @@ def items(db: sqlite3.Connection, ids: list[int]) -> list[Row]:
 def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
     row = db.execute(
         f"""SELECT d.id, {ITEM}, d.asset_id, d.crs_wkt, d.facts, a.members, a.problem, a.read_at,
-                   s.path AS source_path, p.partial AS preview_partial, p.corners,
+                   s.path AS source_path, s.network_path AS source_network_path,
+                   p.partial AS preview_partial, p.corners,
                    p.problem AS preview_problem, d.year_from, d.outlined, a.fingerprint
             {FROM} LEFT JOIN preview p ON p.dataset_id = d.id WHERE d.uid = ?""",
         (uid,),
@@ -115,6 +118,8 @@ def sources(db: sqlite3.Connection) -> list[Row]:
         result.append(
             source
             | {
+                "network_path": source["network_path"] or network_path(source["path"]),
+                "own_network_path": source["network_path"],
                 "include": json.loads(source["include"]),
                 "exclude": json.loads(source["exclude"]),
                 "schedule": json.loads(source["schedule"]),
@@ -179,11 +184,13 @@ def problems(db: sqlite3.Connection, source: int | None, limit: int) -> tuple[li
     return [dict(row) for row in files], found_folders
 
 
-def location(db: sqlite3.Connection, asset_uid: str) -> tuple[str, str] | None:
-    """The source folder of an asset and its path below it."""
+def location(db: sqlite3.Connection, uid: str) -> tuple[str, str, str | None] | None:
+    """For an asset or a source: the folder of the source, the path below it, and the path of the
+    source for other computers, if the user gave one."""
     row = db.execute(
-        """SELECT s.path, a.path FROM asset a JOIN source s ON s.id = a.source_id
-           WHERE a.uid = ?""",
-        (asset_uid,),
+        """SELECT s.path, a.path, s.network_path FROM asset a JOIN source s ON s.id = a.source_id
+           WHERE a.uid = ?1
+           UNION ALL SELECT path, '', network_path FROM source WHERE uid = ?1""",
+        (uid,),
     ).fetchone()
-    return (row[0], row[1]) if row else None
+    return (row[0], row[1], row[2]) if row else None

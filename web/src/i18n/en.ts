@@ -18,6 +18,7 @@ export const en = {
     ] as [string, string][],
     addFolder: "Add folder",
     menu: "More",
+    network: "Use from other computers…",
     systemCheck: "System check",
   },
   filters: {
@@ -65,6 +66,8 @@ export const en = {
     clearAll: "Clear all",
   },
   welcome: {
+    guestTitle: "The catalogue is still empty",
+    guestText: "Folders are added on the computer GeoDaCat runs on.",
     title: "Add a folder to begin",
     text: "GeoDaCat lists the spatial data it finds there, with previews and footprints. Your files are never changed.",
   },
@@ -76,6 +79,23 @@ export const en = {
     actions: (name: string) => `Actions for ${name}`,
     scan: "Scan again",
     scanAll: "Scan all sources",
+    openFolder: "Open folder",
+    copyPath: "Copy path",
+    view: {
+      title: "How sources are listed",
+      show: "Show",
+      names: "Names",
+      paths: "Full paths",
+      sort: "Sort by",
+      sorts: {
+        name: "Name",
+        datasets: "Number of datasets",
+        scanned: "Last scan",
+        added: "Last added",
+      },
+      byPlace: "Group by drive",
+      collapse: "Close all folders",
+    },
     history: "Scan history…",
     held: (n: number) => `${number(n)} files are gone. Were they deleted?`,
     listOnly: "Files are listed, not opened",
@@ -116,6 +136,9 @@ export const en = {
     name: "Name",
     save: "Save",
     title: (name: string) => `Options for ${name}`,
+    networkPath: "Path for other computers",
+    networkFound: "Found by itself. Change it only if it is wrong.",
+    networkMissing: "This folder is not shared. Empty means: look again.",
   },
   remove: {
     title: (name: string) => `Remove ${name} from the catalogue?`,
@@ -178,7 +201,44 @@ export const en = {
     accept: "They were deleted",
     leave: "Leave as it is",
   },
+  network: {
+    title: "Use from other computers",
+    loading: "Asking Windows…",
+    on: "Let other computers on this network use GeoDaCat",
+    onHint: "Windows asks once for permission to change its firewall.",
+    asking: "Please answer the question of Windows…",
+    limit: "Allow changes only from this computer",
+    limited: "Others can search, look and export. They cannot change anything.",
+    unlimited:
+      "Others can also add, scan and remove sources, and look through the folders of this computer.",
+    noLogin:
+      "There is no login. Everyone on your network can see all previews, tables and metadata. Switch this on only at home or in an office you trust.",
+    addresses: "Address for the browser of the other computer",
+    copy: (address: string) => `Copy ${address}`,
+    copied: "Address copied.",
+    blocked: "Windows Firewall keeps other computers out.",
+    unblock: "Let them in",
+    isPublic: (names: string) =>
+      `Windows treats the network “${names}” as public, so other computers cannot connect. If it is your own network: Windows Settings, Network & internet, the properties of the connection, Private network.`,
+    notShared: (names: string) =>
+      `Other computers cannot open the files of: ${names}. Share these folders in Windows, or give their network path in the options of the source. Searching and previews work without that.`,
+  },
+  client: {
+    title: "Open folders from here",
+    menu: "Open folders from here…",
+    why: (computer: string) =>
+      `The catalogue is on ${computer || "another computer"}. To show a file in Explorer on this computer, a small program is needed once.`,
+    install: "Install GeoDaCat Client.",
+    download: "Download",
+    noClient: "It is part of the installed GeoDaCat, but not of this copy.",
+    trust: (computer: string) =>
+      `Open a folder. The client asks whether it may trust ${computer || "that computer"}; answer Yes.`,
+    instead: "Without it, use “Copy path” and paste the path into Explorer.",
+    open: "Open folder",
+    installed: "It is installed",
+  },
   problems: {
+    retry: "Try again",
     title: "Files that need attention",
     forget: (n: number) => (n === 1 ? "Remove this entry…" : `Remove these ${number(n)} entries…`),
     forgetText:
@@ -333,6 +393,7 @@ export const en = {
       changed: "Changed",
       disk: "On disk",
       folder: "Location",
+      network: "For other computers",
     },
     document: {
       title: "Title",
@@ -368,7 +429,20 @@ export const en = {
     quality: "Quality",
     qualityHint: "Lower makes smaller files. 90 shows no visible loss.",
     transparent: "Transparent background",
-    sides: (w: number, h: number) => `${number(w)} × ${number(h)} pixels.`,
+    around: "Around the map",
+    title: "Title",
+    titleText: "Text of the title",
+    titleEach: "Title (the name of each dataset)",
+    scaleBar: "Scale bar",
+    northArrow: "North arrow",
+    coordinateSystem: "Coordinate system",
+    unplaced: "A scale bar and a north arrow need data with a known position on Earth.",
+    unplacedSome: "Left out where the position on Earth is not known.",
+    preview: "Preview of the image",
+    previewOf: (name: string) => `Preview, with ${name} as the example`,
+    noPreview: "The preview could not be made.",
+    sides: (longer: number, shorter: number) =>
+      `${number(longer)} pixels, the other side about ${number(shorter)}.`,
     longer: (n: number) => `Longer side ${number(n)} pixels.`,
     printed: (cm: number, dpi: number) =>
       `Prints ${Number(cm.toPrecision(3))} cm wide or high at ${dpi} dpi.`,
@@ -451,6 +525,8 @@ export const en = {
     lost: "No connection to GeoDaCat. Check that its icon is in the taskbar tray.",
     version: "Version",
     idle: "Up to date",
+    shared: "Open to other computers",
+    guest: (computer: string) => `Catalogue on ${computer}`,
   },
 };
 

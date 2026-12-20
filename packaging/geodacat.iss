@@ -25,7 +25,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-LicenseFile=..\LICENSE
+LicenseFile=..\{#AppFolder}\LICENCE-INSTALLER.txt
 OutputDir={#Output}
 OutputBaseFilename=GeoDaCat-{#Version}-setup
 SetupIconFile=..\native\winres\icon.ico
@@ -47,6 +47,7 @@ Type: filesandordirs; Name: "{app}\runtime"
 Type: filesandordirs; Name: "{app}\server"
 Type: filesandordirs; Name: "{app}\web"
 Type: filesandordirs; Name: "{app}\licenses"
+Type: filesandordirs; Name: "{app}\client"
 
 [Files]
 ; First, so that it can be taken out quickly to ask a running copy to quit.

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import fixtures
+import numpy as np
 import pytest
 from api_helpers import Scanned, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
@@ -147,6 +148,46 @@ def test_exported_images_are_as_ordered(
     assert picture.mode == mode
     if dpi:
         assert round(float(picture.info["dpi"][0])) == dpi
+
+
+def image(scanned: Scanned, name: str, **options: Any) -> Image.Image:
+    uid = scanned.item(name)["uid"]
+    answer = scanned.client.get(f"/api/datasets/{uid}/image", params={"size": 1000, **options})
+    assert answer.status_code == 200, answer.text
+    return Image.open(io.BytesIO(answer.content)).convert("RGB")
+
+
+ALL = {"scale_bar": True, "north_arrow": True, "coordinate_system": True}
+
+
+@pytest.mark.parametrize("name", ["DTM_25m_2021", "Roads", "Weather_stations"])
+def test_the_draft_shows_what_the_export_will_be(scanned: Scanned, name: str) -> None:
+    options = {"title": "Câmara, 2021", **ALL}
+    plain, full = image(scanned, name), image(scanned, name, **options)
+    draft = image(scanned, name, draft=True, **options)
+    assert max(full.size) == max(draft.size) == 1000
+    assert full.size != plain.size
+    assert abs(full.width - draft.width) <= 6
+    assert abs(full.height - draft.height) <= 6
+    # The same scale bar in the same place: compare the strip below the map.
+    strips = [np.asarray(p.crop((0, p.height - 85, 420, p.height)), float) for p in (full, draft)]
+    height = min(len(strip) for strip in strips)
+    assert np.abs(strips[0][-height:] - strips[1][-height:]).mean() < 12
+
+
+def test_a_picture_without_a_position_gets_only_its_title(scanned: Scanned) -> None:
+    found = scanned.search(text="plot", pictures=True)["items"]
+    name = next(item["name"] for item in found if item["position"] == "picture")
+    uid = next(item["uid"] for item in found if item["name"] == name)
+
+    def size(**options: Any) -> tuple[int, int]:
+        answer = scanned.client.get(
+            f"/api/datasets/{uid}/image", params={"size": 1000, "title": "Plot", **options}
+        )
+        assert answer.status_code == 200, answer.text
+        return Image.open(io.BytesIO(answer.content)).size
+
+    assert size() == size(scale_bar=True, north_arrow=True)
 
 
 def test_quality_changes_the_size_of_the_file(scanned: Scanned) -> None:

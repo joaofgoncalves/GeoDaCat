@@ -3,6 +3,7 @@ import { EllipsisVertical, FolderPlus } from "lucide-react";
 import type { Kind } from "../api/client";
 import { useResults, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
+import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
 import { SearchBox } from "./SearchBox";
@@ -10,7 +11,15 @@ import { SearchBox } from "./SearchBox";
 const t = en.command;
 const KINDS: Kind[] = ["raster", "vector", "table"];
 
-export function CommandBar(props: { onAdd: () => void; onSystemCheck: () => void }) {
+interface Props {
+  onAdd: () => void;
+  onNetwork: () => void;
+  onSystemCheck: () => void;
+}
+
+export function CommandBar(props: Props) {
+  const { is_host, may_change } = useAccess();
+  const [, dispatch] = useAppState();
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
     <header className="command-bar">
@@ -23,7 +32,7 @@ export function CommandBar(props: { onAdd: () => void; onSystemCheck: () => void
         </>
       )}
       <span className="spacer" />
-      {hasSources && (
+      {hasSources && may_change && (
         <button type="button" onClick={props.onAdd}>
           <FolderPlus size={15} /> {t.addFolder}
         </button>
@@ -34,6 +43,13 @@ export function CommandBar(props: { onAdd: () => void; onSystemCheck: () => void
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className="menu" align="end">
+            {is_host ? (
+              <Menu.Item onSelect={props.onNetwork}>{t.network}</Menu.Item>
+            ) : (
+              <Menu.Item onSelect={() => dispatch({ do: "client", uid: "" })}>
+                {en.client.menu}
+              </Menu.Item>
+            )}
             <Menu.Item onSelect={props.onSystemCheck}>{t.systemCheck}</Menu.Item>
           </Menu.Content>
         </Menu.Portal>

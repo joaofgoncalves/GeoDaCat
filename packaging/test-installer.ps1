@@ -17,7 +17,7 @@ else {
     & "$PSScriptRoot\build.ps1" -TestCopy
     $folder, $uninstallKey = "$root\build\installer-test", "$uninstallList\{A1C7B1E2-52C7-4E0B-8B0E-0B7E6D0F4C11}_is1"
 }
-$setup = Get-ChildItem "$folder\GeoDaCat-*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+$setup = Get-ChildItem "$folder\GeoDaCat-*-setup.exe" -Exclude '*Client*' | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $setup) { throw "No installer in $folder. Run: pixi run package" }
 if (Test-Path $uninstallKey) { throw "$uninstallKey exists already. This test would replace that installation." }
 
@@ -93,9 +93,28 @@ try {
     $rows = Invoke-RestMethod "$url/api/datasets/$($parcels.uid)/rows?sort=0&descending=true&limit=5"
     Assert ($rows.total -eq 503 -and $rows.rows.Count -eq 5) "rows of the table: $($rows.total)"
     foreach ($format in 'png', 'jpeg', 'webp', 'tiff') {
-        $image = Invoke-WebRequest "$url/api/datasets/$($parcels.uid)/image?size=2000&format=$format&dpi=300"
+        $image = Invoke-WebRequest "$url/api/datasets/$($parcels.uid)/image?size=2000&format=$format&dpi=300&title=T%C3%ADtulo&scale_bar=true&north_arrow=true"
         Assert ($image.Headers['Content-Type'] -eq "image/$format" -and $image.RawContentLength -gt 10000) "an image as $format"
     }
+
+    Step 'Open to other computers: who is asking, and the client for them'
+    $access = Invoke-RestMethod "$url/api/access"
+    Assert ($access.is_host -and $access.may_change -and $access.has_client) "access: $($access | ConvertTo-Json -Compress)"
+    $network = Invoke-RestMethod "$url/api/network"
+    Assert (-not $network.on -and -not $network.running) 'network access is off at first'
+    $open = Get-NetTCPConnection -State Listen | Where-Object { $_.OwningProcess -in (Get-OurProcesses).Id }
+    Assert (-not ($open | Where-Object LocalAddress -ne '127.0.0.1')) 'nothing listens to the network'
+    Invoke-WebRequest "$url/api/client" -OutFile "$WorkFolder\client.exe"
+    Assert ((Get-Item "$WorkFolder\client.exe").Length -gt 1MB) 'the client can be downloaded'
+    $clientSetup = if ($env:CI) { "$WorkFolder\client.exe" } else { "$folder\GeoDaCat-Client-setup.exe" }
+    $scheme = if ($env:CI) { 'geodacat' } else { 'geodacat-test-copy' }
+    $clientApp = Join-Path $WorkFolder 'Cliente é'
+    Start-Process $clientSetup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$clientApp`"" -Wait
+    $command = (Get-Item "HKCU:\Software\Classes\$scheme\shell\open\command").GetValue('')
+    Assert ($command -eq "`"$clientApp\GeoDaCat Client.exe`" `"%1`"") "links lead to the client: $command"
+    Start-Process "$clientApp\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+    for ($i = 0; $i -lt 50 -and (Test-Path $clientApp); $i++) { Start-Sleep -Milliseconds 200 }
+    Assert (-not (Test-Path $clientApp) -and -not (Test-Path "HKCU:\Software\Classes\$scheme")) 'the client leaves nothing behind'
 
     Step 'End python.exe: it must come back by itself'
     $before = (Invoke-RestMethod "$url/api/health").process_id
@@ -130,8 +149,10 @@ try {
 }
 finally {
     Get-OurProcesses | Stop-Process -Force -ErrorAction SilentlyContinue
-    if (Test-Path "$app\unins000.exe") {
-        Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+    foreach ($installed in $app, (Join-Path $WorkFolder 'Cliente é')) {
+        if (Test-Path "$installed\unins000.exe") {
+            Start-Process "$installed\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+        }
     }
     Start-Sleep -Milliseconds 500
     Remove-Item $WorkFolder -Recurse -Force -ErrorAction SilentlyContinue

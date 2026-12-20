@@ -7,15 +7,18 @@ from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
+from geodacat.api.security import host_only
 from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import queries
 from geodacat.crawl import jobs
+from geodacat.network.shares import network_path
 from geodacat.paths import extended
 from geodacat.preview.image import LARGEST, Format, Output
+from geodacat.preview.layout import Layout
 
 router = APIRouter(prefix="/api", tags=["datasets"])
 Kind = Literal["vector", "raster", "table"]
@@ -77,6 +80,7 @@ class Document(BaseModel):
 
 class Details(Item):
     full_path: str
+    network_path: str | None  # the same for other computers
     members: list[str]
     problem: str | None
     read_at: str | None
@@ -104,7 +108,12 @@ def get_dataset(uid: UUID, catalogue: OpenCatalogue) -> Details:
     if row is None:
         raise HTTPException(404, "This dataset is no longer in the catalogue.")
     row["preview_partial"] = bool(row["preview_partial"])
-    return Details(**row, full_path=full_path(row["source_path"], row["path"]))
+    root = row["source_network_path"] or network_path(row["source_path"])
+    return Details(
+        **row,
+        full_path=full_path(row["source_path"], row["path"]),
+        network_path=full_path(root, row["path"]) if root else None,
+    )
 
 
 @router.get("/datasets/{uid}/preview", operation_id="getPreview", response_class=FileResponse)
@@ -118,6 +127,12 @@ def get_preview(uid: UUID, crawler: RunningCrawler, large: bool = False) -> File
     return FileResponse(file, media_type="image/webp", headers=headers)
 
 
+def name_of_crs(row: Details) -> str:
+    if row.crs_name and row.crs_code:
+        return f"{row.crs_name} ({row.crs_code})"
+    return row.crs_name or row.crs_code or ""
+
+
 @router.get("/datasets/{uid}/image", operation_id="exportImage", response_class=Response)
 def export_image(
     uid: UUID,
@@ -128,11 +143,26 @@ def export_image(
     quality: Annotated[int, Query(ge=1, le=100)] = 90,
     dpi: Annotated[int, Query(ge=30, le=1200)] = 300,
     transparent: bool = False,
+    title: Annotated[str, Query(max_length=300)] = "",
+    scale_bar: bool = False,
+    north_arrow: bool = False,
+    coordinate_system: Annotated[bool, Query(description="its name, below the map")] = False,
+    draft: Annotated[bool, Query(description="at once, from the small preview")] = False,
 ) -> Response:
-    """A picture of the dataset as a file, in exactly the size that was asked for."""
+    """A picture of the dataset as a file, in exactly the size that was asked for.
+
+    Scale bar and north arrow are left out where nobody knows the position on Earth.
+    """
     row = get_dataset(uid, catalogue)
-    output = Output(size, format, quality, dpi, transparent, exact=True)
-    made = crawler.export_picture(str(uid), output)
+    layout = Layout(
+        title="".join(c for c in " ".join(title.split()) if c.isprintable()),
+        scale_bar=scale_bar,
+        north_arrow=north_arrow,
+        note=name_of_crs(row) if coordinate_system else "",
+    )
+    output = Output(size, format, quality, dpi, transparent, exact=True, layout=layout)
+    make = crawler.draft_picture if draft else crawler.export_picture
+    made = make(str(uid), output)
     if made is None:
         raise HTTPException(409, "The file cannot be reached at the moment.")
     if made.image is None:
@@ -156,14 +186,15 @@ def get_document(number: int, catalogue: OpenCatalogue) -> PlainTextResponse:
     return PlainTextResponse(row[0], headers={"X-Content-Type-Options": "nosniff"})
 
 
-@router.post("/assets/{uid}/reveal", operation_id="revealAsset", status_code=204)
+@router.post("/assets/{uid}/reveal", operation_id="revealAsset", status_code=204,
+             dependencies=[Depends(host_only)])  # fmt: skip
 def reveal_asset(uid: UUID, catalogue: OpenCatalogue) -> None:
     """Shows the file selected in Windows Explorer on this computer."""
     with catalogue.read() as db:
         found = queries.location(db, str(uid))
     if found is None:
         raise HTTPException(404, "This file is no longer in the catalogue.")
-    path = Path(full_path(*found))
+    path = Path(full_path(*found[:2]))
     if not Path(extended(path)).exists():
         if not Path(extended(found[0])).exists():
             raise HTTPException(409, f"{found[0]} cannot be reached at the moment.")
@@ -179,7 +210,12 @@ def show_in_explorer(path: Path) -> None:
         # from a folder listing, where Windows allows no quotes in names.
         subprocess.Popen(f'explorer.exe /select,"{path}"')
         return
-    folder = path.parent
+    open_in_explorer(path.parent)
+
+
+def open_in_explorer(folder: Path) -> None:
+    if sys.platform != "win32":
+        raise HTTPException(501, "Opening folders works on Windows only.")
     while len(str(folder)) > WINDOWS_LIMIT:
         folder = folder.parent
     subprocess.Popen(f'explorer.exe "{folder}"')

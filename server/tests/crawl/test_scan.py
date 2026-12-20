@@ -5,6 +5,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 import fixtures
@@ -105,6 +106,62 @@ def test_bad_files_are_reported_and_the_others_are_read(small: Path, tmp_path: P
         assert jobs.waiting(catalogue) == 0
     # "writes.tif" tried to create a file. Windows must have refused.
     assert fixtures.snapshot(small) == before
+
+
+def test_a_coordinate_system_nobody_knows_is_no_obstacle(tmp_path: Path) -> None:
+    """PROJ then compares it with all it knows, and needs a temporary file for that."""
+    folder = tmp_path / "Dados"
+    fixtures.write_raster(folder / "relief.tif", epsg=fixtures.OWN_GRID, origin=(110000, 195000))
+    before = fixtures.snapshot(folder)
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, folder, workers=1)
+        assert problem(catalogue, "relief.tif") == "None"
+        with catalogue.read() as db:
+            row = db.execute(
+                """SELECT crs_code, crs_name, placement, f.west FROM dataset d
+                   JOIN footprint_part f ON f.dataset_id = d.id"""
+            ).fetchone()
+        assert tuple(row)[:3] == (None, "Own_grid", "placed")
+        assert -9.3 < row["west"] < -9.0
+    assert fixtures.snapshot(folder) == before
+
+
+def test_a_protected_reader_can_write_in_its_own_folder_only(tmp_path: Path) -> None:
+    script = """
+import sqlite3, sys
+from pathlib import Path
+from geodacat.crawl.protection import lower_own_rights, temporary_folder, use_own_temporary_folder
+use_own_temporary_folder()
+lower_own_rights()
+db = sqlite3.connect(":memory:")
+db.execute("PRAGMA temp_store = FILE")
+db.execute("PRAGMA cache_size = 5")
+many = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50000)"
+print(db.execute(many + " SELECT count(*) FROM (SELECT i FROM n ORDER BY -i % 977)").fetchone()[0])
+print(db.execute(many + " SELECT hex(i) FROM n UNION SELECT i FROM n ORDER BY 1 DESC").fetchone())
+try:
+    Path(sys.argv[1], "x").touch()
+except PermissionError:
+    print("refused")
+"""
+    command = (sys.executable, "-c", script, str(tmp_path))
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    assert done.stdout.splitlines()[0] == "50000", done.stderr
+    assert done.stdout.splitlines()[-1] == "refused"
+
+
+def test_unreadable_files_get_another_chance_after_an_update(small: Path, tmp_path: Path) -> None:
+    fixtures.broken_files(small)
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small)
+        bad = {path for path, state in states(catalogue).items() if state == "unreadable"}
+        assert bad
+        for expected in (len(bad), 0):  # once, not at every start
+            with catalogue.write() as db:
+                jobs.retry_after_update(db)
+            assert jobs.waiting(catalogue) == expected
+            jobs.run(catalogue, 1, Event())
+        assert {p for p, state in states(catalogue).items() if state == "unreadable"} == bad
 
 
 def test_changes_on_disk_reach_the_catalogue(small: Path, tmp_path: Path) -> None:

@@ -283,6 +283,52 @@ export const useForgetMissing = () =>
     unwrap(api.DELETE("/api/sources/{source_id}/missing", { params: { path: { source_id: id } } })),
   );
 
+/** Tries the files again that could not be read. */
+export const useRetry = () =>
+  useChange((id: number) =>
+    unwrap(api.POST("/api/sources/{source_id}/retry", { params: { path: { source_id: id } } })),
+  );
+
+/** Opens a source, or a folder in it, in Explorer. Only on the computer GeoDaCat runs on. */
+export const useRevealSource = () =>
+  useChange(({ id, folder }: { id: number; folder?: number }) =>
+    unwrap(
+      api.POST("/api/sources/{source_id}/reveal", {
+        params: { path: { source_id: id }, query: { folder } },
+      }),
+    ),
+  );
+
+export const useNetwork = () =>
+  useQuery({
+    queryKey: ["network"],
+    queryFn: () => unwrap(api.GET("/api/network")),
+    refetchInterval: 5000,
+  });
+
+/** Windows takes a second or two to answer this, so it is asked only where it matters. */
+export const useSurroundings = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["surroundings"],
+    queryFn: () => unwrap(api.GET("/api/network/surroundings")),
+    enabled,
+    refetchInterval: 15_000,
+  });
+
+export const useChangeNetwork = () => {
+  const client = useQueryClient();
+  const [, dispatch] = useAppState();
+  return useMutation({
+    mutationFn: (body: { on?: boolean; changes_from_host_only?: boolean }) =>
+      unwrap(api.PATCH("/api/network", { body })),
+    onSuccess: (state) => client.setQueryData(["network"], state),
+    onSettled: () => {
+      for (const key of ["network", "access"]) client.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
+  });
+};
+
 export function useScans(source: number) {
   return useQuery({
     queryKey: ["scans", source],

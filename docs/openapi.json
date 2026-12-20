@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.1.0"
+    "version": "0.2.1"
   },
   "paths": {
     "/api/health": {
@@ -191,6 +191,58 @@
         }
       }
     },
+    "/api/sources/{source_id}/reveal": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Reveal Source",
+        "description": "Opens a source, or a folder in it, in Windows Explorer on this computer.",
+        "operationId": "revealSource",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/{source_id}/scan": {
       "post": {
         "tags": [
@@ -217,6 +269,49 @@
               "type": "boolean",
               "default": false,
               "title": "Accept Missing"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_id}/retry": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Retry Unreadable",
+        "description": "Reads the files again that could not be read.",
+        "operationId": "retryUnreadable",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
             }
           }
         ],
@@ -663,7 +758,7 @@
           "datasets"
         ],
         "summary": "Export Image",
-        "description": "A picture of the dataset as a file, in exactly the size that was asked for.",
+        "description": "A picture of the dataset as a file, in exactly the size that was asked for.\n\nScale bar and north arrow are left out where nobody knows the position on Earth.",
         "operationId": "exportImage",
         "parameters": [
           {
@@ -739,6 +834,61 @@
               "default": false,
               "title": "Transparent"
             }
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Title"
+            }
+          },
+          {
+            "name": "scale_bar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Scale Bar"
+            }
+          },
+          {
+            "name": "north_arrow",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "North Arrow"
+            }
+          },
+          {
+            "name": "coordinate_system",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "its name, below the map",
+              "default": false,
+              "title": "Coordinate System"
+            },
+            "description": "its name, below the map"
+          },
+          {
+            "name": "draft",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "at once, from the small preview",
+              "default": false,
+              "title": "Draft"
+            },
+            "description": "at once, from the small preview"
           }
         ],
         "responses": {
@@ -1091,10 +1241,207 @@
           }
         }
       }
+    },
+    "/api/access": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Get Access",
+        "operationId": "getAccess",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Access"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/client": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Get Client",
+        "description": "The small program that opens folders from links on other computers.",
+        "operationId": "getClient",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/network": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Get Network",
+        "operationId": "getNetwork",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Change Network",
+        "description": "Switching on may have Windows ask for an administrator, and waits for the answer.",
+        "operationId": "changeNetwork",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/network/surroundings": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Get Surroundings",
+        "description": "Takes a second or two, because Windows has to be asked.",
+        "operationId": "getSurroundings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Surroundings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/locations/{uid}": {
+      "get": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Get Location",
+        "description": "Where a file or a source is for another computer. The client asks this.",
+        "operationId": "getLocation",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Location"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Access": {
+        "properties": {
+          "is_host": {
+            "type": "boolean",
+            "title": "Is Host"
+          },
+          "may_change": {
+            "type": "boolean",
+            "title": "May Change"
+          },
+          "computer": {
+            "type": "string",
+            "title": "Computer"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
+          "has_client": {
+            "type": "boolean",
+            "title": "Has Client"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_host",
+          "may_change",
+          "computer",
+          "shared",
+          "has_client"
+        ],
+        "title": "Access",
+        "description": "What the interface may offer to the person in front of it."
+      },
       "BoxArea": {
         "properties": {
           "type": {
@@ -1734,6 +2081,17 @@
             "type": "string",
             "title": "Full Path"
           },
+          "network_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Path"
+          },
           "members": {
             "items": {
               "type": "string"
@@ -1897,6 +2255,7 @@
           "preview",
           "preview_version",
           "full_path",
+          "network_path",
           "members",
           "problem",
           "read_at",
@@ -2469,6 +2828,19 @@
         ],
         "title": "LastScan"
       },
+      "Location": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Location"
+      },
       "MapAnswer": {
         "properties": {
           "shapes": {
@@ -2577,6 +2949,82 @@
         },
         "type": "object",
         "title": "MapRequest"
+      },
+      "NetworkChange": {
+        "properties": {
+          "on": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On"
+          },
+          "changes_from_host_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes From Host Only"
+          }
+        },
+        "type": "object",
+        "title": "NetworkChange"
+      },
+      "NetworkState": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "changes_from_host_only": {
+            "type": "boolean",
+            "title": "Changes From Host Only"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "let_in": {
+            "type": "boolean",
+            "title": "Let In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "changes_from_host_only",
+          "running",
+          "problem",
+          "addresses",
+          "let_in"
+        ],
+        "title": "NetworkState"
       },
       "NewSource": {
         "properties": {
@@ -3209,6 +3657,10 @@
             "type": "integer",
             "title": "Id"
           },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -3216,6 +3668,28 @@
           "path": {
             "type": "string",
             "title": "Path"
+          },
+          "network_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Path"
+          },
+          "own_network_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own Network Path"
           },
           "online": {
             "type": "boolean",
@@ -3329,8 +3803,11 @@
         "type": "object",
         "required": [
           "id",
+          "uid",
           "name",
           "path",
+          "network_path",
+          "own_network_path",
           "online",
           "paused",
           "include",
@@ -3378,6 +3855,18 @@
               }
             ],
             "title": "Paused"
+          },
+          "network_path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Path"
           },
           "schedule": {
             "anyOf": [
@@ -3450,6 +3939,22 @@
         },
         "type": "object",
         "title": "SourceOptions"
+      },
+      "Surroundings": {
+        "properties": {
+          "public_networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Public Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "public_networks"
+        ],
+        "title": "Surroundings"
       },
       "SystemReport": {
         "properties": {

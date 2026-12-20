@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
-import { useDataset, useReveal } from "../api/queries";
+import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
 import { day, extent, fileSize, length, previewUrl } from "../format";
 import { en, number } from "../i18n/en";
 import { showOnMap } from "../map/camera";
+import { useAccess, useOpenFolder } from "../network/access";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
 import { KindIcon } from "../ui/KindIcon";
@@ -40,11 +41,12 @@ export function DetailsPanel() {
 
 function Content({ dataset }: { dataset: Details }) {
   const [state, dispatch] = useAppState();
-  const reveal = useReveal();
+  const openFolder = useOpenFolder();
+  const { is_host } = useAccess();
   const [exporting, setExporting] = useState(false);
   const { bounds } = dataset;
   const copy = async () => {
-    await copyText(dataset.full_path);
+    await copyText((is_host ? null : dataset.network_path) ?? dataset.full_path);
     dispatch({ do: "notify", text: t.copied });
   };
   const openTable = () => dispatch({ do: "openTable", uid: dataset.uid, name: dataset.name });
@@ -58,7 +60,7 @@ function Content({ dataset }: { dataset: Details }) {
         {dataset.name}
       </h3>
       <div className="actions">
-        <button type="button" onClick={() => reveal.mutate(dataset.asset_uid)}>
+        <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
           <FolderOpen size={15} /> {t.openFolder}
         </button>
         {dataset.kind !== "raster" && (
@@ -99,24 +101,16 @@ function Content({ dataset }: { dataset: Details }) {
 }
 
 function Export({ dataset, onClose }: { dataset: Details; onClose: () => void }) {
-  const [aspect, setAspect] = useState(1);
   const { uid, name, width, height } = dataset;
   return (
-    <>
-      <img
-        src={previewUrl(dataset)}
-        alt=""
-        hidden
-        onLoad={({ currentTarget: image }) => setAspect(image.naturalWidth / image.naturalHeight)}
-      />
-      <ExportDialog
-        subject={{ uid, name }}
-        count={1}
-        aspect={aspect}
-        nativeSize={width && height ? Math.max(width, height) : null}
-        onClose={onClose}
-      />
-    </>
+    <ExportDialog
+      subject={{ uid, name }}
+      example={{ uid, name }}
+      count={1}
+      placed={dataset.position === "located"}
+      nativeSize={width && height ? Math.max(width, height) : null}
+      onClose={onClose}
+    />
   );
 }
 
@@ -169,6 +163,7 @@ function Section(props: { title: string; open?: boolean; children: ReactNode }) 
 }
 
 function Facts({ dataset }: { dataset: Details }) {
+  const { is_host } = useAccess();
   const { facts } = dataset;
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
   const { year, year_from } = dataset;
@@ -189,7 +184,8 @@ function Facts({ dataset }: { dataset: Details }) {
     [t.rows.overviews, (facts.overviews as number) || null],
     [t.rows.disk, fileSize(dataset.size)],
     [t.rows.changed, day(dataset.modified_at)],
-    [t.rows.folder, dataset.full_path],
+    [t.rows.folder, (is_host ? null : dataset.network_path) ?? dataset.full_path],
+    [t.rows.network, is_host && dataset.network_path !== dataset.full_path && dataset.network_path],
   ];
   return (
     <Section title={t.facts} open>

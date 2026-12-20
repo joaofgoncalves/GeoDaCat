@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"fyne.io/systray"
+
+	"geodacat/native/internal/desktop"
 )
 
 //go:embed winres/icon.ico
@@ -48,7 +50,7 @@ func main() {
 
 func fail(err error, silent bool) {
 	if !silent {
-		showError("GeoDaCat could not start: " + err.Error())
+		desktop.ShowError("GeoDaCat could not start: " + err.Error())
 	}
 	os.Exit(1)
 }
@@ -84,13 +86,13 @@ func runTray(l layout, running *instance, openAtStart bool) {
 			systray.SetTooltip("GeoDaCat is running")
 			first.Do(func() {
 				if openAtStart {
-					openWindow(url)
+					desktop.OpenWindow(url)
 				}
 			})
 		})
 		show := func() {
 			if url := server.address(); url != "" {
-				openWindow(url)
+				desktop.OpenWindow(url)
 			}
 		}
 		systray.SetOnTapped(show)
@@ -101,7 +103,7 @@ func runTray(l layout, running *instance, openAtStart bool) {
 				case <-open.ClickedCh:
 					show()
 				case <-logs.ClickedCh:
-					openWithWindows(l.logs())
+					desktop.OpenWithWindows(l.logs())
 				case <-quit.ClickedCh:
 					systray.Quit()
 					return

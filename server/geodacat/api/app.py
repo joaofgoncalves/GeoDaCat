@@ -10,10 +10,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from geodacat import __version__
-from geodacat.api import browse, datasets, search, sources, table
-from geodacat.api.security import LocalRequestsOnly
+from geodacat.api import browse, datasets, network, search, sources, table
+from geodacat.api.security import Guard, Rules
 from geodacat.api.services import Services
-from geodacat.config import Settings, default_data_dir, default_web_dir
+from geodacat.config import DEFAULT_PORT, Settings, default_data_dir, default_web_dir
 from geodacat.selfcheck import SelfCheckError, run_in_own_process
 
 
@@ -39,12 +39,15 @@ class SystemReport(BaseModel):
     sample_raster_ok: bool
 
 
-def create_app(settings: Settings) -> FastAPI:
+def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
     services = Services(settings)
+    rules = rules or Rules()
+    rules.names = lambda: services.network.names if services.network else frozenset()
+    rules.changes_from_host_only = services.keeps_changes_to_host
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        services.start()
+        services.start(app)
         yield
         services.stop()
 
@@ -53,7 +56,7 @@ def create_app(settings: Settings) -> FastAPI:
         openapi_url="/api/openapi.json", lifespan=lifespan,
     )  # fmt: skip
     app.state.services = services
-    app.add_middleware(LocalRequestsOnly)
+    app.add_middleware(Guard, rules=rules)
     report: list[SystemReport] = []
     checking = Lock()
 
@@ -72,7 +75,7 @@ def create_app(settings: Settings) -> FastAPI:
                     raise HTTPException(500, f"The self-check failed: {error}") from error
             return report[0]
 
-    for part in (sources, search, datasets, table, browse):
+    for part in (sources, search, datasets, table, browse, network):
         app.include_router(part.router)
 
     @app.get("/api/{path:path}", include_in_schema=False)
@@ -86,6 +89,7 @@ def create_app(settings: Settings) -> FastAPI:
 
 def create_dev_app() -> FastAPI:
     """Used by `geodacat serve --reload`, which needs an importable function."""
-    settings = Settings(data_dir=default_data_dir(), web_dir=default_web_dir())
+    port = int(os.environ.get("GEODACAT_PORT", DEFAULT_PORT))
+    settings = Settings(data_dir=default_data_dir(), web_dir=default_web_dir(), port=port)
     settings.create_folders()
     return create_app(settings)

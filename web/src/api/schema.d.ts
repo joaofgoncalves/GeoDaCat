@@ -77,6 +77,26 @@ export interface paths {
         patch: operations["changeSource"];
         trace?: never;
     };
+    "/api/sources/{source_id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reveal Source
+         * @description Opens a source, or a folder in it, in Windows Explorer on this computer.
+         */
+        post: operations["revealSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sources/{source_id}/scan": {
         parameters: {
             query?: never;
@@ -91,6 +111,26 @@ export interface paths {
          * @description `accept_missing` confirms that files which are gone were really deleted.
          */
         post: operations["scanSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Unreadable
+         * @description Reads the files again that could not be read.
+         */
+        post: operations["retryUnreadable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -269,6 +309,8 @@ export interface paths {
         /**
          * Export Image
          * @description A picture of the dataset as a file, in exactly the size that was asked for.
+         *
+         *     Scale bar and north arrow are left out where nobody knows the position on Earth.
          */
         get: operations["exportImage"];
         put?: never;
@@ -390,10 +432,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Access */
+        get: operations["getAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Client
+         * @description The small program that opens folders from links on other computers.
+         */
+        get: operations["getClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Network */
+        get: operations["getNetwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Network
+         * @description Switching on may have Windows ask for an administrator, and waits for the answer.
+         */
+        patch: operations["changeNetwork"];
+        trace?: never;
+    };
+    "/api/network/surroundings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Surroundings
+         * @description Takes a second or two, because Windows has to be asked.
+         */
+        get: operations["getSurroundings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/locations/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Location
+         * @description Where a file or a source is for another computer. The client asks this.
+         */
+        get: operations["getLocation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Access
+         * @description What the interface may offer to the person in front of it.
+         */
+        Access: {
+            /** Is Host */
+            is_host: boolean;
+            /** May Change */
+            may_change: boolean;
+            /** Computer */
+            computer: string;
+            /** Shared */
+            shared: boolean;
+            /** Has Client */
+            has_client: boolean;
+        };
         /** BoxArea */
         BoxArea: {
             /**
@@ -624,6 +780,8 @@ export interface components {
             preview_version: string | null;
             /** Full Path */
             full_path: string;
+            /** Network Path */
+            network_path: string | null;
             /** Members */
             members: string[];
             /** Problem */
@@ -844,6 +1002,11 @@ export interface components {
             /** Unlisted */
             unlisted: number;
         };
+        /** Location */
+        Location: {
+            /** Path */
+            path: string;
+        };
         /** MapAnswer */
         MapAnswer: {
             /** Shapes */
@@ -892,6 +1055,28 @@ export interface components {
              * @default 1500
              */
             limit?: number;
+        };
+        /** NetworkChange */
+        NetworkChange: {
+            /** On */
+            on?: boolean | null;
+            /** Changes From Host Only */
+            changes_from_host_only?: boolean | null;
+        };
+        /** NetworkState */
+        NetworkState: {
+            /** On */
+            on: boolean;
+            /** Changes From Host Only */
+            changes_from_host_only: boolean;
+            /** Running */
+            running: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Addresses */
+            addresses: string[];
+            /** Let In */
+            let_in: boolean;
         };
         /** NewSource */
         NewSource: {
@@ -1149,10 +1334,16 @@ export interface components {
         Source: {
             /** Id */
             id: number;
+            /** Uid */
+            uid: string;
             /** Name */
             name: string;
             /** Path */
             path: string;
+            /** Network Path */
+            network_path: string | null;
+            /** Own Network Path */
+            own_network_path: string | null;
             /** Online */
             online: boolean;
             /** Paused */
@@ -1199,6 +1390,8 @@ export interface components {
             name?: string | null;
             /** Paused */
             paused?: boolean | null;
+            /** Network Path */
+            network_path?: string | null;
             schedule?: components["schemas"]["Schedule"] | null;
             /** List Only */
             list_only?: boolean | null;
@@ -1218,6 +1411,11 @@ export interface components {
             exclude?: string[];
             /** Max Depth */
             max_depth?: number | null;
+        };
+        /** Surroundings */
+        Surroundings: {
+            /** Public Networks */
+            public_networks: string[];
         };
         /**
          * SystemReport
@@ -1433,11 +1631,73 @@ export interface operations {
             };
         };
     };
+    revealSource: {
+        parameters: {
+            query?: {
+                folder?: number | null;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     scanSource: {
         parameters: {
             query?: {
                 accept_missing?: boolean;
             };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retryUnreadable: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 source_id: number;
@@ -1758,6 +2018,13 @@ export interface operations {
                 quality?: number;
                 dpi?: number;
                 transparent?: boolean;
+                title?: string;
+                scale_bar?: boolean;
+                north_arrow?: boolean;
+                /** @description its name, below the map */
+                coordinate_system?: boolean;
+                /** @description at once, from the small preview */
+                draft?: boolean;
             };
             header?: never;
             path: {
@@ -1965,6 +2232,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Places"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Access"];
+                };
+            };
+        };
+    };
+    getClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkState"];
+                };
+            };
+        };
+    };
+    changeNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getSurroundings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Surroundings"];
+                };
+            };
+        };
+    };
+    getLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
                 };
             };
             /** @description Validation Error */

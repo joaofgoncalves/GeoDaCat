@@ -4,7 +4,7 @@ from pathlib import Path
 import demo_data
 import fixtures
 import pytest
-from api_helpers import BASE, Scanned, wait_until_idle
+from api_helpers import BASE, HOST, Scanned, wait_until_idle
 from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
@@ -30,7 +30,7 @@ def data(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[fixtures.
 
 @pytest.fixture
 def client(settings: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(settings), base_url=BASE) as opened:
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as opened:
         yield opened
 
 
@@ -47,7 +47,7 @@ def scanned(demo: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Sc
     settings = Settings(data_dir=ours, web_dir=ours)
     settings.create_folders()
     before = fixtures.snapshot(demo)
-    with TestClient(create_app(settings), base_url=BASE) as client:
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
         answer = client.post("/api/sources", json={"path": f'"{demo}"'})
         assert answer.status_code == 201, answer.text
         yield Scanned(client, demo, wait_until_idle(client, answer.json()["id"]))

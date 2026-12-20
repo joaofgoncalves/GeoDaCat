@@ -31,7 +31,7 @@ It does not run as a Windows service: services cannot see mapped drives or use t
 ### Rules the code must always keep
 
 1. **Never write inside crawled folders.** GDAL can leave `.aux.xml` files and GeoPackage can leave `-wal`/`-shm` files, so open read-only, send GDAL side files to our own folder, and test with a before/after file comparison.
-2. **One bad file never stops a scan.** Extraction runs in worker processes with a time limit; a crash marks that file "unreadable" and the scan goes on.
+2. **One bad file never stops a scan.** Extraction runs in worker processes with a time limit; a crash marks that file "unreadable" and the scan goes on. Unreadable files are tried again after an update that reads more, or on request.
 3. **An unreachable drive is "offline", not "deleted".** If a large share of a source vanishes at once, hold the change and ask.
 4. **Cloud-only files** (OneDrive placeholders) are listed but not opened, because opening downloads them.
 5. **What the scan found and what the user typed are stored apart.** A rescan never overwrites user edits.
@@ -64,7 +64,7 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 ### Looking inside
 
 - **Attribute table:** vector layers and tables inside databases open beside the results. Rows are read as they come into view; sorting, text search and a summary of each column work on the whole table. Choosing a row shows its shape on the map. The file is closed again 20 seconds after the last look, so that it can be renamed or deleted.
-- **Image export:** one dataset or all results (at most 500, as a ZIP). PNG, JPEG, WebP or TIFF; the size of the longer side in pixels, centimetres or inches, up to 6,000 pixels; resolution, quality and transparent background.
+- **Image export:** one dataset or all results (at most 500, as a ZIP). PNG, JPEG, WebP or TIFF; the size of the longer side in pixels, centimetres or inches, up to 6,000 pixels; resolution, quality and transparent background. A title, a scale bar, a north arrow and the name of the coordinate system can be added around the map, never on it. Scale and true north are measured on the globe at the centre of the map; where the scale differs clearly elsewhere, the image says so. The dialog shows the result as it is put together.
 - Files that are only a table (XLSX, DBF, CSV without coordinates) are not catalogued yet.
 
 ### Search
@@ -86,8 +86,14 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 ### Opening data
 
 - **On the host:** "Open folder" shows the file selected in Explorer.
-- **On other PCs:** each source also stores its network path. With GeoDaCat Client installed the button opens Explorer; without it, "Copy path".
-- **Safety:** the link carries only a dataset ID and the client asks its own configured host for the path. A website therefore cannot send a PC to a hostile share.
+- **On other PCs:** they see the network path of each file. GeoDaCat finds it by itself for shares, mapped drives and shared folders; the user can correct it in the options of a source. With GeoDaCat Client installed the button opens Explorer; without it, "Copy path".
+- **Safety:** the link carries only the name of the computer and an id. The client asks the user before it trusts a computer, then asks that computer for the path, and opens only network paths on the private network ([ADR 12](adr/0012-use-from-other-computers.md)).
+
+### Use from other computers
+
+- Off until switched on, at the computer GeoDaCat runs on. The dialog shows the address for the browser, and warns about what would keep others out: the firewall, a network that Windows treats as public, folders that are not shared.
+- No login. One switch, "Allow changes only from this computer", leaves others searching, looking and exporting.
+- The client's setup program can be downloaded from the catalogue itself.
 
 ### Formats
 
@@ -101,7 +107,7 @@ Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and sh
 
 ### Interface
 
-Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Panels resize and collapse.
+Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Panels resize and collapse. Sources are listed by name or with full paths, sorted by name, size, last scan or age, and grouped by drive if wanted. The choice also applies to the folders in the results and is remembered.
 
 - **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
 - **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.

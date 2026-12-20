@@ -176,7 +176,13 @@ def read_asset(path: Path, format_name: str) -> list[Dataset]:
 
 
 def draw_preview(
-    path: Path, format_name: str, layer: str, kind: str, output: Output, on_network: bool
+    path: Path,
+    format_name: str,
+    layer: str,
+    kind: str,
+    output: Output,
+    on_network: bool,
+    crs: str | None = None,
 ) -> Picture:
     """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
@@ -185,13 +191,13 @@ def draw_preview(
         source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
         if source is None:
             raise NoPreview("The layer is no longer in the file.")
-        return draw_vector(source, output)
+        return draw_vector(source, output, crs)
     if ds.RasterCount == 0:
         part = open_subdataset(ds, layer, fmt)
         if part is None:
             raise NoPreview("The raster is no longer in the file.")
-        return draw_raster(part, layer, output, on_network)
-    return draw_raster(ds, path.stem, output, on_network)
+        return draw_raster(part, layer, output, on_network, crs)
+    return draw_raster(ds, path.stem, output, on_network, crs)
 
 
 def open_table(path: Path, format_name: str, layer: str) -> Table:

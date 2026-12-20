@@ -1,19 +1,23 @@
 """Folders that GeoDaCat catalogues."""
 
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from geodacat.api.browse import check_server
+from geodacat.api.datasets import open_in_explorer
+from geodacat.api.security import AnyCaller, host_only
 from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
 from geodacat.crawl.schedule import Schedule, next_due
-from geodacat.paths import cloud_drive
+from geodacat.paths import cloud_drive, extended
 
 router = APIRouter(prefix="/api", tags=["sources"])
 Activity = Literal["listing", "reading", "drawing", "paused", "idle"]
@@ -37,8 +41,11 @@ class ScanRun(BaseModel):
 
 class Source(BaseModel):
     id: int
+    uid: str
     name: str
     path: str
+    network_path: str | None  # the same folder for other computers
+    own_network_path: str | None  # where the user gave it
     online: bool
     paused: bool
     include: list[str]
@@ -76,6 +83,7 @@ class NewSource(SourceOptions):
 class SourceChange(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     paused: bool | None = None
+    network_path: str | None = Field(default=None, max_length=32_000)  # empty: find it again
     schedule: Schedule | None = None
     list_only: bool | None = None
     options: SourceOptions | None = None
@@ -139,8 +147,11 @@ def next_scan(row: queries.Row, crawler: RunningCrawler) -> str | None:
 
 
 @router.post("/sources", operation_id="addSource", status_code=201)
-def add_source(new: NewSource, catalogue: OpenCatalogue, crawler: RunningCrawler) -> Source:
+def add_source(
+    new: NewSource, catalogue: OpenCatalogue, crawler: RunningCrawler, who: AnyCaller
+) -> Source:
     path = new.path.strip().strip('"')  # Windows copies paths with quotes around them
+    check_server(who, path)
     if not Path(path).is_absolute():
         raise HTTPException(400, r"Please give the full path, for example D:\GIS or \\NAS\GIS.")
     try:
@@ -169,6 +180,9 @@ def change_source(
             indexing.forget(db, source_id)
         if change.paused is not None:
             db.execute("UPDATE source SET paused = ? WHERE id = ?", (change.paused, source_id))
+        if change.network_path is not None:
+            address = checked_share(change.network_path)
+            db.execute("UPDATE source SET network_path = ? WHERE id = ?", (address, source_id))
         if change.schedule is not None:
             schedule = change.schedule.model_dump_json()
             db.execute("UPDATE source SET schedule = ? WHERE id = ?", (schedule, source_id))
@@ -182,6 +196,33 @@ def change_source(
         crawler.request(source_id)  # after saving, or the scan may still see the old settings
     crawler.wake()
     return one(source_id, catalogue, crawler)
+
+
+def checked_share(text: str) -> str | None:
+    text = text.strip().strip('"').replace("/", "\\").rstrip("\\")
+    if not text:
+        return None
+    if not re.fullmatch(r"\\\\[\w.-]+(\\[^\\:*?\"<>|]+)+", text):
+        raise HTTPException(400, r"Please give a network path such as \\NAS\GIS.")
+    return text
+
+
+@router.post("/sources/{source_id}/reveal", operation_id="revealSource", status_code=204,
+             dependencies=[Depends(host_only)])  # fmt: skip
+def reveal_source(source_id: int, catalogue: OpenCatalogue, folder: int | None = None) -> None:
+    """Opens a source, or a folder in it, in Windows Explorer on this computer."""
+    with catalogue.read() as db:
+        row = db.execute(
+            """SELECT s.path, coalesce(f.path, '') FROM source s
+               LEFT JOIN folder f ON f.source_id = s.id AND f.id = ? WHERE s.id = ?""",
+            (folder, source_id),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(404, "This folder is no longer in the catalogue.")
+    path = Path(row[0]) / row[1]
+    if not Path(extended(path)).is_dir():
+        raise HTTPException(409, f"{path} cannot be reached at the moment.")
+    open_in_explorer(path)
 
 
 @router.delete("/sources/{source_id}", operation_id="removeSource", status_code=204)
@@ -214,6 +255,16 @@ def scan_source(
     """`accept_missing` confirms that files which are gone were really deleted."""
     one(source_id, catalogue, crawler)
     crawler.request(source_id, accept_missing)
+    return one(source_id, catalogue, crawler)
+
+
+@router.post("/sources/{source_id}/retry", operation_id="retryUnreadable", status_code=202)
+def retry_unreadable(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> Source:
+    """Reads the files again that could not be read."""
+    one(source_id, catalogue, crawler)
+    with catalogue.write() as db:
+        jobs.retry_unreadable(db, source_id)
+    crawler.wake()
     return one(source_id, catalogue, crawler)
 
 

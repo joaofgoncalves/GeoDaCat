@@ -13,6 +13,7 @@ import uvicorn
 
 from geodacat import __version__
 from geodacat.api.app import create_app
+from geodacat.api.security import Rules
 from geodacat.config import PORT_ATTEMPTS, Settings
 
 
@@ -66,13 +67,17 @@ def stop_when_parent_closes_stdin(server: uvicorn.Server) -> None:
     threading.Thread(target=wait, name="watch-launcher", daemon=True).start()
 
 
-def serve(settings: Settings, exit_with_parent: bool = False) -> None:
+def serve(settings: Settings, exit_with_parent: bool = False, rules: Rules | None = None) -> None:
     settings.create_folders()
     log_to_file(settings)
     sock = bind_first_free_port(settings.host, settings.port)
     url = f"http://{settings.host}:{sock.getsockname()[1]}"
     config = uvicorn.Config(
-        create_app(settings), log_config=None, access_log=False, timeout_graceful_shutdown=5
+        create_app(settings, rules),
+        log_config=None,
+        access_log=False,
+        proxy_headers=False,
+        timeout_graceful_shutdown=5,
     )
     server = AnnouncingServer(config, url)
     if exit_with_parent:
@@ -82,6 +87,7 @@ def serve(settings: Settings, exit_with_parent: bool = False) -> None:
 
 def serve_with_reload(settings: Settings) -> None:
     os.environ["GEODACAT_DATA_DIR"] = str(settings.data_dir.resolve())
+    os.environ["GEODACAT_PORT"] = str(settings.port)
     uvicorn.run(
         "geodacat.api.app:create_dev_app", factory=True, reload=True,
         reload_dirs=["server/geodacat"], host=settings.host, port=settings.port,

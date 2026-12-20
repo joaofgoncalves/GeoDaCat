@@ -4,10 +4,13 @@ import io
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 from PIL import Image
 from shapely.geometry.base import BaseGeometry
+
+from geodacat.geometry import measure
+from geodacat.preview.layout import Layout, compose
 
 SIZE = 512  # pixels of the longer side of an ordinary preview
 LARGEST = 6000  # more needs too much memory while drawing
@@ -30,6 +33,12 @@ class Output:
     dpi: int | None = None
     transparent: bool = True
     exact: bool = False  # enlarge small rasters to exactly this size
+    layout: Layout | None = None  # title, scale bar and north arrow around the picture
+
+    @classmethod
+    def from_json(cls, values: dict[str, Any]) -> Self:
+        layout = values.get("layout")
+        return cls(**{**values, "layout": Layout(**layout) if layout else None})
 
     @property
     def detail(self) -> int:
@@ -60,14 +69,31 @@ def fitted(image: Image.Image, output: Output) -> Image.Image:
     if factor == 1:
         return image
     size = (max(1, round(image.width * factor)), max(1, round(image.height * factor)))
+    if factor > 1 and not output.exact:
+        return image.resize(size, Image.Resampling.NEAREST)
+    return resized(image, size)
+
+
+def resized(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    factor = max(size) / max(image.size)
     if factor < 1:
         return image.resize(size, Image.Resampling.LANCZOS)
-    blocky = factor >= BLOCKY or not output.exact
+    blocky = factor >= BLOCKY
     return image.resize(size, Image.Resampling.NEAREST if blocky else Image.Resampling.BICUBIC)
 
 
-def encode(image: Image.Image, output: Output) -> bytes:
-    image = fitted(image, output)
+def encode(
+    image: Image.Image,
+    output: Output,
+    corners: Sequence[tuple[float, float]] = (),
+    crs: str | None = None,
+) -> bytes:
+    """`corners` and `crs` tell where the picture is. The scale bar and the arrow need them."""
+    if output.layout and not output.layout.is_empty:
+        ground = measure(corners, image.size, crs)
+        image = compose(image, output.size, output.layout, ground, resized)
+    else:
+        image = fitted(image, output)
     if output.format == "jpeg" or not output.transparent:
         paper = Image.new("RGB", image.size, "white")
         paper.paste(image, mask=image.getchannel("A") if image.mode == "RGBA" else None)
