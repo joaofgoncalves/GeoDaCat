@@ -17,6 +17,7 @@ interface Props {
   onNetwork: () => void;
   onBackups: () => void;
   onChanges: () => void;
+  onConnect: () => void;
   onGuide: () => void;
   onAbout: () => void;
 }
@@ -58,6 +59,7 @@ export function CommandBar(props: Props) {
                 {en.client.menu}
               </Menu.Item>
             )}
+            <Menu.Item onSelect={props.onConnect}>{en.connect.menu}</Menu.Item>
             <Menu.Separator />
             <Menu.Item onSelect={props.onGuide}>
               {t.guide} <kbd>F1</kbd>

@@ -10,10 +10,21 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
+import shapely
 from osgeo import gdal, osr
 from PIL import Image
 
-from geodacat.extract import borrowed, clouds, drawings, meshes, postgis, projects, scenes
+from geodacat.databases import is_database
+from geodacat.extract import (
+    borrowed,
+    clouds,
+    drawings,
+    handing,
+    meshes,
+    postgis,
+    projects,
+    scenes,
+)
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
@@ -277,3 +288,35 @@ def open_view(path: Path, format_name: str, layer: str, crs: str | None) -> View
         if ds is None:
             raise NoPreview("The raster is no longer in the file.")
     return View(ds, layer or path.stem, crs)
+
+
+def convert(task: dict[str, Any]) -> int | None:
+    """Writes a dataset into a new file. Raises NothingThere, or RuntimeError when it fails.
+
+    Returns the number of features, and None for rasters.
+    """
+    order = handing.Order(
+        task["out"], task["crs"], task["to_crs"],
+        shapely.from_wkb(task["clip"]) if task["clip"] else None, task["pixel"],
+    )  # fmt: skip
+    name, format_name, layer = task["name"], task["format"], task["layer"]
+    if is_database(task["path"]):
+        source, found = postgis.open_layer(task["path"], task["password"], layer)
+        return handing.convert_vector(source, found, task["to"], name, order)
+    path, fmt = Path(task["path"]), BY_NAME[format_name]
+    if task["kind"] == "raster":
+        if format_name in borrowed.PLUGINS:
+            raise RuntimeError("Only QGIS can convert this format.")
+        ds = scenes.open_scene(path) if format_name == scenes.FORMAT else open_dataset(path, fmt)
+        if ds.RasterCount == 0 and layer:
+            whole, ds = ds, open_subdataset(ds, layer, fmt)
+            del whole
+        if ds is None:
+            raise RuntimeError("The raster is no longer in the file.")
+        handing.convert_raster(ds, layer or path.stem, order)
+        return None
+    ds = open_dataset(path, fmt)
+    found = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
+    if found is None:
+        raise RuntimeError("The layer is no longer in the file.")
+    return handing.convert_vector(ds, found, task["to"], name, order)

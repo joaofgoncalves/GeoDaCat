@@ -8,6 +8,7 @@ import { FilterPanel } from "../filters/FilterPanel";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { ClientDialog } from "../network/ClientDialog";
+import { ConnectDialog } from "../network/ConnectDialog";
 import { NetworkDialog } from "../network/NetworkDialog";
 import { ChangesDialog } from "../organise/ChangesDialog";
 import { ProjectsPanel } from "../organise/ProjectsPanel";
@@ -34,7 +35,7 @@ const GuideDialog = lazy(() => import("../help/GuideDialog"));
 
 export function App() {
   const [dialog, setDialog] = useState<
-    "add" | "database" | "about" | "guide" | "network" | "backups" | "changes" | null
+    "add" | "database" | "about" | "guide" | "network" | "backups" | "changes" | "connect" | null
   >(null);
   const sources = useSources();
   const narrow = useNarrow();
@@ -58,6 +59,7 @@ export function App() {
         onNetwork={() => setDialog("network")}
         onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
+        onConnect={() => setDialog("connect")}
         onGuide={() => setDialog("guide")}
         onAbout={() => setDialog("about")}
       />
@@ -82,6 +84,7 @@ export function App() {
       {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
       {dialog === "backups" && <BackupsDialog onClose={() => setDialog(null)} />}
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}
+      {dialog === "connect" && <ConnectDialog onClose={() => setDialog(null)} />}
       <ClientDialog />
       <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
       {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}

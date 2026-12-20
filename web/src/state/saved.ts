@@ -6,7 +6,7 @@ export function searchOf({ query, view, trail }: SavedSearch): Search | null {
   if (!query) return null;
   const { source = null, folder = null, project = null } = query;
   const { year_from = null, year_to = null, ...others } = query.choices ?? {};
-  const { day_from = null, day_to = null, ...values } = others;
+  const { day_from = null, day_to = null, day_touches: _, ...values } = others;
   const choices: Search["choices"] = {};
   for (const [facet, chosen] of Object.entries(values)) {
     if (chosen.length > 0) choices[facet as Facet] = chosen;

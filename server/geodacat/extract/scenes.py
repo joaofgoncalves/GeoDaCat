@@ -92,6 +92,11 @@ class Product:
         finally:
             gdal.VSIFCloseL(handle)
 
+    def picture(self) -> str | None:
+        """The true-colour picture that comes with a Sentinel-2 product, in its finest version."""
+        found = [f for f in self.files if re.search(r"_TCI(_10m)?\.jp2$", f, re.IGNORECASE)]
+        return found[0] if found else None
+
     def parts(self) -> list[Part]:
         """The bands that can lie on top of each other, each in its finest version."""
         best: dict[str, Part] = {}
@@ -176,17 +181,23 @@ def stack(product: Product, parts: list[Part]) -> Any:
     return raster
 
 
+def radar_files(product: Product) -> dict[str, str]:
+    """By polarisation, the one that was sent first."""
+    files = {m[1].upper(): f for f in product.files if (m := SENTINEL1_BAND.search(f))}
+    return dict(sorted(files.items(), key=lambda entry: entry[0] in ("VH", "HV")))
+
+
 def radar(product: Product) -> Any | None:
     """Sentinel-1 images lie askew and carry only control points, so they are turned north."""
-    files = {m[1].upper(): f for f in product.files if (m := SENTINEL1_BAND.search(f))}
+    files = radar_files(product)
     if not files or "_SLC_" in product.name.upper():
         return None  # single looks are complex numbers in strips that do not line up
     turned = [
         gdal.Warp("", product.address(file), format="VRT", dstSRS="EPSG:4326", dstNodata=0)
-        for _, file in sorted(files.items(), key=lambda entry: entry[0] in ("VH", "HV"))
+        for file in files.values()
     ]
     raster = gdal.BuildVRT("", turned, separate=True)
-    for i, polarisation in enumerate(sorted(files, key=lambda p: p in ("VH", "HV")), 1):
+    for i, polarisation in enumerate(files, 1):
         raster.GetRasterBand(i).SetDescription(polarisation)
     raster.SetMetadataItem("LOOK", "radar", HINTS)
     raster.parts_stay_open = turned
@@ -338,8 +349,12 @@ def read_scene(path: Path, fmt: Format) -> list[Dataset]:
     found = describe(raster, layer="", name=product.name, fmt=fmt)
     for band, part in zip(found.facts["bands"], parts, strict=False):
         band |= {"meaning": part.meaning or None, "wavelength": part.micrometres,
-                 "file": PurePosixPath(part.file).name}  # fmt: skip
+                 "file": part.file}  # fmt: skip
+    if not parts:
+        for band, file in zip(found.facts["bands"], radar_files(product).values(), strict=False):
+            band["file"] = file
     found.facts["scene"] = scene.to_json()
+    found.facts["picture"] = product.picture()
     return [found]
 
 

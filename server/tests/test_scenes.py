@@ -147,7 +147,10 @@ def test_a_scene_in_a_stac_catalogue(sky: Scanned) -> None:
     about = item["properties"]
     assert (about["datetime"], about["platform"]) == ("2023-07-14T11:21:19Z", "sentinel-2b")
     assert (about["eo:cloud_cover"], about["sat:orbit_state"]) == (34.5, "descending")
+    band = item["assets"]["B04"]
+    assert band["href"].startswith("/vsizip/") and band["href"].endswith("_B04_10m.jp2")
     red = next(b for b in item["assets"]["data"]["bands"] if b["name"] == "B04")
+    assert band["bands"] == [red]
     assert (red["eo:common_name"], red["eo:center_wavelength"]) == ("red", 0.665)
 
 

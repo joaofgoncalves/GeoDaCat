@@ -57,6 +57,7 @@ Dates are also read from names such as `Orthophoto_2023-05-31`.
 ## The map
 
 - The tools on the map search in a rectangle, in a polygon or around a point. The eye keeps the search on what the map shows.
+- The button with a file takes the search area from a GeoJSON, KML, GPX or GeoPackage file, or from a zipped shapefile.
 - You can look for data that *touches*, lies *inside* or *covers* the area.
 - Datasets too small to draw are shown as numbers. Click one to zoom in.
 - The globe button changes between a detailed map from the internet and a simple one that needs no connection.
@@ -98,8 +99,14 @@ Every change can be undone: right away, or later under **⋮ → Recent changes*
 
 The download button above the list exports all results. The one in the selection bar exports only what you picked.
 
+- **Data** makes a copy of the data itself: cut to the search area or to what the map shows, in another format, coordinate system or pixel size. Your files stay as they are. Several vector layers go into one GeoPackage. This is only possible on the computer GeoDaCat runs on.
+- **Layers for QGIS** saves a small `.qlr` file. Drag it into QGIS, and the data opens from where it lies. Scenes arrive as a group with one layer per band.
 - **Images** saves previews as PNG, JPEG, WebP or TIFF, in pixels or in a printed size, with a title, a scale bar and a north arrow if you like.
 - **List of datasets** saves what the catalogue knows: GeoPackage with footprints for QGIS and ArcGIS, CSV for Excel, GeoJSON, or STAC for Earth observation tools.
+
+## Asking from QGIS or Python
+
+**⋮ → Connect QGIS** shows an address for other programs. QGIS 3.40 or newer searches the catalogue there under **Layer → Add Layer → Add Layer from STAC Catalog**, by area, date and source. Python does the same with `pystac-client`.
 
 ## Data without a place
 

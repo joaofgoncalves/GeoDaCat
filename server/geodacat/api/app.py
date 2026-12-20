@@ -14,15 +14,18 @@ from starlette.types import Scope
 
 from geodacat import __version__
 from geodacat.api import (
+    areas,
     backups,
     browse,
     datasets,
     lists,
     network,
+    orders,
     organise,
     repair,
     search,
     sources,
+    stac,
     table,
     updates,
     views,
@@ -110,13 +113,14 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
 
     for part in (
         sources, search, organise, datasets, table, lists, browse, network, repair, backups,
-        updates, views,
+        updates, views, orders, stac, areas,
     ):  # fmt: skip
         app.include_router(part.router)
 
+    @app.get("/stac/{path:path}", include_in_schema=False)
     @app.get("/api/{path:path}", include_in_schema=False)
     def unknown(path: str) -> None:
-        raise HTTPException(404, f"There is no /api/{path}.")
+        raise HTTPException(404, f"There is nothing at {path}.")
 
     if (settings.web_dir / "index.html").is_file():
         app.mount("/", Pages(directory=settings.web_dir, html=True), name="web")

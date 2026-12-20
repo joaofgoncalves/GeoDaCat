@@ -75,6 +75,8 @@ class Choices(Frozen):
     # Both days belong to the range. Where only the year is known, the whole year must lie in it.
     day_from: date | None = None
     day_to: date | None = None
+    # Any day in common is enough, as programs expect that ask over STAC.
+    day_touches: bool = False
 
 
 class Query(Frozen):

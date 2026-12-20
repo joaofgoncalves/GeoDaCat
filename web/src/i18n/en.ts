@@ -868,7 +868,67 @@ export const en = {
     title: "Export",
     all: "Export all results",
     pictures: "Images…",
+    data: "Data: cut or convert…",
+    qgis: "Layers for QGIS",
     list: "List of datasets…",
+    one: "Export",
+    qgisSaved: "Open the saved .qlr file, or drag it into QGIS. It shows the data where it lies.",
+  },
+  data: {
+    title: (n: number, name?: string) => (name ? `Copy ${name}` : `Copy ${datasets(n)}`),
+    explain: "GeoDaCat writes a new file. Yours stay as they are.",
+    raster: "Rasters as",
+    vector: "Vector data as",
+    rasters: {
+      tif: "GeoTIFF, cloud optimised",
+      original: "The files as they are",
+    },
+    vectors: {
+      gpkg: "GeoPackage, all layers in one file",
+      geojson: "GeoJSON",
+      shp: "Shapefile",
+      fgb: "FlatGeobuf",
+      csv: "CSV with shapes as text",
+      original: "The files as they are",
+    },
+    area: "Area",
+    areas: {
+      whole: "Everything",
+      search: "Only the search area",
+      view: "Only what the map shows",
+    },
+    crs: "Coordinate system",
+    crsKeep: "As in the data",
+    crsHint: "Empty keeps the one of the data. Or a code such as EPSG:4326.",
+    pixel: "Pixel size",
+    pixelHint: "Empty keeps it. Otherwise in the units of the coordinate system.",
+    untouched: "Files that are copied as they are cannot be cut or changed.",
+    others: "Point clouds, 3D models and projects are copied as they are.",
+    submit: "Make the copy",
+    running: (done: number, total: number, name: string) =>
+      total === 1 ? `Writing ${name}…` : `Writing ${name}, ${number(done + 1)} of ${number(total)}`,
+    starting: "Preparing…",
+    stop: "Stop",
+    ready: (size: string) => `Ready, ${size}.`,
+    save: "Save",
+    skipped: (names: string[]) => `Outside of the area: ${list(names)}`,
+    failed: "Could not be copied:",
+    most: (n: number) => `At most ${number(n)} datasets can be copied at a time.`,
+    mostNumber: 200,
+  },
+  connect: {
+    menu: "Connect QGIS…",
+    title: "Search the catalogue from QGIS",
+    text: "Other programs can ask this catalogue directly, in the form that satellite archives use (STAC). QGIS needs version 3.40 or newer.",
+    steps: [
+      "In QGIS, choose Layer → Add Layer → Add Layer from STAC Catalog.",
+      "Make a new connection with any name and this address:",
+      "Choose an area, dates or a source to see what there is.",
+    ],
+    copy: "Copy the address",
+    copied: "The address was copied.",
+    other:
+      "To open data in QGIS, the menu Export → Layers for QGIS is the direct way: it works with every format. Python finds the same with pystac-client. GeoDaCat has to be running.",
   },
   lists: {
     title: (n: number) => `Save a list of ${datasets(n)}`,
@@ -1014,6 +1074,10 @@ export const en = {
     polygon: "Search in a polygon",
     circle: "Search around a point",
     follow: "Search only what the map shows",
+    file: "Search in an area from a file",
+    fileHint: "GeoJSON, KML, GPX, GeoPackage or a zipped shapefile",
+    inexact: (shapes: number) =>
+      `The file has ${number(shapes)} shapes. The search uses one outline around all of them.`,
     drawing: {
       box: "Drag a rectangle. Esc cancels.",
       polygon: "Click the corners. Double-click to finish, Esc cancels.",
@@ -1092,6 +1156,10 @@ export const en = {
 };
 
 const datasets = (n: number) => (n === 1 ? "1 dataset" : `${number(n)} datasets`);
+const list = (names: string[]) =>
+  names.length > 8
+    ? `${names.slice(0, 8).join(", ")} and ${number(names.length - 8)} more`
+    : names.join(", ");
 const quoted = (names: string[]) => names.map((name) => `“${name}”`).join(", ");
 
 /** A moment as people say it: today at 14:05. */

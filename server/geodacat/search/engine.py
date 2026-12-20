@@ -283,10 +283,11 @@ def choice(snapshot: Snapshot, query: Query, facet: str) -> Mask | None:
         if start is None and end is None:
             return None
         mask = snapshot.last_day < NEVER
+        touches = query.choices.day_touches
         if start is not None:
-            mask &= snapshot.first_day >= np.datetime64(start)
+            mask &= (snapshot.last_day if touches else snapshot.first_day) >= np.datetime64(start)
         if end is not None:
-            mask &= snapshot.last_day <= np.datetime64(end)
+            mask &= (snapshot.first_day if touches else snapshot.last_day) <= np.datetime64(end)
         return mask
     wanted: frozenset[str] = getattr(query.choices, facet)
     if not wanted:

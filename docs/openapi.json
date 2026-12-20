@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "paths": {
     "/api/health": {
@@ -3248,6 +3248,205 @@
           }
         }
       }
+    },
+    "/api/orders": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Order Data",
+        "description": "Begins to write the copy. The answer has the number to ask for its progress.",
+        "operationId": "orderData",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{uid}": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Get Order",
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Cancel Order",
+        "operationId": "cancelOrder",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{uid}/file": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Fetch Order",
+        "operationId": "fetchOrder",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Read Area",
+        "description": "The body is the file. It is read by a protected process and deleted at once.",
+        "operationId": "readArea",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundArea"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3789,6 +3988,11 @@
               }
             ],
             "title": "Day To"
+          },
+          "day_touches": {
+            "type": "boolean",
+            "title": "Day Touches",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -4911,6 +5115,24 @@
         ],
         "title": "FacetValue"
       },
+      "Failure": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "Failure"
+      },
       "FileProblem": {
         "properties": {
           "asset_uid": {
@@ -5139,6 +5361,42 @@
           "kind"
         ],
         "title": "FootprintProperties"
+      },
+      "FoundArea": {
+        "properties": {
+          "points": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "exact": {
+            "type": "boolean",
+            "title": "Exact"
+          },
+          "shapes": {
+            "type": "integer",
+            "title": "Shapes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "exact",
+          "shapes"
+        ],
+        "title": "FoundArea"
       },
       "FoundPair": {
         "properties": {
@@ -5677,7 +5935,8 @@
               "gpkg",
               "geojson",
               "csv",
-              "stac"
+              "stac",
+              "qlr"
             ],
             "title": "Format"
           }
@@ -5871,6 +6130,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "day_touches": false,
                 "format": [],
                 "geometry": [],
                 "hint": [],
@@ -6276,6 +6536,149 @@
         ],
         "title": "OneFile"
       },
+      "OrderRequest": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "wishes": {
+            "$ref": "#/components/schemas/Wishes",
+            "default": {
+              "raster": "tif",
+              "vector": "gpkg"
+            }
+          },
+          "clip": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BoxArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PolygonArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CircleArea"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DatasetArea"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "type",
+                  "mapping": {
+                    "box": "#/components/schemas/BoxArea",
+                    "circle": "#/components/schemas/CircleArea",
+                    "dataset": "#/components/schemas/DatasetArea",
+                    "polygon": "#/components/schemas/PolygonArea"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "title": "OrderRequest"
+      },
+      "OrderState": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ready",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "type": "array",
+            "title": "Failed"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "state",
+          "total",
+          "done",
+          "name",
+          "problem",
+          "skipped",
+          "failed",
+          "file",
+          "size"
+        ],
+        "title": "OrderState"
+      },
       "Place": {
         "properties": {
           "name": {
@@ -6670,7 +7073,8 @@
               "level": [],
               "tile": [],
               "cloud": [],
-              "hint": []
+              "hint": [],
+              "day_touches": false
             }
           },
           "pictures": {
@@ -6693,6 +7097,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "day_touches": false,
                 "format": [],
                 "geometry": [],
                 "hint": [],
@@ -7199,6 +7604,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "day_touches": false,
                 "format": [],
                 "geometry": [],
                 "hint": [],
@@ -8423,6 +8829,67 @@
         ],
         "title": "Wanted",
         "description": "`source`: the whole source lies in `folder` now. `files`: look for missing files there;\nof one source, of one file, or all. Without a folder, everywhere in the catalogue."
+      },
+      "Wishes": {
+        "properties": {
+          "raster": {
+            "type": "string",
+            "enum": [
+              "tif",
+              "original"
+            ],
+            "title": "Raster",
+            "default": "tif"
+          },
+          "vector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "gpkg",
+                  "geojson",
+                  "shp",
+                  "fgb",
+                  "csv"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "original"
+              }
+            ],
+            "title": "Vector",
+            "default": "gpkg"
+          },
+          "crs": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[A-Za-z]+:\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crs"
+          },
+          "pixel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pixel"
+          }
+        },
+        "type": "object",
+        "title": "Wishes",
+        "description": "How the data should come out."
       }
     }
   }

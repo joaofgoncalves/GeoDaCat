@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from "react";
-import { explain, type Selection } from "../api/client";
+import type { Selection } from "../api/client";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
-import { save } from "./save";
+import { saveList } from "./save";
 
 const t = en.lists;
 const FORMATS = ["gpkg", "csv", "geojson", "stac"] as const;
@@ -28,14 +28,7 @@ export function ListDialog(props: { what: Selection; count: number; onClose: () 
     setBusy(true);
     setProblem(null);
     try {
-      const answer = await fetch("/api/lists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ what, format }),
-      });
-      if (!answer.ok) throw new Error(explain(await answer.json().catch(() => null)));
-      const name = /filename="(.+?)"/.exec(answer.headers.get("content-disposition") ?? "")?.[1];
-      save(await answer.blob(), name ?? `datasets.${format}`);
+      await saveList(what, format);
       dispatch({ do: "notify", text: t.saved(count) });
       onClose();
     } catch (error) {

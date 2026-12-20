@@ -1889,6 +1889,10 @@ summary {
   margin-top: 16px;
 }
 
+.field[hidden] {
+  display: none;
+}
+
 .field {
   display: grid;
   gap: 4px;
@@ -3473,4 +3477,60 @@ kbd,
   white-space: nowrap;
   background: rgb(20 30 38 / 75%);
   border-radius: 3px;
+}
+
+/* ---------- copies of data, and other programs ---------- */
+
+.order {
+  display: grid;
+  gap: 12px;
+}
+
+.order .progress {
+  display: grid;
+  gap: 6px;
+}
+
+.order progress {
+  width: 100%;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  font-weight: 500;
+  color: #ffffff;
+  text-decoration: none;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+a.button:hover {
+  background: var(--accent-hover);
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  margin: 14px 0;
+}
+
+.address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.address code {
+  flex: 1;
+  padding: 4px 10px;
+  font: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  background: var(--canvas);
+  border-radius: 4px;
 }

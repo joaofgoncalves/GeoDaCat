@@ -4,7 +4,6 @@ import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
 import { ExportMenu } from "../export/ExportMenu";
-import { ListDialog } from "../export/ListDialog";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
 import { SelectionBar } from "../organise/SelectionBar";
@@ -55,7 +54,6 @@ export function Results({ isClosed }: { isClosed: boolean }) {
   }, []);
 
   const [exporting, setExporting] = useState<"all" | "marked" | null>(null);
-  const [listing, setListing] = useState<"all" | "marked" | null>(null);
   const some = exporting === "marked" && !state.allMarked;
   const wanted = async () => {
     const body = { query: queryOf(state), sort: sortOf(state), descending: state.descending };
@@ -84,8 +82,9 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           <ExportMenu
             className="icon-button"
             label={en.exportMenu.all}
+            what={() => ({ query: queryOf(state) })}
+            count={results.total}
             onPictures={() => setExporting("all")}
-            onList={() => setListing("all")}
           />
         )}
         {(state.view === "gallery" || ranked) && (
@@ -133,13 +132,6 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           onClose={() => setExporting(null)}
         />
       )}
-      {listing && (
-        <ListDialog
-          what={listing === "marked" ? selectionOf(state) : { query: queryOf(state) }}
-          count={listing === "marked" && !state.allMarked ? state.marked.size : results.total}
-          onClose={() => setListing(null)}
-        />
-      )}
       <ActiveFilters />
       {results.error ? (
         <p className="bad pad" role="alert">
@@ -172,8 +164,9 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           className="plain"
           label={en.selection.export}
           withText
+          what={() => selectionOf(state)}
+          count={state.allMarked ? results.total : state.marked.size}
           onPictures={() => setExporting("marked")}
-          onList={() => setListing("marked")}
         />
       </SelectionBar>
     </section>

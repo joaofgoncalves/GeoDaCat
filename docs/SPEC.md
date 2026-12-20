@@ -98,6 +98,13 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 - Off until switched on. Then GeoDaCat asks GitHub once a day for the newest version and shows it in the status bar. The question says nothing about the user or the catalogue. Nothing is downloaded by itself.
 - An open window that belongs to an older version offers to load the new one.
 
+### Handing on data
+
+- **Copies:** datasets or whole results (at most 200) as new files: cut to the search area, to the view of the map or not at all; as cloud-optimised GeoTIFF, GeoPackage, GeoJSON, Shapefile, FlatGeobuf or CSV; in any EPSG system and pixel size; or the files as they are. Without another system or size, the pixels stay exactly the same. The copy is written into GeoDaCat's own temporary folder by a reader process, offered as a download, and deleted after an hour. Only on the host.
+- **QGIS:** a layer definition file (`.qlr`) opens datasets from where they lie.
+- **STAC API** at `/stac`, read-only: a collection per source, an item per dataset with a place, search by area, date, source and id ([STAC API 1.0](https://github.com/radiantearth/stac-api-spec)).
+- **Search area from a file:** one outline around all shapes of a GeoJSON, KML, GPX, GeoPackage, FlatGeobuf, GML or zipped shapefile. The file is read by a protected process and deleted at once.
+
 ### Opening data
 
 - **On the host:** "Open folder" shows the file selected in Explorer.

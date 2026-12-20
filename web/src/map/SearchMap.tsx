@@ -18,9 +18,10 @@ import { usePlace } from "../organise/queries";
 import { PaneButtons } from "../shell/PaneButtons";
 import { hovered, onHover, setHovered } from "../state/hover";
 import { useAppState } from "../state/state";
+import { AreaFile } from "./AreaFile";
 import { AreaPanel } from "./AreaPanel";
 import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
-import { type Bounds, setCamera } from "./camera";
+import { type Bounds, setCamera, setMapView } from "./camera";
 import { boundsOf, boundsOfShape, cornersOf, draw, ringOf, type Tool } from "./draw";
 import { ImageOnMap } from "./ImageOnMap";
 import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes } from "./layers";
@@ -113,6 +114,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     made.on("moveend", () => {
       const next = viewOf(made);
       setView(next);
+      setMapView(next);
       dispatch({ do: "moved", box: next });
     });
     const under = (event: MapMouseEvent): string | null =>
@@ -140,6 +142,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     return () => {
       observer.disconnect();
       setCamera(null);
+      setMapView(null);
       map.current = null;
       made.remove();
     };
@@ -330,6 +333,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           >
             <ScanEye size={15} />
           </ToolButton>
+          <AreaFile />
         </fieldset>
         <div>
           <ToolButton

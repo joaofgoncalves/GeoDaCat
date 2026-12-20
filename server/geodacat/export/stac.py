@@ -16,6 +16,7 @@ from urllib.parse import quote
 from geodacat.databases import is_database
 from geodacat.export.files import geometry
 from geodacat.export.records import Listed, Record
+from geodacat.scenes import FORMAT as SCENE
 
 VERSION = "1.1.0"
 PROJECTION = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
@@ -79,6 +80,8 @@ def item(one: Listed, links: list[Json] | None = None, collection: str | None = 
     asset: Json = {"href": address(record.path), "roles": [ROLE.get(record.kind, "data")]}
     if media := MEDIA.get(record.format):
         asset["type"] = media
+        if record.format == "GeoTIFF" and one.facts.get("cloud_optimized"):
+            asset["type"] += "; profile=cloud-optimized"
     asset["file:size"] = record.size_bytes
     if record.network_path and record.network_path != record.path:
         asset["alternate"] = {"network": {"href": address(record.network_path)}}
@@ -145,13 +148,46 @@ def item(one: Listed, links: list[Json] | None = None, collection: str | None = 
         "bbox": [record.west, record.south, record.east, record.north],
         "properties": properties,
         "links": links or [],
-        "assets": {"data": asset},
+        "assets": {"data": asset, **band_assets(one)},
     }
     if record.link:
         found["links"] = [*found["links"], {"rel": "about", "href": record.link}]
     if collection:
         found["collection"] = collection
     return found
+
+
+def band_assets(one: Listed) -> Json:
+    """The bands of a satellite scene as files, the way archives list them."""
+    if one.record.format != SCENE:
+        return {}
+    found: Json = {}
+    about = {b.get("file"): (i, b) for i, b in enumerate(one.facts.get("bands", []), 1)}
+    for file, path in files_of_scene(one):
+        ending = file.lower().rpartition(".")[2]
+        asset: Json = {"href": path if path.startswith("/vsi") else address(path)}
+        asset["type"] = MEDIA["JPEG 2000" if ending == "jp2" else "GeoTIFF"]
+        if file in about:
+            number, facts = about[file]
+            asset |= {"roles": ["data"], "bands": [band(facts, number)]}
+            found[facts.get("description") or f"band{number}"] = asset
+        else:
+            found["visual"] = asset | {"roles": ["visual"], "title": "Natural colours"}
+    return found
+
+
+def files_of_scene(one: Listed) -> list[tuple[str, str]]:
+    """Its picture and its bands, as named in the product and as a path that GDAL opens."""
+    path = PureWindowsPath(one.record.path)
+    ending = path.suffix.lower()
+    if ending in (".zip", ".tar"):
+        home = f"/vsi{ending[1:]}/{path.as_posix()}"
+    elif ending in (".safe", ".sen3"):
+        home = path.as_posix()
+    else:
+        home = path.parent.as_posix()
+    names = [one.facts.get("picture"), *(b.get("file") for b in one.facts.get("bands", []))]
+    return [(name, f"{home}/{name}") for name in names if name]
 
 
 TYPES = {"Byte": "uint8", "Int8": "int8", "UInt16": "uint16", "Int16": "int16",

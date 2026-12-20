@@ -170,6 +170,7 @@ def read(address: str, password: str | None) -> list[Dataset]:
             "comment": (about[0]["text"] or "")[:MAX_TEXT] or None if about else None,
             "is_view": bool(about) and about[0]["kind"] in ("v", "m"),
             "schema": schema,
+            "shape_column": column or None,
         }
         name = f"{table} ({column})" if several else table
         found.append(replace(one, name=name, layer=column if several else "", facts=facts))

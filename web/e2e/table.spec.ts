@@ -48,6 +48,46 @@ async function exportAll(page: Page, what: string) {
   await page.getByRole("menuitem", { name: what }).click();
 }
 
+async function exportOne(page: Page, what: string) {
+  const details = page.getByRole("region", { name: "Details" });
+  await details.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: what }).click();
+}
+
+test("cut data to an area from a file, and hand it on", async ({ page }) => {
+  const ring = [
+    [-9.16, 38.74],
+    [-9.12, 38.74],
+    [-9.12, 38.77],
+    [-9.16, 38.77],
+    [-9.16, 38.74],
+  ];
+  const study = JSON.stringify({ type: "Polygon", coordinates: [ring] });
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "Study area.geojson",
+    mimeType: "application/geo+json",
+    buffer: Buffer.from(study),
+  });
+  await expect(page.getByText("Study area").first()).toBeVisible();
+
+  await page.getByRole("option", { name: /Parcels/ }).click();
+  await exportOne(page, "Data: cut or convert…");
+  const dialog = page.getByRole("dialog", { name: "Copy Parcels" });
+  await expect(dialog.getByRole("radio", { name: /Only the search area/ })).toBeChecked();
+  await dialog.getByLabel("Vector data as").selectOption("geojson");
+  const file = await download(page, "Make the copy");
+  expect(file.name).toBe("Parcels.geojson");
+  const parcels = JSON.parse(file.data.toString("utf8")).features;
+  expect(parcels.length).toBeGreaterThan(0);
+  expect(parcels.length).toBeLessThan(503);
+  await expect(dialog.getByText(/^Ready, /)).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).first().click();
+
+  const arriving = page.waitForEvent("download");
+  await exportOne(page, "Layers for QGIS");
+  expect((await arriving).suggestedFilename()).toMatch(/^geodacat-layers-.+\.qlr$/);
+});
+
 test("save a list of the results and of a selection", async ({ page }) => {
   await exportAll(page, "List of datasets…");
   const dialog = page.getByRole("dialog", { name: "Save a list of 8 datasets" });
@@ -69,7 +109,7 @@ test("save a list of the results and of a selection", async ({ page }) => {
 
 test("export one image in a printed size, then all", async ({ page }) => {
   await page.getByRole("option", { name: /Roads/ }).click();
-  await page.getByRole("button", { name: "Export image", exact: true }).click();
+  await exportOne(page, "Images…");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: /PNG/ }).check();
   await dialog.getByLabel("Unit").selectOption("cm");
@@ -95,7 +135,7 @@ test("export one image in a printed size, then all", async ({ page }) => {
 
 test("a title, a scale bar and a north arrow around the map", async ({ page }) => {
   await page.getByRole("option", { name: /DTM_25m_2021/ }).click();
-  await page.getByRole("button", { name: "Export image", exact: true }).click();
+  await exportOne(page, "Images…");
   const dialog = page.getByRole("dialog");
   const draft = dialog.getByRole("img", { name: "Preview of the image" });
   const shape = () =>
@@ -122,7 +162,7 @@ test("a title, a scale bar and a north arrow around the map", async ({ page }) =
 
   // The choices are remembered, the text of the title is not.
   await page.getByRole("option", { name: /Roads/ }).click();
-  await page.getByRole("button", { name: "Export image", exact: true }).click();
+  await exportOne(page, "Images…");
   await expect(dialog.getByLabel("Scale bar")).toBeChecked();
   await expect(dialog.getByLabel("Text of the title")).toHaveValue("Roads");
   await page.keyboard.press("Escape");

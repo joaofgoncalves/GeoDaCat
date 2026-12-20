@@ -11,7 +11,10 @@ export interface Place {
 }
 
 /** The filters with a list of values. */
-export type Facet = Exclude<keyof Choices, "year_from" | "year_to" | "day_from" | "day_to">;
+export type Facet = Exclude<
+  keyof Choices,
+  "year_from" | "year_to" | "day_from" | "day_to" | "day_touches"
+>;
 
 /** What is being searched. The address of the page carries all of it. */
 export interface Search {

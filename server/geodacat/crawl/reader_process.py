@@ -19,9 +19,12 @@ from geodacat.crawl.protection import (
 )
 from geodacat.databases import is_database
 from geodacat.extract import postgis
+from geodacat.extract.areas import area_in
 from geodacat.extract.documents import read_documents
+from geodacat.extract.handing import NothingThere
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.reader import (
+    convert,
     draw_preview,
     fingerprint,
     open_table,
@@ -150,6 +153,13 @@ def look(task: Task) -> dict[str, Any]:
     return {"status": "read", "image": base64.b64encode(made).decode("ascii") if made else None}
 
 
+def write(task: Task) -> dict[str, Any]:
+    try:
+        return {"status": "read", "features": convert(task)}
+    except NothingThere:
+        return {"status": "outside"}
+
+
 LOOKS = ("view", "values", "statistics", "tile")
 
 
@@ -159,6 +169,10 @@ def answer(task: Task, read: Read) -> dict[str, Any]:
             return {"status": "read", "tables": postgis.list_tables(task["path"], task["password"])}
         if task["do"] == "draw":
             return picture(task)
+        if task["do"] == "area":
+            return {"status": "read", **area_in(Path(task["path"]))}
+        if task["do"] == "convert":
+            return write(task)
         if task["do"] in LOOKS:
             return look(task)
         return describe(task, read) if task["do"] == "read" else table(task)

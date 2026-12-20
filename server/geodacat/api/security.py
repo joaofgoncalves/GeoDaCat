@@ -18,7 +18,14 @@ from geodacat.network.addresses import is_loopback
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 QUESTIONS = frozenset(
-    {"/api/search", "/api/search/map", "/api/search/uids", "/api/lists"}
+    {
+        "/api/search",
+        "/api/search/map",
+        "/api/search/uids",
+        "/api/lists",
+        "/api/areas",
+        "/stac/search",
+    }
 )  # POST only because they are long
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 
@@ -58,7 +65,7 @@ def refusal(headers: dict[str, str], path: str, allowed_hosts: frozenset[str]) -
     origin = headers.get("origin")
     if origin is not None and urlsplit(origin).netloc.lower() != host.lower():
         return "Requests from other websites are not accepted."
-    if path.startswith("/api/") and headers.get("sec-fetch-site") == "cross-site":
+    if path.startswith(("/api/", "/stac")) and headers.get("sec-fetch-site") == "cross-site":
         return "Requests from other websites are not accepted."
     return None
 

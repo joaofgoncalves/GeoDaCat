@@ -173,6 +173,11 @@ class Crawler:
                 self.letting_go.daemon = True
                 self.letting_go.start()
 
+    def read_area(self, file: Path) -> dict[str, Any]:
+        """The outline of what is in a small file that somebody handed over."""
+        with self.looking:
+            return self.browser.local.ask({"do": "area", "path": str(file)})
+
     def _let_go(self) -> None:
         with self.looking:
             self.browser.close()

@@ -3,7 +3,6 @@ import {
   ChevronUp,
   Copy,
   FolderOpen,
-  ImageDown,
   Lightbulb,
   MapPin,
   Pencil,
@@ -16,6 +15,7 @@ import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
+import { ExportMenu } from "../export/ExportMenu";
 import {
   day,
   extent,
@@ -117,11 +117,16 @@ function Content({ dataset }: { dataset: Details }) {
         <button type="button" className="plain" onClick={copy}>
           <Copy size={15} /> {t.copyPath}
         </button>
-        {dataset.preview === "ready" && (
-          <button type="button" className="plain" onClick={() => setExporting(true)}>
-            <ImageDown size={15} /> {en.export.one}
-          </button>
-        )}
+        <ExportMenu
+          className="plain"
+          label={en.exportMenu.one}
+          withText
+          what={() => ({ uids: [dataset.uid] })}
+          count={1}
+          name={shownName(dataset)}
+          kind={dataset.kind}
+          onPictures={dataset.preview === "ready" ? () => setExporting(true) : undefined}
+        />
         {may_change && (
           <button type="button" className="plain" onClick={() => setEditing(true)}>
             <Pencil size={14} /> {t.edit}

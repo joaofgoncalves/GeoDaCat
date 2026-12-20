@@ -47,15 +47,15 @@ interface TableColumn {
 }
 
 const COLUMNS: TableColumn[] = [
-  { key: "name", sort: "name", width: "minmax(170px, 2.2fr)" },
+  { key: "name", sort: "name", width: "minmax(150px, 2.2fr)" },
   { key: "format", sort: "format", width: "minmax(78px, 0.7fr)" },
-  { key: "content", width: "minmax(136px, 1.1fr)" },
+  { key: "content", width: "minmax(118px, 1.1fr)" },
   { key: "crs", sort: "crs", width: "minmax(74px, 0.6fr)" },
   { key: "theme", width: "minmax(84px, 0.8fr)", from: 940 },
   { key: "year", sort: "year", width: "40px", right: true, from: 1000, unless: "month" },
-  { key: "acquired", sort: "acquired", width: "82px", right: true, when: "month" },
-  { key: "cloud", sort: "cloud", width: "48px", right: true, from: 760, when: "cloud" },
-  { key: "folder", sort: "folder", width: "minmax(90px, 1.5fr)" },
+  { key: "acquired", sort: "acquired", width: "82px", right: true, from: 760, when: "month" },
+  { key: "cloud", sort: "cloud", width: "48px", right: true, from: 860, when: "cloud" },
+  { key: "folder", sort: "folder", width: "minmax(80px, 1.5fr)" },
   { key: "size", sort: "size", right: true, width: "54px" },
   { key: "modified", sort: "modified", right: true, width: "78px", later: 1000 },
 ];

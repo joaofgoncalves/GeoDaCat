@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from geodacat.api.services import OpenCatalogue, SearchEngine
-from geodacat.export import files, stac
+from geodacat.export import files, qgis, stac
 from geodacat.export.records import listed
 from geodacat.organise.selection import Selection
 
@@ -17,12 +17,13 @@ WRITERS = {
     "geojson": (files.as_geojson, "application/geo+json", "geojson"),
     "csv": (files.as_csv, "text/csv; charset=utf-8", "csv"),
     "stac": (stac.as_zip, "application/zip", "zip"),
+    "qlr": (qgis.as_qlr, "application/x-qgis-layer-definition", "qlr"),
 }
 
 
 class ListRequest(BaseModel):
     what: Selection
-    format: Literal["gpkg", "geojson", "csv", "stac"]
+    format: Literal["gpkg", "geojson", "csv", "stac", "qlr"]
 
 
 @router.post("", operation_id="saveList", response_class=Response)
@@ -34,7 +35,7 @@ def save_list(wanted: ListRequest, catalogue: OpenCatalogue, find: SearchEngine)
         if not ids:
             raise HTTPException(404, "These datasets are no longer in the catalogue.")
         content = write(listed(db, ids))
-    kind = "stac" if wanted.format == "stac" else "datasets"
+    kind = {"stac": "stac", "qlr": "layers"}.get(wanted.format, "datasets")
     name = f"geodacat-{kind}-{date.today().isoformat()}.{ending}"
     return Response(
         content,

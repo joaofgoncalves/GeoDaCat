@@ -1181,6 +1181,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order Data
+         * @description Begins to write the copy. The answer has the number to ask for its progress.
+         */
+        post: operations["orderData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        /** Cancel Order */
+        delete: operations["cancelOrder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{uid}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch Order */
+        get: operations["fetchOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Area
+         * @description The body is the file. It is read by a protected process and deleted at once.
+         */
+        post: operations["readArea"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1404,6 +1479,11 @@ export interface components {
             day_from?: string | null;
             /** Day To */
             day_to?: string | null;
+            /**
+             * Day Touches
+             * @default false
+             */
+            day_touches?: boolean;
         };
         /** CircleArea */
         CircleArea: {
@@ -1728,6 +1808,13 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** Failure */
+        Failure: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
         /** FileProblem */
         FileProblem: {
             /** Asset Uid */
@@ -1813,6 +1900,18 @@ export interface components {
             uid: string;
             /** Kind */
             kind: string;
+        };
+        /** FoundArea */
+        FoundArea: {
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /** Exact */
+            exact: boolean;
+            /** Shapes */
+            shapes: number;
         };
         /** FoundPair */
         FoundPair: {
@@ -1973,7 +2072,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "gpkg" | "geojson" | "csv" | "stac";
+            format: "gpkg" | "geojson" | "csv" | "stac" | "qlr";
         };
         /** Location */
         Location: {
@@ -2046,6 +2145,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
              *         "hint": [],
@@ -2220,6 +2320,45 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** OrderRequest */
+        OrderRequest: {
+            what: components["schemas"]["Selection"];
+            /**
+             * @default {
+             *       "raster": "tif",
+             *       "vector": "gpkg"
+             *     }
+             */
+            wishes?: components["schemas"]["Wishes"];
+            /** Clip */
+            clip?: (components["schemas"]["BoxArea"] | components["schemas"]["PolygonArea"] | components["schemas"]["CircleArea"] | components["schemas"]["DatasetArea"]) | null;
+        };
+        /** OrderState */
+        OrderState: {
+            /** Uid */
+            uid: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "ready" | "failed" | "cancelled";
+            /** Total */
+            total: number;
+            /** Done */
+            done: number;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem: string | null;
+            /** Skipped */
+            skipped: string[];
+            /** Failed */
+            failed: components["schemas"]["Failure"][];
+            /** File */
+            file: string | null;
+            /** Size */
+            size: number | null;
+        };
         /** Place */
         Place: {
             /** Name */
@@ -2345,7 +2484,8 @@ export interface components {
              *       "level": [],
              *       "tile": [],
              *       "cloud": [],
-             *       "hint": []
+             *       "hint": [],
+             *       "day_touches": false
              *     }
              */
             choices?: components["schemas"]["Choices"];
@@ -2364,6 +2504,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
              *         "hint": [],
@@ -2542,6 +2683,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
              *         "hint": [],
@@ -2964,6 +3106,27 @@ export interface components {
             source?: number | null;
             /** Asset */
             asset?: string | null;
+        };
+        /**
+         * Wishes
+         * @description How the data should come out.
+         */
+        Wishes: {
+            /**
+             * Raster
+             * @default tif
+             * @enum {string}
+             */
+            raster?: "tif" | "original";
+            /**
+             * Vector
+             * @default gpkg
+             */
+            vector?: ("gpkg" | "geojson" | "shp" | "fgb" | "csv") | "original";
+            /** Crs */
+            crs?: string | null;
+            /** Pixel */
+            pixel?: number | null;
         };
     };
     responses: never;
@@ -5175,6 +5338,159 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    orderData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetchOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readArea: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundArea"];
+                };
             };
             /** @description Validation Error */
             422: {
