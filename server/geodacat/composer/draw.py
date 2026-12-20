@@ -1,0 +1,347 @@
+"""Draws pages. The only file that knows Cairo (ADR 14).
+
+A page is a function that draws on a `Sheet`. The same function makes the picture on the screen,
+PNG, PDF and SVG. Lengths are millimetres from the top left corner, sizes of text are points,
+colours are `#rrggbb`. Nothing here opens a file of the user.
+"""
+
+import io
+import math
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import Any, Literal
+
+import cairo
+import numpy as np
+from numpy.typing import NDArray
+from PIL import Image
+
+INCH = 25.4  # millimetres
+POINT = INCH / 72  # millimetres
+ROWS = 1024  # pixels in a strip of a large page
+MOST = 200_000_000  # pixels of a page
+
+# Every Windows has these. The later ones are for scripts that the chosen one does not have.
+FONT = "Segoe UI"
+OTHER_FONTS = ("Segoe UI", "Arial", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", "Nirmala UI")
+
+Array = NDArray[Any]
+Box = tuple[float, float, float, float]  # left, top, width, height
+Dash = Literal["solid", "dashed", "dotted", "dash-dot"]
+Blend = Literal["normal", "multiply"]
+Align = Literal["left", "middle", "right"]
+
+# In widths of the line. A round dot is a dash without length and with round ends. Cairo draws
+# such dots only when there is nothing else in the pattern, so between dashes they are square.
+DASHES: dict[Dash, tuple[float, ...]] = {
+    "solid": (),
+    "dashed": (5, 3),
+    "dotted": (0, 2.5),
+    "dash-dot": (7, 2.5, 1.2, 2.5),
+}
+THINNEST = 0.25  # millimetres; the dashes of thinner lines do not get any shorter
+
+
+@dataclass(frozen=True)
+class Line:
+    colour: str = "#1b2530"
+    width: float = 0.3
+    dash: Dash = "solid"
+    casing: str | None = None  # a second colour along both sides, as for roads
+    casing_width: float = 0.25  # on each side
+
+
+@dataclass(frozen=True)
+class Lettering:
+    size: float = 9  # points
+    colour: str = "#1b2530"
+    bold: bool = False
+    italic: bool = False
+    font: str = FONT
+    halo: str | None = None
+    halo_width: float = 0.5
+    align: Align = "left"
+
+
+Page = Callable[["Sheet"], None]
+
+
+def rgb(colour: str) -> tuple[float, float, float]:
+    value = int(colour.removeprefix("#"), 16)
+    return (value >> 16 & 255) / 255, (value >> 8 & 255) / 255, (value & 255) / 255
+
+
+def options() -> cairo.FontOptions:
+    """Letters keep their exact widths, or texts would be longer on the screen than in print."""
+    found = cairo.FontOptions()
+    found.set_hint_style(cairo.HINT_STYLE_NONE)
+    found.set_hint_metrics(cairo.HINT_METRICS_OFF)
+    found.set_antialias(cairo.ANTIALIAS_GRAY)
+    return found
+
+
+@lru_cache(maxsize=256)
+def face_of(font: str, bold: bool, italic: bool, letters: str) -> cairo.ToyFontFace:
+    """The chosen font, or the first other one that has all of these letters."""
+    slant = cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL
+    weight = cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL
+    size, plain = cairo.Matrix(10, 0, 0, 10), cairo.Matrix()
+    chosen = cairo.ToyFontFace(font, slant, weight)
+    for name in (font, *OTHER_FONTS):
+        face = cairo.ToyFontFace(name, slant, weight)
+        scaled = cairo.ScaledFont(face, size, plain, options())
+        glyphs: Any = scaled.text_to_glyphs(0, 0, letters, False)
+        if all(glyph.index for glyph in glyphs):  # 0 is the empty box
+            return face
+    return chosen
+
+
+class Sheet:
+    """A page that is being drawn."""
+
+    def __init__(self, pen: "cairo.Context[Any]", sharp: bool) -> None:
+        self.pen = pen
+        self.sharp = sharp  # PDF and SVG keep lines and texts as such
+        pen.set_font_options(options())
+        pen.set_line_join(cairo.LINE_JOIN_ROUND)
+
+    # ---------- where and how ----------
+
+    @contextmanager
+    def inside(self, box: Box) -> Iterator[None]:
+        """Nothing that is drawn here shows outside of the box."""
+        self.pen.save()
+        self.pen.rectangle(*box)
+        self.pen.clip()
+        try:
+            yield
+        finally:
+            self.pen.restore()
+
+    @contextmanager
+    def layer(self, opacity: float = 1, blend: Blend = "normal") -> Iterator[None]:
+        """What is drawn here becomes transparent as a whole, also where it lies over itself."""
+        if opacity >= 1 and blend == "normal":
+            yield
+            return
+        pen = self.pen
+        pen.push_group()
+        try:
+            yield
+        finally:
+            group = pen.pop_group()
+            pen.save()
+            pen.set_source(group)
+            if blend == "multiply":
+                pen.set_operator(cairo.OPERATOR_MULTIPLY)
+            pen.paint_with_alpha(opacity)
+            pen.restore()
+
+    # ---------- what ----------
+
+    def fill(self, box: Box, colour: str) -> None:
+        self.pen.rectangle(*box)
+        self.pen.set_source_rgb(*rgb(colour))
+        self.pen.fill()
+
+    def frame(self, box: Box, line: Line) -> None:
+        left, top, width, height = box
+        corners = [(left, top), (left + width, top), (left + width, top + height),
+                   (left, top + height)]  # fmt: skip
+        self.areas([[np.array(corners)]], None, line)
+
+    def picture(self, pixels: Array, box: Box, smooth: bool = True) -> None:
+        """Pixels with the channels red, green, blue, opacity, stretched over the box."""
+        left, top, width, height = box
+        rows, columns = pixels.shape[:2]
+        pen = self.pen
+        pen.save()
+        pen.rectangle(*box)
+        pen.clip()
+        pen.translate(left, top)
+        pen.scale(width / columns, height / rows)
+        pattern = cairo.SurfacePattern(surface_of(pixels))
+        pattern.set_filter(cairo.FILTER_GOOD if smooth else cairo.FILTER_NEAREST)
+        if not self.sharp:
+            # Or the outermost pixels would fade. A PDF stores the picture as it is.
+            pattern.set_extend(cairo.EXTEND_PAD)
+        pen.set_source(pattern)
+        pen.paint()
+        pen.restore()
+
+    def lines(self, parts: Iterable[Array], line: Line) -> None:
+        """Every part is an array of places."""
+        self.pen.new_path()
+        for part in parts:
+            self._way(part)
+        self._stroke(line)
+
+    def areas(
+        self, shapes: Iterable[Sequence[Array]], fill: str | None, outline: Line | None = None
+    ) -> None:
+        """Every shape is a list of rings. Rings inside another one are holes."""
+        pen = self.pen
+        pen.set_fill_rule(cairo.FILL_RULE_EVEN_ODD)
+        for rings in shapes:
+            pen.new_path()
+            for ring in rings:
+                self._way(ring)
+                pen.close_path()
+            if fill:
+                pen.set_source_rgb(*rgb(fill))
+                pen.fill_preserve()
+            if outline:
+                self._stroke(outline)
+        pen.new_path()
+
+    def circles(
+        self, places: Array, across: float, fill: str | None, outline: Line | None = None
+    ) -> None:
+        pen = self.pen
+        for x, y in places.tolist():
+            pen.new_path()
+            pen.arc(x, y, across / 2, 0, 2 * math.pi)
+            if fill:
+                pen.set_source_rgb(*rgb(fill))
+                pen.fill_preserve()
+            if outline:
+                self._stroke(outline)
+        pen.new_path()
+
+    def text(self, x: float, y: float, text: str, look: Lettering) -> float:
+        """`y` is the line the letters stand on. Returns the width."""
+        pen = self.pen
+        width = self.width(text, look)
+        x -= {"left": 0, "middle": width / 2, "right": width}[look.align]
+        if look.halo:
+            pen.new_path()
+            pen.move_to(x, y)
+            pen.text_path(text)
+            pen.set_dash([])
+            pen.set_line_width(2 * look.halo_width)
+            pen.set_source_rgb(*rgb(look.halo))
+            pen.stroke()
+        pen.move_to(x, y)
+        pen.set_source_rgb(*rgb(look.colour))
+        pen.show_text(text)  # stays text in a PDF, which can then be searched
+        pen.new_path()
+        return width
+
+    def width(self, text: str, look: Lettering) -> float:
+        letters = "".join(sorted({c for c in text if not c.isspace()}))
+        self.pen.set_font_face(face_of(look.font, look.bold, look.italic, letters))
+        self.pen.set_font_size(look.size * POINT)
+        return float(self.pen.text_extents(text).x_advance)
+
+    def _way(self, places: Array) -> None:
+        pen, points = self.pen, iter(places.tolist())
+        first = next(points, None)
+        if first is None:
+            return
+        pen.move_to(*first)
+        for x, y in points:
+            pen.line_to(x, y)
+
+    def _stroke(self, line: Line) -> None:
+        pen = self.pen
+        if line.casing:
+            pen.set_dash([])
+            pen.set_line_cap(cairo.LINE_CAP_BUTT)
+            pen.set_line_width(line.width + 2 * line.casing_width)
+            pen.set_source_rgb(*rgb(line.casing))
+            pen.stroke_preserve()
+        dashes = DASHES[line.dash]
+        is_round = line.dash == "dotted"
+        pen.set_line_cap(cairo.LINE_CAP_ROUND if is_round else cairo.LINE_CAP_BUTT)
+        pen.set_dash([part * max(line.width, THINNEST) for part in dashes])
+        pen.set_line_width(line.width)
+        pen.set_source_rgb(*rgb(line.colour))
+        pen.stroke()
+
+
+def surface_of(pixels: Array) -> cairo.ImageSurface:
+    """Cairo wants blue first and the colours multiplied by the opacity."""
+    rows, columns = pixels.shape[:2]
+    opacity = pixels[..., 3]
+    solid = bool((opacity == 255).all())
+    data = np.empty((rows, columns, 4), np.uint8)
+    if solid:
+        data[..., :3] = pixels[..., 2::-1]
+    else:
+        weight = opacity.astype(np.uint16)[..., None]
+        data[..., :3] = (pixels[..., 2::-1] * weight + 127) // 255
+    data[..., 3] = opacity
+    # Without the fourth channel a PDF needs no mask, which makes it smaller.
+    kind = cairo.FORMAT_RGB24 if solid else cairo.FORMAT_ARGB32
+    return cairo.ImageSurface.create_for_data(memoryview(data.reshape(-1)), kind, columns, rows)
+
+
+# ---------- files ----------
+
+
+def size_in_pixels(width: float, height: float, dpi: float) -> tuple[int, int]:
+    columns, rows = round(width / INCH * dpi), round(height / INCH * dpi)
+    if not 0 < columns * rows <= MOST:
+        raise ValueError("The page would have too many pixels.")
+    return columns, rows
+
+
+def strips(
+    page: Page, width: float, height: float, dpi: float, rows: int = ROWS,
+    background: str | None = "#ffffff",
+) -> Iterator[Array]:  # fmt: skip
+    """The page from top to bottom, piece by piece, so that large ones need little memory.
+
+    Pixels with the channels red, green, blue, opacity.
+    """
+    columns, total = size_in_pixels(width, height, dpi)
+    for top in range(0, total, rows):
+        count = min(rows, total - top)
+        surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, columns, count)
+        pen = cairo.Context(surface)
+        if background:
+            pen.set_source_rgb(*rgb(background))
+            pen.paint()
+        pen.translate(0, -top)
+        pen.scale(columns / width, total / height)
+        page(Sheet(pen, sharp=False))
+        surface.flush()
+        data = np.frombuffer(surface.get_data(), np.uint8).reshape(count, columns, 4)
+        pixels = data[..., [2, 1, 0, 3]]
+        if not background:
+            opacity = np.maximum(pixels[..., 3:], 1).astype(np.uint16)
+            pixels[..., :3] = (pixels[..., :3] * np.uint16(255) + opacity // 2) // opacity
+        yield pixels
+
+
+def png(
+    page: Page, width: float, height: float, dpi: float, background: str | None = "#ffffff"
+) -> bytes:
+    pixels = np.vstack(list(strips(page, width, height, dpi, background=background)))
+    out = io.BytesIO()
+    image = Image.fromarray(pixels[..., :3] if background else pixels)
+    image.save(out, "PNG", dpi=(dpi, dpi))
+    return out.getvalue()
+
+
+def pdf(page: Page, width: float, height: float, title: str = "") -> bytes:
+    out = io.BytesIO()
+    with cairo.PDFSurface(out, width / POINT, height / POINT) as surface:
+        if title:
+            surface.set_metadata(cairo.PDF_METADATA_TITLE, title)
+        surface.set_metadata(cairo.PDF_METADATA_CREATOR, "GeoDaCat")
+        pen = cairo.Context(surface)
+        pen.scale(1 / POINT, 1 / POINT)
+        page(Sheet(pen, sharp=True))
+    return out.getvalue()
+
+
+def svg(page: Page, width: float, height: float) -> bytes:
+    out = io.BytesIO()
+    with cairo.SVGSurface(out, width / POINT, height / POINT) as surface:
+        pen = cairo.Context(surface)
+        pen.scale(1 / POINT, 1 / POINT)
+        page(Sheet(pen, sharp=True))
+    return out.getvalue()

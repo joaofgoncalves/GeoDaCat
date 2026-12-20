@@ -67,6 +67,19 @@ def read_sample_raster() -> bool:
     return bool(-9.3 < west < east < -9.0 and 38.6 < south < north < 38.9)
 
 
+def draw_sample_page() -> bool:
+    """A small page, to see that Cairo is there and finds the fonts of Windows (ADR 14)."""
+    from geodacat.composer import draw
+
+    def page(sheet: draw.Sheet) -> None:
+        sheet.fill((10, 10, 10, 10), "#ff0000")
+        sheet.text(10, 30, "Elevação", draw.Lettering())
+
+    picture = next(draw.strips(page, 40, 40, 96))
+    is_red = picture[57, 57].tolist() == [255, 0, 0, 255]
+    return is_red and b"SegoeUI" in draw.pdf(page, 40, 40)
+
+
 def run() -> dict[str, Any]:
     import shapely
     from osgeo import gdal
@@ -80,8 +93,9 @@ def run() -> dict[str, Any]:
     features = sqlite_features()
     missing = sorted((set(RASTER_DRIVERS) - raster) | (set(VECTOR_DRIVERS) - vector))
     sample_ok = read_sample_raster()
+    page_ok = draw_sample_page()
     return {
-        "ok": not missing and all(features.values()) and sample_ok,
+        "ok": not missing and all(features.values()) and sample_ok and page_ok,
         "python": sys.version.split()[0],
         "gdal": gdal.__version__,
         "geos": shapely.geos_version_string,
@@ -91,6 +105,7 @@ def run() -> dict[str, Any]:
         "vector_formats": len(vector),
         "missing_drivers": missing,
         "sample_raster_ok": sample_ok,
+        "sample_page_ok": page_ok,
     }
 
 

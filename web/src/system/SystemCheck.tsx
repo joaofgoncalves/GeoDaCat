@@ -38,6 +38,7 @@ function Report({ report }: { report: SystemReport }) {
         <Fact name={t.raster}>{report.raster_formats}</Fact>
         <Fact name={t.vector}>{report.vector_formats}</Fact>
         <Fact name={t.sample}>{works(report.sample_raster_ok)}</Fact>
+        <Fact name={t.page}>{works(report.sample_page_ok)}</Fact>
         <Fact name={t.spatialIndex}>{works(report.sqlite_features.rtree)}</Fact>
         <Fact name={t.textSearch}>{works(report.sqlite_features.fts5)}</Fact>
         <Fact name={t.partialSearch}>{works(report.sqlite_features.trigram)}</Fact>

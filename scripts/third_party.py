@@ -14,7 +14,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = "see the page where you got this installer"  # the address of the repository, once public
-LEFT_OUT = {"lzo"}  # not used by any bundled file, removed by packaging/build.ps1
+# Not used by any bundled file, removed by packaging/build.ps1. Cairo brings fonts and GLib along,
+# but GeoDaCat uses it with the fonts of Windows and without GLib.
+LEFT_OUT = {
+    "lzo", "libglib", "fonts-conda-ecosystem", "fonts-conda-forge", "font-ttf-dejavu-sans-mono",
+    "font-ttf-inconsolata", "font-ttf-source-code-pro", "font-ttf-ubuntu",
+}  # fmt: skip
 # The package says MPL-1.1, which does not go with the GPL. The source files offer a choice.
 CHOICE = "MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later"
 CORRECTED = {"freexl": CHOICE, "libspatialite": CHOICE}

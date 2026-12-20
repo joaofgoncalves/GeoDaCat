@@ -3099,6 +3099,8 @@ export interface components {
             missing_drivers: string[];
             /** Sample Raster Ok */
             sample_raster_ok: boolean;
+            /** Sample Page Ok */
+            sample_page_ok: boolean;
         };
         /** Tag */
         Tag: {

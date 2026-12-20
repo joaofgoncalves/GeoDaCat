@@ -1,6 +1,6 @@
 # Making a release
 
-1. Raise the version in `server/geodacat/__init__.py`, `pixi.toml` and `web/package.json`.
+1. Raise the version, if that was not done at the start of the milestone, in `server/geodacat/__init__.py`, `pixi.toml` and `web/package.json`.
 2. `pixi run check-full`, `pixi run package`, `pixi run package-test`.
 3. Push a tag such as `v0.9.0`. GitHub builds the installer and makes a draft release. A person completes the notes and publishes it.
 

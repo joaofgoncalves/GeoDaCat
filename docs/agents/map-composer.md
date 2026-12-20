@@ -112,7 +112,7 @@ One JSON document per map, defined by Pydantic models in `server/geodacat/compos
 - The cache key is the dataset with the date and size of its file, the view, the resolution, and only those parts of the style that change what is read (field, breaks, band, ramp). Colour, width, order and opacity of vectors are not part of it, so changing them is instant.
 - Drafts stop after 2 seconds or 100,000 shapes and say so. Exports read everything, with the time limit of `export/orders.py`.
 
-**Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data.
+**Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data. A page is a function that draws on a `Sheet`; `strips`, `png`, `pdf` and `svg` call it. `pixi run python scripts/demo_page.py build/page` draws a page with everything that is hard, for looking at after each change here. `composer/frames.py` knows where a map lies: `Frame(crs, centre, scale, width, height)` with `bounds` for reading and `to_page` for drawing.
 
 **Answer quickly:** a frame request carries a number. When a newer one for the same frame is waiting, the older one is dropped before it starts. The browser moves and scales the last picture until the new one is there.
 
@@ -186,4 +186,9 @@ The licences in the table above and this comparison come from general knowledge;
 - Files stay locked in Explorer while they are open. `Lookers.close_later` closes them after 20 seconds.
 - Exports need a folder per process, or a second GeoDaCat deletes them (`orders.FOLDER`).
 - A dialog or panel over MapLibre needs a higher specificity in CSS than MapLibre's own rules.
+- Cairo leaves out a dash of length 0 unless the whole pattern is dots. So the dots between dashes are square (`draw.DASHES`).
+- Cairo multiplies colours by the opacity and wants blue first. `draw.surface_of` does both; never hand it a NumPy array directly.
+- Fading out half of the outermost pixels is what Cairo does with a stretched picture. `Sheet.picture` prevents it for pixels; a PDF stores the picture as it is.
+- Turn hinting off wherever texts are measured (`draw.options`), or a text has another width on the screen than in print.
+- Web Mercator and equal-area systems stretch one direction more than the other, by up to 1 % in Europe. A scale is then true on average of both (`Frame.unit`). Tests have to measure both ways.
 - Cairo knows only single letters: no joined scripts such as Arabic or Hindi. Choose a font that has the letters (`preview/layout.load` shows how) and accept the rest as a known limit.

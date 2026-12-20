@@ -77,9 +77,13 @@ $skipFolders = @(
     'Library\include', 'Library\lib\cmake', 'Library\lib\pkgconfig', 'Library\lib\tcl8.6', 'Library\lib\tk8.6',
     'Library\cmake', 'Library\mingw-w64', 'Library\share\doc', 'Library\share\man', 'Library\share\info',
     'Library\share\bash-completion', 'Library\share\icu',
+    # Cairo draws with the fonts of Windows and needs no GLib (LEFT_OUT in scripts\third_party.py).
+    'fonts', 'Library\share\gir-1.0', 'Library\share\glib-2.0', 'Library\lib\girepository-1.0', 'Library\lib\glib-2.0', 'Library\share\locale',
     'Lib\test', 'Lib\idlelib', 'Lib\tkinter', 'Lib\turtledemo', 'Lib\ensurepip', 'Lib\pydoc_data'
 ) | ForEach-Object { Join-Path $runtime $_ }
-$skipFiles = '*.lib', '*.pdb', '*.a', '*.pyc', 'lzo2.dll', 'tcl86t.dll', 'tk86t.dll', '_tkinter.pyd'
+$skipFiles = '*.lib', '*.pdb', '*.a', '*.pyc', 'lzo2.dll', 'tcl86t.dll', 'tk86t.dll', '_tkinter.pyd',
+    'cairo-gobject.dll', 'cairo-script-interpreter.dll', 'glib-2.0-*.dll', 'gio-2.0-*.dll', 'gobject-2.0-*.dll',
+    'gmodule-2.0-*.dll', 'gthread-2.0-*.dll', 'girepository-2.0-*.dll', 'gspawn-*.exe'
 $PSNativeCommandUseErrorActionPreference = $false
 robocopy $runtime "$app\runtime" /E /MT:16 /NFL /NDL /NJH /NJS /NP /XD @skipFolders '__pycache__' /XF @skipFiles | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Copying the runtime failed ($LASTEXITCODE)." }

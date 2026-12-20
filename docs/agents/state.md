@@ -7,8 +7,8 @@ Read this first when you take over. Keep it short and true: change it at the end
 ## Where things stand
 
 - **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M14. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
-- **In progress:** M15, the first milestone of the [map composer](map-composer.md), on the branch `milestone/M15`.
-- **Next card:** see the table in [M15](../plan/M15.md).
+- **In progress:** M15, the first milestone of the [map composer](map-composer.md), on the branch `milestone/M15`. Card M15-01 is done: the drawing engine works ([ADR 14](../adr/0014-one-drawing-engine.md)). Users see nothing of it yet.
+- **Next card:** M15-02 or M15-03 in [M15](../plan/M15.md). They touch different files.
 
 ## How the maintainer likes to work
 

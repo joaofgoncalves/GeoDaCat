@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "paths": {
     "/api/health": {
@@ -8767,6 +8767,10 @@
           "sample_raster_ok": {
             "type": "boolean",
             "title": "Sample Raster Ok"
+          },
+          "sample_page_ok": {
+            "type": "boolean",
+            "title": "Sample Page Ok"
           }
         },
         "type": "object",
@@ -8780,7 +8784,8 @@
           "raster_formats",
           "vector_formats",
           "missing_drivers",
-          "sample_raster_ok"
+          "sample_raster_ok",
+          "sample_page_ok"
         ],
         "title": "SystemReport",
         "description": "Result of the self-check: which libraries work on this computer."

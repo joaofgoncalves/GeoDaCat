@@ -1179,6 +1179,7 @@ export const en = {
     raster: "Raster formats",
     vector: "Vector formats",
     sample: "Read a test raster and place it on Earth",
+    page: "Draw a test page with text",
     spatialIndex: "Spatial index",
     textSearch: "Text search",
     partialSearch: "Search inside words",

@@ -57,6 +57,7 @@ class SystemReport(BaseModel):
     vector_formats: int
     missing_drivers: list[str]
     sample_raster_ok: bool
+    sample_page_ok: bool
 
 
 class Pages(StaticFiles):
