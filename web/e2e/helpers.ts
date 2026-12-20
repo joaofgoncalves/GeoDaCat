@@ -48,6 +48,11 @@ export async function addFolder(page: Page, folder: string) {
 /** Opens the interface with the demo data in it, whichever test ran before. */
 export async function openWithData(page: Page, server: Server) {
   await page.route(/^https:/, (route) => route.abort()); // works without internet
+  // A test file that ran before on this server may have added folders of its own.
+  const sources = await (await page.request.get("/api/sources")).json();
+  for (const source of sources as { id: number; path: string }[]) {
+    if (source.path !== server.demo) await page.request.delete(`/api/sources/${source.id}`);
+  }
   await page.goto("/");
   const welcome = page.getByText("Add a folder to begin");
   await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();

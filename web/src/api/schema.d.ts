@@ -786,6 +786,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{uid}/rows/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Row */
+        get: operations["getRow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Features
+         * @description The shapes of a layer in one view of the map.
+         */
+        get: operations["getFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lists": {
         parameters: {
             query?: never;
@@ -1793,6 +1830,33 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** DrawnFeature */
+        DrawnFeature: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "Feature";
+            properties: components["schemas"]["FeatureProperties"];
+            /** Geometry */
+            geometry: {
+                [key: string]: unknown;
+            };
+        };
+        /** DrawnFeatures */
+        DrawnFeatures: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "FeatureCollection";
+            /** Features */
+            features: components["schemas"]["DrawnFeature"][];
+            /** In View */
+            in_view: number;
+            /** Partial */
+            partial: boolean;
+        };
         /**
          * Edit
          * @description NULL means: not edited. For theme, '' says that there is none; for year, 0 does.
@@ -1831,6 +1895,13 @@ export interface components {
             name: string;
             /** Reason */
             reason: string;
+        };
+        /** FeatureProperties */
+        FeatureProperties: {
+            /** Fid */
+            fid: number;
+            /** V */
+            v: string | number | boolean | null;
         };
         /** FileProblem */
         FileProblem: {
@@ -1943,6 +2014,13 @@ export interface components {
             old: string;
             /** New */
             new: string;
+        };
+        /** FullRow */
+        FullRow: {
+            /** Columns */
+            columns: components["schemas"]["Column"][];
+            /** Cells */
+            cells: (string | number | boolean | null)[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -4687,6 +4765,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RowShape"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+                fid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FullRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getFeatures: {
+        parameters: {
+            query: {
+                west: number;
+                south: number;
+                east: number;
+                north: number;
+                /** @description degrees */
+                pixel: number;
+                column?: number | null;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawnFeatures"];
                 };
             };
             /** @description Validation Error */

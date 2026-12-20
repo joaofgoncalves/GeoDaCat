@@ -14,6 +14,37 @@ test("classes have a legend, and terrain its own colours", async ({ page, server
   await expect(panel.getByLabel("Colours")).toHaveValue("land");
 });
 
+test("a vector layer on the map, coloured by a field, and a measured way", async ({
+  page,
+  server,
+}) => {
+  await openWithData(page, server);
+  await page.getByRole("option", { name: /Parcels/ }).click();
+  await page.getByRole("button", { name: "Look closer" }).click();
+  const panel = page.getByRole("region", { name: "Layer on the map" });
+  await expect(panel.getByText("503 shapes here.")).toBeVisible();
+  await panel.getByLabel("Colour by").selectOption("class");
+  await expect(panel.getByRole("listitem").first()).toBeVisible();
+  const map = page.getByRole("region", { name: "Map of the footprints" });
+  await map.click({ position: { x: 380, y: 200 } });
+  const attributes = panel.getByRole("region", { name: "Attributes" });
+  await expect(attributes.getByText(/^Parcel \d+-\d+$/)).toBeVisible();
+  await check(page, "an open layer");
+  await panel.getByRole("button", { name: "Close the layer" }).click();
+  await expect(panel).toBeHidden();
+
+  await page.getByRole("button", { name: "Measure a length or an area" }).click();
+  for (const [x, y] of [
+    [300, 120],
+    [400, 120],
+    [400, 220],
+  ])
+    await map.click({ position: { x: x ?? 0, y: y ?? 0 } });
+  await expect(page.getByText(/^Length .+ km, area .+ km²$/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/^Length /)).toBeHidden();
+});
+
 test("look into a scene, read values, compare two dates", async ({ page, server }) => {
   await openWithData(page, server);
   await addFolder(page, resolve(server.work, "Satellite"));

@@ -1,6 +1,6 @@
 # What professional programs offer that GeoDaCat did not
 
-Written in December 2026, after version 0.9. It compares GeoDaCat with programs that people in remote sensing and GIS use to find, look at and hand on data:
+Written in December 2026, after version 0.9, and completed while it was carried out. It compares GeoDaCat with programs that people in remote sensing and GIS use to find, look at and hand on data:
 
 - **Earth observation archives:** [Copernicus Browser](https://documentation.dataspace.copernicus.eu/Applications/Browser.html), USGS EarthExplorer, Planet Explorer, STAC Browser
 - **Remote sensing programs:** ESA SNAP, ENVI, ERDAS Imagine, Catalyst
@@ -23,6 +23,7 @@ Programs without a link are compared from general knowledge, not from a fresh lo
 | Opening results in QGIS without searching for the files again | ArcGIS catalogue | A catalogue should hand over, not only point | **M12** |
 | Other programs ask the catalogue (STAC API) | GeoNetwork, all archives | QGIS and Python can search it directly | **M12** |
 | Search area from a file, coordinates or a grid tile | all archives | Study areas exist as files, scenes as tile names | **M12** |
+| Vector layers as they are: shapes on the map, coloured by a field, attributes at a click; measuring | every GIS | A preview cannot answer "which parcel is this?" | **M14** |
 | Overview of the whole collection, and what needs care | Voyager, ArcGIS Data Reviewer | Copies, missing pyramids and missing coordinate systems cost space and time | **M13** |
 | Coordinates under the mouse, scale | every GIS | Expected by anybody who reads maps | **M11** |
 | Dark interface | ENVI, SNAP, ERDAS, Planet | Images are judged better against a dark frame | **M13** |

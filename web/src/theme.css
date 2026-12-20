@@ -3830,3 +3830,13 @@ a.button:hover {
 [data-theme="dark"] .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+.probe .attributes > div {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) minmax(0, 1fr);
+}
+
+.attributes dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}

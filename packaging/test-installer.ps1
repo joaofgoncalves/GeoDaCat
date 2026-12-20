@@ -97,6 +97,25 @@ try {
         Assert ($image.Headers['Content-Type'] -eq "image/$format" -and $image.RawContentLength -gt 10000) "an image as $format"
     }
 
+    Step 'Look closer on the map, copy a part of the data, ask over STAC'
+    $terrain = $items | Where-Object name -eq 'DTM_25m_2021'
+    $view = Invoke-RestMethod "$url/api/datasets/$($terrain.uid)/view"
+    Assert ($view.looks[0].mode -eq 'relief') 'the terrain can be opened on the map'
+    $tile = Invoke-WebRequest "$url/api/datasets/$($terrain.uid)/tiles/10/486/392?bands=1&mode=relief&ramp=land&ranges=0:400"
+    Assert ($tile.StatusCode -eq 200 -and $tile.RawContentLength -gt 500) 'a tile of the map'
+    $shapes = Invoke-RestMethod "$url/api/datasets/$($parcels.uid)/features?west=-9.4&south=38.6&east=-8.9&north=38.95&pixel=0.0005"
+    Assert ($shapes.in_view -eq 503) "shapes on the map: $($shapes.in_view)"
+    $part = '{"type":"box","west":-9.16,"south":38.74,"east":-9.12,"north":38.77}'
+    $order = Invoke-RestMethod "$url/api/orders" -ContentType 'application/json' -Method Post -Body "{""what"":{""uids"":[""$($terrain.uid)"",""$($parcels.uid)""]},""clip"":$part,""wishes"":{""crs"":""EPSG:32629""}}"
+    foreach ($i in 1..60) {
+        $order = Invoke-RestMethod "$url/api/orders/$($order.uid)"
+        if ($order.state -ne 'running') { break }
+        Start-Sleep -Milliseconds 500
+    }
+    Assert ($order.state -eq 'ready' -and $order.failed.Count -eq 0) "a copy was made: $($order | ConvertTo-Json -Compress)"
+    $found = Invoke-RestMethod "$url/stac/search?limit=3"
+    Assert ($found.numberMatched -eq 8 -and $found.features.Count -eq 3) "datasets over STAC: $($found.numberMatched)"
+
     Step 'Tag a dataset, back up, and restore'
     $json = @{ ContentType = 'application/json'; Method = 'Post' }
     $change = Invoke-RestMethod "$url/api/tags/change" @json -Body "{""what"":{""uids"":[""$($parcels.uid)""]},""add"":[""kept""]}"

@@ -1,4 +1,14 @@
-import { Circle, Globe, Image, Maximize, Pentagon, ScanEye, Square, WifiOff } from "lucide-react";
+import {
+  Circle,
+  Globe,
+  Image,
+  Maximize,
+  Pentagon,
+  Ruler,
+  ScanEye,
+  Square,
+  WifiOff,
+} from "lucide-react";
 import {
   Map as MapLibre,
   type MapMouseEvent,
@@ -25,8 +35,10 @@ import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle }
 import { type Bounds, setCamera, setMapView } from "./camera";
 import { boundsOf, boundsOfShape, cornersOf, draw, ringOf, type Tool } from "./draw";
 import { ImageOnMap } from "./ImageOnMap";
+import { LayerOnMap } from "./LayerOnMap";
 import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes } from "./layers";
 
+import { type Measured, measure } from "./measure";
 import { Position } from "./Position";
 
 setWorkerUrl(workerUrl);
@@ -75,8 +87,10 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   const [view, setView] = useState<View | null>(null);
   const [width, setWidth] = useState(1000);
   const [tool, setTool] = useState<Tool | null>(null);
-  const toolNow = useRef<Tool | null>(null);
-  toolNow.current = tool;
+  const [measuring, setMeasuring] = useState(false);
+  const [measured, setMeasured] = useState<Measured | null>(null);
+  const toolNow = useRef<Tool | "measure" | null>(null);
+  toolNow.current = tool ?? (measuring ? "measure" : null);
   const [basemap, setBasemap] = useState<Basemap>(chosenBasemap);
   const [overlay, setOverlay] = useState(() => localStorage.getItem(PREVIEW_KEY) !== "false");
   const [state, dispatch] = useAppState();
@@ -261,8 +275,19 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   useEffect(() => {
     const made = map.current;
     if (!made || !ready) return;
-    showPreview(made, overlay && corners ? { url: window.location.origin + url, corners } : null);
-  }, [ready, overlay, corners, url]);
+    const isShown = overlay && corners && !state.image?.isVector;
+    showPreview(made, isShown ? { url: window.location.origin + url, corners } : null);
+  }, [ready, overlay, corners, url, state.image]);
+
+  // While somebody looks closer, the outlines of everything else step back.
+  const isLooking = state.image !== null;
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready || !made.getLayer(FILL)) return;
+    for (const layer of [FILL, "footprints-line"]) {
+      made.setLayoutProperty(layer, "visibility", isLooking ? "none" : "visible");
+    }
+  }, [ready, isLooking]);
 
   useEffect(() => {
     const made = map.current;
@@ -279,6 +304,16 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       },
     });
   }, [tool, dispatch, place]);
+
+  useEffect(() => {
+    const made = map.current;
+    if (!made || !ready || !measuring) return;
+    return measure(made, {
+      sketch: (points) => showFeature(made, points && { type: "LineString", coordinates: points }),
+      changed: setMeasured,
+      done: () => setMeasuring(false),
+    });
+  }, [ready, measuring]);
 
   const switchBasemap = useCallback(() => {
     const next = basemap === "online" ? "offline" : "online";
@@ -299,7 +334,17 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     <section className="map" aria-label={t.label}>
       <div className="map-canvas" ref={box} />
       {ready > 0 && map.current && <Position map={map.current} />}
-      {ready > 0 && map.current && state.image && !tool && (
+      {ready > 0 && map.current && state.image?.isVector && !tool && !measuring && (
+        <LayerOnMap
+          key={state.image.uid}
+          map={map.current}
+          ready={ready}
+          layer={state.image}
+          bounds={details?.uid === state.image.uid ? details.bounds : null}
+          onFit={fitImage}
+        />
+      )}
+      {ready > 0 && map.current && state.image && !state.image.isVector && !tool && !measuring && (
         <ImageOnMap
           key={state.image.uid}
           map={map.current}
@@ -321,7 +366,10 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
                 key={name}
                 label={t[name]}
                 pressed={tool === name}
-                onClick={() => setTool(tool === name ? null : name)}
+                onClick={() => {
+                  setMeasuring(false);
+                  setTool(tool === name ? null : name);
+                }}
               >
                 <Icon size={15} />
               </ToolButton>
@@ -347,6 +395,16 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           >
             <Maximize size={15} />
           </ToolButton>
+          <ToolButton
+            label={en.measure.tool}
+            pressed={measuring}
+            onClick={() => {
+              setTool(null);
+              setMeasuring(!measuring);
+            }}
+          >
+            <Ruler size={15} />
+          </ToolButton>
           <ToolButton label={t.preview} pressed={overlay} onClick={switchOverlay}>
             <Image size={15} />
           </ToolButton>
@@ -368,6 +426,10 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           >
             {en.cancel}
           </button>
+        </p>
+      ) : measuring ? (
+        <p className="map-note" role="status">
+          {measured ? en.measure.result(measured.length, measured.area) : en.measure.start}
         </p>
       ) : tool ? (
         <p className="map-note" role="status">

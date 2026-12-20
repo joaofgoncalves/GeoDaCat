@@ -1021,6 +1021,25 @@ export const en = {
       return failed > 0 ? `${text} ${number(failed)} could not be drawn.` : text;
     },
   },
+  vectorLayer: {
+    openHint: "Show the shapes on the map, colour them by a field and read their attributes",
+    label: "Layer on the map",
+    close: "Close the layer",
+    colour: "Colour by",
+    oneColour: "One colour",
+    other: "Others",
+    all: (n: number) => (n === 1 ? "1 shape here." : `${number(n)} shapes here.`),
+    some: (drawn: number, all: number, partial: boolean) =>
+      `${number(drawn)} of ${partial ? "more than " : ""}${number(all)} shapes here. Zoom in to see all.`,
+    click: "Click a shape to read its attributes.",
+    attributes: "Attributes",
+  },
+  measure: {
+    tool: "Measure a length or an area",
+    start: "Click along a way or around an area. Double-click to finish, Esc closes.",
+    result: (length: string, area: string | null) =>
+      area ? `Length ${length}, area ${area}` : `Length ${length}`,
+  },
   image: {
     open: "Look closer",
     openHint: "Show the image on the map in full detail, choose bands and read values",

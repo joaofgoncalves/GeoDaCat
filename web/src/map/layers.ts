@@ -5,6 +5,7 @@ import type {
   Map as MapLibre,
 } from "maplibre-gl";
 import type { MapAnswer } from "../api/client";
+import { LAYER } from "./colouring";
 
 /** Everything GeoDaCat draws on top of the background map. */
 
@@ -15,7 +16,7 @@ const FEATURE = "feature";
 export const PREVIEW = "preview";
 export const IMAGE = "image";
 /** Every source that GeoDaCat adds to the background. */
-export const OURS: ReadonlySet<unknown> = new Set([SHAPES, AREA, PREVIEW, IMAGE, FEATURE]);
+export const OURS: ReadonlySet<unknown> = new Set([SHAPES, AREA, PREVIEW, IMAGE, FEATURE, LAYER]);
 const HIGHLIGHT = "#d6246e";
 
 type Point = [number, number];

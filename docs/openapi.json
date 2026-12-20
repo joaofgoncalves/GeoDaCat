@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "paths": {
     "/api/health": {
@@ -2167,6 +2167,176 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RowShape"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/rows/{fid}": {
+      "get": {
+        "tags": [
+          "table"
+        ],
+        "summary": "Get Row",
+        "operationId": "getRow",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "fid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Fid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/features": {
+      "get": {
+        "tags": [
+          "table"
+        ],
+        "summary": "Get Features",
+        "description": "The shapes of a layer in one view of the map.",
+        "operationId": "getFeatures",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "west",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 540,
+              "minimum": -540,
+              "title": "West"
+            }
+          },
+          {
+            "name": "south",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 540,
+              "minimum": -540,
+              "title": "South"
+            }
+          },
+          {
+            "name": "east",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 540,
+              "minimum": -540,
+              "title": "East"
+            }
+          },
+          {
+            "name": "north",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 540,
+              "minimum": -540,
+              "title": "North"
+            }
+          },
+          {
+            "name": "pixel",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 10,
+              "exclusiveMinimum": 0,
+              "description": "degrees",
+              "title": "Pixel"
+            },
+            "description": "degrees"
+          },
+          {
+            "name": "column",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Column"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawnFeatures"
                 }
               }
             }
@@ -5030,6 +5200,62 @@
         ],
         "title": "Document"
       },
+      "DrawnFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/FeatureProperties"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "properties",
+          "geometry"
+        ],
+        "title": "DrawnFeature"
+      },
+      "DrawnFeatures": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/DrawnFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "in_view": {
+            "type": "integer",
+            "title": "In View"
+          },
+          "partial": {
+            "type": "boolean",
+            "title": "Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "features",
+          "in_view",
+          "partial"
+        ],
+        "title": "DrawnFeatures"
+      },
       "Edit": {
         "properties": {
           "title": {
@@ -5173,6 +5399,40 @@
           "reason"
         ],
         "title": "Failure"
+      },
+      "FeatureProperties": {
+        "properties": {
+          "fid": {
+            "type": "integer",
+            "title": "Fid"
+          },
+          "v": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fid",
+          "v"
+        ],
+        "title": "FeatureProperties"
       },
       "FileProblem": {
         "properties": {
@@ -5472,6 +5732,46 @@
           "new"
         ],
         "title": "FoundPair"
+      },
+      "FullRow": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "cells": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "columns",
+          "cells"
+        ],
+        "title": "FullRow"
       },
       "HTTPValidationError": {
         "properties": {

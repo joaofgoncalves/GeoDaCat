@@ -4,7 +4,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 ![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
 
-**Status:** version 0.13, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
+**Status:** version 0.14, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
 
 ## What it does
 
@@ -23,6 +23,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 **Looks inside**
 
 - Opens images on the map in full detail: band combinations, indices such as NDVI, histogram, values at a click, and two dates side by side.
+- Shows vector layers on the map, coloured by a field, with attributes at a click. Measures lengths and areas.
 - Opens attribute tables: sort, search, sum up a column, see a row on the map.
 
 **Hands on**

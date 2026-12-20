@@ -78,6 +78,16 @@ The coordinates under the mouse are at the foot of the map. Click them to change
 
 Large files without overviews can only be shown from close up. Until then you see the preview.
 
+## Looking closer at a vector layer
+
+**Look closer** works for vector layers too. The map shows the shapes as they are in the file.
+
+- **Colour by** colours them by a field: a scale for numbers, a colour each for the most frequent values.
+- **Click a shape** to read its attributes.
+- Where there are very many shapes, the largest are drawn first. The panel says so, and zooming in shows all of them.
+
+The ruler on the map measures a length or an area: click along the way, double-click to finish, `Esc` closes it.
+
 ## Looking inside a dataset
 
 - Click the preview to see it larger.

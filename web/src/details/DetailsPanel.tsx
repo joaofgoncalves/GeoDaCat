@@ -100,10 +100,17 @@ function Content({ dataset }: { dataset: Details }) {
           <button
             type="button"
             className="plain"
-            title={en.image.openHint}
+            title={isVector(dataset) ? en.vectorLayer.openHint : en.image.openHint}
             onClick={() => {
               layout.open("map");
-              dispatch({ do: "image", image: { uid: dataset.uid, name: sceneName(dataset) } });
+              dispatch({
+                do: "image",
+                image: {
+                  uid: dataset.uid,
+                  name: sceneName(dataset),
+                  isVector: isVector(dataset),
+                },
+              });
             }}
           >
             <ScanSearch size={15} /> {en.image.open}
@@ -230,9 +237,15 @@ function Preview({ dataset }: { dataset: Details }) {
   );
 }
 
-/** Rasters that can be shown pixel by pixel. */
-const canLookInto = ({ kind, position, drawn_place, online, facts }: Details) =>
-  kind === "raster" && position === "located" && !drawn_place && online && !!facts.transform;
+/** Drawings have shapes too, when GDAL reads them. */
+const isVector = ({ kind, format }: Details) => kind === "vector" || format === "DXF";
+
+/** Data that can be shown on the map itself, pixel by pixel or shape by shape. */
+const canLookInto = (dataset: Details) =>
+  dataset.position === "located" &&
+  !dataset.drawn_place &&
+  dataset.online &&
+  (isVector(dataset) || (dataset.kind === "raster" && !!dataset.facts.transform));
 
 /** Data that may need a word from the user about where it is. */
 const unplaced = ["missing", "doubtful", "picture"];

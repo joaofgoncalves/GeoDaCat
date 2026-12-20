@@ -3,7 +3,9 @@ from pathlib import Path
 from typing import Any
 
 import fixtures
+import numpy as np
 import pytest
+from api_helpers import Scanned
 from osgeo import gdal, ogr
 
 from geodacat.extract.reader import open_table, set_up_gdal
@@ -114,3 +116,40 @@ def test_unusual_values(tmp_path: Path) -> None:
     assert (big, day, raw, flag) == (str(2**60), "2024/05/01", "(3 bytes)", True)
     assert len(long) == 1001
     assert page["has_shapes"] is False
+
+
+def features(scanned: Scanned, name: str, view: tuple[float, ...], **more: Any) -> dict[str, Any]:
+    sides = dict(zip(("west", "south", "east", "north"), view, strict=True))
+    uid = scanned.item(name)["uid"]
+    found: dict[str, Any] = scanned.get(f"datasets/{uid}/features", pixel=1e-4, **sides, **more)
+    return found
+
+
+def test_the_shapes_in_a_view_of_the_map(scanned: Scanned) -> None:
+    everything = (-9.4, 38.6, -8.9, 38.95)
+    parcels = features(scanned, "Parcels", everything, column=0)
+    assert (parcels["in_view"], len(parcels["features"])) == (503, 503)
+    one = parcels["features"][0]
+    assert one["geometry"]["type"] in ("Polygon", "MultiPolygon")
+    assert one["properties"]["v"] is not None
+    row = scanned.get(f"datasets/{scanned.item('Parcels')['uid']}/rows/{one['properties']['fid']}")
+    assert row["cells"][0] == one["properties"]["v"]
+    assert row["columns"][0]["name"]
+    lon, lat = np.array(one["geometry"]["coordinates"][0][0][0]
+                        if one["geometry"]["type"] == "MultiPolygon"
+                        else one["geometry"]["coordinates"][0][0])  # fmt: skip
+    near = features(scanned, "Parcels", (lon - 0.002, lat - 0.002, lon + 0.002, lat + 0.002))
+    assert 0 < near["in_view"] < 100
+    assert features(scanned, "Parcels", (10, 10, 11, 11))["features"] == []
+    # The table still shows all rows afterwards.
+    uid = scanned.item("Parcels")["uid"]
+    assert scanned.get(f"datasets/{uid}/rows")["total"] == 503
+
+
+def test_too_many_shapes_are_thinned_out(scanned: Scanned, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("geodacat.extract.table.MOST_DRAWN", 100)
+    town = next(scanned.folder.rglob("Town.gpkg"))
+    for layer, count in (("Trees", 900), ("Parcels", 503)):
+        opened = open_table(town, "GeoPackage", layer)
+        found = opened.features((-9.4, 38.6, -8.9, 38.95), 1e-4, None)
+        assert (len(found["features"]), found["in_view"]) == (100, count)

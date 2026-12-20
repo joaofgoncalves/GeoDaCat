@@ -126,6 +126,14 @@ def table(task: Task) -> dict[str, Any]:
         return {"status": "read", **found.page(order, task["offset"], task["count"])}
     if task["do"] == "column":
         return {"status": "read", **found.summary(task["column"])}
+    if task["do"] == "row":
+        return {"status": "read", **found.row(task["fid"])}
+    if task["do"] == "features":
+        west, south, east, north = task["view"]
+        shown = found.features(
+            (west, south, east, north), task["pixel"], task["column"], task["crs"]
+        )
+        return {"status": "read", **shown}
     return {"status": "read", "shape": found.shape(task["fid"], task["crs"])}
 
 

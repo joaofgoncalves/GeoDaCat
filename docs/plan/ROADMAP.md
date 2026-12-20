@@ -20,6 +20,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M11 → v0.11** ✓ | Looking inside images: bands, full detail on the map, values, histogram, comparison | A burnt area is found by choosing bands and comparing two dates |
 | **M12 → v0.12** ✓ | Handing on data: clip, convert, QGIS, STAC API, search areas from files | Data of a study area arrives in QGIS without searching for a file |
 | **M13 → v0.13** ✓ | Overview of the collection, dark interface, design | The overview shows where space is lost; both looks pass the accessibility check |
+| **M14 → v0.14** ✓ | Vector layers on the map, measuring | A parcel is clicked and tells its attributes |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

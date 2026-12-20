@@ -37,6 +37,8 @@ export interface Search {
 export interface Picked {
   uid: string;
   name: string;
+  /** Shapes instead of pixels. */
+  isVector?: boolean;
 }
 
 export interface State extends Search {
