@@ -134,7 +134,7 @@ class Backups:
 
     def _state(self) -> list[int]:
         with self.catalogue.read() as db:
-            return [*db.execute("SELECT number, marks FROM revision").fetchone()]
+            return [*db.execute("SELECT number, marks, kept FROM revision").fetchone()]
 
     def has_news(self) -> bool:
         """The same catalogue twice would only push an older one out."""

@@ -110,6 +110,8 @@ describe("recent changes", () => {
     ["tags", { add: ["x", "y"], remove: [], count: 2 }, "“x”, “y” put on 2 datasets."],
     ["tags", { add: [], remove: ["x"], count: 1 }, "“x” taken from 1 dataset."],
     ["repair", { count: 1000 }, "1,000 files were repaired."],
+    ["map-renamed", { old: "A", new: "B" }, "The map “A” was renamed to “B”."],
+    ["map-removed", { name: "A" }, "The map “A” was deleted."],
     ["source-moved", { name: "GIS", to: "E:\\GIS" }, "GIS is at E:\\GIS now."],
   ])("are told in words: %s", (what, detail, text) => {
     expect(sayStep({ what, detail })).toBe(text);

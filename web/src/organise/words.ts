@@ -62,6 +62,14 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
       return en.searches.changed(name);
     case "search-removed":
       return en.searches.removed(name);
+    case "map-made":
+      return en.maps.made(name);
+    case "map-copied":
+      return en.maps.copied(name);
+    case "map-renamed":
+      return en.maps.renamed(d.old ?? "", d.new ?? "");
+    case "map-removed":
+      return en.maps.removed(name);
     case "repair":
       return en.repair.done(count);
     case "source-moved":

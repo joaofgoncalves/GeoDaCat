@@ -41,56 +41,53 @@ Words in the interface: *map*, *layer*, *page*, *legend*, *inset*, *steps* (grad
 
 ## The document
 
-One JSON document per map, defined by Pydantic models in `server/geodacat/composer/model.py`. The TypeScript types come from them with `pixi run contract`. Lengths on the page are millimetres, sizes of text are points, colours are `#rrggbb`, opacity runs from 0 to 1.
+One JSON document per map, defined by the Pydantic models in `server/geodacat/composer/model.py`. That file is the truth; this is how it looks today:
 
 ```jsonc
 {
   "version": 1,
-  "page": {"size": "A4", "width": 297, "height": 210, "margin": 10, "background": "#ffffff"},
+  "page": {"width": 297, "height": 210, "margin": 10, "background": "#ffffff"},
   "font": "Segoe UI",
   "layers": [                            // the first is drawn last, on top
     {
       "id": "l1", "kind": "vector", "dataset": "UID", "name": "Roads",
       "visible": true, "opacity": 1, "blend": "normal", "in_legend": true,
-      "style": {
+      "style": {                         // one look for each kind of shape
         "line": {"colour": "#7a3b12", "width": 0.4, "dash": "solid", "casing": null},
-        "by": null,                      // or categories, or steps
-        "label": null
+        "point": {"size": 2, "fill": "#2f66cf", "outline": null},
+        "area": {"fill": "#c9dcef", "outline": {"colour": "#2f66cf", "width": 0.2}}
       }
     },
-    {
-      "id": "l2", "kind": "raster", "dataset": "UID", "name": "Elevation",
-      "visible": true, "opacity": 1, "blend": "normal", "in_legend": true,
-      "style": {"look": "stretched", "band": 1, "ramp": "batlow", "reverse": false,
-                "low": 0, "high": 1200, "centre": null, "steps": null}
-    },
-    {"id": "base", "kind": "basemap", "basemap": "grey", "labels": true, "opacity": 1}
+    {"id": "l2", "kind": "raster", "dataset": "UID", "name": "Elevation"},
+    {"id": "l3", "kind": "footprints", "datasets": ["UID", "UID"], "style": {"fill": null}}
   ],
   "frames": [
     {
-      "id": "main", "role": "main",
+      "id": "main",
       "box": {"anchor": "top-left", "dx": 0, "dy": 14, "width": 200, "height": 160},
       "crs": null,                       // null: chosen automatically
       "centre": [-8.42, 41.55],          // longitude, latitude, so that it survives another system
       "scale": 25000,
-      "linked_to": null,                 // the id of a frame with the same centre and scale
-      "hidden": [],                      // layers left out of this frame
-      "border": true, "grid": null
+      "border": {"colour": "#1b2530", "width": 0.3}
     }
   ],
   "elements": [
-    {"id": "e1", "kind": "title", "text": "Flood risk", "size": 16,
-     "box": {"anchor": "top-left", "dx": 0, "dy": 0, "width": null, "height": null}},
-    {"id": "e2", "kind": "scale_bar", "frame": "main", "look": "blocks",
-     "box": {"anchor": "bottom-left", "dx": 0, "dy": 0, "width": null, "height": null}}
+    {"id": "e1", "kind": "title", "text": "Flood risk", "size": 16, "box": {"anchor": "top-left"}},
+    {"id": "e2", "kind": "scale_bar", "frame": "main", "box": {"anchor": "bottom-left"}},
+    {"id": "e3", "kind": "scale", "frame": "main", "box": {"anchor": "bottom"}},
+    {"id": "e4", "kind": "north_arrow", "frame": "main", "box": {"anchor": "bottom-right"}}
   ]
 }
 ```
 
-- **Positions hang on an anchor:** one of nine points of the area inside the margins, plus an offset towards the middle of the page. `null` as width or height means "as large as the content". While something is dragged, the nearest anchor is chosen on release. So a legend at the bottom right stays there when A4 becomes A3.
+Lengths on the page are millimetres, sizes of text are points, colours are `#rrggbb`, opacity runs from 0 to 1. The TypeScript types come from the models with `pixi run contract`.
+
+**The document holds only what the program can draw.** Each later ability brings its fields along, always with a default: styles of rasters, categories, steps and labels with M16; role (`detail`, `locator`), `linked_to`, hidden layers and grid of a map with M17; basemap layers with M18; notes with M19. `version` rises only when older documents have to be changed. Then write a step in `UPGRADES` and keep a document of every released version as a test (`test_model.py`).
+
+- **The name of a page size** is not stored, because it follows from the sides. The interface looks it up.
+- **Positions hang on an anchor:** one of nine points of the area inside the margins, plus an offset towards the middle of the page. From the middle itself, offsets lead right and down. `null` as width or height means "as large as the content". While something is dragged, the nearest anchor is chosen on release. So a legend at the bottom right stays there when A4 becomes A3.
 - **A new page size keeps all sizes in millimetres** and stretches only the main map, or all maps in equal parts when there are several. Offer "Enlarge everything" (text and lines grow along) as a button, not as the default.
-- **`version`** rises when an old document has to be changed on loading. Write one function per step from version to version, and keep a document of every released version as a test.
-- **Unknown datasets:** a layer also keeps `name` and the last known path. If the dataset has left the catalogue, the layer stays, says so, and offers "Choose replacement".
+- **Unknown datasets:** `GET /api/maps/UID` says for every dataset whether it is `ready`, `offline`, `missing` or `gone`. The layer stays with its name and style in each case, and the composer offers "Choose replacement".
 
 ## From document to page
 

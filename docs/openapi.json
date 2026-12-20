@@ -3658,6 +3658,300 @@
           }
         }
       }
+    },
+    "/api/maps": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "List Maps",
+        "operationId": "listMaps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MapEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Listmaps"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Add Map",
+        "operationId": "addMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Map",
+        "operationId": "getMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Save Map",
+        "description": "Not a step in the list of changes: the composer saves by itself, all the time (ADR 15).",
+        "operationId": "saveMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapChanges"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Rename Map",
+        "operationId": "renameMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Remove Map",
+        "operationId": "removeMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{uid}/copy": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Copy Map",
+        "operationId": "copyMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3695,6 +3989,42 @@
         ],
         "title": "Access",
         "description": "What the interface may offer to the person in front of it."
+      },
+      "AreaLook": {
+        "properties": {
+          "fill": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill",
+            "default": "#c9dcef"
+          },
+          "outline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineLook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": {
+              "colour": "#2f66cf",
+              "width": 0.2,
+              "dash": "solid",
+              "casing_width": 0.25
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AreaLook"
       },
       "Backup": {
         "properties": {
@@ -3837,6 +4167,70 @@
           "value"
         ],
         "title": "BandValue"
+      },
+      "Box": {
+        "properties": {
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "top-left",
+              "top",
+              "top-right",
+              "left",
+              "middle",
+              "right",
+              "bottom-left",
+              "bottom",
+              "bottom-right"
+            ],
+            "title": "Anchor",
+            "default": "top-left"
+          },
+          "dx": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": -2000.0,
+            "title": "Dx",
+            "default": 0
+          },
+          "dy": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": -2000.0,
+            "title": "Dy",
+            "default": 0
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Box",
+        "description": "A place on the page that keeps its distance to a corner, a side or the middle of the area\ninside the margins. Offsets lead towards the middle of the page; from the middle itself they\nlead right and down."
       },
       "BoxArea": {
         "properties": {
@@ -5645,6 +6039,82 @@
         ],
         "title": "Footprint"
       },
+      "FootprintLayer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "multiply"
+            ],
+            "title": "Blend",
+            "default": "normal"
+          },
+          "in_legend": {
+            "type": "boolean",
+            "title": "In Legend",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "footprints",
+            "title": "Kind",
+            "default": "footprints"
+          },
+          "datasets": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Datasets"
+          },
+          "style": {
+            "$ref": "#/components/schemas/AreaLook",
+            "default": {
+              "outline": {
+                "casing_width": 0.25,
+                "colour": "#2f66cf",
+                "dash": "solid",
+                "width": 0.2
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "datasets"
+        ],
+        "title": "FootprintLayer",
+        "description": "Where datasets lie, for data that cannot be drawn or to show what there is."
+      },
       "FootprintProperties": {
         "properties": {
           "uid": {
@@ -6265,6 +6735,56 @@
         ],
         "title": "LastScan"
       },
+      "LineLook": {
+        "properties": {
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          },
+          "width": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "default": 0.3
+          },
+          "dash": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "dashed",
+              "dotted",
+              "dash-dot"
+            ],
+            "title": "Dash",
+            "default": "solid"
+          },
+          "casing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casing"
+          },
+          "casing_width": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Casing Width",
+            "default": 0.25
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LineLook"
+      },
       "ListRequest": {
         "properties": {
           "what": {
@@ -6417,6 +6937,41 @@
         ],
         "title": "Made"
       },
+      "MadeMap": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo"
+          },
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "undo",
+          "uid",
+          "name"
+        ],
+        "title": "MadeMap"
+      },
       "MapAnswer": {
         "properties": {
           "shapes": {
@@ -6460,6 +7015,310 @@
           "bounds"
         ],
         "title": "MapAnswer"
+      },
+      "MapBox": {
+        "properties": {
+          "anchor": {
+            "type": "string",
+            "enum": [
+              "top-left",
+              "top",
+              "top-right",
+              "left",
+              "middle",
+              "right",
+              "bottom-left",
+              "bottom",
+              "bottom-right"
+            ],
+            "title": "Anchor",
+            "default": "top-left"
+          },
+          "dx": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": -2000.0,
+            "title": "Dx",
+            "default": 0
+          },
+          "dy": {
+            "type": "number",
+            "maximum": 2000.0,
+            "minimum": -2000.0,
+            "title": "Dy",
+            "default": 0
+          },
+          "width": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Height"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width",
+          "height"
+        ],
+        "title": "MapBox",
+        "description": "A map has no size of its own."
+      },
+      "MapChanges": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "document"
+        ],
+        "title": "MapChanges"
+      },
+      "MapDocument": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Version",
+            "default": 1
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageSetup",
+            "default": {
+              "width": 297.0,
+              "height": 210.0,
+              "margin": 10.0,
+              "background": "#ffffff"
+            }
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "Segoe UI",
+              "Arial",
+              "Calibri",
+              "Times New Roman",
+              "Georgia"
+            ],
+            "title": "Font",
+            "default": "Segoe UI"
+          },
+          "layers": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/RasterLayer"
+                },
+                {
+                  "$ref": "#/components/schemas/VectorLayer"
+                },
+                {
+                  "$ref": "#/components/schemas/FootprintLayer"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "footprints": "#/components/schemas/FootprintLayer",
+                  "raster": "#/components/schemas/RasterLayer",
+                  "vector": "#/components/schemas/VectorLayer"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Layers",
+            "default": []
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/MapFrame"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Frames",
+            "default": []
+          },
+          "elements": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextElement"
+                },
+                {
+                  "$ref": "#/components/schemas/ScaleBar"
+                },
+                {
+                  "$ref": "#/components/schemas/ScaleText"
+                },
+                {
+                  "$ref": "#/components/schemas/NorthArrow"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "north_arrow": "#/components/schemas/NorthArrow",
+                  "scale": "#/components/schemas/ScaleText",
+                  "scale_bar": "#/components/schemas/ScaleBar",
+                  "text": "#/components/schemas/TextElement",
+                  "title": "#/components/schemas/TextElement"
+                }
+              }
+            },
+            "type": "array",
+            "maxItems": 60,
+            "title": "Elements",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MapDocument"
+      },
+      "MapEntry": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "changed_at": {
+            "type": "string",
+            "title": "Changed At"
+          },
+          "layers": {
+            "type": "integer",
+            "title": "Layers"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "created_at",
+          "changed_at",
+          "layers",
+          "width",
+          "height"
+        ],
+        "title": "MapEntry"
+      },
+      "MapFrame": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/MapBox"
+          },
+          "centre": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Centre"
+          },
+          "scale": {
+            "type": "number",
+            "maximum": 1000000000.0,
+            "minimum": 1.0,
+            "title": "Scale"
+          },
+          "crs": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z]+:\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crs"
+          },
+          "border": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineLook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": {
+              "colour": "#1b2530",
+              "width": 0.3,
+              "dash": "solid",
+              "casing_width": 0.25
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "box",
+          "centre",
+          "scale"
+        ],
+        "title": "MapFrame"
+      },
+      "MapName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "MapName"
       },
       "MapRequest": {
         "properties": {
@@ -6743,6 +7602,37 @@
         ],
         "title": "NewDatabase"
       },
+      "NewMap": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "document": {
+            "$ref": "#/components/schemas/MapDocument",
+            "default": {
+              "version": 1,
+              "page": {
+                "background": "#ffffff",
+                "height": 210.0,
+                "margin": 10.0,
+                "width": 297.0
+              },
+              "font": "Segoe UI",
+              "layers": [],
+              "frames": [],
+              "elements": []
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewMap"
+      },
       "NewName": {
         "properties": {
           "name": {
@@ -6856,6 +7746,52 @@
         ],
         "title": "NewSource"
       },
+      "NorthArrow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "north_arrow",
+            "title": "Kind",
+            "default": "north_arrow"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "frame"
+        ],
+        "title": "NorthArrow"
+      },
       "OneFile": {
         "properties": {
           "asset": {
@@ -6876,6 +7812,51 @@
           "path"
         ],
         "title": "OneFile"
+      },
+      "OpenedMap": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "changed_at": {
+            "type": "string",
+            "title": "Changed At"
+          },
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/UsedDataset"
+            },
+            "type": "array",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "revision",
+          "created_at",
+          "changed_at",
+          "document",
+          "datasets"
+        ],
+        "title": "OpenedMap"
       },
       "OrderRequest": {
         "properties": {
@@ -7115,6 +8096,48 @@
         "type": "object",
         "title": "OverviewRequest"
       },
+      "PageSetup": {
+        "properties": {
+          "width": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "default": 297
+          },
+          "height": {
+            "type": "number",
+            "maximum": 2000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "default": 210
+          },
+          "margin": {
+            "type": "number",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Margin",
+            "default": 10
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background",
+            "default": "#ffffff"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PageSetup",
+        "description": "The name of a size, such as A4, follows from its sides."
+      },
       "Place": {
         "properties": {
           "name": {
@@ -7236,6 +8259,49 @@
           "folders"
         ],
         "title": "Places"
+      },
+      "PointLook": {
+        "properties": {
+          "size": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Size",
+            "default": 2
+          },
+          "fill": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fill",
+            "default": "#2f66cf"
+          },
+          "outline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineLook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": {
+              "colour": "#ffffff",
+              "width": 0.2,
+              "dash": "solid",
+              "casing_width": 0.25
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PointLook"
       },
       "PolygonArea": {
         "properties": {
@@ -7590,6 +8656,65 @@
         "type": "object",
         "title": "Range"
       },
+      "RasterLayer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "multiply"
+            ],
+            "title": "Blend",
+            "default": "normal"
+          },
+          "in_legend": {
+            "type": "boolean",
+            "title": "In Legend",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "raster",
+            "title": "Kind",
+            "default": "raster"
+          },
+          "dataset": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "dataset"
+        ],
+        "title": "RasterLayer"
+      },
       "Results": {
         "properties": {
           "total": {
@@ -7731,6 +8856,24 @@
         ],
         "title": "Rows"
       },
+      "Saved": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "changed_at": {
+            "type": "string",
+            "title": "Changed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "changed_at"
+        ],
+        "title": "Saved"
+      },
       "SavedSearch": {
         "properties": {
           "id": {
@@ -7783,6 +8926,113 @@
           "datasets"
         ],
         "title": "SavedSearch"
+      },
+      "ScaleBar": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "scale_bar",
+            "title": "Kind",
+            "default": "scale_bar"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 8
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "frame"
+        ],
+        "title": "ScaleBar"
+      },
+      "ScaleText": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "scale",
+            "title": "Kind",
+            "default": "scale"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 8
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "frame"
+        ],
+        "title": "ScaleText",
+        "description": "`1 : 25 000`"
       },
       "ScanRun": {
         "properties": {
@@ -8843,6 +10093,82 @@
         ],
         "title": "TagChange"
       },
+      "TextElement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "title",
+              "text"
+            ],
+            "title": "Kind",
+            "default": "text"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Text",
+            "default": ""
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 9
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          },
+          "bold": {
+            "type": "boolean",
+            "title": "Bold",
+            "default": false
+          },
+          "italic": {
+            "type": "boolean",
+            "title": "Italic",
+            "default": false
+          },
+          "align": {
+            "type": "string",
+            "enum": [
+              "left",
+              "middle",
+              "right"
+            ],
+            "title": "Align",
+            "default": "left"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "TextElement"
+      },
       "TrialState": {
         "properties": {
           "id": {
@@ -9022,6 +10348,55 @@
         "title": "Use",
         "description": "A GIS project that uses the dataset."
       },
+      "UsedDataset": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "offline",
+              "missing",
+              "gone"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "kind",
+          "state"
+        ],
+        "title": "UsedDataset",
+        "description": "What has become of a dataset that a map shows."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -9160,6 +10535,137 @@
           "inside"
         ],
         "title": "Values"
+      },
+      "VectorLayer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "multiply"
+            ],
+            "title": "Blend",
+            "default": "normal"
+          },
+          "in_legend": {
+            "type": "boolean",
+            "title": "In Legend",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "vector",
+            "title": "Kind",
+            "default": "vector"
+          },
+          "dataset": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dataset"
+          },
+          "style": {
+            "$ref": "#/components/schemas/VectorStyle",
+            "default": {
+              "point": {
+                "fill": "#2f66cf",
+                "outline": {
+                  "casing_width": 0.25,
+                  "colour": "#ffffff",
+                  "dash": "solid",
+                  "width": 0.2
+                },
+                "size": 2.0
+              },
+              "line": {
+                "casing_width": 0.25,
+                "colour": "#2f66cf",
+                "dash": "solid",
+                "width": 0.4
+              },
+              "area": {
+                "fill": "#c9dcef",
+                "outline": {
+                  "casing_width": 0.25,
+                  "colour": "#2f66cf",
+                  "dash": "solid",
+                  "width": 0.2
+                }
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "dataset"
+        ],
+        "title": "VectorLayer"
+      },
+      "VectorStyle": {
+        "properties": {
+          "point": {
+            "$ref": "#/components/schemas/PointLook",
+            "default": {
+              "size": 2.0,
+              "fill": "#2f66cf",
+              "outline": {
+                "casing_width": 0.25,
+                "colour": "#ffffff",
+                "dash": "solid",
+                "width": 0.2
+              }
+            }
+          },
+          "line": {
+            "$ref": "#/components/schemas/LineLook",
+            "default": {
+              "colour": "#2f66cf",
+              "width": 0.4,
+              "dash": "solid",
+              "casing_width": 0.25
+            }
+          },
+          "area": {
+            "$ref": "#/components/schemas/AreaLook",
+            "default": {
+              "fill": "#c9dcef",
+              "outline": {
+                "casing_width": 0.25,
+                "colour": "#2f66cf",
+                "dash": "solid",
+                "width": 0.2
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "VectorStyle",
+        "description": "One look for each kind of shape, because a layer may hold several."
       },
       "View": {
         "properties": {

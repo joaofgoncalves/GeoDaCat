@@ -29,6 +29,8 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "collection": (("id",), ("id", "uid", "parent_id", "name", "description", "created_at")),
     "collection_item": (("collection_id", "dataset_id"), ("collection_id", "dataset_id")),
     "saved_search": (("id",), ("id", "name", "query", "place", "view", "created_at")),
+    "map": (("id",), ("id", "uid", "name", "created_at")),
+    "map_content": (("map_id",), ("map_id", "document", "revision", "changed_at")),
 }  # fmt: skip
 IN_TEXT = ("edit", "dataset_tag")  # tables that the search text of a dataset is made from
 
@@ -151,6 +153,13 @@ def is_used(db: sqlite3.Connection, place: str, row_key: str) -> bool:
     their work with it. A tag simply stays then; a project is too much to keep in silence."""
     if place == "tag":
         return bool(tagged(db, int(row_key)))
+    if place == "map_content":
+        worked_on = db.execute(
+            "SELECT 1 FROM map_content WHERE map_id = ? AND revision > 1", (int(row_key),)
+        ).fetchone()
+        if worked_on:  # saving is not in the list of changes, so nothing could bring it back
+            raise CannotUndo("This map has been worked on since. Delete it in the list of maps.")
+        return False
     used = (
         place == "collection"
         and db.execute(

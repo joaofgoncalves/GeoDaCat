@@ -41,7 +41,7 @@ It does not run as a Windows service: services cannot see mapped drives or use t
 
 `source` → `folder` → `asset` (what sits on disk: a shapefile with its sidecars, a `.gdb` folder, a `.gpkg`) → `dataset` (one layer, raster, cloud or mesh) → `footprint_part` (WGS84 shape, indexed; split at the antimeridian).
 
-Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a project) with `collection_item`, `saved_search`, `job`, `scan_run`, `change_batch` with `change_row`, `setting`. Assets and datasets have permanent IDs, so tags and project membership survive moves and repairs. Backups are files, not rows.
+Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a project) with `collection_item`, `saved_search`, `map` with `map_content`, `job`, `scan_run`, `change_batch` with `change_row`, `setting`. Assets and datasets have permanent IDs, so tags and project membership survive moves and repairs. Backups are files, not rows.
 
 ### Crawling and staying fresh
 

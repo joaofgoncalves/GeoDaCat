@@ -467,12 +467,18 @@ export const en = {
   },
   changes: {
     title: "Recent changes",
-    hint: "Changes to tags, projects, descriptions and searches, and repairs. The last 100 can be undone.",
+    hint: "Changes to tags, projects, descriptions, searches and maps, and repairs. The last 100 can be undone.",
     none: "Nothing has been changed yet.",
     undo: "Undo",
     undone: "Undone.",
     isUndone: "Undone",
     tagRenamed: (old: string, name: string) => `The tag “${old}” was renamed to “${name}”.`,
+  },
+  maps: {
+    made: (name: string) => `The map “${name}” was made.`,
+    copied: (name: string) => `The map “${name}” was copied.`,
+    renamed: (old: string, name: string) => `The map “${old}” was renamed to “${name}”.`,
+    removed: (name: string) => `The map “${name}” was deleted.`,
   },
   repair: {
     titleOne: (name: string) => `Find ${name}`,
@@ -545,7 +551,7 @@ export const en = {
   },
   backups: {
     title: "Backups",
-    text: "A backup holds the whole catalogue: sources, descriptions, tags, projects and searches. It does not hold your data files.",
+    text: "A backup holds the whole catalogue: sources, descriptions, tags, projects, searches and maps. It does not hold your data files.",
     next: (moment: string) => `Next backup: ${moment}, if something has changed.`,
     noNext: "No backups by schedule.",
     change: "Change…",

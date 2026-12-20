@@ -1310,6 +1310,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Maps */
+        get: operations["listMaps"];
+        put?: never;
+        /** Add Map */
+        post: operations["addMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Map */
+        get: operations["getMap"];
+        /**
+         * Save Map
+         * @description Not a step in the list of changes: the composer saves by itself, all the time (ADR 15).
+         */
+        put: operations["saveMap"];
+        post?: never;
+        /** Remove Map */
+        delete: operations["removeMap"];
+        options?: never;
+        head?: never;
+        /** Rename Map */
+        patch: operations["renameMap"];
+        trace?: never;
+    };
+    "/api/maps/{uid}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy Map */
+        post: operations["copyMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1329,6 +1387,23 @@ export interface components {
             shared: boolean;
             /** Has Client */
             has_client: boolean;
+        };
+        /** AreaLook */
+        AreaLook: {
+            /**
+             * Fill
+             * @default #c9dcef
+             */
+            fill?: string | null;
+            /**
+             * @default {
+             *       "colour": "#2f66cf",
+             *       "width": 0.2,
+             *       "dash": "solid",
+             *       "casing_width": 0.25
+             *     }
+             */
+            outline?: components["schemas"]["LineLook"] | null;
         };
         /** Backup */
         Backup: {
@@ -1383,6 +1458,34 @@ export interface components {
             raw: number | null;
             /** Value */
             value: number | null;
+        };
+        /**
+         * Box
+         * @description A place on the page that keeps its distance to a corner, a side or the middle of the area
+         *     inside the margins. Offsets lead towards the middle of the page; from the middle itself they
+         *     lead right and down.
+         */
+        Box: {
+            /**
+             * Anchor
+             * @default top-left
+             * @enum {string}
+             */
+            anchor?: "top-left" | "top" | "top-right" | "left" | "middle" | "right" | "bottom-left" | "bottom" | "bottom-right";
+            /**
+             * Dx
+             * @default 0
+             */
+            dx?: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy?: number;
+            /** Width */
+            width?: number | null;
+            /** Height */
+            height?: number | null;
         };
         /** BoxArea */
         BoxArea: {
@@ -1982,6 +2085,58 @@ export interface components {
             };
             properties: components["schemas"]["FootprintProperties"];
         };
+        /**
+         * FootprintLayer
+         * @description Where datasets lie, for data that cannot be drawn or to show what there is.
+         */
+        FootprintLayer: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity?: number;
+            /**
+             * Blend
+             * @default normal
+             * @enum {string}
+             */
+            blend?: "normal" | "multiply";
+            /**
+             * In Legend
+             * @default true
+             */
+            in_legend?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "footprints";
+            /** Datasets */
+            datasets: string[];
+            /**
+             * @default {
+             *       "outline": {
+             *         "casing_width": 0.25,
+             *         "colour": "#2f66cf",
+             *         "dash": "solid",
+             *         "width": 0.2
+             *       }
+             *     }
+             */
+            style?: components["schemas"]["AreaLook"];
+        };
         /** FootprintProperties */
         FootprintProperties: {
             /** Uid */
@@ -2160,6 +2315,32 @@ export interface components {
             /** Unlisted */
             unlisted: number;
         };
+        /** LineLook */
+        LineLook: {
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+            /**
+             * Width
+             * @default 0.3
+             */
+            width?: number;
+            /**
+             * Dash
+             * @default solid
+             * @enum {string}
+             */
+            dash?: "solid" | "dashed" | "dotted" | "dash-dot";
+            /** Casing */
+            casing?: string | null;
+            /**
+             * Casing Width
+             * @default 0.25
+             */
+            casing_width?: number;
+        };
         /** ListRequest */
         ListRequest: {
             what: components["schemas"]["Selection"];
@@ -2220,6 +2401,17 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** MadeMap */
+        MadeMap: {
+            /** Changed */
+            changed: number;
+            /** Undo */
+            undo: number | null;
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+        };
         /** MapAnswer */
         MapAnswer: {
             /** Shapes */
@@ -2230,6 +2422,123 @@ export interface components {
             in_view: number;
             /** Bounds */
             bounds: number[] | null;
+        };
+        /**
+         * MapBox
+         * @description A map has no size of its own.
+         */
+        MapBox: {
+            /**
+             * Anchor
+             * @default top-left
+             * @enum {string}
+             */
+            anchor?: "top-left" | "top" | "top-right" | "left" | "middle" | "right" | "bottom-left" | "bottom" | "bottom-right";
+            /**
+             * Dx
+             * @default 0
+             */
+            dx?: number;
+            /**
+             * Dy
+             * @default 0
+             */
+            dy?: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /** MapChanges */
+        MapChanges: {
+            /** Revision */
+            revision: number;
+            document: components["schemas"]["MapDocument"];
+        };
+        /** MapDocument */
+        MapDocument: {
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version?: 1;
+            /**
+             * @default {
+             *       "width": 297,
+             *       "height": 210,
+             *       "margin": 10,
+             *       "background": "#ffffff"
+             *     }
+             */
+            page?: components["schemas"]["PageSetup"];
+            /**
+             * Font
+             * @default Segoe UI
+             * @enum {string}
+             */
+            font?: "Segoe UI" | "Arial" | "Calibri" | "Times New Roman" | "Georgia";
+            /**
+             * Layers
+             * @default []
+             */
+            layers?: (components["schemas"]["RasterLayer"] | components["schemas"]["VectorLayer"] | components["schemas"]["FootprintLayer"])[];
+            /**
+             * Frames
+             * @default []
+             */
+            frames?: components["schemas"]["MapFrame"][];
+            /**
+             * Elements
+             * @default []
+             */
+            elements?: (components["schemas"]["TextElement"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"])[];
+        };
+        /** MapEntry */
+        MapEntry: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /** Created At */
+            created_at: string;
+            /** Changed At */
+            changed_at: string;
+            /** Layers */
+            layers: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /** MapFrame */
+        MapFrame: {
+            /** Id */
+            id: string;
+            box: components["schemas"]["MapBox"];
+            /** Centre */
+            centre: [
+                number,
+                number
+            ];
+            /** Scale */
+            scale: number;
+            /** Crs */
+            crs?: string | null;
+            /**
+             * @default {
+             *       "colour": "#1b2530",
+             *       "width": 0.3,
+             *       "dash": "solid",
+             *       "casing_width": 0.25
+             *     }
+             */
+            border?: components["schemas"]["LineLook"] | null;
+        };
+        /** MapName */
+        MapName: {
+            /** Name */
+            name: string;
         };
         /** MapRequest */
         MapRequest: {
@@ -2360,6 +2669,27 @@ export interface components {
              */
             schedule?: components["schemas"]["Schedule"];
         };
+        /** NewMap */
+        NewMap: {
+            /** Name */
+            name: string;
+            /**
+             * @default {
+             *       "version": 1,
+             *       "page": {
+             *         "background": "#ffffff",
+             *         "height": 210,
+             *         "margin": 10,
+             *         "width": 297
+             *       },
+             *       "font": "Segoe UI",
+             *       "layers": [],
+             *       "frames": [],
+             *       "elements": []
+             *     }
+             */
+            document?: components["schemas"]["MapDocument"];
+        };
         /** NewName */
         NewName: {
             /** Name */
@@ -2405,6 +2735,36 @@ export interface components {
             /** List Only */
             list_only?: boolean | null;
         };
+        /** NorthArrow */
+        NorthArrow: {
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "north_arrow";
+            /** Frame */
+            frame: string;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+        };
         /** OneFile */
         OneFile: {
             /**
@@ -2414,6 +2774,22 @@ export interface components {
             asset: string;
             /** Path */
             path: string;
+        };
+        /** OpenedMap */
+        OpenedMap: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: number;
+            /** Created At */
+            created_at: string;
+            /** Changed At */
+            changed_at: string;
+            document: components["schemas"]["MapDocument"];
+            /** Datasets */
+            datasets: components["schemas"]["UsedDataset"][];
         };
         /** OrderRequest */
         OrderRequest: {
@@ -2506,6 +2882,32 @@ export interface components {
              */
             query?: components["schemas"]["Query"];
         };
+        /**
+         * PageSetup
+         * @description The name of a size, such as A4, follows from its sides.
+         */
+        PageSetup: {
+            /**
+             * Width
+             * @default 297
+             */
+            width?: number;
+            /**
+             * Height
+             * @default 210
+             */
+            height?: number;
+            /**
+             * Margin
+             * @default 10
+             */
+            margin?: number;
+            /**
+             * Background
+             * @default #ffffff
+             */
+            background?: string | null;
+        };
         /** Place */
         Place: {
             /** Name */
@@ -2541,6 +2943,28 @@ export interface components {
             folders: components["schemas"]["FolderEntry"][];
             /** Cloud */
             cloud?: string | null;
+        };
+        /** PointLook */
+        PointLook: {
+            /**
+             * Size
+             * @default 2
+             */
+            size?: number;
+            /**
+             * Fill
+             * @default #2f66cf
+             */
+            fill?: string | null;
+            /**
+             * @default {
+             *       "colour": "#ffffff",
+             *       "width": 0.2,
+             *       "dash": "solid",
+             *       "casing_width": 0.25
+             *     }
+             */
+            outline?: components["schemas"]["LineLook"] | null;
         };
         /** PolygonArea */
         PolygonArea: {
@@ -2691,6 +3115,47 @@ export interface components {
              */
             limit?: number;
         };
+        /** RasterLayer */
+        RasterLayer: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity?: number;
+            /**
+             * Blend
+             * @default normal
+             * @enum {string}
+             */
+            blend?: "normal" | "multiply";
+            /**
+             * In Legend
+             * @default true
+             */
+            in_legend?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "raster";
+            /**
+             * Dataset
+             * Format: uuid
+             */
+            dataset: string;
+        };
         /** Results */
         Results: {
             /** Total */
@@ -2731,6 +3196,13 @@ export interface components {
             /** Has Shapes */
             has_shapes: boolean;
         };
+        /** Saved */
+        Saved: {
+            /** Revision */
+            revision: number;
+            /** Changed At */
+            changed_at: string;
+        };
         /** SavedSearch */
         SavedSearch: {
             /** Id */
@@ -2743,6 +3215,79 @@ export interface components {
             trail: string[];
             /** Datasets */
             datasets: number | null;
+        };
+        /** ScaleBar */
+        ScaleBar: {
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "scale_bar";
+            /** Frame */
+            frame: string;
+            /**
+             * Size
+             * @default 8
+             */
+            size?: number;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+        };
+        /**
+         * ScaleText
+         * @description `1 : 25 000`
+         */
+        ScaleText: {
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "scale";
+            /** Frame */
+            frame: string;
+            /**
+             * Size
+             * @default 8
+             */
+            size?: number;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
         };
         /** ScanRun */
         ScanRun: {
@@ -3125,6 +3670,60 @@ export interface components {
              */
             remove?: string[];
         };
+        /** TextElement */
+        TextElement: {
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "text" | "title";
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * Size
+             * @default 9
+             */
+            size?: number;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+            /**
+             * Bold
+             * @default false
+             */
+            bold?: boolean;
+            /**
+             * Italic
+             * @default false
+             */
+            italic?: boolean;
+            /**
+             * Align
+             * @default left
+             * @enum {string}
+             */
+            align?: "left" | "middle" | "right";
+        };
         /** TrialState */
         TrialState: {
             /** Id */
@@ -3184,6 +3783,23 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * UsedDataset
+         * @description What has become of a dataset that a map shows.
+         */
+        UsedDataset: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string | null;
+            /** Kind */
+            kind: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "offline" | "missing" | "gone";
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3221,6 +3837,117 @@ export interface components {
              * @default []
              */
             bands?: components["schemas"]["BandValue"][];
+        };
+        /** VectorLayer */
+        VectorLayer: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity?: number;
+            /**
+             * Blend
+             * @default normal
+             * @enum {string}
+             */
+            blend?: "normal" | "multiply";
+            /**
+             * In Legend
+             * @default true
+             */
+            in_legend?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "vector";
+            /**
+             * Dataset
+             * Format: uuid
+             */
+            dataset: string;
+            /**
+             * @default {
+             *       "point": {
+             *         "fill": "#2f66cf",
+             *         "outline": {
+             *           "casing_width": 0.25,
+             *           "colour": "#ffffff",
+             *           "dash": "solid",
+             *           "width": 0.2
+             *         },
+             *         "size": 2
+             *       },
+             *       "line": {
+             *         "casing_width": 0.25,
+             *         "colour": "#2f66cf",
+             *         "dash": "solid",
+             *         "width": 0.4
+             *       },
+             *       "area": {
+             *         "fill": "#c9dcef",
+             *         "outline": {
+             *           "casing_width": 0.25,
+             *           "colour": "#2f66cf",
+             *           "dash": "solid",
+             *           "width": 0.2
+             *         }
+             *       }
+             *     }
+             */
+            style?: components["schemas"]["VectorStyle"];
+        };
+        /**
+         * VectorStyle
+         * @description One look for each kind of shape, because a layer may hold several.
+         */
+        VectorStyle: {
+            /**
+             * @default {
+             *       "size": 2,
+             *       "fill": "#2f66cf",
+             *       "outline": {
+             *         "casing_width": 0.25,
+             *         "colour": "#ffffff",
+             *         "dash": "solid",
+             *         "width": 0.2
+             *       }
+             *     }
+             */
+            point?: components["schemas"]["PointLook"];
+            /**
+             * @default {
+             *       "colour": "#2f66cf",
+             *       "width": 0.4,
+             *       "dash": "solid",
+             *       "casing_width": 0.25
+             *     }
+             */
+            line?: components["schemas"]["LineLook"];
+            /**
+             * @default {
+             *       "fill": "#c9dcef",
+             *       "outline": {
+             *         "casing_width": 0.25,
+             *         "colour": "#2f66cf",
+             *         "dash": "solid",
+             *         "width": 0.2
+             *       }
+             *     }
+             */
+            area?: components["schemas"]["AreaLook"];
         };
         /**
          * View
@@ -5763,6 +6490,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoundArea"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listMaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapEntry"][];
+                };
+            };
+        };
+    };
+    addMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewMap"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saveMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapChanges"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renameMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copyMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeMap"];
                 };
             };
             /** @description Validation Error */

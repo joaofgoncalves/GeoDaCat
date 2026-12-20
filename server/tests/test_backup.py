@@ -3,7 +3,7 @@
 import shutil
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -17,10 +17,13 @@ from geodacat.backup import service
 from geodacat.backup.service import BY_HAND, BY_SCHEDULE, Backups, BackupSettings
 from geodacat.catalog import backup as copying
 from geodacat.catalog.database import Catalogue, migrate
+from geodacat.composer import store
+from geodacat.composer.model import MapDocument
 from geodacat.config import Settings
 from geodacat.crawl.schedule import Schedule
 from geodacat.errors import Refused
-from geodacat.organise import changes, projects
+from geodacat.organise import changes, projects, searches
+from geodacat.search.query import Query
 
 
 @pytest.fixture
@@ -48,6 +51,7 @@ def content(client: TestClient) -> dict[str, Any]:
         "projects": client.get("/api/projects").json(),
         "tags": client.get("/api/tags").json(),
         "searches": client.get("/api/searches").json(),
+        "maps": client.get("/api/maps").json(),
         "changes": client.get("/api/changes").json(),
     }
 
@@ -63,6 +67,7 @@ def test_restoring_gives_back_the_same_catalogue(demo: Path, tmp_path: Path) -> 
         client.post("/api/tags/change", json={"what": what, "add": ["important"]})
         client.post("/api/projects/from-folders", json={"source": source})
         client.post("/api/searches", json={"name": "S", "query": {"source": source}})
+        client.post("/api/maps", json={"name": "M"})
         edit = {"what": what, "edit": {"credit": "Me"}}
         assert client.post("/api/datasets/edit", json=edit).is_success
         before = content(client)
@@ -94,6 +99,22 @@ def test_restoring_gives_back_the_same_catalogue(demo: Path, tmp_path: Path) -> 
         undo = next(name for name in names if "before restoring" in name)
         assert client.post(f"/api/backups/{undo}/restore").status_code == 204
         assert content(client) == after_accident
+
+
+def test_maps_and_searches_are_news_for_a_backup(backups: Backups) -> None:
+    def is_news(work: Callable[[sqlite3.Connection], object]) -> bool:
+        backups._remember(backups._state())
+        assert not backups.has_news()
+        with backups.catalogue.write() as db:
+            work(db)
+        return backups.has_news()
+
+    uids: list[str] = []
+    assert is_news(lambda db: uids.append(store.add(db, "M", MapDocument())))
+    assert is_news(lambda db: store.save(db, uids[0], MapDocument(), 1))
+    assert is_news(lambda db: store.rename(db, uids[0], "N"))
+    assert is_news(lambda db: store.remove(db, uids[0]))
+    assert is_news(lambda db: searches.add(db, "S", Query(), searches.View()))
 
 
 def test_backups_by_the_clock(backups: Backups) -> None:

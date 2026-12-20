@@ -1,0 +1,278 @@
+"""The document of a map: the contract between server and web interface (ADR 15).
+
+Lengths are millimetres on paper, sizes of text are points, colours are `#rrggbb`. Only what the
+program can draw belongs in here, so a new ability brings its fields along. New fields need a
+default; then older documents stay valid. Anything else needs a new `VERSION` and a step in
+`UPGRADES`.
+"""
+
+import json
+from collections.abc import Callable
+from typing import Annotated, Any, Final, Literal, Self
+from uuid import UUID
+
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
+
+from geodacat.errors import Refused
+from geodacat.geometry import reference
+
+VERSION: Final = 1
+MOST_LAYERS, MOST_FRAMES, MOST_ELEMENTS = 30, 6, 60
+MOST_DATASETS = 2000  # in one layer of footprints
+LARGEST = 1_000_000  # characters of a document
+
+
+def known_system(code: str) -> str:
+    if reference(code) is None:
+        raise ValueError(f"{code} is no coordinate system GeoDaCat knows.")
+    return code
+
+
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+Colour = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$", to_lower=True)]
+System = Annotated[str, StringConstraints(pattern=r"^[A-Za-z]+:\d+$"), AfterValidator(known_system)]
+Length = Annotated[FiniteFloat, Field(gt=0, le=2000)]
+Offset = Annotated[FiniteFloat, Field(ge=-2000, le=2000)]
+Width = Annotated[FiniteFloat, Field(gt=0, le=20)]  # of a line
+TextSize = Annotated[FiniteFloat, Field(ge=2, le=300)]
+Share = Annotated[FiniteFloat, Field(ge=0, le=1)]
+Font = Literal["Segoe UI", "Arial", "Calibri", "Times New Roman", "Georgia"]
+Anchor = Literal[
+    "top-left", "top", "top-right", "left", "middle", "right", "bottom-left", "bottom",
+    "bottom-right",
+]  # fmt: skip
+
+INK = "#1b2530"
+
+
+class Part(BaseModel):
+    """A field that nobody knows is a mistake, not something to lose in silence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------- page ----------
+
+
+class PageSetup(Part):
+    """The name of a size, such as A4, follows from its sides."""
+
+    width: Length = 297
+    height: Length = 210
+    margin: Annotated[FiniteFloat, Field(ge=0, le=200)] = 10
+    background: Colour | None = "#ffffff"  # None: transparent, where the format can be
+
+    @model_validator(mode="after")
+    def has_room(self) -> Self:
+        if min(self.width, self.height) < 10:
+            raise ValueError("A page needs at least 10 mm in each direction.")
+        if 2 * self.margin >= min(self.width, self.height):
+            raise ValueError("The margins leave no room on the page.")
+        return self
+
+
+class Box(Part):
+    """A place on the page that keeps its distance to a corner, a side or the middle of the area
+    inside the margins. Offsets lead towards the middle of the page; from the middle itself they
+    lead right and down."""
+
+    anchor: Anchor = "top-left"
+    dx: Offset = 0
+    dy: Offset = 0
+    width: Length | None = None  # None: as large as the content
+    height: Length | None = None
+
+
+class MapBox(Box):
+    """A map has no size of its own."""
+
+    width: Length
+    height: Length
+
+
+# ---------- layers ----------
+
+
+class LineLook(Part):
+    colour: Colour = INK
+    width: Width = 0.3
+    dash: Literal["solid", "dashed", "dotted", "dash-dot"] = "solid"
+    casing: Colour | None = None  # along both sides, as for roads
+    casing_width: Width = 0.25
+
+
+class PointLook(Part):
+    size: Width = 2  # across
+    fill: Colour | None = "#2f66cf"
+    outline: LineLook | None = LineLook(colour="#ffffff", width=0.2)
+
+
+class AreaLook(Part):
+    fill: Colour | None = "#c9dcef"
+    outline: LineLook | None = LineLook(colour="#2f66cf", width=0.2)
+
+
+class VectorStyle(Part):
+    """One look for each kind of shape, because a layer may hold several."""
+
+    point: PointLook = PointLook()
+    line: LineLook = LineLook(colour="#2f66cf", width=0.4)
+    area: AreaLook = AreaLook()
+
+
+class AnyLayer(Part):
+    id: Id
+    name: Name = ""
+    visible: bool = True
+    opacity: Share = 1
+    blend: Literal["normal", "multiply"] = "normal"
+    in_legend: bool = True
+
+
+class RasterLayer(AnyLayer):
+    kind: Literal["raster"] = "raster"
+    dataset: UUID
+
+
+class VectorLayer(AnyLayer):
+    kind: Literal["vector"] = "vector"
+    dataset: UUID
+    style: VectorStyle = VectorStyle()
+
+
+class FootprintLayer(AnyLayer):
+    """Where datasets lie, for data that cannot be drawn or to show what there is."""
+
+    kind: Literal["footprints"] = "footprints"
+    datasets: list[UUID] = Field(min_length=1, max_length=MOST_DATASETS)
+    style: AreaLook = AreaLook(fill=None)
+
+
+Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminator="kind")]
+
+
+# ---------- maps on the page ----------
+
+
+class MapFrame(Part):
+    id: Id
+    box: MapBox
+    centre: tuple[
+        Annotated[FiniteFloat, Field(ge=-180, le=180)], Annotated[FiniteFloat, Field(ge=-90, le=90)]
+    ]  # longitude and latitude, so that it stays when the system changes
+    scale: Annotated[FiniteFloat, Field(ge=1, le=1e9)]  # 25000 for 1 : 25,000
+    crs: System | None = None  # None: chosen by GeoDaCat
+    border: LineLook | None = LineLook()
+
+
+# ---------- elements ----------
+
+
+class AnyElement(Part):
+    id: Id
+    box: Box = Box()
+    visible: bool = True
+
+
+class TextElement(AnyElement):
+    kind: Literal["title", "text"] = "text"
+    text: Annotated[str, StringConstraints(max_length=5000)] = ""
+    size: TextSize = 9
+    colour: Colour = INK
+    bold: bool = False
+    italic: bool = False
+    align: Literal["left", "middle", "right"] = "left"
+
+
+class ScaleBar(AnyElement):
+    kind: Literal["scale_bar"] = "scale_bar"
+    frame: Id
+    size: TextSize = 8
+    colour: Colour = INK
+
+
+class ScaleText(AnyElement):
+    """`1 : 25 000`"""
+
+    kind: Literal["scale"] = "scale"
+    frame: Id
+    size: TextSize = 8
+    colour: Colour = INK
+
+
+class NorthArrow(AnyElement):
+    kind: Literal["north_arrow"] = "north_arrow"
+    frame: Id
+    colour: Colour = INK
+
+
+Element = Annotated[
+    TextElement | ScaleBar | ScaleText | NorthArrow, Field(discriminator="kind")
+]  # fmt: skip
+
+
+# ---------- the whole ----------
+
+
+class MapDocument(Part):
+    version: Literal[1] = VERSION
+    page: PageSetup = PageSetup()
+    font: Font = "Segoe UI"
+    layers: list[Layer] = Field(default=[], max_length=MOST_LAYERS)  # the first lies on top
+    frames: list[MapFrame] = Field(default=[], max_length=MOST_FRAMES)
+    elements: list[Element] = Field(default=[], max_length=MOST_ELEMENTS)
+
+    @model_validator(mode="after")
+    def fits_together(self) -> Self:
+        everything = [part.id for part in (*self.layers, *self.frames, *self.elements)]
+        if len(set(everything)) < len(everything):
+            raise ValueError("Two parts of the map have the same id.")
+        frames = {frame.id for frame in self.frames}
+        for element in self.elements:
+            frame = getattr(element, "frame", None)
+            if frame is not None and frame not in frames:
+                raise ValueError(f"There is no map {frame} for this {element.kind}.")
+        return self
+
+    def datasets(self) -> list[str]:
+        """The permanent ids of all datasets in it, each once."""
+        found: dict[str, None] = {}
+        for layer in self.layers:
+            ids = layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset]
+            found.update(dict.fromkeys(map(str, ids)))
+        return list(found)
+
+
+# From a version to the next one. Each step gets the document as it was stored and returns it.
+UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+
+def write(document: MapDocument) -> str:
+    text = document.model_dump_json()
+    if len(text) > LARGEST:
+        raise Refused("This map has too much in it to be saved.")
+    return text
+
+
+def read(text: str) -> MapDocument:
+    """A stored document, brought up to date."""
+    stored: dict[str, Any] = json.loads(text)
+    version = stored.get("version", 1)
+    if version > VERSION:
+        raise Refused("This map was made by a newer version of GeoDaCat.")
+    for step in range(version, VERSION):
+        stored = {**UPGRADES[step](stored), "version": step + 1}
+    try:
+        return MapDocument.model_validate(stored)
+    except ValidationError as error:
+        raise Refused("This map is damaged and cannot be opened.") from error
