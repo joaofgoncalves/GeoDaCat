@@ -307,7 +307,11 @@ def convert(task: dict[str, Any]) -> int | None:
     if task["kind"] == "raster":
         if format_name in borrowed.PLUGINS:
             raise RuntimeError("Only QGIS can convert this format.")
-        ds = scenes.open_scene(path) if format_name == scenes.FORMAT else open_dataset(path, fmt)
+        if format_name == scenes.FORMAT:
+            # One file holds one type of number, and classes cannot be resampled like the rest.
+            ds = scenes.open_scene(path, with_classes=False)
+        else:
+            ds = open_dataset(path, fmt)
         if ds.RasterCount == 0 and layer:
             whole, ds = ds, open_subdataset(ds, layer, fmt)
             del whole

@@ -37,6 +37,7 @@ MERCATOR = "EPSG:3857"
 MOST_READ = 8  # times the width of a tile; more would take seconds without overviews
 SAMPLE = Output(size=400)
 BINS = 64
+SAMPLES = 40  # small versions that are remembered, under a megabyte each
 WARPED = 6  # ways to look that stay open
 RADAR_FLOOR = 1e-6
 
@@ -190,6 +191,8 @@ class View:
     def sample(self, bands: tuple[int, ...]) -> tuple[list[Array], Array]:
         """The whole raster, small, or its centre when that would take too long."""
         if bands not in self.sampled:
+            if len(self.sampled) >= SAMPLES:
+                self.sampled.clear()
             window = choose_window(self.ds, len(bands), SAMPLE, LOCAL_LIMIT)
             raw = [read(self.ds.GetRasterBand(b), window) for b in bands]
             seen = np.all([np.isfinite(layer) for layer in raw], axis=0)

@@ -73,6 +73,7 @@ class Orders:
         self.lock = threading.Lock()
         self.working = threading.Lock()  # one after the other
         self.worker: jobs.Worker | None = None
+        self.active: str | None = None  # the order that the worker belongs to
         self.stopped = False
         self.home = temporary_folder() / f"{FOLDER}{os.getpid()}"
         for left in temporary_folder().glob(f"{FOLDER}*"):
@@ -104,7 +105,7 @@ class Orders:
         with self.lock:
             if progress.state == "running":
                 progress.state = "cancelled"
-                if self.worker:
+                if self.worker and self.active == uid:
                     self.worker.abort()
             else:
                 self.drop(progress)
@@ -139,12 +140,15 @@ class Orders:
         folder = self.folder(progress)
         try:
             with self.working:
-                self.worker = jobs.Worker(self.catalogue, None, self.command, LIMIT)
+                worker = jobs.Worker(self.catalogue, None, self.command, LIMIT)
+                with self.lock:
+                    self.worker, self.active = worker, progress.uid
                 try:
                     self._write_all(progress, datasets, wishes, clip, folder)
                 finally:
-                    self.worker.close()
-                    self.worker = None
+                    with self.lock:
+                        self.worker = self.active = None
+                    worker.close()
             if progress.state == "running":
                 progress.file = self._pack(progress, folder)
                 progress.state = "ready"

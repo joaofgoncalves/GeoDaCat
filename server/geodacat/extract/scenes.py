@@ -204,10 +204,10 @@ def radar(product: Product) -> Any | None:
     return raster
 
 
-def open_scene(path: Path) -> Any:
+def open_scene(path: Path, with_classes: bool = True) -> Any:
     """Raises NoPreview when the product holds no image on a regular grid."""
     product = Product(path)
-    if parts := product.parts():
+    if parts := [p for p in product.parts() if with_classes or p.meaning != "classes"]:
         raster = stack(product, parts)
         if cloud := about(product)[0].cloud:
             raster.SetMetadataItem("CLOUDS", str(cloud), HINTS)

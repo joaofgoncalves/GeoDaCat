@@ -8,11 +8,14 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import demo_scenes
 import pytest
-from api_helpers import BASE, GUEST, Scanned, wait_for
+from api_helpers import BASE, GUEST, HOST, Scanned, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
 from osgeo import gdal, ogr, osr
 
+from geodacat.api.app import create_app
+from geodacat.config import Settings
 from geodacat.crawl.protection import temporary_folder
 from geodacat.export import orders
 
@@ -237,3 +240,33 @@ def test_orders_of_the_last_time_are_gone(scanned: Scanned) -> None:
     os.utime(old, (1e9, 1e9))
     orders.Orders(services.catalogue)
     assert not old.exists()
+
+
+def test_whole_scenes_and_two_orders_at_once(tmp_path: Path) -> None:
+    folder, ours = tmp_path / "scenes", tmp_path / "ours"
+    demo_scenes.sentinel2(folder, "A", "20230604T112121", 1.2, 1.0, burnt=False)
+    demo_scenes.sentinel1(folder)
+    settings = Settings(data_dir=ours, web_dir=ours)
+    settings.create_folders()
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        source = client.post("/api/sources", json={"path": str(folder)}).json()
+        sky = Scanned(client, folder, wait_until_idle(client, source["id"]))
+        names = sorted(i["name"] for i in sky.search()["items"])
+        optical = order(sky, names[1:], wishes={"crs": "EPSG:3763", "pixel": 20})
+        ds = gdal.Open(str(fetch(sky, optical, tmp_path)))
+        bands = [ds.GetRasterBand(i + 1) for i in range(ds.RasterCount)]
+        assert [b.GetDescription() for b in bands][:4] == ["B02", "B03", "B04", "B08"]
+        assert len(bands) == 7  # without the scene classes
+        assert bands[0].GetOffset() == -0.1  # so that other programs get the reflectance right
+        radar = order(sky, names[:1])
+        assert gdal.Open(str(fetch(sky, radar, tmp_path))).RasterCount == 2
+        # Stopping an order that waits must not end the one that is being written.
+        uids = {"uids": [i["uid"] for i in sky.search()["items"]]}
+        first, second = (client.post("/api/orders", json={"what": uids}).json() for _ in "ab")
+        assert client.delete(f"/api/orders/{second['uid']}").status_code == 204
+
+        def ready() -> bool:
+            return bool(sky.get(f"orders/{first['uid']}")["state"] == "ready")
+
+        assert wait_for(ready)
+        assert sky.get(f"orders/{first['uid']}")["failed"] == []
