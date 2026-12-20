@@ -5,7 +5,7 @@ Runs only in a worker process, which keeps the raster open between questions.
 
 import io
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 import numpy as np
@@ -226,7 +226,9 @@ class View:
                 low, high = first, last
             if style.index:
                 first, last = max(-1.0, first), min(1.0, last)
-            counts, _ = np.histogram(values, BINS, (float(first), max(float(last), first + 1e-9)))
+            # A raster of one value still needs a range that numbers can divide.
+            wide = max(float(last), float(first) + max(abs(float(first)), 1.0) * 1e-6)
+            counts, _ = np.histogram(values.astype(np.float64), BINS, (float(first), wide))
             found.append(
                 {
                     "low": rounded(low), "high": rounded(high),
@@ -276,14 +278,14 @@ class View:
 
     # ---------- pixels ----------
 
-    def on_map(self, bands: tuple[int, ...], smooth: bool = True) -> Any:
-        """The raster in the projection of web maps, computed as it is looked at."""
-        key = (bands, smooth)
+    def on_map(self, bands: tuple[int, ...], smooth: bool = True, crs: str = MERCATOR) -> Any:
+        """The raster in the projection of a map, computed as it is looked at."""
+        key = (bands, smooth, crs)
         if key not in self.warped:
             if len(self.warped) >= WARPED:
                 self.warped.pop(next(iter(self.warped)))
             self.warped[key] = gdal.Warp(
-                "", self.ds, format="VRT", srcSRS=self.crs, dstSRS=MERCATOR, dstAlpha=True,
+                "", self.ds, format="VRT", srcSRS=self.crs, dstSRS=crs, dstAlpha=True,
                 srcBands=list(bands), dstBands=list(range(1, len(bands) + 1)),
                 resampleAlg="bilinear" if smooth else "near",
             )  # fmt: skip
@@ -305,6 +307,47 @@ class View:
         data = cut(raster, left, top, wide, high, pixels)
         if data is None:
             return None
+        rgba = self.colour(style, data, step)
+        if rgba is None:
+            return None
+        rgba = rgba[margin : margin + TILE, margin : margin + TILE]
+        out = io.BytesIO()
+        Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=88, method=1)
+        return out.getvalue()
+
+    def pixels(
+        self, style: Style, crs: str, bounds: tuple[float, float, float, float], columns: int,
+        rows: int, metres: float,
+    ) -> Array | None:  # fmt: skip
+        """The colours under a rectangle of a coordinate system, as red, green, blue, opacity.
+
+        `metres` is the size of a pixel on the ground, for the shading of relief. None where the
+        raster does not reach. Warped straight from the file into these pixels, because a second
+        resampling would move edges by parts of a pixel of the file.
+        """
+        classes = style.mode == "classes"
+        west, south, east, north = bounds
+        step_x, step_y = (east - west) / columns, (north - south) / rows
+        margin = 1 if style.mode == "relief" else 0  # slopes need their neighbours
+        # Pixels of the file that are smaller than those of the map are averaged, not skipped.
+        native = abs(self.on_map(style.bands, not classes, crs).GetGeoTransform()[1])
+        coarser = step_x > 1.5 * native
+        method = (
+            ("mode" if coarser else "near") if classes else "average" if coarser else "bilinear"
+        )
+        made = gdal.Warp(
+            "", self.ds, format="MEM", srcSRS=self.crs, dstSRS=crs, dstAlpha=True,
+            srcBands=list(style.bands), dstBands=list(range(1, len(style.bands) + 1)),
+            outputBounds=(west - margin * step_x, south - margin * step_y,
+                          east + margin * step_x, north + margin * step_y),
+            width=columns + 2 * margin, height=rows + 2 * margin, resampleAlg=method,
+        )  # fmt: skip
+        data = made.ReadAsArray().reshape(len(style.bands) + 1, rows + 2 * margin, -1)
+        rgba = self.colour(style, data, metres)
+        return None if rgba is None else rgba[margin : margin + rows, margin : margin + columns]
+
+    def colour(self, style: Style, data: Array, metres: float) -> Array | None:
+        """Bands with the opacity last, as read, turned into red, green, blue, opacity."""
         seen = data[-1] > 0
         if not seen.any():
             return None
@@ -312,12 +355,23 @@ class View:
             self.physical(b, np.asarray(np.abs(raw) if np.iscomplexobj(raw) else raw, np.float32))
             for b, raw in zip(style.bands, data[:-1], strict=True)
         ]
-        colours, seen = self.paint(style, layers, seen, step)
-        inside = slice(margin, margin + TILE)
-        rgba = np.dstack([colours, np.where(seen, 255, 0)]).astype(np.uint8)[inside, inside]
-        out = io.BytesIO()
-        Image.fromarray(rgba, "RGBA").save(out, "WEBP", quality=88, method=1)
-        return out.getvalue()
+        colours, seen = self.paint(style, layers, seen, metres)
+        found: Array = np.dstack([colours, np.where(seen, 255, 0)]).astype(np.uint8)
+        return found
+
+    def usual_style(self) -> Style:
+        """How the raster is shown at first, with the range of its values."""
+        look = self.looks()[0]
+        style = Style(
+            bands=tuple(look["bands"]), ramp=look.get("ramp", "values"),
+            index=look.get("index", False), mode=look.get("mode", "plain"),
+        )  # fmt: skip
+        if style.mode == "classes":
+            return style
+        if look.get("range"):
+            return replace(style, ranges=(tuple(look["range"]),))
+        channels = self.statistics(style)["channels"]
+        return replace(style, ranges=tuple((c["low"], c["high"]) for c in channels))
 
     def paint(
         self, style: Style, layers: list[Array], seen: Array, step: float
@@ -393,23 +447,27 @@ def pixel_at(ds: Any, x: float, y: float) -> tuple[int, int]:
     return math.floor(column), math.floor(row)
 
 
-def cut(raster: Any, left: float, top: float, wide: float, high: float, size: int) -> Any | None:
+def cut(
+    raster: Any, left: float, top: float, wide: float, high: float, columns: int,
+    rows: int | None = None,
+) -> Any | None:  # fmt: skip
     """A window that may reach over the edges. What lies outside stays 0, also in the mask."""
+    rows = columns if rows is None else rows
     width, height = raster.RasterXSize, raster.RasterYSize
     x0, y0 = max(0.0, left), max(0.0, top)
     x1, y1 = min(float(width), left + wide), min(float(height), top + high)
     if x1 - x0 < 1e-6 or y1 - y0 < 1e-6:
         return None
-    # The part of the tile that the raster covers, in pixels of the tile.
-    column, row = round((x0 - left) / wide * size), round((y0 - top) / high * size)
-    columns = max(1, min(size - column, round((x1 - x0) / wide * size)))
-    rows = max(1, min(size - row, round((y1 - y0) / high * size)))
-    if column >= size or row >= size:
+    # The part of the window that the raster covers, in pixels of the window.
+    column, row = round((x0 - left) / wide * columns), round((y0 - top) / high * rows)
+    across = max(1, min(columns - column, round((x1 - x0) / wide * columns)))
+    down = max(1, min(rows - row, round((y1 - y0) / high * rows)))
+    if column >= columns or row >= rows:
         return None
-    # With fractions of pixels, so that neighbouring tiles fit together.
-    part = raster.ReadAsArray(x0, y0, x1 - x0, y1 - y0, buf_xsize=columns, buf_ysize=rows)
+    # With fractions of pixels, so that neighbouring windows fit together.
+    part = raster.ReadAsArray(x0, y0, x1 - x0, y1 - y0, buf_xsize=across, buf_ysize=down)
     if part is None:
         raise RuntimeError("The pixels could not be read.")
-    data = np.zeros((raster.RasterCount, size, size), dtype=part.dtype)
-    data[:, row : row + rows, column : column + columns] = part
+    data = np.zeros((raster.RasterCount, rows, columns), dtype=part.dtype)
+    data[:, row : row + down, column : column + across] = part
     return data

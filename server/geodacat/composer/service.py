@@ -1,0 +1,178 @@
+"""Hands out prepared layers. Reader processes prepare them, this keeps them for a while."""
+
+import hashlib
+import json
+import os
+import shutil
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from queue import Empty, Queue
+from tempfile import mkdtemp
+from typing import Literal
+
+import numpy as np
+import shapely
+from pyproj import Transformer
+
+from geodacat.catalog.database import Catalogue
+from geodacat.composer import prepare
+from geodacat.composer.prepare import Order
+from geodacat.crawl import jobs
+from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.readers import READER
+
+READERS = 3
+LIMIT = 120.0  # seconds for one layer
+PATIENCE = 60.0  # seconds to wait for a free reader
+LET_GO = 20.0  # seconds after which the files are closed
+BUDGET = 1_000_000_000  # bytes of prepared layers that are kept
+FOLDER = "prepared-"  # one for each process and pool, because two GeoDaCats may run
+OLD = 86_400.0  # seconds after which the folder of another process is taken for left behind
+VECTOR_KINDS = ("vector", "table", "cad")
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """A layer ready to draw, or why it is not."""
+
+    kind: Literal["raster", "vector", "none"]
+    file: Path | None = None  # None: nothing of it lies in the frame
+    partial: bool = False  # a draft that leaves out some shapes
+    problem: str | None = None
+
+
+class Layers:
+    def __init__(
+        self, catalogue: Catalogue, command: tuple[str, ...] = READER, limit: float = LIMIT,
+        budget: int = BUDGET,
+    ) -> None:  # fmt: skip
+        self.catalogue, self.budget = catalogue, budget
+        self.workers = [jobs.Worker(catalogue, None, command, limit) for _ in range(READERS)]
+        self.free: Queue[jobs.Worker] = Queue()
+        for worker in self.workers:
+            self.free.put(worker)
+        # Inside the folder of the readers, which gives it the label that lets them write.
+        self.home = Path(mkdtemp(prefix=f"{FOLDER}{os.getpid()}-", dir=temporary_folder()))
+        for left in self.home.parent.glob(f"{FOLDER}*"):
+            if left != self.home and time.time() - left.stat().st_mtime > OLD:
+                shutil.rmtree(left, ignore_errors=True)
+        self.known: dict[str, Prepared] = {}
+        self.lock = threading.Lock()
+        self.timer: threading.Timer | None = None
+        self.stopped = False
+
+    def prepare(
+        self, uid: str, order: Order, still_wanted: Callable[[], bool] = lambda: True
+    ) -> Prepared:
+        """`still_wanted` is asked before reading starts, so that outdated questions are left."""
+        job = jobs.find_drawing(self.catalogue, uid)
+        if job is None:
+            return Prepared("none", problem="The data cannot be reached at the moment.")
+        if job.kind == "raster":
+            kind: Literal["raster", "vector"] = "raster"
+        elif job.kind in VECTOR_KINDS:
+            kind = "vector"
+        else:
+            return Prepared("none", problem="This kind of data can only be shown as footprints.")
+        task = {
+            "do": "prepare", "path": str(job.path), "format": job.format, "layer": job.layer,
+            "kind": kind, "crs": job.crs, "frame": asdict(order.frame), "dpi": order.dpi,
+            "part": order.part, "draft": order.draft,
+        }  # fmt: skip
+        key = hashlib.blake2b(
+            json.dumps([task, job.signature], sort_keys=True).encode(), digest_size=16
+        ).hexdigest()
+        with self.lock:
+            known = self.known.get(key)
+            if known and (known.file is None or known.file.is_file()):
+                return known
+        if self.stopped or not still_wanted():
+            return Prepared(kind, problem="No longer needed.")
+        try:
+            worker = self.free.get(timeout=PATIENCE)
+        except Empty:
+            return Prepared(kind, problem="Reading takes too long at the moment.")
+        out = self.home / f"{key}.{'npy' if kind == 'raster' else 'npz'}"
+        try:
+            answer = worker.reader(job.root).ask({**task, "out": str(out)})
+        finally:
+            self.free.put(worker)
+            self.close_later()
+        if answer["status"] != "read":
+            out.unlink(missing_ok=True)
+            return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
+        found = Prepared(kind, None if answer.get("empty") else out, answer.get("partial", False))
+        self.keep(key, found)
+        return found
+
+    def footprints(self, uids: list[str], order: Order) -> Prepared:
+        """Where datasets lie, from the catalogue itself. No file of the user is opened."""
+        with self.catalogue.read() as db:
+            rows = db.execute(
+                f"""SELECT f.shape FROM footprint_part f JOIN dataset d ON d.id = f.dataset_id
+                    WHERE d.uid IN ({",".join("?" * len(uids))}) ORDER BY d.id, f.id""",
+                uids,
+            ).fetchall()
+        frame = order.frame
+        to_map = Transformer.from_crs("EPSG:4326", frame.crs, always_xy=True)
+        across, down = frame.unit
+        west, _, _, north = frame.bounds
+        shapes = shapely.from_wkb([row[0] for row in rows])
+        shapes = shapely.segmentize(shapes, 0.1)  # degrees: straight edges bend on most maps
+        shapes = shapely.transform(
+            shapes, lambda xy: np.column_stack(to_map.transform(xy[:, 0], xy[:, 1]))
+        )
+        shapes = shapely.transform(shapes, lambda xy: (xy - (west, north)) / (across, -down))
+        shapes = shapes[np.isfinite(shapely.bounds(shapes)).all(axis=1)]
+        out = self.home / f"footprints-{time.monotonic_ns()}.npz"
+        prepare.save(out, shapes, np.arange(len(shapes), dtype=np.int64))
+        return Prepared("vector", out)
+
+    def keep(self, key: str, found: Prepared) -> None:
+        """The oldest go when there are too many."""
+        with self.lock:
+            self.known[key] = found
+            files = [(k, p.file) for k, p in self.known.items() if p.file and p.file.is_file()]
+            sizes = {k: file.stat().st_size for k, file in files}
+            total = sum(sizes.values())
+            for old, file in files:
+                if total <= self.budget:
+                    break
+                if old != key:
+                    file.unlink(missing_ok=True)
+                    del self.known[old]
+                    total -= sizes[old]
+
+    def close_later(self) -> None:
+        """An open file cannot be renamed or deleted in Explorer, so do not keep it long."""
+        with self.lock:
+            if self.timer:
+                self.timer.cancel()
+            if not self.stopped:
+                self.timer = threading.Timer(LET_GO, self.close_idle)
+                self.timer.daemon = True
+                self.timer.start()
+
+    def close_idle(self) -> None:
+        idle = []
+        while True:
+            try:
+                idle.append(self.free.get_nowait())
+            except Empty:
+                break
+        for worker in idle:
+            worker.close()
+            self.free.put(worker)
+
+    def stop(self) -> None:
+        self.stopped = True
+        if self.timer:
+            self.timer.cancel()
+        for worker in self.workers:
+            worker.abort()
+        for worker in self.workers:
+            worker.close()
+        shutil.rmtree(self.home, ignore_errors=True)

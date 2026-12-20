@@ -3,7 +3,9 @@
 import os
 import time
 from pathlib import Path
+from typing import Any
 
+from geodacat.crawl import reader_process
 from geodacat.crawl.reader_process import main
 from geodacat.extract.model import Dataset
 from geodacat.extract.reader import read_asset
@@ -21,5 +23,18 @@ def read(path: Path, format_name: str) -> list[Dataset]:
     return read_asset(path, format_name)
 
 
+def prepared(task: dict[str, Any]) -> dict[str, Any]:
+    """Preparing a layer for a map fails in the same ways."""
+    name = Path(task["path"]).name
+    if name.startswith("crash"):
+        os._exit(3)
+    if name.startswith("hang"):
+        time.sleep(60)
+    return usual(task)
+
+
+usual = reader_process.prepared
+
 if __name__ == "__main__":
+    reader_process.prepared = prepared
     main(read)

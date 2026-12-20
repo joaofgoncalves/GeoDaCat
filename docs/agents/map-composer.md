@@ -104,14 +104,16 @@ Lengths on the page are millimetres, sizes of text are points, colours are `#rrg
 
 **Prepare** (`composer/prepare.py`, runs in a reader process, so ADR 9 and the time limits hold):
 
-- Rasters go through `preview/view.py`. `View.on_map` warps to `MERCATOR` today. Give it the target system, and let `View.tile` and the composer share one function that returns the pixels of a window.
-- Vectors are projected, clipped to the frame with a small margin, and thinned to 0.1 mm for the screen and 0.02 mm for export. They are stored as arrays of coordinates in millimetres from the top left corner of the frame, with the position of every part, the class of every shape and the text of its label.
-- The cache key is the dataset with the date and size of its file, the view, the resolution, and only those parts of the style that change what is read (field, breaks, band, ramp). Colour, width, order and opacity of vectors are not part of it, so changing them is instant.
-- Drafts stop after 2 seconds or 100,000 shapes and say so. Exports read everything, with the time limit of `export/orders.py`.
+- `Order` says what a map wants of a layer: its `Frame`, the resolution, a part of the frame (for strips of large exports) and whether it is a draft.
+- Rasters go through `View.pixels` in `preview/view.py`: warped straight from the file into the pixels of the page, in strips of 512 rows, and coloured as the image view does (`View.colour`). They are written as a NumPy file of rows, columns and four channels. The tiles of the image view still go through the warped VRT that `View.on_map` keeps.
+- Vectors are read in batches through GDAL's Arrow interface (curves one by one), projected, clipped to the frame with 2 mm to spare, and thinned to 0.1 mm for drafts and 0.02 mm for exports. `prepare.arrays` stores them as coordinates in millimetres from the top left corner of the frame; `paint.Shapes` reads them back. Classes and labels come with M16.
+- **Footprints** are made by `Layers.footprints` from the catalogue, without a reader.
+- `composer/service.py` (`Layers`, in `Services.layers`) owns three readers, as `crawl/looking.py` does, and keeps results up to 1 GB in a folder of its own among those of the readers. The key holds the dataset with its signature, the frame, the resolution, the part and the draft. When styles come (M16), only what changes the reading belongs into it, never colours or widths.
+- Drafts stop after 2 seconds or 100,000 shapes and say so. Exports read everything.
 
 **Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data. A page is a function that draws on a `Sheet`; `strips`, `png`, `pdf` and `svg` call it. `pixi run python scripts/demo_page.py build/page` draws a page with everything that is hard, for looking at after each change here. `composer/frames.py` knows where a map lies: `Frame(crs, centre, scale, width, height)` with `bounds` for reading and `to_page` for drawing.
 
-**Answer quickly:** a frame request carries a number. When a newer one for the same frame is waiting, the older one is dropped before it starts. The browser moves and scales the last picture until the new one is there.
+**Answer quickly:** a frame request carries a number. When a newer one for the same frame is waiting, the older one is dropped before it starts (`Layers.prepare(..., still_wanted=...)`). The browser moves and scales the last picture until the new one is there.
 
 **Limits:** at most 200 million pixels on a page, 30 layers, 6 frames. PDF pictures at most 300 dpi unless the user wants more; lines and text are not affected.
 

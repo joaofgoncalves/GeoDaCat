@@ -12,6 +12,7 @@ from typing import Any
 
 import shapely
 
+from geodacat.composer import prepare
 from geodacat.crawl.protection import (
     crash_quietly,
     lower_own_rights,
@@ -107,7 +108,8 @@ views: dict[tuple[Any, ...], View] = {}
 MOST_VIEWS = 2
 
 
-def table(task: Task) -> dict[str, Any]:
+def tabled(task: Task) -> Table:
+    """The layer of the task, kept open for the next question."""
     key: tuple[Any, ...]
     if is_database(task["path"]):
         key = (task["path"], task["layer"])
@@ -120,7 +122,22 @@ def table(task: Task) -> dict[str, Any]:
             opened[key] = postgis.open_table(task["path"], task["password"], task["layer"])
         else:
             opened[key] = open_table(Path(task["path"]), task["format"], task["layer"])
-    found = opened[key]
+    return opened[key]
+
+
+def viewed(task: Task) -> View:
+    """The raster of the task, kept open for the next question."""
+    info = Path(extended(task["path"])).stat()
+    key = (task["path"], task["layer"], task["crs"], info.st_mtime_ns, info.st_size)
+    if key not in views:
+        while len(views) >= MOST_VIEWS:
+            views.pop(next(iter(views)))
+        views[key] = open_view(Path(task["path"]), task["format"], task["layer"], task["crs"])
+    return views[key]
+
+
+def table(task: Task) -> dict[str, Any]:
+    found = tabled(task)
     if task["do"] == "rows":
         order = Order(task["sort"], task["descending"], task["text"])
         return {"status": "read", **found.page(order, task["offset"], task["count"])}
@@ -139,13 +156,7 @@ def table(task: Task) -> dict[str, Any]:
 
 def look(task: Task) -> dict[str, Any]:
     """Questions about a raster that is open on the map."""
-    info = Path(extended(task["path"])).stat()
-    key = (task["path"], task["layer"], task["crs"], info.st_mtime_ns, info.st_size)
-    if key not in views:
-        while len(views) >= MOST_VIEWS:
-            views.pop(next(iter(views)))
-        views[key] = open_view(Path(task["path"]), task["format"], task["layer"], task["crs"])
-    view = views[key]
+    view = viewed(task)
     if task["do"] == "view":
         return {"status": "read", **view.describe()}
     if task["do"] == "values":
@@ -171,8 +182,18 @@ def write(task: Task) -> dict[str, Any]:
 LOOKS = ("view", "values", "statistics", "tile")
 
 
+def prepared(task: Task) -> dict[str, Any]:
+    """A layer for a map, written into the file `out` (composer/prepare.py)."""
+    order = prepare.Order.from_task(task)
+    if task["kind"] == "raster":
+        return prepare.raster(viewed(task), order, task["out"])
+    return prepare.vector(tabled(task).layer, task["crs"], order, task["out"])
+
+
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "prepare":
+            return prepared(task)
         if task["do"] == "tables":
             return {"status": "read", "tables": postgis.list_tables(task["path"], task["password"])}
         if task["do"] == "draw":

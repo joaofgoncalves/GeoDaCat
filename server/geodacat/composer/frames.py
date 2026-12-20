@@ -12,6 +12,7 @@ from pyproj import Transformer
 from geodacat.geometry import GEOD, reference
 
 Array = NDArray[Any]
+Bounds = tuple[float, float, float, float]
 NOT_HERE = "This coordinate system cannot show the centre of the map."
 SMALLEST = 1e-3  # metres of ground in a metre of the system; less is a place near its end
 
@@ -60,11 +61,18 @@ class Frame:
         return same, same
 
     @property
-    def bounds(self) -> tuple[float, float, float, float]:
+    def bounds(self) -> Bounds:
         """West, south, east and north, in the coordinate system of the map."""
         (x, y), (across, down) = self.middle, self.unit
         wide, high = self.width / 2 * across, self.height / 2 * down
         return x - wide, y - high, x + wide, y + high
+
+    def bounds_of(self, left: float, top: float, width: float, height: float) -> Bounds:
+        """West, south, east and north of a part of the frame, given in millimetres."""
+        west, _, _, north = self.bounds
+        across, down = self.unit
+        return (west + left * across, north - (top + height) * down,
+                west + (left + width) * across, north - top * down)  # fmt: skip
 
     def to_page(self, places: Array) -> Array:
         """From the coordinate system of the map to millimetres from the top left corner."""
