@@ -213,3 +213,31 @@ def test_an_overview_of_the_results(sky: Scanned) -> None:
     some = ask(choices={"mission": ["Landsat"]})
     assert (some["datasets"], some["groups"]["mission"][0]["size"]) == (1, some["size"])
     assert ask(text="nothing like this")["datasets"] == 0
+
+
+def test_a_large_radar_image_shows_its_quicklook(
+    products: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from geodacat.extract import scenes
+    from geodacat.extract.reader import draw_preview, set_up_gdal
+    from geodacat.preview.image import Output
+
+    set_up_gdal()
+    product = next((products / "Sentinel-1").iterdir())
+    assert scenes.radar_picture(product) is None  # small enough to be drawn
+    monkeypatch.setattr(scenes, "LARGE_RADAR", 100)
+    made = draw_preview(product, "Satellite scene", "", "raster", Output(), False, "EPSG:4326")
+    assert not made.partial
+    # Clockwise from the first pixel of the first line, as the control points say.
+    expected = [(-9.62, 38.95), (-8.95, 39.06), (-8.84, 38.60), (-9.50, 38.49)]
+    for corner, place in zip(made.corners, expected, strict=True):
+        assert corner == pytest.approx(place, abs=0.02)
+
+
+def test_radar_images_lie_askew(sky: Scanned) -> None:
+    radar = next(i for i in sky.search()["items"] if i["mission"] == "Sentinel-1")
+    (shape,) = sky.map([-12, 36, -6, 41], text=radar["name"])["shapes"]
+    ring = shape["geometry"]["coordinates"][0][0]
+    west, _, east, _ = sky.get(f"datasets/{radar['uid']}")["bounds"]
+    # The corner in the north-west of the box around it is empty.
+    assert min(lon for lon, lat in ring if lat > 39.0) > west + (east - west) / 2

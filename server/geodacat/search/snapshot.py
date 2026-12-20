@@ -245,7 +245,10 @@ def load(db: sqlite3.Connection) -> Snapshot:
             "modified": modified,
             "folder": [p.casefold() for p in paths],
             "year": [y or 0 for y in years],
-            "acquired": [a or "" for a in acquired],
+            # Where only the year is known, before the days of that year.
+            "acquired": [
+                a or (f"{y:04d}" if y else "") for a, y in zip(acquired, years, strict=True)
+            ],
             "cloud": [-1.0 if c is None else c for c in clouds],
         },
         tags=load_tags(db, id_array),

@@ -257,7 +257,8 @@ function Notices({ dataset }: { dataset: Details }) {
   const found: string[] = [];
   const { placement, state, facts } = dataset;
   if (!dataset.online) found.push(t.notices.offline);
-  if (state === "missing" || state === "waiting") found.push(t.notices[state]);
+  if (state === "missing" && dataset.problem) found.push(dataset.problem);
+  else if (state === "missing" || state === "waiting") found.push(t.notices[state]);
   if (state === "unreadable") found.push(`${t.notices.unreadable} ${dataset.problem ?? ""}`);
   if (dataset.position === "picture") found.push(t.notices.picture);
   else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);

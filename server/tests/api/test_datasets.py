@@ -294,3 +294,12 @@ def test_layers_of_one_file_take_its_space_once(scanned: Scanned) -> None:
     formats = {g["value"]: (g["count"], g["size"]) for g in found["groups"]["format"]}
     assert formats["GeoPackage"] == (2, town)
     assert found["spare"] == 0
+
+
+def test_years_and_days_in_one_order(scanned: Scanned) -> None:
+    items = scanned.search("acquired")["items"]
+    dated = [(i["acquired"] or str(i["year"])) for i in items if i["year"]]
+    assert dated == ["2018", "2021", "2023", "2023-07-14"]
+    assert [i["year"] for i in items[4:]] == [None] * 4  # without any date last
+    latest = scanned.search("acquired", descending=True)["items"]
+    assert latest[0]["acquired"] == "2023-07-14"

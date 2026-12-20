@@ -238,7 +238,11 @@ def draw_preview(
         finally:
             small = None  # or Windows does not let the file go
             file.unlink(missing_ok=True)
-    if format_name == "Satellite scene":
+    if format_name == scenes.FORMAT:
+        if found_radar := scenes.radar_picture(path):
+            picture, corners = found_radar
+            image = Image.open(io.BytesIO(picture)).convert("RGBA")
+            return Picture(encode(image, output, corners, "EPSG:4326"), corners=corners)
         try:
             return draw_raster(scenes.open_scene(path), path.stem, output, on_network, crs)
         except NoPreview:

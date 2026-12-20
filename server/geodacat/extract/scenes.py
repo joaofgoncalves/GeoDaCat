@@ -6,7 +6,7 @@ Both become a virtual raster whose bands know their colour. Archives are read wi
 
 import re
 import xml.etree.ElementTree as ElementTree
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -27,6 +27,7 @@ from geodacat.scenes import FORMAT, Scene, band_file, from_name, meaning_of, mom
 ARCHIVES = {".zip": "/vsizip/", ".tar": "/vsitar/"}
 __all__ = ["FORMAT", "open_scene", "quicklook", "read_scene"]
 LARGEST_TEXT = 8_000_000
+LARGE_RADAR = 6000  # pixels of the longer side
 SENTINEL2_BAND = re.compile(r"_(B\d[\dA]|SCL|TCI)(?:_(\d0)m)?\.jp2$", re.IGNORECASE)
 SENTINEL1_BAND = re.compile(r"measurement/[^/]+-(vv|vh|hh|hv)-[^/]+\.tiff?$", re.IGNORECASE)
 COLOURS = {
@@ -217,6 +218,28 @@ def open_scene(path: Path, with_classes: bool = True) -> Any:
     raise NoPreview("GeoDaCat reads the description of this product, but cannot draw it.")
 
 
+def radar_picture(path: Path) -> tuple[bytes, list[tuple[float, float]]] | None:
+    """The quicklook of a large Sentinel-1 image, and where its corners lie on Earth.
+
+    Such an image has 400 million pixels and no smaller versions, so drawing it would take too
+    long. The quicklook has the same orientation, so the corners of the image are its corners.
+    """
+    product = Product(path)
+    files = radar_files(product)
+    if not files or (picture := quicklook(path)) is None:
+        return None
+    image = gdal.OpenEx(product.address(next(iter(files.values()))), gdal.OF_RASTER)
+    width, height = image.RasterXSize, image.RasterYSize
+    if max(width, height) <= LARGE_RADAR or image.GetGCPCount() < 4:
+        return None
+    transform = gdal.GCPsToGeoTransform(image.GetGCPs())
+    corners = [
+        gdal.ApplyGeoTransform(transform, column, row)
+        for column, row in ((0, 0), (width, 0), (width, height), (0, height))
+    ]
+    return picture, [(float(x), float(y)) for x, y in corners]
+
+
 def quicklook(path: Path) -> bytes | None:
     """The small picture that comes with a product."""
     product = Product(path)
@@ -268,7 +291,7 @@ def first(found: dict[str, list[str]], *names: str) -> str | None:
 def of_sentinel2(product: Product) -> Scene:
     main = values(product.text("MTD_MSIL2A.xml", "MTD_MSIL1C.xml") or "")
     tile = values(product.text("MTD_TL.xml") or "")
-    zenith = decimal(tile, "ZENITH_ANGLE") if "Mean_Sun_Angle" in str(tile) or tile else None
+    zenith = decimal(tile, "ZENITH_ANGLE")  # the sun comes first, then the instrument
     direction = first(main, "SENSING_ORBIT_DIRECTION")
     orbit = decimal(main, "SENSING_ORBIT_NUMBER")
     start = first(main, "PRODUCT_START_TIME")
@@ -347,6 +370,9 @@ def read_scene(path: Path, fmt: Format) -> list[Dataset]:
     if raster is None:
         return [without_image(product, fmt, scene, outline)]
     found = describe(raster, layer="", name=product.name, fmt=fmt)
+    if outline is not None and (shape := place_shape(outline, "EPSG:4326")) is not None:
+        # The image lies askew, so its own outline says more than the box around it.
+        found = replace(found, footprint=shapely.to_wkb(shape, hex=True))
     for band, part in zip(found.facts["bands"], parts, strict=False):
         band |= {"meaning": part.meaning or None, "wavelength": part.micrometres,
                  "file": part.file}  # fmt: skip

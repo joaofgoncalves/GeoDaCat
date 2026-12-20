@@ -168,6 +168,14 @@ def sentinel1(root: Path) -> None:
         file = root / f"{name}.SAFE/measurement/s1a-iw-grd-{polarisation}-{start.lower()}-001.tiff"
         file.parent.mkdir(parents=True, exist_ok=True)
         gdal.GetDriverByName("GTiff").CreateCopy(str(file), ds, options=["COMPRESS=DEFLATE"])
+    # The small picture that comes with every product, in the orientation of the image.
+    (root / f"{name}.SAFE/preview").mkdir(exist_ok=True)
+    small = gdal.GetDriverByName("MEM").Create("", 200, 200, 3, gdal.GDT_Byte)
+    grey = np.array((10, 120, 90, 70, 250, 60), dtype=np.uint8)[ground][::4, ::4]
+    for i in range(3):
+        small.GetRasterBand(i + 1).WriteArray(grey)
+    picture = root / f"{name}.SAFE/preview/quick-look.png"
+    gdal.GetDriverByName("PNG").CreateCopy(str(picture), small, options=["WRITE_EXIF=NO"])
     corners = " ".join(f"{lat},{lon}" for lon, lat in places)
     text = MANIFEST.format(start="2023-07-15T18:30:11", corners=corners)
     (root / f"{name}.SAFE/manifest.safe").write_text(text, encoding="utf-8")
