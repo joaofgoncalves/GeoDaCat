@@ -6,14 +6,26 @@ from contextlib import asynccontextmanager
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from geodacat import __version__
-from geodacat.api import browse, datasets, network, search, sources, table
+from geodacat.api import (
+    backups,
+    browse,
+    datasets,
+    network,
+    organise,
+    repair,
+    search,
+    sources,
+    table,
+)
 from geodacat.api.security import Guard, Rules
 from geodacat.api.services import Services
 from geodacat.config import DEFAULT_PORT, Settings, default_data_dir, default_web_dir
+from geodacat.errors import Refused
 from geodacat.selfcheck import SelfCheckError, run_in_own_process
 
 
@@ -57,6 +69,11 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
     )  # fmt: skip
     app.state.services = services
     app.add_middleware(Guard, rules=rules)
+
+    @app.exception_handler(Refused)
+    async def refused(_: Request, error: Refused) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, status_code=error.status)
+
     report: list[SystemReport] = []
     checking = Lock()
 
@@ -75,7 +92,7 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
                     raise HTTPException(500, f"The self-check failed: {error}") from error
             return report[0]
 
-    for part in (sources, search, datasets, table, browse, network):
+    for part in (sources, search, organise, datasets, table, browse, network, repair, backups):
         app.include_router(part.router)
 
     @app.get("/api/{path:path}", include_in_schema=False)

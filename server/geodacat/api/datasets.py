@@ -16,6 +16,7 @@ from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import queries
 from geodacat.crawl import jobs
 from geodacat.network.shares import network_path
+from geodacat.organise.edits import Edit
 from geodacat.paths import extended
 from geodacat.preview.image import LARGEST, Format, Output
 from geodacat.preview.layout import Layout
@@ -31,6 +32,8 @@ class Item(BaseModel):
     uid: str
     asset_uid: str
     name: str
+    title: str | None  # a better name that a user gave it
+    tags: list[str]
     kind: Kind
     format: str
     layer: str
@@ -78,6 +81,13 @@ class Document(BaseModel):
     content: dict[str, list[str]]
 
 
+class Membership(BaseModel):
+    """A project the dataset is in."""
+
+    id: int
+    trail: list[str]
+
+
 class Details(Item):
     full_path: str
     network_path: str | None  # the same for other computers
@@ -88,6 +98,10 @@ class Details(Item):
     bounds: list[float] | None
     facts: dict[str, Any]
     year_from: Literal["name", "metadata", "folder"] | None
+    scanned_theme: str | None
+    scanned_year: int | None
+    own: Edit  # what users said themselves
+    projects: list[Membership]
     outlined: bool
     siblings: list[Sibling]
     copies: list[Copy]

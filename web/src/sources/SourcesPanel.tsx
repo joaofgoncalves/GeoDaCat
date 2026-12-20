@@ -1,6 +1,5 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
-  ChevronRight,
   CircleQuestionMark,
   Cloud,
   Database,
@@ -12,7 +11,7 @@ import {
   TriangleAlert,
   Unplug,
 } from "lucide-react";
-import { createContext, Fragment, type ReactNode, useContext, useState } from "react";
+import { Fragment, useState } from "react";
 import type { Folder, Source } from "../api/client";
 import {
   useChangeSource,
@@ -21,32 +20,21 @@ import {
   useScanSource,
   useSources,
 } from "../api/queries";
-import { en, number } from "../i18n/en";
+import { en } from "../i18n/en";
 import { useAccess, usePathOf } from "../network/access";
+import { FromFoldersDialog } from "../organise/ProjectDialogs";
+import { MoveSourceDialog } from "../repair/MoveSourceDialog";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
+import { PanelSection } from "../ui/PanelSection";
+import { TreeRow } from "../ui/TreeRow";
+import { Opened, useOpened } from "../ui/useOpened";
 import { HistoryDialog } from "./HistoryDialog";
 import { arrange, joined, useListView } from "./listView";
 import { HeldDialog, OptionsDialog, ProblemsDialog, RemoveDialog } from "./SourceDialogs";
 import { ViewMenu } from "./ViewMenu";
 
 const t = en.sources;
-
-/** Which sources and folders are open. Kept here, so that another order does not close them. */
-const Opened = createContext<[ReadonlySet<string>, (opened: ReadonlySet<string>) => void]>([
-  new Set(),
-  () => {},
-]);
-
-function useOpened(key: string): [boolean, () => void] {
-  const [opened, setOpened] = useContext(Opened);
-  const toggle = () => {
-    const next = new Set(opened);
-    if (!next.delete(key)) next.add(key);
-    setOpened(next);
-  };
-  return [opened.has(key), toggle];
-}
 
 export function SourcesPanel() {
   const sources = useSources().data;
@@ -59,11 +47,13 @@ export function SourcesPanel() {
   const total = sources?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
   return (
     <Opened value={opened}>
-      <section className="sources" aria-labelledby="sources-title">
-        <header>
-          <h2 id="sources-title">{t.title}</h2>
-          {sources && sources.length > 0 && (
-            <span className="tools">
+      <PanelSection
+        id="sources"
+        title={t.title}
+        tools={
+          sources &&
+          sources.length > 0 && (
+            <>
               <ViewMenu onCollapse={() => opened[1](new Set())} />
               {may_change && (
                 <button
@@ -79,14 +69,15 @@ export function SourcesPanel() {
                   <RefreshCw size={14} />
                 </button>
               )}
-            </span>
-          )}
-        </header>
+            </>
+          )
+        }
+      >
         {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
         {sources && sources.length > 0 && (
           <ul className={view.paths ? "tree paths" : "tree"}>
             <li>
-              <Row
+              <TreeRow
                 icon={<Database size={15} />}
                 name={t.all}
                 count={total}
@@ -104,66 +95,13 @@ export function SourcesPanel() {
             ))}
           </ul>
         )}
-      </section>
+      </PanelSection>
     </Opened>
   );
 }
 
-/** Lets a long path continue on the next line after a backslash, not inside a word. */
-function breakable(text: string): ReactNode {
-  const parts = text.split(/(?<=\\)(?!\\)/);
-  if (parts.length < 2) return text;
-  return parts.map((part, i) => [part, <wbr key={i} />]);
-}
-
-interface RowProps {
-  icon: ReactNode;
-  name: string;
-  title?: string;
-  count: number;
-  current: boolean;
-  onSelect: () => void;
-  depth?: number;
-  open?: boolean;
-  onToggle?: () => void;
-  children?: ReactNode;
-}
-
-function Row(props: RowProps) {
-  const { icon, name, title, count, current, onSelect, depth = 0, open, onToggle } = props;
-  return (
-    <div className={current ? "row current" : "row"} style={{ paddingLeft: 4 + depth * 14 }}>
-      {onToggle ? (
-        <button
-          type="button"
-          className="twisty"
-          aria-expanded={open}
-          aria-label={t.expand(name)}
-          onClick={onToggle}
-        >
-          <ChevronRight size={14} />
-        </button>
-      ) : (
-        <span className="twisty" />
-      )}
-      <button
-        type="button"
-        className="row-name"
-        aria-current={current ? "true" : undefined}
-        title={title}
-        onClick={onSelect}
-        onDoubleClick={onToggle}
-      >
-        {icon}
-        <span className="name">{breakable(name)}</span>
-        <span className="count">{number(count)}</span>
-      </button>
-      {props.children}
-    </div>
-  );
-}
-
-type OpenDialog = "options" | "remove" | "problems" | "history" | "held" | null;
+type OpenDialog =
+  "options" | "remove" | "problems" | "history" | "held" | "moved" | "projects" | null;
 
 function SourceNode({ source }: { source: Source }) {
   const [state, dispatch] = useAppState();
@@ -178,7 +116,7 @@ function SourceNode({ source }: { source: Source }) {
   const unlisted = source.last_scan?.unlisted ?? 0;
   return (
     <li>
-      <Row
+      <TreeRow
         icon={isShare ? <Network size={15} /> : <HardDrive size={15} />}
         name={paths ? path : source.name}
         title={path}
@@ -194,11 +132,16 @@ function SourceNode({ source }: { source: Source }) {
         onToggle={source.datasets > 0 ? toggle : undefined}
       >
         <SourceMenu source={source} onOpen={setDialog} />
-      </Row>
+      </TreeRow>
       <Progress source={source} />
       {!source.online && (
         <p className="source-note">
           <Unplug size={13} /> {t.offline}
+          {may_change && (
+            <button type="button" className="text-button" onClick={() => setDialog("moved")}>
+              {t.moved}
+            </button>
+          )}
         </p>
       )}
       {source.held > 0 && may_change && source.activity === "idle" && (
@@ -223,6 +166,15 @@ function SourceNode({ source }: { source: Source }) {
       {dialog === "held" && <HeldDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "remove" && <RemoveDialog source={source} onClose={() => setDialog(null)} />}
       {dialog === "problems" && <ProblemsDialog source={source} onClose={() => setDialog(null)} />}
+      {dialog === "moved" && <MoveSourceDialog source={source} onClose={() => setDialog(null)} />}
+      {dialog === "projects" && (
+        <FromFoldersDialog
+          source={source.id}
+          folder={null}
+          name={source.name}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </li>
   );
 }
@@ -290,6 +242,8 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: OpenD
           {may_change && (
             <>
               <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>
+              <Menu.Item onSelect={() => onOpen("moved")}>{t.movedMenu}</Menu.Item>
+              <Menu.Item onSelect={() => onOpen("projects")}>{t.makeProjects}</Menu.Item>
               <Menu.Separator />
               <Menu.Item onSelect={() => onOpen("remove")}>{t.remove}</Menu.Item>
             </>
@@ -327,7 +281,7 @@ function FolderNode(props: { folder: Folder; source: Source; trail: string[]; de
   const path = joined(usePathOf()(source), folder.path);
   return (
     <li>
-      <Row
+      <TreeRow
         icon={<FolderIcon size={15} />}
         name={paths ? path : folder.name}
         title={path}
@@ -339,8 +293,55 @@ function FolderNode(props: { folder: Folder; source: Source; trail: string[]; de
         depth={depth}
         open={open}
         onToggle={folder.has_children ? toggle : undefined}
-      />
+      >
+        <FolderMenu folder={folder} source={source} path={path} />
+      </TreeRow>
       {open && <Folders source={source} parent={folder.id} trail={trail} depth={depth + 1} />}
     </li>
+  );
+}
+
+function FolderMenu({ folder, source, path }: { folder: Folder; source: Source; path: string }) {
+  const reveal = useRevealSource();
+  const { is_host, may_change } = useAccess();
+  const [, dispatch] = useAppState();
+  const [making, setMaking] = useState(false);
+  const copy = async () => {
+    await copyText(path);
+    dispatch({ do: "notify", text: en.details.copied });
+  };
+  return (
+    <>
+      <Menu.Root>
+        <Menu.Trigger
+          className="icon-button row-menu"
+          aria-label={t.actions(folder.name)}
+          title={t.actions(folder.name)}
+        >
+          <Ellipsis size={15} />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content className="menu" align="start">
+            {is_host && (
+              <Menu.Item onSelect={() => reveal.mutate({ id: source.id, folder: folder.id })}>
+                {t.openFolder}
+              </Menu.Item>
+            )}
+            <Menu.Item onSelect={copy}>{t.copyPath}</Menu.Item>
+            {may_change && folder.datasets > 0 && (
+              <Menu.Item onSelect={() => setMaking(true)}>{t.makeProjects}</Menu.Item>
+            )}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+      {making && (
+        <FromFoldersDialog
+          source={source.id}
+          folder={folder.id}
+          name={folder.name}
+          onClose={() => setMaking(false)}
+        />
+      )}
+    </>
   );
 }

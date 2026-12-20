@@ -97,6 +97,16 @@ try {
         Assert ($image.Headers['Content-Type'] -eq "image/$format" -and $image.RawContentLength -gt 10000) "an image as $format"
     }
 
+    Step 'Tag a dataset, back up, and restore'
+    $json = @{ ContentType = 'application/json'; Method = 'Post' }
+    $change = Invoke-RestMethod "$url/api/tags/change" @json -Body "{""what"":{""uids"":[""$($parcels.uid)""]},""add"":[""kept""]}"
+    Assert ($change.changed -eq 1) 'a dataset was tagged'
+    $backup = (Invoke-RestMethod "$url/api/backups" -Method Post).backups[0]
+    Invoke-RestMethod "$url/api/changes/$($change.undo)/undo" -Method Post | Out-Null
+    Assert ((Invoke-RestMethod "$url/api/datasets/$($parcels.uid)").tags.Count -eq 0) 'the tag was taken back'
+    Invoke-RestMethod "$url/api/backups/$([uri]::EscapeDataString($backup.name))/restore" -Method Post | Out-Null
+    Assert ((Invoke-RestMethod "$url/api/datasets/$($parcels.uid)").tags -contains 'kept') 'the backup brought the tag back'
+
     Step 'Open to other computers: who is asking, and the client for them'
     $access = Invoke-RestMethod "$url/api/access"
     Assert ($access.is_host -and $access.may_change -and $access.has_client) "access: $($access | ConvertTo-Json -Compress)"

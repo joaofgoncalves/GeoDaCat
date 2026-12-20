@@ -205,12 +205,17 @@ export function useFolders(source: number, parent: number | null, enabled = true
 }
 
 /** What to draw in a part of the world, and the box around all results. */
-export function useMap(view: [number, number, number, number] | null, width: number) {
+export function useMap(
+  view: [number, number, number, number] | null,
+  width: number,
+  enabled: boolean,
+) {
   const [state] = useAppState();
   const query = queryOf(state);
   return useQuery({
     queryKey: ["map", query, view, width],
     queryFn: () => unwrap(api.POST("/api/search/map", { body: { query, view, width } })),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }

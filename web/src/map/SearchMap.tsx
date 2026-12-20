@@ -14,6 +14,7 @@ import type { MapAnswer } from "../api/client";
 import { useDataset, useMap, useRowShape } from "../api/queries";
 import { previewUrl } from "../format";
 import { en, number } from "../i18n/en";
+import { PaneButtons } from "../shell/PaneButtons";
 import { hovered, onHover, setHovered } from "../state/hover";
 import { useAppState } from "../state/state";
 import { AreaPanel } from "./AreaPanel";
@@ -55,7 +56,7 @@ function viewOf(map: MapLibre): View {
   return [lon(b.getWest()), round(b.getSouth()), lon(b.getEast()), round(b.getNorth())];
 }
 
-export default function SearchMap() {
+export default function SearchMap({ isShown }: { isShown: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
   const [ready, setReady] = useState(0); // counts loaded styles; each one starts empty
@@ -69,7 +70,7 @@ export default function SearchMap() {
   const [state, dispatch] = useAppState();
   const details = useDataset(state.selected).data;
   const selected = details?.uid === state.selected ? details : undefined;
-  const answer = useMap(view, width).data;
+  const answer = useMap(view, width, isShown).data;
 
   useEffect(() => {
     if (!box.current) return;
@@ -261,6 +262,9 @@ export default function SearchMap() {
   return (
     <section className="map" aria-label={t.label}>
       <div className="map-canvas" ref={box} />
+      <div className="map-corner">
+        <PaneButtons pane="map" />
+      </div>
       <div className="map-tools">
         <fieldset>
           <legend className="hidden">{t.tools}</legend>

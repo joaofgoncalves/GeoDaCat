@@ -1,10 +1,12 @@
-import { ImageDown, LayoutGrid, Map as MapIcon, Rows3 } from "lucide-react";
+import { ImageDown, LayoutGrid, Rows3, Rows4 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
+import { SelectionBar } from "../organise/SelectionBar";
+import { PaneButtons } from "../shell/PaneButtons";
 import {
   canRank,
   isFiltered,
@@ -14,37 +16,48 @@ import {
   useAppState,
 } from "../state/state";
 import { Gallery } from "./Gallery";
-import { Table } from "./Table";
+import { compactRows, Table } from "./Table";
 
 const t = en.results;
+const VIEWS = [
+  { view: "table", isCompact: false, label: t.table, icon: Rows3 },
+  { view: "table", isCompact: true, label: t.compact, icon: Rows4 },
+  { view: "gallery", isCompact: false, label: t.gallery, icon: LayoutGrid },
+] as const;
 const SORTS: SortKey[] = ["name", "kind", "format", "crs", "folder", "size", "modified", "year"];
 
-export function Results() {
+export function Results({ isClosed }: { isClosed: boolean }) {
   const [state, dispatch] = useAppState();
+  const compact = compactRows.use();
   const [range, setRange] = useState({ first: 0, last: 60 });
   const results = useResults(range.first, range.last);
   const sources = useSources().data ?? [];
   const place = state.place;
-  const here = place ? sources.filter((s) => s.id === place.source) : sources;
-  const filtered = place?.folder != null || isFiltered(state);
+  const here = place?.source ? sources.filter((s) => s.id === place.source) : sources;
+  const filtered = place?.folder != null || place?.project != null || isFiltered(state);
   const ranked = canRank(state);
   const onRange = useCallback((first: number, last: number) => {
     setRange((old) => (old.first === first && old.last === last ? old : { first, last }));
   }, []);
 
-  const [exporting, setExporting] = useState(false);
-  const allResults = async () => {
+  const [exporting, setExporting] = useState<"all" | "marked" | null>(null);
+  const some = exporting === "marked" && !state.allMarked;
+  const wanted = async () => {
     const body = { query: queryOf(state), sort: sortOf(state), descending: state.descending };
     const page = await unwrap(
       api.POST("/api/search", { body: { ...body, limit: en.export.most } }),
     );
-    return page.items.filter((item) => item.preview === "ready");
+    const found = page.items.filter((item) => item.preview === "ready");
+    return some ? found.filter((item) => state.marked.has(item.uid)) : found;
   };
 
   const example = [0, 1, 2, 3, 4].map(results.row).find((item) => item?.preview === "ready");
   const shared = { total: results.total, row: results.row, onRange };
   return (
-    <section className="results" aria-label={t.count(results.total)}>
+    <section
+      className={isClosed ? "results closed" : "results"}
+      aria-label={t.count(results.total)}
+    >
       <header className="results-head">
         <p className="trail">{place ? place.trail.join(" / ") : en.sources.all}</p>
         <p className="quiet" aria-live="polite">
@@ -58,7 +71,7 @@ export function Results() {
             className="icon-button"
             title={en.export.all}
             aria-label={en.export.all}
-            onClick={() => setExporting(true)}
+            onClick={() => setExporting("all")}
           >
             <ImageDown size={16} />
           </button>
@@ -79,39 +92,33 @@ export function Results() {
             </select>
           </label>
         )}
-        <button
-          type="button"
-          className="toggle map-toggle"
-          aria-pressed={state.map}
-          onClick={() => dispatch({ do: "toggleMap" })}
-        >
-          <MapIcon size={15} /> {t.map}
-        </button>
-        <span className="segments">
-          <button
-            type="button"
-            className="toggle"
-            aria-pressed={state.view === "table"}
-            onClick={() => dispatch({ do: "view", view: "table" })}
-          >
-            <Rows3 size={15} /> {t.table}
-          </button>
-          <button
-            type="button"
-            className="toggle"
-            aria-pressed={state.view === "gallery"}
-            onClick={() => dispatch({ do: "view", view: "gallery" })}
-          >
-            <LayoutGrid size={15} /> {t.gallery}
-          </button>
-        </span>
+        <fieldset className="segments">
+          <legend className="hidden">{t.show}</legend>
+          {VIEWS.map(({ view, isCompact, label, icon: Icon }) => (
+            <button
+              key={label}
+              type="button"
+              className="toggle"
+              aria-label={label}
+              title={label}
+              aria-pressed={state.view === view && (view === "gallery" || compact === isCompact)}
+              onClick={() => {
+                if (view === "table") compactRows.set(isCompact);
+                dispatch({ do: "view", view });
+              }}
+            >
+              <Icon size={15} /> <span className="label">{label}</span>
+            </button>
+          ))}
+        </fieldset>
+        {!state.table && <PaneButtons pane="list" />}
       </header>
       {exporting && (
         <ExportDialog
-          subject={allResults}
+          subject={wanted}
           example={example}
-          count={Math.min(results.total, en.export.most)}
-          onClose={() => setExporting(false)}
+          count={Math.min(some ? state.marked.size : results.total, en.export.most)}
+          onClose={() => setExporting(null)}
         />
       )}
       <ActiveFilters />
@@ -121,7 +128,15 @@ export function Results() {
         </p>
       ) : results.loaded && results.total === 0 ? (
         <div className="nothing">
-          <p>{filtered ? t.none : here.some(isBusy) ? t.noneYet : t.noneHere}</p>
+          <p>
+            {place?.project && !isFiltered(state)
+              ? en.projects.emptyOne
+              : filtered
+                ? t.none
+                : here.some(isBusy)
+                  ? t.noneYet
+                  : t.noneHere}
+          </p>
           {filtered && (
             <button type="button" onClick={() => dispatch({ do: "clear" })}>
               {t.clear}
@@ -133,6 +148,7 @@ export function Results() {
       ) : (
         <Gallery {...shared} />
       )}
+      <SelectionBar total={results.total} onExport={() => setExporting("marked")} />
     </section>
   );
 }

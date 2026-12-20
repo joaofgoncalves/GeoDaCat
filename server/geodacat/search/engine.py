@@ -15,6 +15,7 @@ from shapely.geometry.base import BaseGeometry
 
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.footprints import polygons
+from geodacat.organise import projects
 from geodacat.search import text
 from geodacat.search.areas import BadArea, shape_of
 from geodacat.search.query import DatasetArea, Query, Sort, terms
@@ -30,7 +31,7 @@ from geodacat.search.snapshot import (
 Mask = NDArray[np.bool_]
 Floats = NDArray[np.float64]
 
-FACETS = ("kind", "theme", "format", "crs", "geometry", "resolution", "position", "state")
+FACETS = ("kind", "tag", "theme", "format", "crs", "geometry", "resolution", "position", "state")
 OLDEST_COPY = 3.0  # seconds that a copy may be behind while a scan is running
 MOST_EXACT = 3000  # footprints for which the overlap is measured instead of estimated
 CACHED = 64  # searches remembered per copy
@@ -66,19 +67,31 @@ class Engine:
         with self.loading:
             known = self.current
             if known is not None:
-                if known.revision == current_revision(db):
-                    return known
+                revision, marks = current_revision(db)
                 age = time.monotonic() - known.loaded_at
-                if self.is_busy() and age < min(OLDEST_COPY, 5 * known.seconds):
+                if known.revision == revision or (
+                    self.is_busy() and age < min(OLDEST_COPY, 5 * known.seconds)
+                ):
+                    # What users change themselves has to show at once, also during a scan.
+                    if known.marks != marks:
+                        self.current = known = known.with_marks(db, marks)
                     return known
-            self.current = load(db)
-            return self.current
+            self.current = fresh = load(db)
+            return fresh
 
     def search(self, db: sqlite3.Connection, query: Query) -> Result:
         snapshot = self.snapshot(db)
         found = remember(
             snapshot,
-            ("found", query.text, query.source, query.folder, query.area, query.relation),
+            (
+                "found",
+                query.text,
+                query.source,
+                query.folder,
+                query.project,
+                query.area,
+                query.relation,
+            ),
             lambda: find(db, snapshot, query),
         )
         chosen = found.mask & all_choices(snapshot, query)
@@ -108,6 +121,9 @@ def find(db: sqlite3.Connection, snapshot: Snapshot, query: Query) -> Found:
         mask &= snapshot.sources == query.source
     if query.folder is not None:
         mask &= np.isin(snapshot.folders, folders_below(db, query.folder))
+    if query.project is not None:
+        members = np.asarray(projects.members(db, query.project), dtype=np.int64)
+        mask &= np.isin(snapshot.ids, members)
     words = fit = None
     if wanted := terms(query.text):
         matches, points = text.match(db, wanted, snapshot.ids)
@@ -150,13 +166,17 @@ def area_shape(
 
 
 def load_shapes(db: sqlite3.Connection, parts: NDArray[np.int64]) -> NDArray[Any]:
-    """The exact shapes of footprint parts, in the order of `parts`, which must rise."""
+    """The exact shapes of footprint parts, in the order of `parts`, which must rise. The copy in
+    memory may be a moment older than the database while a scan runs. Parts that are gone since
+    are empty, so they touch nothing and are not drawn."""
     rows = db.execute(
-        """SELECT p.shape FROM json_each(?) j JOIN footprint_part p ON p.id = j.value
-           ORDER BY p.id""",
+        """SELECT p.shape FROM json_each(?) j LEFT JOIN footprint_part p ON p.id = j.value
+           ORDER BY j.value""",
         (json.dumps(parts.tolist()),),
     ).fetchall()
-    return np.asarray(shapely.from_wkb([row[0] for row in rows]), dtype=object)
+    shapes = np.asarray(shapely.from_wkb([row[0] for row in rows]), dtype=object)
+    shapes[shapely.is_missing(shapes)] = shapely.Polygon()
+    return shapes
 
 
 def overlap(
@@ -254,9 +274,22 @@ def choice(snapshot: Snapshot, query: Query, facet: str) -> Mask | None:
     wanted: frozenset[str] = getattr(query.choices, facet)
     if not wanted:
         return None
+    if facet == "tag":
+        tags = snapshot.tags
+        chosen = np.asarray([name in wanted for name in tags.names], dtype=bool)
+        mask = untagged(snapshot) if NOTHING in wanted else np.zeros(len(snapshot), dtype=bool)
+        if len(chosen):
+            mask[tags.datasets[chosen[tags.tags]]] = True
+        return mask
     column = snapshot.text[facet]
     allowed = np.asarray([label in wanted for label in column.labels], dtype=bool)
     return allowed[column.codes] if len(column.labels) else np.zeros(0, dtype=bool)
+
+
+def untagged(snapshot: Snapshot) -> Mask:
+    mask = np.ones(len(snapshot), dtype=bool)
+    mask[snapshot.tags.datasets] = False
+    return mask
 
 
 def all_choices(snapshot: Snapshot, query: Query, but: str | None = None) -> Mask:
@@ -282,9 +315,15 @@ def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]
     for facet in FACETS:
         # The number of hidden pictures must stay visible, or nobody would look for them.
         mask = (base if facet == "position" else shown) & all_choices(s, query, but=facet)
-        column = s.text[facet]
-        numbers = np.bincount(column.codes[mask], minlength=len(column.labels))
-        found = [(label, int(n)) for label, n in zip(column.labels, numbers, strict=True) if n]
+        if facet == "tag":
+            labels = s.tags.names
+            numbers = np.bincount(s.tags.tags[mask[s.tags.datasets]], minlength=len(labels))
+        else:
+            labels = s.text[facet].labels
+            numbers = np.bincount(s.text[facet].codes[mask], minlength=len(labels))
+        found = [(label, int(n)) for label, n in zip(labels, numbers, strict=True) if n]
+        if facet == "tag" and found and (without := int((mask & untagged(s)).sum())):
+            found.append((NOTHING, without))
         found.sort(key=order_of(facet))
         counts[facet] = found
     years = s.years[shown & all_choices(s, query, but="year")]
@@ -391,7 +430,8 @@ def features(
             "geometry": json.loads(text),
             "properties": {"uid": s.uids[at], "kind": kind.labels[kind.codes[at]]},
         }
-        for at, text in zip(datasets.tolist(), shapely.to_geojson(whole), strict=True)
+        for at, shape, text in zip(datasets.tolist(), whole, shapely.to_geojson(whole), strict=True)
+        if not shape.is_empty
     ]
 
 

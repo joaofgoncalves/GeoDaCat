@@ -1,0 +1,159 @@
+"""Records the changes of users in batches, and takes a batch back (ADR 13)."""
+
+import json
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Any
+
+from geodacat.catalog import indexing
+from geodacat.errors import Refused
+from geodacat.ids import now
+
+KEEP = 100  # batches
+# The tables that triggers watch: their key, and all their columns.
+TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "edit": (
+        ("dataset_id",),
+        ("dataset_id", "title", "description", "theme", "year", "credit", "licence", "link",
+         "changed_at"),
+    ),
+    "tag": (("id",), ("id", "name", "key")),
+    "dataset_tag": (("dataset_id", "tag_id"), ("dataset_id", "tag_id")),
+    "collection": (("id",), ("id", "uid", "parent_id", "name", "description", "created_at")),
+    "collection_item": (("collection_id", "dataset_id"), ("collection_id", "dataset_id")),
+    "saved_search": (("id",), ("id", "name", "query", "place", "view", "created_at")),
+}  # fmt: skip
+IN_TEXT = ("edit", "dataset_tag")  # tables that the search text of a dataset is made from
+
+
+class CannotUndo(Refused):
+    status = 409
+
+
+@dataclass
+class Batch:
+    id: int
+    is_empty: bool = False  # known when the block has ended
+
+
+@contextmanager
+def recorded(
+    db: sqlite3.Connection, what: str, triggers: bool = True, **detail: Any
+) -> Iterator[Batch]:
+    """Everything that users' tables go through in this block is one step that can be undone.
+    Without `triggers`, the block has to write the record itself."""
+    added = db.execute(
+        "INSERT INTO change_batch (made_at, what, detail) VALUES (?, ?, ?)",
+        (now(), what, json.dumps(detail, ensure_ascii=False)),
+    ).lastrowid
+    assert added
+    batch = Batch(added)
+    if triggers:
+        db.execute("INSERT INTO recording VALUES (?)", (batch.id,))
+    yield batch  # after an error the whole transaction is rolled back, and this with it
+    db.execute("DELETE FROM recording")
+    touched = db.execute("SELECT 1 FROM change_row WHERE batch_id = ? LIMIT 1", (batch.id,))
+    if touched.fetchone() is None:
+        db.execute("DELETE FROM change_batch WHERE id = ?", (batch.id,))
+        batch.is_empty = True
+    else:
+        db.execute("DELETE FROM change_batch WHERE id <= ?", (batch.id - KEEP,))
+
+
+def recent(db: sqlite3.Connection, limit: int = KEEP) -> list[dict[str, Any]]:
+    """The last steps, newest first."""
+    rows = db.execute(
+        "SELECT id, made_at, what, detail, undone_at FROM change_batch ORDER BY id DESC LIMIT ?",
+        (limit,),
+    )
+    return [{**dict(row), "detail": json.loads(row["detail"])} for row in rows]
+
+
+def open_batch(db: sqlite3.Connection, batch_id: int) -> sqlite3.Row:
+    """The batch, if it can be undone now."""
+    batch: sqlite3.Row | None = db.execute(
+        "SELECT id, what, detail, undone_at FROM change_batch WHERE id = ?", (batch_id,)
+    ).fetchone()
+    if batch is None:
+        raise CannotUndo("This step is too old to be undone.")
+    if batch["undone_at"]:
+        raise CannotUndo("This step was undone already.")
+    later = db.execute(
+        """SELECT b.made_at FROM change_row mine
+           JOIN change_row other ON other.place = mine.place AND other.row_key = mine.row_key
+                                AND other.batch_id > mine.batch_id
+           JOIN change_batch b ON b.id = other.batch_id
+           WHERE mine.batch_id = ? AND b.undone_at IS NULL ORDER BY b.id DESC LIMIT 1""",
+        (batch_id,),
+    ).fetchone()
+    if later:
+        raise CannotUndo("A later step changed the same things. Undo that one first.")
+    return batch
+
+
+def close_batch(db: sqlite3.Connection, batch_id: int) -> None:
+    db.execute("UPDATE change_batch SET undone_at = ? WHERE id = ?", (now(), batch_id))
+    db.execute("DELETE FROM change_row WHERE batch_id = ?", (batch_id,))
+
+
+def undo(db: sqlite3.Connection, batch_id: int) -> None:
+    """Puts every row that the batch changed back as it was before. Call it inside `write()`."""
+    open_batch(db, batch_id)
+    db.execute("PRAGMA defer_foreign_keys = ON")  # rows may come back before those they refer to
+    rows = db.execute(
+        """SELECT place, row_key, dataset_id, before FROM change_row
+           WHERE batch_id = ? ORDER BY id DESC""",
+        (batch_id,),
+    ).fetchall()
+    texts: set[int] = set()
+    for place, row_key, dataset_id, before in rows:
+        keys, columns = TABLES[place]
+        if before is None:
+            if is_used(db, place, row_key):
+                continue
+            here = " AND ".join(f"{key} = ?" for key in keys)
+            db.execute(f"DELETE FROM {place} WHERE {here}", row_key.split("-"))
+        else:
+            values = json.loads(before)
+            updates = ", ".join(f"{c} = excluded.{c}" for c in columns if c not in keys)
+            otherwise = f"UPDATE SET {updates}" if updates else "NOTHING"
+            db.execute(
+                f"""INSERT INTO {place} ({", ".join(columns)})
+                    VALUES ({", ".join("?" * len(columns))})
+                    ON CONFLICT ({", ".join(keys)}) DO {otherwise}""",
+                [values[c] for c in columns],
+            )
+        if place in IN_TEXT:
+            texts.add(dataset_id)
+        elif place == "tag":
+            texts.update(tagged(db, int(row_key)))  # its name is in their texts
+    for place in TABLES:
+        if db.execute(f"PRAGMA foreign_key_check({place})").fetchone():
+            raise CannotUndo("Something this step belongs to was removed since.")
+    close_batch(db, batch_id)
+    indexing.renew(db, sorted(texts))
+
+
+def is_used(db: sqlite3.Connection, place: str, row_key: str) -> bool:
+    """Whether later steps hang on something that this one had made. Going first, it would take
+    their work with it. A tag simply stays then; a project is too much to keep in silence."""
+    if place == "tag":
+        return bool(tagged(db, int(row_key)))
+    used = (
+        place == "collection"
+        and db.execute(
+            """SELECT 1 FROM collection WHERE parent_id = ?1
+           UNION ALL SELECT 1 FROM collection_item WHERE collection_id = ?1 LIMIT 1""",
+            (int(row_key),),
+        ).fetchone()
+    )
+    if used:
+        raise CannotUndo("A later step uses this project. Undo that one first.")
+    return False
+
+
+def tagged(db: sqlite3.Connection, tag_id: int) -> list[int]:
+    rows = db.execute("SELECT dataset_id FROM dataset_tag WHERE tag_id = ?", (tag_id,))
+    return [row[0] for row in rows]

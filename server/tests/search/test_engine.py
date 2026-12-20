@@ -283,3 +283,23 @@ def test_the_map_draws_what_is_visible_and_counts_the_rest(shelf: Shelf) -> None
         assert len(shapes) == 31
         assert cells == []
         assert engine.bounds_of(result) == [0, 0, 65, 65]
+
+
+def test_a_footprint_that_changes_during_a_scan_does_not_break_the_map(shelf: Shelf) -> None:
+    """A scan may be a moment ahead of the copy in memory."""
+    shelf.add("stays", box(0, 0, 10, 10))
+    shelf.add("redrawn", box(20, 0, 30, 10))
+    view = (-10.0, -10.0, 40.0, 20.0)
+    with shelf.catalogue.read() as db:
+        assert len(engine.draw_map(db, shelf.engine.search(db, Query()), view, 1000, 100)[0]) == 2
+    shelf.engine.is_busy = lambda: True
+    assert shelf.engine.current
+    shelf.engine.current.loaded_at += 1000
+    with shelf.catalogue.write() as db:
+        db.execute("DELETE FROM footprint_part WHERE west = 20")
+    area = {"type": "polygon", "points": [[-5, -5], [40, -5], [35, 15], [-5, 15]]}
+    with shelf.catalogue.read() as db:
+        shapes, _, total = engine.draw_map(db, shelf.engine.search(db, Query()), view, 1000, 100)
+        assert (len(shapes), total) == (1, 2)
+        found = shelf.engine.search(db, Query.model_validate({"area": area}))
+        assert int(found.matches.sum()) == 1

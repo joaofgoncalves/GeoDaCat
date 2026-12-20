@@ -2,7 +2,7 @@
 
 import sqlite3
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import Any
 
@@ -42,9 +42,19 @@ def shape_name(geometry: str | None) -> str | None:
     return {"Line String": "Line", "Curve": "Line", "Surface": "Polygon"}.get(name, name)
 
 
+@dataclass(frozen=True)
+class Tags:
+    """Which datasets have which tags, as pairs of positions."""
+
+    names: list[str]
+    datasets: Ints
+    tags: Ints
+
+
 @dataclass
 class Snapshot:
     revision: int
+    marks: int  # the state of tags, projects and texts
     seconds: float  # how long loading took
     loaded_at: float
     ids: Ints  # in rising order; all other columns follow this order
@@ -55,6 +65,7 @@ class Snapshot:
     years: Ints  # 0 means unknown
     text: dict[str, Coded]
     order: dict[str, list[Any]]  # what to compare when sorting
+    tags: Tags
     # Footprint parts: their id, the position of their dataset above, and their bounds.
     parts: Ints
     owners: Ints
@@ -78,6 +89,11 @@ class Snapshot:
         found: Ints = self.cache[name]
         return found
 
+    def with_marks(self, db: sqlite3.Connection, marks: int) -> "Snapshot":
+        """The same datasets after a change of tags, projects or texts."""
+        ranks = {key: value for key, value in self.cache.items() if key[0] == "rank"}
+        return replace(self, marks=marks, tags=load_tags(db, self.ids), cache=ranks)
+
     @cached_property
     def bounds(self) -> Floats:
         """West, south, east and north of each dataset. Empty ones have west > east."""
@@ -90,19 +106,39 @@ class Snapshot:
         return result
 
 
-def current_revision(db: sqlite3.Connection) -> int:
-    return int(db.execute("SELECT number FROM revision").fetchone()[0])
+def current_revision(db: sqlite3.Connection) -> tuple[int, int]:
+    number, marks = db.execute("SELECT number, marks FROM revision").fetchone()
+    return int(number), int(marks)
+
+
+def locate(ids: Ints, wanted: Ints) -> tuple[Ints, NDArray[np.bool_]]:
+    """Where each wanted id is in the rising `ids`, and which of them are there at all."""
+    at = np.searchsorted(ids, wanted)
+    known = at < len(ids)
+    known[known] = ids[at[known]] == wanted[known]
+    return at.astype(np.int64), known
+
+
+def load_tags(db: sqlite3.Connection, ids: Ints) -> Tags:
+    names = db.execute("SELECT id, name FROM tag ORDER BY id").fetchall()
+    pairs = db.execute("SELECT dataset_id, tag_id FROM dataset_tag").fetchall()
+    table = np.asarray([tuple(pair) for pair in pairs], dtype=np.int64).reshape(-1, 2)
+    datasets, known = locate(ids, table[:, 0])
+    tags = np.searchsorted(np.asarray([row["id"] for row in names], dtype=np.int64), table[:, 1])
+    return Tags([row["name"] for row in names], datasets[known], tags[known].astype(np.int64))
 
 
 def load(db: sqlite3.Connection) -> Snapshot:
     started = time.perf_counter()
-    revision = current_revision(db)
+    revision, marks = current_revision(db)
     rows = db.execute(
-        """SELECT d.id, d.uid, d.kind, d.format, d.crs_code, d.crs_name, d.theme, d.geometry_type,
-                  d.position, d.year, d.pixel_size, d.sort_name, a.source_id, a.folder_id, a.size,
+        """SELECT d.id, d.uid, d.kind, d.format, d.crs_code, d.crs_name,
+                  coalesce(e.theme, d.theme), d.geometry_type,
+                  d.position, coalesce(e.year, d.year), d.pixel_size, d.sort_name, a.source_id,
+                  a.folder_id, a.size,
                   a.modified_at, a.path, CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
-           WHERE d.present = 1 ORDER BY d.id"""
+           LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     ).fetchall()
     columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 18
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
@@ -118,14 +154,13 @@ def load(db: sqlite3.Connection) -> Snapshot:
         "SELECT id, dataset_id, west, south, east, north, area FROM footprint_part ORDER BY id"
     ).fetchall()
     table = np.asarray([tuple(p) for p in parts], dtype=np.float64).reshape(-1, 7)
-    owners = np.searchsorted(id_array, table[:, 1].astype(np.int64))
     # Layers that are gone keep their footprint, but do not take part in searches.
-    known = owners < len(id_array)
-    known[known] = id_array[owners[known]] == table[known, 1]
+    owners, known = locate(id_array, table[:, 1].astype(np.int64))
     table, owners = table[known], owners[known]
 
     return Snapshot(
         revision=revision,
+        marks=marks,
         seconds=time.perf_counter() - started,
         loaded_at=time.monotonic(),
         ids=id_array,
@@ -154,8 +189,9 @@ def load(db: sqlite3.Connection) -> Snapshot:
             "folder": [p.casefold() for p in paths],
             "year": [y or 0 for y in years],
         },
+        tags=load_tags(db, id_array),
         parts=table[:, 0].astype(np.int64),
-        owners=owners.astype(np.int64),
+        owners=owners,
         west=table[:, 2],
         south=table[:, 3],
         east=table[:, 4],

@@ -4,13 +4,14 @@ import shapely
 from shapely.geometry import Polygon, box
 from shapely.geometry.base import BaseGeometry
 
+from geodacat.errors import Refused
 from geodacat.geometry import GEOD, near, split_at_meridian
 from geodacat.search.query import BoxArea, CircleArea, PolygonArea
 
 STEPS = 72
 
 
-class BadArea(Exception):
+class BadArea(Refused):
     """The area has no extent. The message is fit to show to the user."""
 
 

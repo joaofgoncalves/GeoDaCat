@@ -27,6 +27,18 @@ export type Area = NonNullable<Query["area"]>;
 export type Relation = NonNullable<Query["relation"]>;
 export type SortKey = NonNullable<Schemas["SearchRequest"]["sort"]>;
 export type Kind = Item["kind"];
+export type Selection = Schemas["Selection"];
+export type Change = Schemas["Change"];
+export type Tag = Schemas["Tag"];
+export type Edit = Schemas["Edit"];
+export type Project = Schemas["Project"];
+export type SavedSearch = Schemas["SavedSearch"];
+export type Step = Schemas["Step"];
+export type TrialState = Schemas["TrialState"];
+export type FilesOutcome = Schemas["FilesOutcome"];
+export type Level = FilesOutcome["pairs"][number]["level"];
+export type BackupState = Schemas["BackupState"];
+export type BackupSettings = Schemas["BackupSettings"];
 
 export const api = createClient<paths>({ baseUrl: window.location.origin });
 

@@ -11,6 +11,7 @@ import {
 } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAccess, useOpenFolder, usePathOf } from "../network/access";
+import { RepairDialog } from "../repair/RepairDialog";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
 import { joined, useListView } from "./listView";
@@ -169,9 +170,11 @@ export function ProblemsDialog({ source, onClose }: { source: Source; onClose: (
   const root = usePathOf()(source);
   const shown = (inside: string) => (paths || !inside ? joined(root, inside) : inside);
   const t = en.problems;
+  const [finding, setFinding] = useState(false);
   const groups = (["unreadable", "missing", "cloud-only"] as const)
     .map((state) => ({ state, files: problems?.files.filter((f) => f.state === state) ?? [] }))
     .filter((group) => group.files.length > 0);
+  if (finding) return <RepairDialog source={source} onClose={onClose} />;
   return (
     <Dialog title={t.title} open onClose={onClose} wide>
       <div className="problems">
@@ -211,7 +214,12 @@ export function ProblemsDialog({ source, onClose }: { source: Source; onClose: (
               </button>
             )}
             {group.state === "missing" && may_change && (
-              <ForgetMissing source={source} count={source.missing} />
+              <>
+                <button type="button" className="link" onClick={() => setFinding(true)}>
+                  {t.find}
+                </button>
+                <ForgetMissing source={source} count={source.missing} />
+              </>
             )}
           </section>
         ))}

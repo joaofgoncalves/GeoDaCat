@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { fullPane } from "../shell/layout";
 import { readAddress, writeAddress } from "./address";
-import { initial, nothing, queryOf, reduce, type Search, sortOf } from "./state";
+import { filterCount, initial, nothing, queryOf, reduce, type Search, sortOf } from "./state";
 
 describe("reduce", () => {
   it("ranks by match only when there is something to match", () => {
@@ -107,5 +108,23 @@ describe("address", () => {
   it("ignores what it does not understand", () => {
     expect(readAddress("#area=circle:a,b&years=x")).toEqual(nothing);
     expect(readAddress("")).toEqual(nothing);
+  });
+});
+
+describe("panes", () => {
+  const closed = { left: true, details: true, map: true, list: false };
+
+  it("know which of them has all the space", () => {
+    expect(fullPane(closed)).toBe("list");
+    expect(fullPane({ ...closed, map: false, list: true })).toBe("map");
+    expect(fullPane({ ...closed, details: false })).toBeNull();
+    expect(fullPane({ ...closed, map: false })).toBeNull();
+  });
+
+  it("say how many filters are set when these are out of sight", () => {
+    const state = { ...nothing, choices: { kind: ["raster"], tag: ["a", "b"] }, text: "x" };
+    expect(filterCount(state)).toBe(3);
+    expect(filterCount({ ...state, years: [1990, null] })).toBe(4);
+    expect(filterCount(nothing)).toBe(0);
   });
 });

@@ -5,6 +5,7 @@ import { type Facet, nothing, type Search } from "./state";
 
 const FACETS: Facet[] = [
   "kind",
+  "tag",
   "theme",
   "format",
   "crs",
@@ -48,8 +49,9 @@ export function writeAddress(search: Search): string {
   const parts = new URLSearchParams();
   if (search.text.trim()) parts.set("q", search.text.trim());
   if (search.place) {
-    const { source, folder, trail } = search.place;
-    parts.set("in", [source, folder ?? "", ...trail].join("/"));
+    const { source, folder, project, trail } = search.place;
+    if (project) parts.set("project", [project, ...trail].join("/"));
+    else parts.set("in", [source, folder ?? "", ...trail].join("/"));
   }
   if (search.follow) parts.set("area", "view");
   else if (search.area) parts.set("area", writeArea(search.area));
@@ -68,6 +70,7 @@ export function writeAddress(search: Search): string {
 export function readAddress(hash: string): Search {
   const parts = new URLSearchParams(hash.replace(/^#/, ""));
   const [source, folder, ...trail] = (parts.get("in") ?? "").split("/");
+  const [project, ...projects] = (parts.get("project") ?? "").split("/");
   const area = parts.get("area") ?? "";
   const [from, to] = (parts.get("years") ?? "").split("-").map((year) => Number(year) || null);
   const sort = parts.get("sort") ?? "";
@@ -78,7 +81,11 @@ export function readAddress(hash: string): Search {
   return {
     ...nothing,
     text: parts.get("q") ?? "",
-    place: source ? { source: Number(source), folder: Number(folder) || null, trail } : null,
+    place: project
+      ? { source: null, folder: null, project: Number(project), trail: projects }
+      : source
+        ? { source: Number(source), folder: Number(folder) || null, trail }
+        : null,
     follow: area === "view",
     area: readArea(area),
     areaName: parts.get("near"),

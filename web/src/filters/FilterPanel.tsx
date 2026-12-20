@@ -1,34 +1,72 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { Facets } from "../api/client";
 import { useResults } from "../api/queries";
 import { en, number } from "../i18n/en";
+import { useAccess } from "../network/access";
+import { TagsDialog } from "../organise/TagsDialog";
 import { type Facet, isFiltered, useAppState } from "../state/state";
+import { Fold, setFolds, useFolds } from "../ui/Fold";
+import { PanelSection } from "../ui/PanelSection";
 import { labelOf } from "./labels";
 import { Years } from "./Years";
 
 const t = en.filters;
-const ORDER: Facet[] = ["theme", "format", "geometry", "resolution", "crs", "position", "state"];
+const ORDER: Facet[] = [
+  "tag",
+  "theme",
+  "format",
+  "geometry",
+  "resolution",
+  "crs",
+  "position",
+  "state",
+];
 const FEW = 6;
 
 export function FilterPanel() {
   const { facets } = useResults(0, 0);
   if (!facets) return null;
   return (
-    <section className="filters" aria-labelledby="filters-title">
-      <h2 id="filters-title">{t.title}</h2>
-      <Section facet="theme" facets={facets} />
-      <Years counts={facets.year ?? []} />
-      {ORDER.slice(1).map((facet) => (
+    <PanelSection id="filters" title={t.title} className="filters" tools={<FoldAll />}>
+      {ORDER.slice(0, 2).map((facet) => (
         <Section key={facet} facet={facet} facets={facets} />
       ))}
-    </section>
+      <Years counts={facets.year ?? []} />
+      {ORDER.slice(2).map((facet) => (
+        <Section key={facet} facet={facet} facets={facets} />
+      ))}
+    </PanelSection>
+  );
+}
+
+const foldOf = (facet: Facet | "year") => `filter.${facet}`;
+const isOpenAtFirst = (facet: Facet | "year") => !t.closed.includes(facet);
+const FOLDS = [...ORDER, "year" as const];
+
+/** Folds all filters to their names, so that every one is in sight, or opens them all. */
+function FoldAll() {
+  const folds = useFolds();
+  const anyOpen = FOLDS.some((facet) => folds[foldOf(facet)] ?? isOpenAtFirst(facet));
+  const label = anyOpen ? t.foldAll : t.unfoldAll;
+  return (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={label}
+      title={label}
+      onClick={() => setFolds(Object.fromEntries(FOLDS.map((facet) => [foldOf(facet), !anyOpen])))}
+    >
+      {anyOpen ? <ChevronsDownUp size={14} /> : <ChevronsUpDown size={14} />}
+    </button>
   );
 }
 
 function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
   const [state, dispatch] = useAppState();
   const [all, setAll] = useState(false);
+  const [managing, setManaging] = useState(false);
+  const { may_change } = useAccess();
   const id = useId();
   const chosen = state.choices[facet] ?? [];
   const found = facets[facet] ?? [];
@@ -36,18 +74,25 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
   const entries = [...found, ...missing.map((value) => ({ value, count: 0 }))];
   // A filter with a single value changes nothing. Once something is chosen, all of them stay,
   // or the panel would jump with every click.
-  if (entries.length === 0 || (entries.length < 2 && !isFiltered(state))) return null;
+  const isSingle = entries.length < 2 && !isFiltered(state) && facet !== "tag";
+  if (entries.length === 0 || isSingle) return null;
   const isLong = entries.length > FEW + 2; // a button for one or two more would be silly
   const shown =
     all || !isLong ? entries : entries.filter((e, i) => i < FEW || chosen.includes(e.value));
   const largest = Math.max(1, ...entries.map((entry) => entry.count));
   return (
-    <details className="facet" open={!t.closed.includes(facet) || chosen.length > 0}>
-      <summary>
-        <span>{t.names[facet]}</span>
-        {chosen.length > 0 && <span className="badge">{chosen.length}</span>}
-        <ChevronDown size={14} />
-      </summary>
+    <Fold
+      id={foldOf(facet)}
+      className="facet"
+      open={isOpenAtFirst(facet) || chosen.length > 0}
+      summary={
+        <>
+          <span>{t.names[facet]}</span>
+          {chosen.length > 0 && <span className="badge">{chosen.length}</span>}
+          <ChevronDown size={14} />
+        </>
+      }
+    >
       <ul>
         {shown.map(({ value, count }) => (
           <li key={value}>
@@ -70,6 +115,12 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
           {all ? t.fewer : t.all(entries.length)}
         </button>
       )}
-    </details>
+      {facet === "tag" && may_change && (
+        <button type="button" className="text-button" onClick={() => setManaging(true)}>
+          {en.tags.manage}…
+        </button>
+      )}
+      {managing && <TagsDialog onClose={() => setManaging(false)} />}
+    </Fold>
   );
 }

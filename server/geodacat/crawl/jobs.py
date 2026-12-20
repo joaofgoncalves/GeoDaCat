@@ -154,6 +154,22 @@ def draw_job(row: sqlite3.Row) -> DrawJob:
     )  # fmt: skip
 
 
+def draw_lost_pictures(catalogue: Catalogue, thumbs: Path) -> None:
+    """Draws again what the catalogue says is drawn but is not there, as after a restore."""
+    there = {file.name.split(".")[0] for file in thumbs.glob("*/*.webp")}
+    with catalogue.write() as db:
+        ready = db.execute(
+            """SELECT d.id, d.uid FROM preview p JOIN dataset d ON d.id = p.dataset_id
+               WHERE p.state = 'ready'"""
+        )
+        lost = [(row["id"],) for row in ready if row["uid"] not in there]
+        db.executemany(
+            """UPDATE preview SET state = 'waiting', attempts = 0, made_at = NULL
+               WHERE dataset_id = ?""",
+            lost,
+        )
+
+
 def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
     with catalogue.write() as db:
         row = db.execute(

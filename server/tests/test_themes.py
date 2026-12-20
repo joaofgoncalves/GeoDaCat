@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from geodacat.catalog.themes import split_words, theme, year
+from geodacat.catalog.themes import WORDS, split_words, theme, year
 
 
 @pytest.mark.parametrize(
@@ -51,3 +53,9 @@ def test_words() -> None:
     assert split_words("Lisboa_DTM_2019") == ["lisboa", "dtm", "2019"]
     assert split_words("LandCoverMap") == ["land", "cover", "map"]
     assert split_words("地図") == ["地図"]
+
+
+def test_the_interface_offers_all_themes_by_the_same_names() -> None:
+    texts = Path(__file__).parents[2] / "web/src/i18n/en.ts"
+    offered = texts.read_text(encoding="utf-8").split("themes: [")[1].split("]")[0]
+    assert [line.strip(' ",') for line in offered.strip().splitlines()] == list(WORDS)

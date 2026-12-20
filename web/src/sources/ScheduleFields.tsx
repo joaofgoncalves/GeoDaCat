@@ -10,16 +10,24 @@ export type FullSchedule = Required<Schedule>;
 export const onRequest: FullSchedule = { every: "manual", hours: 6, at: "03:00", weekday: 0 };
 
 interface Props {
+  label?: string;
+  /** What to say about "only when I ask", and about the others. */
+  hints?: [string, string];
   schedule: FullSchedule;
   onChange: (schedule: FullSchedule) => void;
 }
 
-export function ScheduleFields({ schedule, onChange }: Props) {
+export function ScheduleFields({
+  label = t.label,
+  hints = [t.manualHint, t.hint],
+  schedule,
+  onChange,
+}: Props) {
   const id = useId();
   const { every } = schedule;
   return (
     <div className="field">
-      <label htmlFor={`${id}-every`}>{t.label}</label>
+      <label htmlFor={`${id}-every`}>{label}</label>
       <div className="joined schedule">
         <select
           id={`${id}-every`}
@@ -72,7 +80,7 @@ export function ScheduleFields({ schedule, onChange }: Props) {
           />
         )}
       </div>
-      <small id={`${id}-hint`}>{every === "manual" ? t.manualHint : t.hint}</small>
+      <small id={`${id}-hint`}>{hints[every === "manual" ? 0 : 1]}</small>
     </div>
   );
 }

@@ -7,10 +7,13 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from starlette.types import ASGIApp
 
+from geodacat.backup.service import Backups
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.config import Settings
+from geodacat.crawl import jobs
 from geodacat.crawl.service import Crawler
 from geodacat.network.service import Network
+from geodacat.repair.service import Repairs
 from geodacat.search.engine import Engine
 
 log = logging.getLogger(__name__)
@@ -23,6 +26,8 @@ class Services:
     crawler: Crawler | None = None
     engine: Engine | None = None
     network: Network | None = None
+    backups: Backups | None = None
+    repairs: Repairs | None = None
     problem: str | None = None
 
     def start(self, app: ASGIApp) -> None:
@@ -33,45 +38,84 @@ class Services:
             self.problem = str(error)
             log.error("The catalogue cannot be opened: %s", error)
             return
-        self.crawler = Crawler(self.catalogue, self.settings.thumbs)
-        self.crawler.start()
-        self.engine = Engine(self.catalogue, self.crawler.is_busy)
+        self.resume()
         self.network = Network(app, self.settings.port)
         self.network.start(self.catalogue)
+        self.backups = Backups(self.catalogue, self.settings.data_dir)
+        self.backups.start()
 
     def keeps_changes_to_host(self) -> bool:
         return self.network is not None and self.network.settings.changes_from_host_only
 
+    def pause(self) -> None:
+        """Ends everything that works on the catalogue by itself. It stays open."""
+        if self.repairs:
+            self.repairs.stop()
+        if self.crawler:
+            self.crawler.stop()
+        self.crawler = self.engine = self.repairs = None
+
+    def resume(self, restored: bool = False) -> None:
+        """Begins anew, with nothing remembered from before."""
+        assert self.catalogue
+        if restored:
+            jobs.draw_lost_pictures(self.catalogue, self.settings.thumbs)
+        self.crawler = Crawler(self.catalogue, self.settings.thumbs)
+        self.crawler.start()
+        self.engine = Engine(self.catalogue, self.crawler.is_busy)
+        self.repairs = Repairs(self.catalogue)
+
     def stop(self) -> None:
         if self.network:
             self.network.stop()
-        if self.crawler:
-            self.crawler.stop()
+        if self.backups:
+            self.backups.stop()
+        self.pause()
         if self.catalogue:
             self.catalogue.close()
 
 
-def open_catalogue(request: Request) -> Catalogue:
+def services_of(request: Request) -> Services:
     services: Services = request.app.state.services
-    if services.catalogue is None:
-        raise HTTPException(503, services.problem or "The catalogue is not open yet.")
-    return services.catalogue
+    return services
 
 
-def running_crawler(request: Request) -> Crawler:
-    services: Services = request.app.state.services
-    if services.crawler is None:
-        raise HTTPException(503, services.problem or "The crawler is not running yet.")
-    return services.crawler
+Running = Annotated[Services, Depends(services_of)]
 
 
-def running_network(request: Request) -> Network:
-    services: Services = request.app.state.services
-    if services.network is None:
-        raise HTTPException(503, services.problem or "The server has not finished starting.")
-    return services.network
+def needed[T](part: T | None, services: Services, otherwise: str) -> T:
+    if part is None:
+        raise HTTPException(503, services.problem or otherwise)
+    return part
+
+
+def open_catalogue(services: Running) -> Catalogue:
+    return needed(services.catalogue, services, "The catalogue is not open yet.")
+
+
+def running_crawler(services: Running) -> Crawler:
+    return needed(services.crawler, services, "GeoDaCat is busy with the catalogue.")
+
+
+def running_network(services: Running) -> Network:
+    return needed(services.network, services, "The server has not finished starting.")
+
+
+def running_backups(services: Running) -> Backups:
+    return needed(services.backups, services, "The server has not finished starting.")
+
+
+def running_repairs(services: Running) -> Repairs:
+    return needed(services.repairs, services, "GeoDaCat is busy with the catalogue.")
+
+
+def running_engine(services: Running) -> Engine:
+    return needed(services.engine, services, "GeoDaCat is busy with the catalogue.")
 
 
 RunningNetwork = Annotated[Network, Depends(running_network)]
+RunningBackups = Annotated[Backups, Depends(running_backups)]
+RunningRepairs = Annotated[Repairs, Depends(running_repairs)]
+SearchEngine = Annotated[Engine, Depends(running_engine)]
 OpenCatalogue = Annotated[Catalogue, Depends(open_catalogue)]
 RunningCrawler = Annotated[Crawler, Depends(running_crawler)]

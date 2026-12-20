@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import type { Facets } from "../api/client";
 import { en, number } from "../i18n/en";
 import { isFiltered, useAppState } from "../state/state";
+import { Fold } from "../ui/Fold";
 
 const t = en.filters;
 const MOST_BARS = 40;
@@ -44,11 +45,17 @@ export function Years({ counts }: { counts: NonNullable<Facets["year"]> }) {
   };
   const typed = (text: string) => (/^\d{4}$/.test(text) ? Number(text) : null);
   return (
-    <details className="facet" open>
-      <summary>
-        <span>{t.year}</span>
-        <ChevronDown size={14} />
-      </summary>
+    <Fold
+      id="filter.year"
+      className="facet"
+      summary={
+        <>
+          <span>{t.year}</span>
+          {(from !== null || to !== null) && <span className="badge">1</span>}
+          <ChevronDown size={14} />
+        </>
+      }
+    >
       <fieldset className="year-bars" title={t.yearHint}>
         <legend className="hidden">{t.year}</legend>
         {bars.map((bar) => {
@@ -84,7 +91,7 @@ export function Years({ counts }: { counts: NonNullable<Facets["year"]> }) {
           onChange={(text) => dispatch({ do: "years", years: [from, typed(text)] })}
         />
       </div>
-    </details>
+    </Fold>
   );
 }
 

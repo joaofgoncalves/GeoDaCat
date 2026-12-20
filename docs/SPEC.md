@@ -41,7 +41,7 @@ It does not run as a Windows service: services cannot see mapped drives or use t
 
 `source` → `folder` → `asset` (what sits on disk: a shapefile with its sidecars, a `.gdb` folder, a `.gpkg`) → `dataset` (one layer, raster, cloud or mesh) → `footprint_part` (WGS84 shape, indexed; split at the antimeridian).
 
-Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_search`, `job`, `scan_run`, `change_batch`, `backup`, `setting`. Assets and datasets have permanent IDs, so tags and project membership survive moves and repairs.
+Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a project) with `collection_item`, `saved_search`, `job`, `scan_run`, `change_batch` with `change_row`, `setting`. Assets and datasets have permanent IDs, so tags and project membership survive moves and repairs. Backups are files, not rows.
 
 ### Crawling and staying fresh
 
@@ -73,15 +73,19 @@ Alongside: `user_metadata`, `tag`, `collection` with `collection_item`, `saved_s
 - **Recognised properties:** theme (elevation, imagery, transport …) and year, guessed from name, metadata and folder, and shown as guesses. Kept separate from user tags.
 - **Map:** current view, rectangle, polygon, point with a distance, or "overlaps this dataset". Relations: intersects, within, contains. Place names are found without internet.
 - **Ranking:** spatial results sort by how closely the footprint fits the search area. Otherwise world-wide datasets would top every search.
-- **Filters with counts:** type, theme, format, shapes, CRS, pixel size, year, place on the map, state, source; later project and tag. The address of the page holds the search. Any search can be saved as a smart collection (M6).
+- **Filters with counts:** type, tag, theme, format, shapes, CRS, pixel size, year, place on the map, state, source, project. The address of the page holds the search. Any search can be saved under a name; it then always shows what matches at that moment, with its count.
 - **Pictures without a position** (plots, scans, photos saved as TIFF and the like) are recognised, hidden at first, and shown with one click.
 - **Many results:** the map draws footprints that are large enough to see and shows counts for the others.
 
 ### Organising, repair, backup
 
-- **Projects:** a free tree separate from folders. A dataset can be in several projects; nothing moves on disk. "Create projects from folders" gives a starting point.
-- **Repair:** relink one file, replace a folder prefix (`D:\GIS` → `E:\Archive\GIS`), or search chosen folders for matches. Each shows a trial result with match confidence first and can be undone. Removing missing entries is always a separate, deliberate action.
-- **Backup:** on demand, scheduled, and before every upgrade. Verified after writing, keeps the last N, restored from the interface.
+- **Several at once:** click, Ctrl, Shift, tick boxes or Ctrl+A select datasets. "All results" is kept as a search, so it works with any number.
+- **Projects:** a free tree separate from folders. A dataset can be in several projects; nothing moves on disk. Datasets and projects can be dragged. "Make projects from folders" gives a starting point. A project shows the data of the projects inside it too.
+- **Tags:** free words, whatever their capitals. A tag that gets the name of another one is joined with it.
+- **Own description:** title, description, theme, year, source, conditions of use and a link. They take the place of what was scanned or recognised, in lists, filters and searches, and are never written into a file. The details show which values are the user's.
+- **Undo:** every change of these can be undone, right after it and from the list of recent changes, as long as no later step built on it ([ADR 13](adr/0013-own-data-and-undo.md)).
+- **Repair:** a source that lies in another place now (drive letter, NAS, folder name) is compared with that place first. Missing files are looked for in the whole catalogue or in a folder. Each trial sorts its matches into certain, likely and possible, changes nothing, and opens no file. The user decides by group or by file. A single file can be chosen by hand. Repairs can be undone. Removing missing entries is always a separate, deliberate action.
+- **Backup:** on demand, by schedule (every day at first) and before every upgrade. Copies are checked after writing, also on a NAS. Those made by the schedule are limited in number, and none is made when nothing has changed. Restoring first makes a copy of the present catalogue. The settings for network access and backups belong to the computer and stay as they are.
 
 ### Opening data
 
@@ -107,8 +111,9 @@ Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and sh
 
 ### Interface
 
-Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Panels resize and collapse. Sources are listed by name or with full paths, sorted by name, size, last scan or age, and grouped by drive if wanted. The choice also applies to the folders in the results and is remembered.
+Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Sources are listed by name or with full paths, sorted by name, size, last scan or age, and grouped by drive if wanted. The choice also applies to the folders in the results and is remembered.
 
+- **Space:** every panel closes in its own direction. The two at the sides close to a strip of icons (Ctrl+B and Ctrl+I), which leads to each section; map and list close up and down to a bar. A button on the map and on the list gives it all the space, and a second click puts the others back. Dragging an edge closes a panel too. Sections, filters, the preview and the parts of the details fold, and compact rows show more of the list. A wide list shows more columns. All of this is remembered by the browser.
 - **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
 - **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.
 - **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` goes to the search box. Multi-select works everywhere, with keyboard support throughout.

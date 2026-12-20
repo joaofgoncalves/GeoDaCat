@@ -1,11 +1,12 @@
 import { createContext, type Dispatch, type ReactNode, useContext, useReducer } from "react";
-import type { Area, Choices, Query, Relation, SortKey } from "../api/client";
+import type { Area, Choices, Query, Relation, Selection, SortKey } from "../api/client";
 import { readAddress } from "./address";
 
-/** A source or one of its folders, with the names to show above the results. */
+/** A source, one of its folders or a project, with the names to show above the results. */
 export interface Place {
-  source: number;
+  source: number | null;
   folder: number | null;
+  project?: number | null;
   trail: string[];
 }
 
@@ -31,15 +32,19 @@ export interface Search {
 export interface State extends Search {
   pictures: boolean;
   view: "table" | "gallery";
-  map: boolean;
   selected: string | null;
+  /** Datasets that were picked together, for actions on all of them. */
+  marked: ReadonlySet<string>;
+  /** Everything that the search finds is picked, whether or not it has been loaded. */
+  allMarked: boolean;
   /** The dataset whose attribute table is open, and the row chosen in it. */
   table: { uid: string; name: string; row: number | null } | null;
   /** What the lower pane shows while a table is open. */
   pane: "results" | "table";
   /** The file to open when the client is installed; empty without one; null: no question. */
   client: string | null;
-  notice: { text: string; bad: boolean } | null;
+  /** `undo` is the number of the change that the message is about. */
+  notice: { text: string; bad: boolean; undo: number | null } | null;
 }
 
 export type Action =
@@ -57,13 +62,15 @@ export type Action =
   | { do: "sort"; by: SortKey }
   | { do: "pictures"; show: boolean }
   | { do: "view"; view: State["view"] }
-  | { do: "toggleMap" }
   | { do: "select"; uid: string | null }
+  | { do: "mark"; uids: string[]; on: boolean }
+  | { do: "markAll" }
+  | { do: "unmark" }
   | { do: "openTable"; uid: string; name: string }
   | { do: "closeTable" }
   | { do: "pane"; pane: State["pane"] }
   | { do: "row"; fid: number | null }
-  | { do: "notify"; text: string; bad?: boolean }
+  | { do: "notify"; text: string; bad?: boolean; undo?: number | null }
   | { do: "client"; uid: string | null }
   | { do: "dismiss" };
 
@@ -84,15 +91,39 @@ export const initial: State = {
   ...nothing,
   pictures: false,
   view: "table",
-  map: true,
   selected: null,
+  marked: new Set(),
+  allMarked: false,
   table: null,
   pane: "results",
   client: null,
   notice: null,
 };
 
+/** After these, other datasets are in the results, and what was picked may be out of sight. */
+const NEW_RESULTS: ReadonlySet<Action["do"]> = new Set([
+  "go",
+  "text",
+  "toggle",
+  "choose",
+  "years",
+  "area",
+  "relation",
+  "follow",
+  "clear",
+  "restore",
+  "pictures",
+] as const);
+
 export function reduce(state: State, action: Action): State {
+  const next = step(state, action);
+  const isNew = NEW_RESULTS.has(action.do) || (action.do === "moved" && state.follow);
+  return isNew && (state.marked.size > 0 || state.allMarked) ? { ...next, ...unmarked } : next;
+}
+
+const unmarked = { marked: new Set<string>(), allMarked: false };
+
+function step(state: State, action: Action): State {
   switch (action.do) {
     case "go":
       return { ...state, place: action.place };
@@ -130,10 +161,17 @@ export function reduce(state: State, action: Action): State {
       return { ...state, pictures: action.show };
     case "view":
       return { ...state, view: action.view };
-    case "toggleMap":
-      return { ...state, map: !state.map };
     case "select":
       return { ...state, selected: action.uid };
+    case "mark": {
+      const marked = new Set(state.marked);
+      for (const uid of action.uids) action.on ? marked.add(uid) : marked.delete(uid);
+      return { ...state, marked, allMarked: false };
+    }
+    case "markAll":
+      return { ...state, marked: new Set(), allMarked: true };
+    case "unmark":
+      return { ...state, ...unmarked };
     case "openTable": {
       const { uid, name } = action;
       const table = state.table?.uid === uid ? state.table : { uid, name, row: null };
@@ -148,7 +186,10 @@ export function reduce(state: State, action: Action): State {
     case "client":
       return { ...state, client: action.uid };
     case "notify":
-      return { ...state, notice: { text: action.text, bad: action.bad ?? false } };
+      return {
+        ...state,
+        notice: { text: action.text, bad: action.bad ?? false, undo: action.undo ?? null },
+      };
     case "dismiss":
       return { ...state, notice: null };
   }
@@ -166,6 +207,14 @@ export const canRank = (search: Search) => search.text.trim() !== "" || search.a
 export const sortOf = (search: Search): SortKey =>
   search.sort ?? (canRank(search) ? "best" : "name");
 
+/** A project as the place to search in. */
+export const placeOf = (id: number, trail: string[]): Place => ({
+  source: null,
+  folder: null,
+  project: id,
+  trail,
+});
+
 /** The question for the server. */
 export function queryOf(state: State): Query {
   const choices: Choices = { year_from: state.years[0], year_to: state.years[1] };
@@ -176,12 +225,24 @@ export function queryOf(state: State): Query {
     text: state.text.trim(),
     source: state.place?.source ?? null,
     folder: state.place?.folder ?? null,
+    project: state.place?.project ?? null,
     area: state.area,
     relation: state.relation,
     choices,
     pictures: state.pictures,
   };
 }
+
+export const isMarked = (state: State, uid: string) => state.allMarked || state.marked.has(uid);
+
+/** What was picked, in the form the server takes. */
+export const selectionOf = (state: State): Selection =>
+  state.allMarked ? { query: queryOf(state) } : { uids: [...state.marked] };
+
+/** How many filters are set. Words and areas are seen elsewhere. */
+export const filterCount = (search: Search) =>
+  Object.values(search.choices).reduce((sum, values) => sum + values.length, 0) +
+  (search.years.some((year) => year !== null) ? 1 : 0);
 
 /** Is anything narrowed down, apart from the folder? */
 export const isFiltered = (search: Search) =>

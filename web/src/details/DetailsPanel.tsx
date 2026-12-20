@@ -1,8 +1,11 @@
 import {
+  ChevronRight,
+  ChevronUp,
   Copy,
   FolderOpen,
   ImageDown,
   MapPin,
+  Pencil,
   SquaresIntersect,
   Table2,
   TriangleAlert,
@@ -11,14 +14,19 @@ import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
-import { day, extent, fileSize, length, previewUrl } from "../format";
+import { day, extent, fileSize, length, previewUrl, shownName } from "../format";
 import { en, number } from "../i18n/en";
-import { showOnMap } from "../map/camera";
 import { useAccess, useOpenFolder } from "../network/access";
+import { EditDialog } from "../organise/EditDialog";
+import { RepairDialog } from "../repair/RepairDialog";
+import { useShowOnMap } from "../shell/layout";
+import { PaneButtons } from "../shell/PaneButtons";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
+import { Fold, useFold } from "../ui/Fold";
 import { KindIcon } from "../ui/KindIcon";
 import { LargePreview } from "./LargePreview";
+import { Own } from "./Own";
 
 const t = en.details;
 const SHORT_LIST = 60;
@@ -29,7 +37,10 @@ export function DetailsPanel() {
   const dataset = state.selected ? query.data : undefined;
   return (
     <section className="panel details" aria-labelledby="details-title">
-      <h2 id="details-title">{t.title}</h2>
+      <header className="pane-head">
+        <h2 id="details-title">{t.title}</h2>
+        <PaneButtons pane="details" />
+      </header>
       {dataset ? (
         <Content dataset={dataset} />
       ) : (
@@ -40,10 +51,12 @@ export function DetailsPanel() {
 }
 
 function Content({ dataset }: { dataset: Details }) {
-  const [state, dispatch] = useAppState();
+  const [, dispatch] = useAppState();
+  const showOnMap = useShowOnMap();
   const openFolder = useOpenFolder();
-  const { is_host } = useAccess();
+  const { is_host, may_change } = useAccess();
   const [exporting, setExporting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const { bounds } = dataset;
   const copy = async () => {
     await copyText((is_host ? null : dataset.network_path) ?? dataset.full_path);
@@ -57,7 +70,10 @@ function Content({ dataset }: { dataset: Details }) {
       <Preview dataset={dataset} />
       <h3 className="dataset-name">
         <KindIcon kind={dataset.kind} size={17} />
-        {dataset.name}
+        <span>
+          {shownName(dataset)}
+          {dataset.title && <small>{dataset.name}</small>}
+        </span>
       </h3>
       <div className="actions">
         <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
@@ -76,7 +92,12 @@ function Content({ dataset }: { dataset: Details }) {
             <ImageDown size={15} /> {en.export.one}
           </button>
         )}
-        {bounds && state.map && (
+        {may_change && (
+          <button type="button" className="plain" onClick={() => setEditing(true)}>
+            <Pencil size={14} /> {t.edit}
+          </button>
+        )}
+        {bounds && showOnMap && (
           <button type="button" className="plain" onClick={() => showOnMap(bounds)}>
             <MapPin size={15} /> {t.zoom}
           </button>
@@ -88,7 +109,16 @@ function Content({ dataset }: { dataset: Details }) {
         )}
       </div>
       {exporting && <Export dataset={dataset} onClose={() => setExporting(false)} />}
+      {editing && (
+        <EditDialog
+          what={{ uids: [dataset.uid] }}
+          count={1}
+          dataset={dataset}
+          onClose={() => setEditing(false)}
+        />
+      )}
       <Notices dataset={dataset} />
+      <Own dataset={dataset} />
       <Facts dataset={dataset} />
       <Documents dataset={dataset} />
       <Fields dataset={dataset} />
@@ -116,9 +146,26 @@ function Export({ dataset, onClose }: { dataset: Details; onClose: () => void })
 
 function Preview({ dataset }: { dataset: Details }) {
   const [large, setLarge] = useState(false);
+  const [open, setOpen] = useFold("details.preview");
   if (dataset.preview === "ready") {
+    if (!open) {
+      return (
+        <button type="button" className="text-button unfold" onClick={() => setOpen(true)}>
+          <ChevronRight size={13} /> {t.showPreview}
+        </button>
+      );
+    }
     return (
       <figure className="preview">
+        <button
+          type="button"
+          className="icon-button fold"
+          aria-label={t.hidePreview}
+          title={t.hidePreview}
+          onClick={() => setOpen(false)}
+        >
+          <ChevronUp size={15} />
+        </button>
         <button type="button" title={t.larger} onClick={() => setLarge(true)}>
           <img src={previewUrl(dataset)} alt={t.preview(dataset.name)} />
         </button>
@@ -138,6 +185,8 @@ function Preview({ dataset }: { dataset: Details }) {
 }
 
 function Notices({ dataset }: { dataset: Details }) {
+  const [finding, setFinding] = useState(false);
+  const { may_change } = useAccess();
   const found: string[] = [];
   const { placement, state, facts } = dataset;
   if (!dataset.online) found.push(t.notices.offline);
@@ -146,21 +195,44 @@ function Notices({ dataset }: { dataset: Details }) {
   if (dataset.position === "picture") found.push(t.notices.picture);
   else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
-  return found.map((text) => (
-    <p key={text} className="notice">
-      <TriangleAlert size={14} /> {text}
-    </p>
-  ));
-}
-
-function Section(props: { title: string; open?: boolean; children: ReactNode }) {
   return (
-    <details className="section" open={props.open}>
-      <summary>{props.title}</summary>
-      {props.children}
-    </details>
+    <>
+      {found.map((text) => (
+        <p key={text} className="notice">
+          <TriangleAlert size={14} /> {text}
+        </p>
+      ))}
+      {may_change && (state === "missing" || !dataset.online) && (
+        <button type="button" className="plain" onClick={() => setFinding(true)}>
+          {t.find}
+        </button>
+      )}
+      {finding && (
+        <RepairDialog
+          asset={{ uid: dataset.asset_uid, name: dataset.name }}
+          onClose={() => setFinding(false)}
+        />
+      )}
+    </>
   );
 }
+
+interface SectionProps {
+  id: string;
+  title: string;
+  open?: boolean;
+  children: ReactNode;
+}
+
+function Section({ id, title, open = false, children }: SectionProps) {
+  return (
+    <Fold id={`details.${id}`} className="section" open={open} summary={title}>
+      {children}
+    </Fold>
+  );
+}
+
+const yours = (own: string | number | null | undefined) => (own == null ? "" : `, ${t.yours}`);
 
 function Facts({ dataset }: { dataset: Details }) {
   const { is_host } = useAccess();
@@ -168,8 +240,11 @@ function Facts({ dataset }: { dataset: Details }) {
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
   const { year, year_from } = dataset;
   const rows: [string, ReactNode][] = [
-    [t.rows.theme, dataset.theme],
-    [t.rows.year, year && `${year}${year_from ? `, ${t.yearFrom[year_from]}` : ""}`],
+    [t.rows.theme, dataset.theme && dataset.theme + yours(dataset.own.theme)],
+    [
+      t.rows.year,
+      year && `${year}${year_from ? `, ${t.yearFrom[year_from]}` : ""}${yours(dataset.own.year)}`,
+    ],
     [t.rows.format, dataset.format],
     [t.rows.geometry, dataset.geometry_type],
     [t.rows.features, dataset.feature_count === null ? null : number(dataset.feature_count)],
@@ -188,7 +263,7 @@ function Facts({ dataset }: { dataset: Details }) {
     [t.rows.network, is_host && dataset.network_path !== dataset.full_path && dataset.network_path],
   ];
   return (
-    <Section title={t.facts} open>
+    <Section id="facts" title={t.facts} open>
       <dl className="facts">
         {rows.map(
           ([name, value]) =>
@@ -206,7 +281,7 @@ function Facts({ dataset }: { dataset: Details }) {
 
 function Documents({ dataset }: { dataset: Details }) {
   return dataset.documents.map((document) => (
-    <Section key={document.id} title={`${t.metadata} (${document.standard})`} open>
+    <Section key={document.id} id="metadata" title={`${t.metadata} (${document.standard})`} open>
       <dl className="facts stacked">
         {Object.entries(document.content).map(([name, values]) => (
           <div key={name}>
@@ -253,7 +328,7 @@ function Fields({ dataset }: { dataset: Details }) {
   const all = (dataset.facts.field_count as number | undefined) ?? fields.length;
   if (fields.length === 0) return null;
   return (
-    <Section title={`${t.fields} (${number(all)})`} open={fields.length <= 12}>
+    <Section id="fields" title={`${t.fields} (${number(all)})`} open={fields.length <= 12}>
       <ul className="pairs">
         {fields.map((field) => (
           <li key={field.name}>
@@ -285,7 +360,7 @@ function Bands({ dataset }: { dataset: Details }) {
       .filter(Boolean)
       .join(", ");
   return (
-    <Section title={`${t.bands} (${number(dataset.band_count ?? bands.length)})`}>
+    <Section id="bands" title={`${t.bands} (${number(dataset.band_count ?? bands.length)})`}>
       <ul className="pairs">
         {bands.map((band, i) => (
           <li key={i}>
@@ -304,7 +379,7 @@ function Siblings({ dataset }: { dataset: Details }) {
   const [, dispatch] = useAppState();
   if (dataset.siblings.length === 0) return null;
   return (
-    <Section title={`${t.siblings} (${number(dataset.siblings.length)})`} open>
+    <Section id="siblings" title={`${t.siblings} (${number(dataset.siblings.length)})`} open>
       <ul className="siblings">
         {dataset.siblings.map((other) => (
           <li key={other.uid}>
@@ -322,7 +397,7 @@ function Copies({ dataset }: { dataset: Details }) {
   const [, dispatch] = useAppState();
   if (dataset.copies.length === 0) return null;
   return (
-    <Section title={`${t.copies} (${number(dataset.copies.length)})`} open>
+    <Section id="copies" title={`${t.copies} (${number(dataset.copies.length)})`} open>
       <ul className="siblings">
         {dataset.copies.map((copy) => (
           <li key={copy.uid}>
@@ -342,7 +417,7 @@ function Files({ dataset }: { dataset: Details }) {
   const files = dataset.members;
   if (files.length < 2) return null;
   return (
-    <Section title={`${t.files} (${number(files.length)})`}>
+    <Section id="files" title={`${t.files} (${number(files.length)})`}>
       <ul className="pairs">
         {files.slice(0, SHORT_LIST).map((file) => (
           <li key={file}>

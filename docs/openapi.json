@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.2.1"
+    "version": "0.3.1"
   },
   "paths": {
     "/api/health": {
@@ -574,6 +574,52 @@
         }
       }
     },
+    "/api/search/uids": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search Uids",
+        "description": "Only the ids of the results between two positions, to select them.",
+        "operationId": "searchUids",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Range"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Searchuids"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search/map": {
       "post": {
         "tags": [
@@ -648,6 +694,724 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "List Tags",
+        "operationId": "listTags",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  },
+                  "type": "array",
+                  "title": "Response Listtags"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags/among": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Tags Among",
+        "description": "The tags of some datasets. `datasets` counts only these.",
+        "operationId": "tagsAmong",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  },
+                  "type": "array",
+                  "title": "Response Tagsamong"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags/change": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Change Tags",
+        "description": "Puts tags on datasets and takes others away. New tags are made on the way.",
+        "operationId": "changeTags",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tags/{tag_id}": {
+      "patch": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Rename Tag",
+        "description": "Renames a tag. With the name of another tag, both become one.",
+        "operationId": "renameTag",
+        "parameters": [
+          {
+            "name": "tag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tag Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Remove Tag",
+        "operationId": "removeTag",
+        "parameters": [
+          {
+            "name": "tag_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Tag Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/edit": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Edit Datasets",
+        "description": "Saves what a user says about datasets. Only the fields that are given change.",
+        "operationId": "editDatasets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "List Projects",
+        "operationId": "listProjects",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Project"
+                  },
+                  "type": "array",
+                  "title": "Response Listprojects"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Add Project",
+        "operationId": "addProject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Made"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/from-folders": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Project From Folders",
+        "description": "Makes projects in the shape of folders, with the datasets that lie there now.",
+        "operationId": "projectFromFolders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectFromFolders"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Made"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}": {
+      "put": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Change Project",
+        "operationId": "changeProject",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Remove Project",
+        "description": "Removes a project and those below it. The datasets stay in the catalogue.",
+        "operationId": "removeProject",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/items": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Change Project Items",
+        "description": "Puts datasets into a project, or takes them out of it and the projects below.",
+        "operationId": "changeProjectItems",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectItems"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "List Searches",
+        "operationId": "listSearches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearch"
+                  },
+                  "type": "array",
+                  "title": "Response Listsearches"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Save Search",
+        "operationId": "saveSearch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchToSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Made"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches/{number}": {
+      "patch": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Change Search",
+        "description": "Renames a saved search, or lets it look for something else.",
+        "operationId": "changeSearch",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Remove Search",
+        "operationId": "removeSearch",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/changes": {
+      "get": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "List Changes",
+        "description": "The last steps that can be undone, newest first.",
+        "operationId": "listChanges",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Step"
+                  },
+                  "type": "array",
+                  "title": "Response Listchanges"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/changes/{batch_id}/undo": {
+      "post": {
+        "tags": [
+          "organise"
+        ],
+        "summary": "Undo Change",
+        "operationId": "undoChange",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1404,6 +2168,482 @@
           }
         }
       }
+    },
+    "/api/repair/trials": {
+      "post": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Start Trial",
+        "description": "Looks in the background. Ask for the trial again until it is no longer `looking`.",
+        "operationId": "startTrial",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repair/trials/{number}": {
+      "get": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Get Trial",
+        "operationId": "getTrial",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Stop Trial",
+        "operationId": "stopTrial",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repair/trials/{number}/apply": {
+      "post": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Apply Trial",
+        "operationId": "applyTrial",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Decision"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repair/files": {
+      "get": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "List Files Near",
+        "description": "The spatial files directly in a folder. Those of the right format come first.",
+        "operationId": "listFilesNear",
+        "parameters": [
+          {
+            "name": "asset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Asset"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NearFile"
+                  },
+                  "title": "Response Listfilesnear"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/repair/one": {
+      "post": {
+        "tags": [
+          "repair"
+        ],
+        "summary": "Repair One",
+        "description": "Says by hand which file an entry continues with.",
+        "operationId": "repairOne",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OneFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "List Backups",
+        "operationId": "listBackups",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Make Backup",
+        "description": "Makes one now. Those made by hand stay until somebody removes them.",
+        "operationId": "makeBackup",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups/settings": {
+      "put": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Change Backups",
+        "operationId": "changeBackups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups/{name}": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Look Into Backup",
+        "description": "Checks a backup and says what is in it.",
+        "operationId": "lookIntoBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contents"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Remove Backup",
+        "operationId": "removeBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backups/{name}/restore": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Restore Backup",
+        "description": "Replaces the catalogue with this copy of it. A copy of the present one is made first.",
+        "operationId": "restoreBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1441,6 +2681,116 @@
         ],
         "title": "Access",
         "description": "What the interface may offer to the person in front of it."
+      },
+      "Backup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "made_at": {
+            "type": "string",
+            "title": "Made At"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "made_at",
+          "reason",
+          "size",
+          "folder"
+        ],
+        "title": "Backup"
+      },
+      "BackupSettings": {
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule",
+            "default": {
+              "every": "day",
+              "hours": 6,
+              "at": "12:00",
+              "weekday": 0
+            }
+          },
+          "keep": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Keep",
+            "default": 7
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 32000,
+            "title": "Folder",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "BackupSettings"
+      },
+      "BackupState": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/BackupSettings"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            },
+            "type": "array",
+            "title": "Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "folder",
+          "next",
+          "problem",
+          "backups"
+        ],
+        "title": "BackupState"
       },
       "BoxArea": {
         "properties": {
@@ -1529,6 +2879,32 @@
         "title": "Cell",
         "description": "Datasets too small to draw at this scale."
       },
+      "Change": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "undo"
+        ],
+        "title": "Change",
+        "description": "What a change did. `undo` is the number to undo it with; None when nothing changed."
+      },
       "Choices": {
         "properties": {
           "kind": {
@@ -1609,6 +2985,16 @@
             "type": "array",
             "uniqueItems": true,
             "title": "State",
+            "default": []
+          },
+          "tag": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Tag",
             "default": []
           },
           "year_from": {
@@ -1818,6 +3204,40 @@
         ],
         "title": "ColumnSummary"
       },
+      "Contents": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "tags": {
+            "type": "integer",
+            "title": "Tags"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "sources",
+          "datasets",
+          "tags",
+          "projects"
+        ],
+        "title": "Contents",
+        "description": "What is in a backup."
+      },
       "Copy": {
         "properties": {
           "uid": {
@@ -1864,6 +3284,53 @@
         "title": "DatasetArea",
         "description": "The footprint of another dataset."
       },
+      "Decision": {
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "certain",
+                "likely",
+                "possible",
+                "copy"
+              ]
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Levels",
+            "default": [
+              "certain",
+              "likely"
+            ]
+          },
+          "also": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "uniqueItems": true,
+            "title": "Also",
+            "default": []
+          },
+          "without": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "uniqueItems": true,
+            "title": "Without",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Decision",
+        "description": "Which pairs of a trial to repair: whole levels, and single files by the id of their entry."
+      },
       "Details": {
         "properties": {
           "uid": {
@@ -1877,6 +3344,24 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
           },
           "kind": {
             "type": "string",
@@ -2167,6 +3652,38 @@
             ],
             "title": "Year From"
           },
+          "scanned_theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned Theme"
+          },
+          "scanned_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scanned Year"
+          },
+          "own": {
+            "$ref": "#/components/schemas/Edit"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/Membership"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
           "outlined": {
             "type": "boolean",
             "title": "Outlined"
@@ -2230,6 +3747,8 @@
           "uid",
           "asset_uid",
           "name",
+          "title",
+          "tags",
           "kind",
           "format",
           "layer",
@@ -2263,6 +3782,10 @@
           "bounds",
           "facts",
           "year_from",
+          "scanned_theme",
+          "scanned_year",
+          "own",
+          "projects",
           "outlined",
           "siblings",
           "copies",
@@ -2306,6 +3829,114 @@
           "content"
         ],
         "title": "Document"
+      },
+      "Edit": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Edit",
+        "description": "NULL means: not edited. For theme, '' says that there is none; for year, 0 does."
+      },
+      "EditChange": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "edit": {
+            "$ref": "#/components/schemas/Edit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "edit"
+        ],
+        "title": "EditChange"
       },
       "FacetValue": {
         "properties": {
@@ -2374,6 +4005,69 @@
           "problem"
         ],
         "title": "FileProblem"
+      },
+      "FilesOutcome": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "adds_source": {
+            "type": "boolean",
+            "title": "Adds Source"
+          },
+          "levels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "certain",
+                "likely",
+                "possible",
+                "copy"
+              ]
+            },
+            "type": "object",
+            "title": "Levels"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "type": "array",
+            "title": "Moves"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/FoundPair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "unfound": {
+            "items": {
+              "$ref": "#/components/schemas/Unfound"
+            },
+            "type": "array",
+            "title": "Unfound"
+          },
+          "unfound_count": {
+            "type": "integer",
+            "title": "Unfound Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "adds_source",
+          "levels",
+          "moves",
+          "pairs",
+          "unfound",
+          "unfound_count"
+        ],
+        "title": "FilesOutcome"
       },
       "Folder": {
         "properties": {
@@ -2491,6 +4185,40 @@
         ],
         "title": "FootprintProperties"
       },
+      "FoundPair": {
+        "properties": {
+          "asset": {
+            "type": "string",
+            "title": "Asset"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "certain",
+              "likely",
+              "possible",
+              "copy"
+            ],
+            "title": "Level"
+          },
+          "old": {
+            "type": "string",
+            "title": "Old"
+          },
+          "new": {
+            "type": "string",
+            "title": "New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "level",
+          "old",
+          "new"
+        ],
+        "title": "FoundPair"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2552,6 +4280,24 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
           },
           "kind": {
             "type": "string",
@@ -2758,6 +4504,8 @@
           "uid",
           "asset_uid",
           "name",
+          "title",
+          "tags",
           "kind",
           "format",
           "layer",
@@ -2841,6 +4589,36 @@
         ],
         "title": "Location"
       },
+      "Made": {
+        "properties": {
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "undo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undo"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "changed",
+          "undo",
+          "id"
+        ],
+        "title": "Made"
+      },
       "MapAnswer": {
         "properties": {
           "shapes": {
@@ -2900,6 +4678,7 @@
                 "position": [],
                 "resolution": [],
                 "state": [],
+                "tag": [],
                 "theme": []
               },
               "pictures": false
@@ -2949,6 +4728,89 @@
         },
         "type": "object",
         "title": "MapRequest"
+      },
+      "Membership": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "trail": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Trail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trail"
+        ],
+        "title": "Membership",
+        "description": "A project the dataset is in."
+      },
+      "Move": {
+        "properties": {
+          "old": {
+            "type": "string",
+            "title": "Old"
+          },
+          "new": {
+            "type": "string",
+            "title": "New"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "old",
+          "new",
+          "files"
+        ],
+        "title": "Move"
+      },
+      "NearFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "modified_at": {
+            "type": "string",
+            "title": "Modified At"
+          },
+          "fits": {
+            "type": "boolean",
+            "title": "Fits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "path",
+          "format",
+          "size",
+          "modified_at",
+          "fits"
+        ],
+        "title": "NearFile"
       },
       "NetworkChange": {
         "properties": {
@@ -3026,6 +4888,53 @@
         ],
         "title": "NetworkState"
       },
+      "NewName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewName"
+      },
+      "NewProject": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewProject"
+      },
       "NewSource": {
         "properties": {
           "include": {
@@ -3091,6 +5000,27 @@
           "path"
         ],
         "title": "NewSource"
+      },
+      "OneFile": {
+        "properties": {
+          "asset": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 32000,
+            "minLength": 1,
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "path"
+        ],
+        "title": "OneFile"
       },
       "Place": {
         "properties": {
@@ -3227,6 +5157,115 @@
         ],
         "title": "Problems"
       },
+      "Project": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parent_id",
+          "name",
+          "description",
+          "datasets"
+        ],
+        "title": "Project"
+      },
+      "ProjectFromFolders": {
+        "properties": {
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "levels": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "title": "ProjectFromFolders"
+      },
+      "ProjectItems": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "action"
+        ],
+        "title": "ProjectItems"
+      },
       "Query": {
         "properties": {
           "text": {
@@ -3256,6 +5295,17 @@
               }
             ],
             "title": "Folder"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           },
           "area": {
             "anyOf": [
@@ -3310,7 +5360,8 @@
               "geometry": [],
               "resolution": [],
               "position": [],
-              "state": []
+              "state": [],
+              "tag": []
             }
           },
           "pictures": {
@@ -3322,6 +5373,65 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Query"
+      },
+      "Range": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/Query",
+            "default": {
+              "text": "",
+              "relation": "intersects",
+              "choices": {
+                "crs": [],
+                "format": [],
+                "geometry": [],
+                "kind": [],
+                "position": [],
+                "resolution": [],
+                "state": [],
+                "tag": [],
+                "theme": []
+              },
+              "pictures": false
+            }
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "best",
+              "name",
+              "kind",
+              "format",
+              "crs",
+              "size",
+              "modified",
+              "folder",
+              "year"
+            ],
+            "title": "Sort",
+            "default": "name"
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending",
+            "default": false
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 1000
+          }
+        },
+        "type": "object",
+        "title": "Range"
       },
       "Results": {
         "properties": {
@@ -3464,6 +5574,59 @@
         ],
         "title": "Rows"
       },
+      "SavedSearch": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Query"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "$ref": "#/components/schemas/View"
+          },
+          "trail": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Trail"
+          },
+          "datasets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "query",
+          "view",
+          "trail",
+          "datasets"
+        ],
+        "title": "SavedSearch"
+      },
       "ScanRun": {
         "properties": {
           "id": {
@@ -3575,6 +5738,7 @@
                 "position": [],
                 "resolution": [],
                 "state": [],
+                "tag": [],
                 "theme": []
               },
               "pictures": false
@@ -3622,6 +5786,101 @@
         },
         "type": "object",
         "title": "SearchRequest"
+      },
+      "SearchToSave": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "query": {
+            "$ref": "#/components/schemas/Query"
+          },
+          "view": {
+            "$ref": "#/components/schemas/View",
+            "default": {
+              "follow": false,
+              "descending": false
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "query"
+        ],
+        "title": "SearchToSave"
+      },
+      "SearchUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Query"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view": {
+            "$ref": "#/components/schemas/View",
+            "default": {
+              "follow": false,
+              "descending": false
+            }
+          }
+        },
+        "type": "object",
+        "title": "SearchUpdate"
+      },
+      "Selection": {
+        "properties": {
+          "uids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uids"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Query"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Selection"
       },
       "Sibling": {
         "properties": {
@@ -3940,6 +6199,101 @@
         "type": "object",
         "title": "SourceOptions"
       },
+      "SourceOutcome": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "same": {
+            "type": "integer",
+            "title": "Same"
+          },
+          "changed": {
+            "type": "integer",
+            "title": "Changed"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "lost_examples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lost Examples"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "better": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Better"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "same",
+          "changed",
+          "lost",
+          "lost_examples",
+          "new",
+          "better"
+        ],
+        "title": "SourceOutcome"
+      },
+      "Step": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "made_at": {
+            "type": "string",
+            "title": "Made At"
+          },
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail"
+          },
+          "undone_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Undone At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "made_at",
+          "what",
+          "detail",
+          "undone_at"
+        ],
+        "title": "Step",
+        "description": "One change in the history."
+      },
       "Surroundings": {
         "properties": {
           "public_networks": {
@@ -4021,6 +6375,142 @@
         "title": "SystemReport",
         "description": "Result of the self-check: which libraries work on this computer."
       },
+      "Tag": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "datasets"
+        ],
+        "title": "Tag"
+      },
+      "TagChange": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "add": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Add",
+            "default": []
+          },
+          "remove": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Remove",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "title": "TagChange"
+      },
+      "TrialState": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "looking",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "seen": {
+            "type": "integer",
+            "title": "Seen"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilesOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "seen",
+          "problem"
+        ],
+        "title": "TrialState"
+      },
+      "Unfound": {
+        "properties": {
+          "asset": {
+            "type": "string",
+            "title": "Asset"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "fits": {
+            "type": "integer",
+            "title": "Fits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "path",
+          "fits"
+        ],
+        "title": "Unfound"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -4094,6 +6584,104 @@
           "count"
         ],
         "title": "Value"
+      },
+      "View": {
+        "properties": {
+          "area_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Name"
+          },
+          "follow": {
+            "type": "boolean",
+            "title": "Follow",
+            "default": false
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "best",
+                  "name",
+                  "kind",
+                  "format",
+                  "crs",
+                  "size",
+                  "modified",
+                  "folder",
+                  "year"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort"
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "View",
+        "description": "How the results were shown."
+      },
+      "Wanted": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "source",
+              "files"
+            ],
+            "title": "Kind"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 32000,
+            "title": "Folder",
+            "default": ""
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "asset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "Wanted",
+        "description": "`source`: the whole source lies in `folder` now. `files`: look for missing files there;\nof one source, of one file, or all. Without a folder, everywhere in the catalogue."
       }
     }
   }

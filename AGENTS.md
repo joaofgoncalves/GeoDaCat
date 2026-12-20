@@ -48,7 +48,9 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 - **API:** FastAPI models are the source. After changing them run `pixi run contract` and commit the generated files. Never edit `docs/openapi.json` or `web/src/api/schema.d.ts` by hand.
 - **Formats:** `server/geodacat/formats.py` lists them for crawler, readers and interface. A format that GDAL reads needs one line there and a fixture in `server/tests/fixtures.py`. Others get a file in `server/geodacat/extract/` that returns the same `Dataset`.
 - **Search:** `search/engine.py` answers every question about many datasets from memory (ADR 10). A new filter needs a column in `search/snapshot.py`, a name in `FACETS` and `Choices`, and a label in `en.ts`. Raise `VERSION` in `catalog/indexing.py` when the rules for themes, years or texts change.
-- **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else.
+- **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else; the exception is `repair/`, on the user's word.
+- **What users add** lives in tables of its own (ADR 13). Change them only inside `organise.changes.recorded(...)`, so that it can be undone. A new column there also belongs into `changes.TABLES` and the triggers of a new migration. What the user may read as an explanation is raised as `errors.Refused`.
+- **Searching for changes of one's own:** `revision.number` counts changes of datasets, `revision.marks` those of tags, projects and texts. A search loads only what is out of date.
 - **Trying network access:** `scripts/e2e_server.py` treats visitors of `127.0.0.2` as another computer, so nothing has to be opened to the real network. Tests must never listen on a real address or ask Windows for rights.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 

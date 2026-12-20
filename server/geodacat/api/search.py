@@ -3,16 +3,15 @@
 from typing import Annotated, Any, Literal
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter
 from fastapi import Query as Parameter
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from geodacat.api.datasets import Item
-from geodacat.api.services import OpenCatalogue, RunningCrawler, Services
+from geodacat.api.services import OpenCatalogue, RunningCrawler, SearchEngine
 from geodacat.catalog import queries
 from geodacat.search import engine, places
-from geodacat.search.areas import BadArea
 from geodacat.search.query import Query, Sort
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -82,25 +81,12 @@ class Place(BaseModel):
     lon: float
 
 
-def search_engine(request: Request) -> engine.Engine:
-    services: Services = request.app.state.services
-    if services.engine is None:
-        raise HTTPException(503, services.problem or "The catalogue is not open yet.")
-    return services.engine
-
-
-SearchEngine = Annotated[engine.Engine, Depends(search_engine)]
-
-
 @router.post("/search", operation_id="search")
 def search(
     wanted: SearchRequest, catalogue: OpenCatalogue, crawler: RunningCrawler, find: SearchEngine
 ) -> Results:
     with catalogue.read() as db:
-        try:
-            result = find.search(db, wanted.query)
-        except BadArea as error:
-            raise HTTPException(400, str(error)) from error
+        result = find.search(db, wanted.query)
         order = engine.in_order(result, wanted.sort, wanted.descending)
         page = result.snapshot.ids[order[wanted.offset : wanted.offset + wanted.limit]]
         rows = queries.items(db, page.tolist())
@@ -120,16 +106,31 @@ def search(
     )
 
 
+class Range(BaseModel):
+    query: Query = Query()
+    sort: Sort = "name"
+    descending: bool = False
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=1000, ge=1, le=10_000)
+
+
+@router.post("/search/uids", operation_id="searchUids")
+def search_uids(wanted: Range, catalogue: OpenCatalogue, find: SearchEngine) -> list[str]:
+    """Only the ids of the results between two positions, to select them."""
+    with catalogue.read() as db:
+        result = find.search(db, wanted.query)
+    order = engine.in_order(result, wanted.sort, wanted.descending)
+    uids = result.snapshot.uids
+    return [uids[at] for at in order[wanted.offset : wanted.offset + wanted.limit]]
+
+
 @router.post("/search/map", operation_id="searchMap", response_model=MapAnswer)
 def search_map(wanted: MapRequest, catalogue: OpenCatalogue, find: SearchEngine) -> JSONResponse:
     shapes: list[dict[str, Any]] = []
     cells: list[dict[str, Any]] = []
     in_view = 0
     with catalogue.read() as db:
-        try:
-            result = find.search(db, wanted.query)
-        except BadArea as error:
-            raise HTTPException(400, str(error)) from error
+        result = find.search(db, wanted.query)
         if wanted.view:
             shapes, cells, in_view = engine.draw_map(
                 db, result, wanted.view, wanted.width, wanted.limit

@@ -82,7 +82,7 @@ class Catalogue:
         self.readers: SimpleQueue[sqlite3.Connection] = SimpleQueue()
         self.writing = RLock()
         try:
-            self.writer = self._connect()
+            self.writer = self.connect()
             self.writer.execute("PRAGMA journal_mode = WAL")
             self.writer.execute("PRAGMA synchronous = NORMAL")
             self.writer.execute(f"PRAGMA application_id = {APPLICATION_ID}")
@@ -105,7 +105,7 @@ class Catalogue:
                 f"first failed ({error}). Nothing was changed. Is the disk full?"
             ) from error
 
-    def _connect(self, read_only: bool = False) -> sqlite3.Connection:
+    def connect(self, read_only: bool = False) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
@@ -135,13 +135,22 @@ class Catalogue:
         try:
             db = self.readers.get_nowait()
         except Empty:
-            db = self._connect(read_only=True)
+            db = self.connect(read_only=True)
         db.execute("BEGIN")
         try:
             yield db
         finally:
             db.execute("COMMIT")
             self.readers.put(db)
+
+    @contextmanager
+    def alone(self) -> Iterator[sqlite3.Connection]:
+        """The writer, outside a transaction, while nobody else writes. Waiting readers get new
+        connections afterwards. Only for replacing the whole content."""
+        with self.writing:
+            while not self.readers.empty():
+                self.readers.get().close()
+            yield self.writer
 
     def close(self) -> None:
         with self.writing:

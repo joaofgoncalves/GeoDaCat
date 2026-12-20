@@ -4,8 +4,8 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import type { Cell, Column, Row } from "../api/client";
 import { type RowOrder, useRowShape, useRows } from "../api/queries";
 import { en, number } from "../i18n/en";
-import { showOnMap } from "../map/camera";
 import { boundsOfShape } from "../map/draw";
+import { useShowOnMap } from "../shell/layout";
 import { useAppState } from "../state/state";
 import { ColumnSummary } from "./ColumnSummary";
 import { show } from "./show";
@@ -26,6 +26,7 @@ export function AttributeTable({ uid }: { uid: string }) {
   const chosen = state.table?.row ?? null;
   const zoomTo = useRef<number | null>(null);
   const shape = useRowShape();
+  const showOnMap = useShowOnMap();
 
   useEffect(() => {
     const timer = setTimeout(
@@ -39,9 +40,9 @@ export function AttributeTable({ uid }: { uid: string }) {
   useEffect(() => {
     if (zoomTo.current === null || zoomTo.current !== chosen || !shape) return;
     const bounds = boundsOfShape(shape);
-    if (bounds) showOnMap(bounds);
+    if (bounds) showOnMap?.(bounds);
     zoomTo.current = null;
-  }, [shape, chosen]);
+  }, [shape, chosen, showOnMap]);
 
   const sortBy = (column: number) =>
     setOrder((old) => {
@@ -54,7 +55,7 @@ export function AttributeTable({ uid }: { uid: string }) {
   const choose = (fid: number, zoom: boolean) => {
     if (zoom) {
       const bounds = chosen === fid && shape ? boundsOfShape(shape) : null;
-      if (bounds) showOnMap(bounds);
+      if (bounds) showOnMap?.(bounds);
       else zoomTo.current = fid;
     }
     dispatch({ do: "row", fid });
@@ -88,7 +89,7 @@ export function AttributeTable({ uid }: { uid: string }) {
           {head && (waiting ? t.working : t.rows(head.total))}
         </p>
         <span className="spacer" />
-        {head?.has_shapes && state.map && <p className="quiet hint">{t.hint}</p>}
+        {head?.has_shapes && showOnMap && <p className="quiet hint">{t.hint}</p>}
       </header>
       {error ? (
         <p className="bad pad" role="alert">

@@ -1,0 +1,70 @@
+import type { Edit, Step } from "../api/client";
+import { en } from "../i18n/en";
+
+const t = en.changes;
+
+/** `roads, Lisboa; 2019` are three tags. */
+export const splitTags = (text: string) =>
+  text
+    .split(/[,;\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+/** Several datasets keep what they have where a field was left empty. A theme is chosen from a
+ *  list, so there an empty value is a decision. */
+export function filledIn(draft: Partial<Edit>): Partial<Edit> {
+  const kept = Object.entries(draft).filter(
+    ([field, value]) =>
+      value !== undefined && (field === "theme" || (value !== "" && value !== null)),
+  );
+  return Object.fromEntries(kept);
+}
+
+interface Detail {
+  count?: number;
+  name?: string;
+  old?: string;
+  new?: string;
+  add?: string[];
+  remove?: string[];
+  to?: string;
+}
+
+export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string {
+  const d = detail as Detail;
+  const { count = 0, name = "" } = d;
+  switch (what) {
+    case "tags":
+      return d.add?.length ? en.tags.added(d.add, count) : en.tags.removed(d.remove ?? [], count);
+    case "tag-renamed":
+      return t.tagRenamed(d.old ?? "", d.new ?? "");
+    case "tag-removed":
+      return en.tags.gone(name);
+    case "edit":
+      return en.edit.saved(count);
+    case "project-made":
+      return en.projects.made(name);
+    case "project-from-folders":
+      return en.projects.madeFrom(name, count);
+    case "project-changed":
+      return en.projects.changed(name);
+    case "project-removed":
+      return en.projects.removed(name);
+    case "project-add":
+      return en.projects.added(name, count);
+    case "project-take-out":
+      return en.projects.tookOut(name, count);
+    case "search-saved":
+      return en.searches.saved(name);
+    case "search-changed":
+      return en.searches.changed(name);
+    case "search-removed":
+      return en.searches.removed(name);
+    case "repair":
+      return en.repair.done(count);
+    case "source-moved":
+      return en.repair.sourceMoved(name, d.to ?? "");
+    default:
+      return what;
+  }
+}

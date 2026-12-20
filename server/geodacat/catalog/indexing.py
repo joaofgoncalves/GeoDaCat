@@ -12,6 +12,7 @@ from geodacat.formats import BY_NAME
 VERSION = 1
 KEY = "index_version"
 MAX_ABOUT = 8000
+AT_ONCE = 50
 COLUMNS = "(rowid, name, place, fields, about)"
 
 
@@ -31,6 +32,19 @@ def forget(db: sqlite3.Connection, source_id: int) -> None:
     )
 
 
+def renew(db: sqlite3.Connection, dataset_ids: list[int]) -> None:
+    """After a change by the user. A few are done at once, so that the next search is right;
+    many are left to the crawler."""
+    if len(dataset_ids) <= AT_ONCE:
+        for dataset_id in dataset_ids:
+            index(db, dataset_id)
+    else:
+        db.execute(
+            "UPDATE dataset SET indexed = 0 WHERE id IN (SELECT value FROM json_each(?))",
+            (json.dumps(dataset_ids),),
+        )
+
+
 def index_waiting(db: sqlite3.Connection, limit: int = 200) -> int:
     """Indexes some datasets and returns how many. 0 means that all are done."""
     rows = db.execute("SELECT id FROM dataset WHERE indexed = 0 LIMIT ?", (limit,)).fetchall()
@@ -42,9 +56,10 @@ def index_waiting(db: sqlite3.Connection, limit: int = 200) -> int:
 def index(db: sqlite3.Connection, dataset_id: int) -> None:
     row = db.execute(
         """SELECT d.name, d.kind, d.format, d.crs_code, d.crs_name, d.geometry_type, d.facts,
-                  d.asset_id, a.path, a.name AS file, s.name AS source
+                  d.asset_id, a.path, a.name AS file, s.name AS source,
+                  e.title, e.description, e.theme AS own_theme, e.credit
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
-           WHERE d.id = ?""",
+           LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.id = ?""",
         (dataset_id,),
     ).fetchone()
     facts = json.loads(row["facts"])
@@ -68,17 +83,29 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
     db.execute(
         """UPDATE dataset SET theme = ?, year = ?, year_from = ?, sort_name = ?, indexed = 1
            WHERE id = ?""",
-        (found_theme, *(found_year or (None, None)), sort_name(row["name"]), dataset_id),
+        (
+            found_theme,
+            *(found_year or (None, None)),
+            sort_name(row["title"] or row["name"]),
+            dataset_id,
+        ),
     )
 
     bands = [b.get("description") for b in facts.get("bands", []) if b.get("description")]
+    tags = db.execute(
+        """SELECT t.name FROM dataset_tag x JOIN tag t ON t.id = x.tag_id WHERE x.dataset_id = ?""",
+        (dataset_id,),
+    )
+    own_theme = row["own_theme"]
     about = [
-        found_theme, row["kind"], row["format"], *BY_NAME_SUFFIXES.get(row["format"], ()),
+        *(name for (name,) in tags), row["description"], row["credit"],
+        found_theme if own_theme is None else own_theme, row["kind"], row["format"],
+        *BY_NAME_SUFFIXES.get(row["format"], ()),
         row["crs_code"], row["crs_name"], row["geometry_type"], *bands[:50],
         *stated("title", "keywords", "topics", "organisations", "abstract", "purpose", "people"),
     ]  # fmt: skip
     texts = (
-        with_words(full_name),
+        with_words(f"{row['title']} {full_name}" if row["title"] else full_name),
         with_words(" / ".join([row["source"], *folders])),
         " ".join(f["name"] for f in facts.get("fields", [])),
         "\n".join(part for part in about if part)[:MAX_ABOUT],

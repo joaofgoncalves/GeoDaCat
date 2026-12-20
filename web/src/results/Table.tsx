@@ -1,51 +1,99 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type DragEvent,
+  type MouseEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import type { Item, SortKey } from "../api/client";
-import { content, crsLabel, day, fileSize } from "../format";
+import { content, crsLabel, day, fileSize, shownName } from "../format";
 import { en } from "../i18n/en";
-import { useFolderText } from "../network/access";
+import { useAccess, useFolderText } from "../network/access";
+import { dragDatasets } from "../organise/drag";
 import { setHovered, useIsHovered } from "../state/hover";
-import { sortOf, useAppState } from "../state/state";
+import { isMarked, sortOf, useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
+import { stored } from "../ui/stored";
+import { useWidth } from "../ui/useWidth";
+import { PickBox } from "./PickBox";
 import { StateMark } from "./StateMark";
+import { TagMarks } from "./TagMarks";
 import { Thumb } from "./Thumb";
-import { type ListProps, optionId, useListKeys, useScrollReset } from "./useList";
+import { type ListProps, optionId, useListKeys, usePicking, useScrollReset } from "./useList";
 
 const ROW = 38;
+const COMPACT_ROW = 25;
+/** More rows at a time, without pictures. */
+export const compactRows = stored("geodacat.compactRows", false);
 const t = en.results.columns;
-const COLUMNS: { key: keyof typeof t; sort?: SortKey; right?: boolean }[] = [
-  { key: "name", sort: "name" },
-  { key: "format", sort: "format" },
-  { key: "content" },
-  { key: "crs", sort: "crs" },
-  { key: "folder", sort: "folder" },
-  { key: "size", sort: "size", right: true },
-  { key: "modified", sort: "modified", right: true },
+
+interface TableColumn {
+  key: keyof typeof t;
+  width: string;
+  sort?: SortKey;
+  right?: boolean;
+  /** Shown only when the table is at least this wide, in pixels. */
+  from?: number;
+}
+
+const COLUMNS: TableColumn[] = [
+  { key: "name", sort: "name", width: "minmax(170px, 2.2fr)" },
+  { key: "format", sort: "format", width: "minmax(78px, 0.7fr)" },
+  { key: "content", width: "minmax(136px, 1.1fr)" },
+  { key: "crs", sort: "crs", width: "minmax(74px, 0.6fr)" },
+  { key: "theme", width: "minmax(84px, 0.8fr)", from: 940 },
+  { key: "year", sort: "year", width: "40px", right: true, from: 1000 },
+  { key: "folder", sort: "folder", width: "minmax(90px, 1.5fr)" },
+  { key: "size", sort: "size", right: true, width: "54px" },
+  { key: "modified", sort: "modified", right: true, width: "78px" },
 ];
 
 export function Table(props: ListProps) {
   const { total, row, onRange } = props;
   const [state, dispatch] = useAppState();
   const scroller = useRef<HTMLDivElement>(null);
+  const compact = compactRows.use();
+  const width = useWidth(scroller);
+  const columns = COLUMNS.filter(({ from = 0 }) => width >= from);
   const list = useVirtualizer({
     count: total,
     getScrollElement: () => scroller.current,
-    estimateSize: () => ROW,
+    estimateSize: () => (compact ? COMPACT_ROW : ROW),
     overscan: 12,
     scrollPaddingStart: 28,
   });
+  // The heights of the rows depend on the choice.
+  useLayoutEffect(() => list.measure(), [compact, list]);
   const rows = list.getVirtualItems();
   const first = rows[0]?.index ?? 0;
   const last = rows.at(-1)?.index ?? 0;
   useEffect(() => onRange(first, last), [first, last, onRange]);
   useScrollReset(scroller);
-  const onKeyDown = useListKeys(props, { first, last }, (index) => list.scrollToIndex(index));
+  const picking = usePicking(props);
+  const scrollTo = (index: number) => list.scrollToIndex(index);
+  const onKeyDown = useListKeys(props, picking, { first, last }, scrollTo);
+  const { may_change } = useAccess();
+  const anyMarked = state.allMarked || state.marked.size > 0;
 
   return (
-    <div className="table" ref={scroller}>
+    <div
+      className={compact ? "table compact" : "table"}
+      ref={scroller}
+      style={{ "--columns": columns.map((column) => column.width).join(" ") } as CSSProperties}
+    >
       <div className="table-head">
-        {COLUMNS.map(({ key, sort, right }) => (
+        <input
+          type="checkbox"
+          className="pick"
+          aria-label={en.selection.everything}
+          title={en.selection.everything}
+          checked={state.allMarked}
+          onChange={() => dispatch({ do: anyMarked ? "unmark" : "markAll" })}
+        />
+        {columns.map(({ key, sort, right }) => (
           <span key={key} className={right ? "right" : undefined}>
             {sort ? (
               <button type="button" onClick={() => dispatch({ do: "sort", by: sort })}>
@@ -60,9 +108,10 @@ export function Table(props: ListProps) {
         ))}
       </div>
       <div
-        className="table-body"
+        className={anyMarked ? "table-body picking" : "table-body"}
         role="listbox"
         tabIndex={0}
+        aria-multiselectable="true"
         aria-label={en.results.count(total)}
         aria-activedescendant={state.selected ? optionId(state.selected) : undefined}
         style={{ height: list.getTotalSize() }}
@@ -75,9 +124,15 @@ export function Table(props: ListProps) {
             <TableRow
               key={item.uid}
               item={item}
+              columns={columns}
               top={start}
               selected={item.uid === state.selected}
-              onSelect={() => dispatch({ do: "select", uid: item.uid })}
+              marked={isMarked(state, item.uid)}
+              onSelect={(event) => picking.onClick(event, item, index)}
+              onMark={() => picking.toggle(item, index)}
+              onDrag={
+                may_change ? (event) => dragDatasets(event, state, item.uid, total) : undefined
+              }
               onOpen={() =>
                 item.kind !== "raster" &&
                 dispatch({ do: "openTable", uid: item.uid, name: item.name })
@@ -98,14 +153,20 @@ export function Table(props: ListProps) {
 
 interface RowProps {
   item: Item;
+  columns: TableColumn[];
   top: number;
   selected: boolean;
-  onSelect: () => void;
+  marked: boolean;
+  onSelect: (event: MouseEvent) => void;
+  onMark: () => void;
+  onDrag?: (event: DragEvent) => void;
   onOpen: () => void;
 }
 
-function TableRow({ item, top, selected, onSelect, onOpen }: RowProps) {
+function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
+  const isShown = (key: TableColumn["key"]) => columns.some((column) => column.key === key);
   const hover = useIsHovered(item.uid);
+  const compact = compactRows.use();
   const folder = useFolderText()(item);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the list handles the keys for all its rows
@@ -113,24 +174,34 @@ function TableRow({ item, top, selected, onSelect, onOpen }: RowProps) {
       id={optionId(item.uid)}
       role="option"
       tabIndex={-1}
-      aria-selected={selected}
-      className={`table-row${hover ? " hover" : ""}${item.state === "missing" ? " faded" : ""}`}
+      aria-selected={selected || marked}
+      className={`table-row${hover ? " hover" : ""}${marked ? " marked" : ""}${
+        selected ? " selected" : ""
+      }${item.state === "missing" ? " faded" : ""}`}
       style={{ transform: `translateY(${top}px)` }}
-      onClick={onSelect}
-      onDoubleClick={onOpen}
+      draggable={on.onDrag !== undefined}
+      onDragStart={on.onDrag}
+      onClick={on.onSelect}
+      onDoubleClick={on.onOpen}
       onMouseEnter={() => setHovered(item.uid)}
     >
+      <PickBox name={shownName(item)} marked={marked} onMark={on.onMark} />
       <span className="cell-name">
-        <Thumb item={item} />
-        {item.preview === "ready" && <KindIcon kind={item.kind} />}
-        <span className="name" title={item.name}>
-          {item.name}
+        {!compact && <Thumb item={item} />}
+        {(compact || item.preview === "ready") && <KindIcon kind={item.kind} />}
+        <span className="lines-of-name">
+          <span className="name" title={item.title ? `${item.title} (${item.name})` : item.name}>
+            {shownName(item)}
+          </span>
+          <TagMarks tags={item.tags} />
         </span>
         <StateMark item={item} />
       </span>
       <span>{item.format}</span>
       <span>{content(item)}</span>
       <span title={item.crs_name ?? undefined}>{crsLabel(item)}</span>
+      {isShown("theme") && <span>{item.theme}</span>}
+      {isShown("year") && <span className="right">{item.year}</span>}
       <span className="keep-end" title={folder}>
         <bdi>{folder}</bdi>
       </span>

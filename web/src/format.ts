@@ -44,6 +44,9 @@ export function content(item: Item): string {
   return count === null ? many : `${number(count)} ${count === 1 ? one : many}`;
 }
 
+/** The name a user gave it, or the one it has on disk. */
+export const shownName = (item: Pick<Item, "name" | "title">) => item.title ?? item.name;
+
 export function folderOf(item: Item): string {
   const inside = item.path.split("/").slice(0, -1).join(" / ");
   return inside ? `${item.source_name} / ${inside}` : item.source_name;

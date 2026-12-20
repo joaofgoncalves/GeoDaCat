@@ -60,6 +60,7 @@ class Choices(Frozen):
     resolution: frozenset[Word] = frozenset()
     position: frozenset[Word] = frozenset()
     state: frozenset[Word] = frozenset()
+    tag: frozenset[Word] = frozenset()
     year_from: int | None = Field(default=None, ge=0, le=9999)
     year_to: int | None = Field(default=None, ge=0, le=9999)
 
@@ -68,6 +69,7 @@ class Query(Frozen):
     text: str = Field(default="", max_length=300)
     source: int | None = None
     folder: int | None = None
+    project: int | None = None  # with the projects below it
     area: Area | None = None
     relation: Relation = "intersects"
     choices: Choices = Choices()

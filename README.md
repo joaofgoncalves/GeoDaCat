@@ -2,7 +2,7 @@
 
 A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only the background map comes from the internet, and one click replaces it with a simple built-in map.
 
-**Status:** early development. version 0.1 is the first one meant for testers. The [roadmap](docs/plan/ROADMAP.md) shows what comes next.
+**Status:** early development. version 0.1 was the first one meant for testers. The [roadmap](docs/plan/ROADMAP.md) shows what comes next.
 
 **What works now**
 
@@ -12,8 +12,11 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Search by words, by place or by an area drawn on the map, and narrow the results with filters.
 - Open the attribute table of vector data: sort it, search in it, sum up a column, and see a row on the map.
 - Export previews as PNG, JPEG, WebP or TIFF in the size, resolution and quality you need, with title, scale bar and north arrow.
+- Organise: tags, projects, your own titles and descriptions, and saved searches that stay up to date. On one dataset or on thousands at once, and every step can be undone.
+- Repair: when files or whole folders were moved, find them again and connect them with their entries. You see first what would change.
+- Back up the catalogue by schedule or by hand, and go back to a backup from the interface.
 
-Projects, tags and repair are still to come.
+Point clouds, 3D models, GIS projects and databases are still to come.
 
 ## Build it yourself
 

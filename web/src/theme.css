@@ -150,9 +150,18 @@ button.chip {
   border-radius: 4px 0 0 4px;
 }
 
-.segments button:last-child {
+.segments button:not(:first-child) {
   margin-left: -1px;
+  border-radius: 0;
+}
+
+.segments button:last-child {
   border-radius: 0 4px 4px 0;
+}
+
+/* Its edge is drawn over those of its neighbours. */
+.segments button[aria-pressed="true"] {
+  z-index: 1;
 }
 
 input,
@@ -329,12 +338,161 @@ a {
   background: var(--panel);
 }
 
-.panel > h2 {
+.pane-head {
   position: sticky;
   top: 0;
-  z-index: 1;
-  padding: 8px 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 2px 6px 2px 12px;
   background: var(--panel);
+}
+
+/* ---------- panes that close ---------- */
+
+.pane-buttons {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.icon-button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.side,
+.side-content {
+  position: relative;
+  height: 100%;
+}
+
+/* Stays in the corner while the sections scroll below it. */
+.side-content > .pane-buttons {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  z-index: 3;
+}
+
+.finder {
+  scrollbar-gutter: stable;
+}
+
+.side .panel-section > header {
+  padding-right: 34px;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 5px 0;
+  background: var(--panel);
+}
+
+.rail .icon-button {
+  position: relative;
+  width: 30px;
+  min-height: 30px;
+}
+
+.rail .badge {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  min-width: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.rail.upright {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  font-weight: 500;
+  color: var(--text);
+  border-radius: 0;
+}
+
+.rail.upright:hover {
+  background: var(--hover);
+}
+
+.rail.upright > svg {
+  flex: none;
+}
+
+.rail.upright > svg:first-child {
+  color: var(--text-quiet);
+}
+
+.rail.upright span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+
+.pane-bar {
+  gap: 7px;
+  justify-content: flex-start;
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 0 14px 0 12px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--panel);
+  border-radius: 0;
+}
+
+.pane-bar:hover {
+  background: var(--hover);
+}
+
+.pane-bar svg {
+  color: var(--text-quiet);
+}
+
+/* A closed map keeps its size out of sight, and with it the place that it shows. */
+.map-frame {
+  height: 100%;
+  min-height: 120px;
+}
+
+.map-frame[inert] {
+  visibility: hidden;
+}
+
+.map-corner {
+  position: absolute;
+  top: 10px;
+  right: 49px;
+  background: var(--panel);
+  border-radius: 4px;
+  box-shadow: var(--shadow-small);
+}
+
+.map-corner .pane-buttons {
+  gap: 0;
+}
+
+.map-corner .icon-button {
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.results.closed > :not(.results-head),
+.results.closed > .results-head > :not(.trail, .quiet, .spacer, .pane-buttons),
+.lower-pane.closed > :not(.tabs) {
+  display: none;
 }
 
 .status-bar {
@@ -406,6 +564,14 @@ a {
   animation: leave 0.3s 4s forwards;
 }
 
+.toast.undoable {
+  animation-delay: 9s;
+}
+
+.toast.undoable:hover {
+  animation-play-state: paused;
+}
+
 .toast.bad {
   border-left-color: var(--bad);
   animation: none;
@@ -435,6 +601,16 @@ a {
 
 .row.current {
   background: var(--accent-soft);
+}
+
+.row.drop {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.source-note .text-button {
+  min-height: 18px;
+  font-size: inherit;
 }
 
 .row button {
@@ -535,17 +711,56 @@ progress::-webkit-progress-value {
 
 /* ---------- filters ---------- */
 
-.finder h2 {
+.panel-section + .panel-section {
+  border-top: 1px solid var(--line);
+}
+
+.panel-section > header {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 2px 8px 2px 4px;
   background: var(--panel);
+}
+
+.panel-section h2 {
+  flex: 1;
+}
+
+.panel-section h2 button {
+  justify-content: flex-start;
+  gap: 5px;
+  width: 100%;
+  padding: 0 4px;
+  font: inherit;
+  color: inherit;
+  background: none;
+}
+
+.panel-section h2 svg {
+  color: var(--text-quiet);
+}
+
+.panel-section h2 [aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.panel-section .tools {
+  display: flex;
+  gap: 2px;
+}
+
+.panel-section > .pad {
+  padding: 0 12px 12px 22px;
+  font-size: 12px;
 }
 
 .filters {
   padding-bottom: 20px;
-  border-top: 1px solid var(--line);
 }
 
 .facet {
@@ -808,8 +1023,10 @@ input[type="checkbox"] {
 /* ---------- results ---------- */
 
 .results {
+  position: relative;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   background: var(--panel);
 }
@@ -817,9 +1034,10 @@ input[type="checkbox"] {
 .results-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
 }
 
 .trail {
@@ -846,9 +1064,46 @@ input[type="checkbox"] {
   padding: 0 4px;
 }
 
-.results > :last-child {
+.results > .table,
+.results > .gallery,
+.results > .nothing {
   grid-row: 3;
   min-height: 0;
+}
+
+.selection-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 5px 6px 5px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+
+.selection-bar strong {
+  margin-right: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.selection-bar button:not(.text-button) {
+  padding: 0 9px;
+  border-color: transparent;
+}
+
+.selection-bar .icon-button {
+  padding: 0;
 }
 
 .nothing {
@@ -866,9 +1121,7 @@ input[type="checkbox"] {
 .table-head,
 .table-row {
   display: grid;
-  grid-template-columns:
-    minmax(170px, 2.2fr) minmax(78px, 0.7fr) minmax(136px, 1.1fr) minmax(74px, 0.6fr)
-    minmax(90px, 1.5fr) 54px 78px;
+  grid-template-columns: 14px var(--columns);
   align-items: center;
   gap: 10px;
   min-width: 760px;
@@ -921,6 +1174,26 @@ input[type="checkbox"] {
   cursor: default;
 }
 
+.compact .table-row {
+  height: 25px;
+}
+
+.compact .lines-of-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* The tags give way first, then the name. */
+.compact .lines-of-name .name {
+  flex: 0 1 auto;
+}
+
+.compact .tag-marks {
+  flex: 0 100 auto;
+  min-width: 0;
+}
+
 .table-row > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -932,9 +1205,76 @@ input[type="checkbox"] {
   background: var(--hover);
 }
 
-.table-row[aria-selected="true"] {
+.table-row.marked {
+  background: #f0f7f7;
+}
+
+.table-row.selected {
   background: var(--accent-soft);
   box-shadow: inset 3px 0 var(--accent);
+}
+
+/* The boxes appear when they are useful: under the mouse, and once something is picked. */
+.table-row > .pick,
+.card > .pick {
+  opacity: 0;
+}
+
+.table-row:hover > .pick,
+.card:hover > .pick,
+.picking .pick,
+.pick:checked {
+  opacity: 1;
+}
+
+.card > .pick {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+}
+
+.lines-of-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.tag-marks {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.tag-marks span {
+  flex: 0 1 auto;
+  min-width: 22px;
+}
+
+.tag-marks span,
+.tag {
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  color: var(--text-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--canvas);
+  border-radius: 3px;
+}
+
+.drag-label {
+  position: fixed;
+  top: -100px;
+  padding: 5px 12px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--accent);
+  border-radius: 4px;
 }
 
 /* Too long a path loses its beginning, because the last folder says the most. */
@@ -1016,6 +1356,7 @@ input[type="checkbox"] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  position: relative;
   gap: 2px;
   height: 218px;
   padding: 8px;
@@ -1026,7 +1367,11 @@ input[type="checkbox"] {
   cursor: default;
 }
 
-.card[aria-selected="true"] {
+.card.marked {
+  background: #f0f7f7;
+}
+
+.card.selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
@@ -1040,6 +1385,20 @@ input[type="checkbox"] {
 .card > .name {
   max-width: 100%;
   font-size: 12px;
+}
+
+/* Tags lie on the foot of the picture, where they take no room from the text. */
+.card .tag-marks {
+  position: absolute;
+  top: 136px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+
+.card .tag-marks span {
+  line-height: 17px;
+  color: var(--text);
+  background: rgb(255 255 255 / 90%);
 }
 
 .card-name {
@@ -1264,7 +1623,7 @@ summary {
   position: absolute;
   top: 10px;
   left: 50%;
-  max-width: calc(100% - 120px);
+  max-width: calc(100% - 270px);
   padding: 4px 12px;
   font-size: 12px;
   background: var(--panel);
@@ -1581,10 +1940,6 @@ summary {
 
   .stacked .panel {
     height: auto;
-  }
-
-  .stacked .map-toggle {
-    display: none;
   }
 
   .stacked .results {
@@ -2228,4 +2583,346 @@ a.button {
   .export .beside {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- what users add ---------- */
+
+.dataset-name small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-quiet);
+}
+
+.own {
+  display: grid;
+  gap: 8px;
+}
+
+.own-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 3px 0 8px;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tag button {
+  min-height: 22px;
+  padding: 0 3px 0 0;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: none;
+}
+
+.tag button:hover {
+  text-decoration: underline;
+}
+
+.tag-input {
+  position: relative;
+  flex: 1;
+  min-width: 110px;
+}
+
+.tag-input input {
+  min-height: 24px;
+  padding: 0 7px;
+  border-color: var(--line);
+}
+
+.offers {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  z-index: 10;
+  min-width: 190px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+
+.offers [role="option"],
+.offers button,
+.popover.choosing button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 8px;
+  font-weight: 400;
+  color: var(--text);
+  background: none;
+  border-radius: 3px;
+  cursor: default;
+}
+
+.offers button,
+.popover.choosing .new {
+  color: var(--accent);
+}
+
+.offers .name,
+.popover.choosing .name {
+  flex: 1;
+  text-align: left;
+}
+
+.offers [role="option"]:hover,
+.offers [aria-selected="true"],
+.offers button:hover,
+.popover.choosing button:hover {
+  background: var(--accent-soft);
+}
+
+.popover.tagging {
+  width: 280px;
+}
+
+/* The offers may be longer than the few tags below the field. */
+.popover.tagging,
+.popover.choosing {
+  overflow: visible;
+}
+
+.popover.choosing {
+  width: 260px;
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.popover.choosing .new:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.own-projects li {
+  display: flex;
+  align-items: center;
+}
+
+.own-projects li > button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 24px;
+  padding: 0 4px;
+  font-weight: 400;
+  color: var(--accent);
+  text-align: left;
+  background: none;
+}
+
+.own-projects li > button:first-child:hover {
+  text-decoration: underline;
+}
+
+.own-projects .icon-button {
+  min-height: 24px;
+}
+
+/* ---------- lists with actions ---------- */
+
+.lines li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+  border-bottom: 1px solid var(--canvas);
+}
+
+.lines .name {
+  flex: 1;
+}
+
+.lines .name small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+.lines.steps-done li,
+.lines.backups li {
+  padding: 5px 0;
+}
+
+.lines.steps-done .name {
+  white-space: normal;
+}
+
+.lines form {
+  flex: 1;
+}
+
+.dialog > .lines {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+/* ---------- repair ---------- */
+
+.dialog footer .start {
+  margin-right: auto;
+}
+
+.choice.where {
+  grid-template-columns: 1fr 1fr;
+  margin: 12px 0;
+}
+
+.details-body > button {
+  justify-self: start;
+}
+
+.picker li button.chosen {
+  background: var(--accent-soft);
+}
+
+.picker li button .name {
+  flex: 1;
+  text-align: left;
+}
+
+.moves li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.moves svg {
+  flex: none;
+  color: var(--text-quiet);
+}
+
+.moves .count {
+  margin-left: auto;
+}
+
+.levels {
+  max-height: 44vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+.levels details {
+  border-bottom: 1px solid var(--line);
+}
+
+.levels summary {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 0;
+}
+
+.levels summary::before {
+  flex: none;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--text-quiet);
+  content: "▸";
+}
+
+.levels [open] > summary::before {
+  content: "▾";
+}
+
+.levels label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.levels label input {
+  flex: none;
+  margin-top: 2px;
+}
+
+.levels summary small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-quiet);
+}
+
+.levels ul {
+  padding-left: 19px;
+}
+
+.levels li label > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tally li {
+  padding: 2px 0;
+}
+
+.paths-list {
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.with-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: center;
+}
+
+.dialog > .lines {
+  margin: 8px 0;
+}
+
+.results-head {
+  min-height: 40px;
+}
+
+.results {
+  container-type: inline-size;
+}
+
+/* Where there is little room, the pictures on these buttons say enough. */
+@container (max-width: 820px) {
+  .segments .label {
+    display: none;
+  }
+}
+
+.preview {
+  position: relative;
+}
+
+.preview > .fold {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  background: var(--panel);
+  box-shadow: var(--shadow-small);
+}
+
+.unfold {
+  justify-self: start;
+  gap: 4px;
 }

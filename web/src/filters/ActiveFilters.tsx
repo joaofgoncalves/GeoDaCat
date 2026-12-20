@@ -1,6 +1,10 @@
-import { X } from "lucide-react";
+import { BookmarkPlus, X } from "lucide-react";
+import { useState } from "react";
 import { en } from "../i18n/en";
 import { areaLabel } from "../map/areaLabel";
+import { useAccess } from "../network/access";
+import { useSaveSearch } from "../organise/queries";
+import { NameDialog } from "../organise/SavedSearches";
 import { type Facet, isFiltered, useAppState } from "../state/state";
 import { labelOf } from "./labels";
 
@@ -9,6 +13,9 @@ const t = en.filters;
 /** Everything that narrows the results, each with a way to take it back. */
 export function ActiveFilters() {
   const [state, dispatch] = useAppState();
+  const { may_change } = useAccess();
+  const [saving, setSaving] = useState(false);
+  const save = useSaveSearch();
   if (!isFiltered(state)) return null;
   const chips: { key: string; text: string; remove: () => void }[] = [];
   if (state.text.trim()) {
@@ -55,6 +62,22 @@ export function ActiveFilters() {
             {t.clearAll}
           </button>
         </li>
+      )}
+      {may_change && (
+        <li className="clear">
+          <button type="button" className="text-button" onClick={() => setSaving(true)}>
+            <BookmarkPlus size={13} /> {en.searches.save}
+          </button>
+        </li>
+      )}
+      {saving && (
+        <NameDialog
+          title={en.searches.save}
+          hint={en.searches.saveHint}
+          name={chips.map((chip) => chip.text).join(", ")}
+          onSave={(name) => save.mutate({ name })}
+          onClose={() => setSaving(false)}
+        />
       )}
     </ul>
   );
