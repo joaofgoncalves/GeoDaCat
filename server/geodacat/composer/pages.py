@@ -1,0 +1,135 @@
+"""Puts maps and elements on the page, and draws the page or one of its maps."""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from geodacat.composer import draw, frames, paint
+from geodacat.composer.draw import Sheet
+from geodacat.composer.elements import Drawn, drawn
+from geodacat.composer.frames import Frame
+from geodacat.composer.model import (
+    Box,
+    FootprintLayer,
+    Layer,
+    MapDocument,
+    MapFrame,
+    PageSetup,
+    VectorLayer,
+)
+from geodacat.composer.service import Prepared
+
+
+@dataclass(frozen=True)
+class Placed:
+    """Where something lies on the page, in millimetres from its top left corner."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+
+    @property
+    def box(self) -> tuple[float, float, float, float]:
+        return self.x, self.y, self.width, self.height
+
+
+def place(box: Box, width: float, height: float, page: PageSetup) -> Placed:
+    """The anchor is a point of the area inside the margins. Offsets lead towards the middle of
+    the page; from the middle itself, right and down."""
+    margin = page.margin
+    inner_width, inner_height = page.width - 2 * margin, page.height - 2 * margin
+    side, _, end = box.anchor.partition("-")
+    across = end or ("" if side in ("top", "bottom") else side)
+    down = side if side in ("top", "bottom") else ""
+    if across == "left":
+        x = margin + box.dx
+    elif across == "right":
+        x = margin + inner_width - width - box.dx
+    else:
+        x = margin + (inner_width - width) / 2 + box.dx
+    if down == "top":
+        y = margin + box.dy
+    elif down == "bottom":
+        y = margin + inner_height - height - box.dy
+    else:
+        y = margin + (inner_height - height) / 2 + box.dy
+    return Placed(x, y, width, height)
+
+
+def frame_of(map_frame: MapFrame, systems: Sequence[str]) -> Frame:
+    """`systems` are those of the layers, top first, for a map that chooses its own."""
+    box = map_frame.box
+    width = box.width / 1000 * map_frame.scale / 1000  # kilometres on the ground
+    crs = map_frame.crs or frames.automatic(map_frame.centre, width, list(systems))
+    return Frame(crs, map_frame.centre, map_frame.scale, box.width, box.height)
+
+
+@dataclass(frozen=True)
+class Layout:
+    frames: dict[str, Frame]
+    placed: dict[str, Placed]  # maps and elements
+    drawn: dict[str, Drawn]  # elements only
+
+
+def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
+    found = {one.id: frame_of(one, systems) for one in document.frames}
+    placed = {one.id: place(one.box, one.box.width, one.box.height, document.page)
+              for one in document.frames}  # fmt: skip
+    pictures: dict[str, Drawn] = {}
+    sheet = draw.measuring()
+    for element in document.elements:
+        picture = drawn(element, document.font, found, sheet)
+        if picture is not None:
+            pictures[element.id] = picture
+            placed[element.id] = place(element.box, picture.width, picture.height, document.page)
+    return Layout(found, placed, pictures)
+
+
+def draw_frame(
+    sheet: Sheet, frame: Frame, map_frame: MapFrame, layers: Sequence[tuple[Layer, Prepared]]
+) -> None:
+    """The map with its top left corner at 0, 0. `layers` are top first, as in the document."""
+    box = (0.0, 0.0, frame.width, frame.height)
+    with sheet.inside(box):
+        for layer, prepared in reversed(layers):
+            if not layer.visible or prepared.file is None:
+                continue
+            with sheet.layer(layer.opacity, layer.blend):
+                draw_layer(sheet, layer, prepared.file, box)
+    if map_frame.border:
+        width = map_frame.border.width
+        inside = (width / 2, width / 2, frame.width - width, frame.height - width)
+        sheet.frame(inside, paint.line_of(map_frame.border))
+
+
+def draw_layer(sheet: Sheet, layer: Layer, file: Path, box: tuple[float, ...]) -> None:
+    if isinstance(layer, VectorLayer):
+        paint.vector(sheet, paint.Shapes.load(file), layer.style)
+    elif isinstance(layer, FootprintLayer):
+        paint.outlines(sheet, paint.Shapes.load(file), layer.style)
+    else:
+        left, top, width, height = box
+        paint.raster(sheet, file, (left, top, width, height))
+
+
+def draw_page(
+    sheet: Sheet, document: MapDocument, found: Layout,
+    layers: Mapping[str, Sequence[tuple[Layer, Prepared]]],
+) -> None:  # fmt: skip
+    """The whole page. `layers` hold, for every map, its prepared layers."""
+    for map_frame in document.frames:
+        where = found.placed[map_frame.id]
+        sheet.pen.save()
+        sheet.pen.translate(where.x, where.y)
+        draw_frame(sheet, found.frames[map_frame.id], map_frame, layers.get(map_frame.id, []))
+        sheet.pen.restore()
+    for element in document.elements:
+        picture = found.drawn.get(element.id)
+        if picture is None:
+            continue
+        where = found.placed[element.id]
+        sheet.pen.save()
+        sheet.pen.translate(where.x, where.y)
+        picture.paint(sheet)
+        sheet.pen.restore()

@@ -1310,6 +1310,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/draw/frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Frame
+         * @description One map of a page as a picture, drawn as it will be printed.
+         */
+        post: operations["drawFrame"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/draw/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draw Page
+         * @description Where maps and elements lie, with a drawing of each element.
+         */
+        post: operations["drawPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fit Map
+         * @description Centre and round scale that show the whole of some layers.
+         */
+        post: operations["fitMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps": {
         parameters: {
             query?: never;
@@ -2043,6 +2103,26 @@ export interface components {
             /** Unfound Count */
             unfound_count: number;
         };
+        /** FitRequest */
+        FitRequest: {
+            document: components["schemas"]["MapDocument"];
+            /** Frame */
+            frame: string;
+            /** Layers */
+            layers?: string[] | null;
+        };
+        /** Fitted */
+        Fitted: {
+            /** Centre */
+            centre: [
+                number,
+                number
+            ];
+            /** Scale */
+            scale: number;
+            /** Crs */
+            crs: string;
+        };
         /** Folder */
         Folder: {
             /** Id */
@@ -2169,6 +2249,41 @@ export interface components {
             old: string;
             /** New */
             new: string;
+        };
+        /** FramePicture */
+        FramePicture: {
+            /** Image */
+            image: string | null;
+            /** Crs */
+            crs: string;
+            /** Crs Name */
+            crs_name: string;
+            /** Scale */
+            scale: number;
+            /** North */
+            north: number | null;
+            /** Problems */
+            problems: components["schemas"]["LayerProblem"][];
+            /** Partial */
+            partial: string[];
+        };
+        /** FrameRequest */
+        FrameRequest: {
+            document: components["schemas"]["MapDocument"];
+            /** Frame */
+            frame: string;
+            /** Pixels */
+            pixels: number;
+            /**
+             * Channel
+             * @default
+             */
+            channel?: string;
+            /**
+             * Number
+             * @default 0
+             */
+            number?: number;
         };
         /** FullRow */
         FullRow: {
@@ -2314,6 +2429,13 @@ export interface components {
             outcome: string | null;
             /** Unlisted */
             unlisted: number;
+        };
+        /** LayerProblem */
+        LayerProblem: {
+            /** Layer */
+            layer: string;
+            /** Problem */
+            problem: string;
         };
         /** LineLook */
         LineLook: {
@@ -2882,6 +3004,17 @@ export interface components {
              */
             query?: components["schemas"]["Query"];
         };
+        /** PageLayout */
+        PageLayout: {
+            /** Frames */
+            frames: components["schemas"]["PlacedPart"][];
+            /** Elements */
+            elements: components["schemas"]["PlacedPart"][];
+        };
+        /** PageRequest */
+        PageRequest: {
+            document: components["schemas"]["MapDocument"];
+        };
         /**
          * PageSetup
          * @description The name of a size, such as A4, follows from its sides.
@@ -2932,6 +3065,21 @@ export interface components {
                 number,
                 number
             ][] | null;
+        };
+        /** PlacedPart */
+        PlacedPart: {
+            /** Id */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Svg */
+            svg?: string | null;
         };
         /** Places */
         Places: {
@@ -6490,6 +6638,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FoundArea"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drawFrame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FramePicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    drawPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageLayout"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fitMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fitted"];
                 };
             };
             /** @description Validation Error */

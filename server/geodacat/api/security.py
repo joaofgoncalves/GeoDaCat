@@ -20,7 +20,7 @@ SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 # POST only because they are long, or because a file comes with them.
 QUESTIONS = frozenset({
     "/api/search", "/api/search/map", "/api/search/uids", "/api/search/overview", "/api/lists",
-    "/api/areas", "/stac/search",
+    "/api/areas", "/stac/search", "/api/maps/draw/frame", "/api/maps/draw/page", "/api/maps/fit",
 })  # fmt: skip
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 

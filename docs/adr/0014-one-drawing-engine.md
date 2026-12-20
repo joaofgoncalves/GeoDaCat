@@ -30,6 +30,7 @@ The pages of the map composer are drawn by Cairo (`pycairo`) in a process of the
 
 **Rules**
 
+- Drawing runs in the server process. It opens only files that our readers prepared, never user data (ADR 9).
 - Only `composer/draw.py` imports `cairo`. Everything else speaks in millimetres, points and `#rrggbb`.
 - Fonts are those that every Windows has. Offer at most five: Segoe UI, Arial, Calibri, Times New Roman, Georgia.
 - Tests look at single pixels and at the commands in a PDF, not at whole pictures, which change with every version of a library. Look at `scripts/demo_page.py` yourself after a change.

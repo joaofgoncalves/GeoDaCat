@@ -236,7 +236,8 @@ def lisbon(dpi: float = 96, draft: bool = True) -> Order:
 
 def test_a_bad_file_loses_only_its_own_layer(scanned: tuple[TestClient, Path, Any]) -> None:
     client, _, uids = scanned
-    layers = Layers(services(client).catalogue, command=TROUBLED, limit=4)
+    # Long enough to start a reader while all other tests run, short against hanging.
+    layers = Layers(services(client).catalogue, command=TROUBLED, limit=10)
     try:
         crashed = layers.prepare(uids["crash_parcelas"], lisbon())
         hung = layers.prepare(uids["hang_parcelas"], lisbon())
@@ -246,7 +247,7 @@ def test_a_bad_file_loses_only_its_own_layer(scanned: tuple[TestClient, Path, An
     finally:
         layers.stop()
     assert crashed.problem and "crashed" in crashed.problem
-    assert hung.problem and "longer than 4" in hung.problem
+    assert hung.problem and "longer than 10" in hung.problem
     assert good.file and not good.file.exists()  # removed when the pool ends
 
 

@@ -345,3 +345,9 @@ def svg(page: Page, width: float, height: float) -> bytes:
         pen.scale(1 / POINT, 1 / POINT)
         page(Sheet(pen, sharp=True))
     return out.getvalue()
+
+
+def measuring() -> Sheet:
+    """A sheet that draws nowhere, for measuring texts."""
+    surface = cairo.ImageSurface(cairo.FORMAT_A8, 1, 1)
+    return Sheet(cairo.Context(surface), sharp=True)

@@ -3659,6 +3659,132 @@
         }
       }
     },
+    "/api/maps/draw/frame": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Draw Frame",
+        "description": "One map of a page as a picture, drawn as it will be printed.",
+        "operationId": "drawFrame",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FrameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FramePicture"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/draw/page": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Draw Page",
+        "description": "Where maps and elements lie, with a drawing of each element.",
+        "operationId": "drawPage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageLayout"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/fit": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Fit Map",
+        "description": "Centre and round scale that show the whole of some layers.",
+        "operationId": "fitMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Fitted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps": {
       "get": {
         "tags": [
@@ -5941,6 +6067,72 @@
         ],
         "title": "FilesOutcome"
       },
+      "FitRequest": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "frame"
+        ],
+        "title": "FitRequest"
+      },
+      "Fitted": {
+        "properties": {
+          "centre": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Centre"
+          },
+          "scale": {
+            "type": "number",
+            "title": "Scale"
+          },
+          "crs": {
+            "type": "string",
+            "title": "Crs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "centre",
+          "scale",
+          "crs"
+        ],
+        "title": "Fitted"
+      },
       "Folder": {
         "properties": {
           "id": {
@@ -6202,6 +6394,105 @@
           "new"
         ],
         "title": "FoundPair"
+      },
+      "FramePicture": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "crs": {
+            "type": "string",
+            "title": "Crs"
+          },
+          "crs_name": {
+            "type": "string",
+            "title": "Crs Name"
+          },
+          "scale": {
+            "type": "number",
+            "title": "Scale"
+          },
+          "north": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "North"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/LayerProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "partial": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image",
+          "crs",
+          "crs_name",
+          "scale",
+          "north",
+          "problems",
+          "partial"
+        ],
+        "title": "FramePicture"
+      },
+      "FrameRequest": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "pixels": {
+            "type": "integer",
+            "maximum": 8000.0,
+            "minimum": 16.0,
+            "title": "Pixels"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Channel",
+            "default": ""
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "frame",
+          "pixels"
+        ],
+        "title": "FrameRequest"
       },
       "FullRow": {
         "properties": {
@@ -6734,6 +7025,24 @@
           "unlisted"
         ],
         "title": "LastScan"
+      },
+      "LayerProblem": {
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer",
+          "problem"
+        ],
+        "title": "LayerProblem"
       },
       "LineLook": {
         "properties": {
@@ -8096,6 +8405,42 @@
         "type": "object",
         "title": "OverviewRequest"
       },
+      "PageLayout": {
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/PlacedPart"
+            },
+            "type": "array",
+            "title": "Frames"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/PlacedPart"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frames",
+          "elements"
+        ],
+        "title": "PageLayout"
+      },
+      "PageRequest": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document"
+        ],
+        "title": "PageRequest"
+      },
       "PageSetup": {
         "properties": {
           "width": {
@@ -8215,6 +8560,50 @@
         ],
         "title": "PlaceChange",
         "description": "Either a coordinate system or an area. Neither: back to what the file says."
+      },
+      "PlacedPart": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "svg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Svg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "PlacedPart"
       },
       "Places": {
         "properties": {

@@ -9,12 +9,17 @@ import numpy as np
 from numpy.typing import NDArray
 from pyproj import Transformer
 
-from geodacat.geometry import GEOD, reference
+from geodacat.geometry import GEOD, measure, reference
 
 Array = NDArray[Any]
 Bounds = tuple[float, float, float, float]
 NOT_HERE = "This coordinate system cannot show the centre of the map."
 SMALLEST = 1e-3  # metres of ground in a metre of the system; less is a place near its end
+NICE = (1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.5)  # times a power of ten
+ROOM = 1.08  # around what a map is fitted to
+UTM_WIDEST = 6.0  # degrees of longitude a map may show in a UTM zone
+REGION_WIDEST = 70.0  # degrees for an equal-area projection around the centre
+WORLD = "EPSG:8857"  # Equal Earth
 
 
 @dataclass(frozen=True)
@@ -80,3 +85,86 @@ class Frame:
         across, down = self.unit
         places = np.asarray(places, dtype=np.float64)
         return np.column_stack([(places[:, 0] - west) / across, (north - places[:, 1]) / down])
+
+    def north(self) -> float | None:
+        """Where true north points, in degrees clockwise from the top of the page."""
+        ground = self.ground()
+        return ground.north if ground else None
+
+    def varies(self) -> bool:
+        """Whether the scale is clearly different at the edges, as in maps of large areas."""
+        ground = self.ground()
+        return bool(ground and ground.varies)
+
+    def ground(self) -> Any:
+        west, south, east, north = self.bounds
+        corners = [(west, north), (east, north), (east, south), (west, south)]
+        return measure(corners, (round(self.width * 10), round(self.height * 10)), self.crs)
+
+
+def nice_scale(wanted: float) -> float:
+    """The next round scale that shows at least as much: 1 : 25,000 rather than 1 : 23,817."""
+    power = 10.0 ** math.floor(math.log10(max(wanted, 1.0)))
+    return next((n * power for n in NICE if n * power >= wanted * (1 - 1e-9)), 10 * power)
+
+
+def automatic(centre: tuple[float, float], width: float, systems: list[str]) -> str:
+    """A coordinate system for a map of this centre and width in kilometres.
+
+    The first of `systems` (those of the layers, top first) that is projected in metres and made
+    for this place; else a UTM zone, an equal-area projection around the centre, or Equal Earth.
+    """
+    lon, lat = centre
+    for code in systems:
+        ref = reference(code)
+        area = ref.crs.area_of_use if ref else None
+        if ref is None or not ref.crs.is_projected or area is None:
+            continue
+        units = {axis.unit_name for axis in ref.crs.axis_info}
+        if units <= {"metre"} and area.west <= lon <= area.east and area.south <= lat <= area.north:
+            return code
+    degrees = width / (111.32 * max(0.05, math.cos(math.radians(lat))))
+    if degrees <= UTM_WIDEST and abs(lat) <= 80:
+        return f"EPSG:{(32600 if lat >= 0 else 32700) + min(60, int((lon + 180) // 6) + 1)}"
+    if degrees <= REGION_WIDEST:
+        return f"+proj=laea +lat_0={lat:.0f} +lon_0={lon:.0f} +datum=WGS84 +units=m +no_defs"
+    return WORLD
+
+
+def name_of(crs: str) -> str:
+    """For people: "ETRS89 / Portugal TM06", or what a projection of our own is."""
+    if crs.startswith("+proj=laea"):
+        parts = dict(part.split("=") for part in crs.split() if part.count("=") == 1)
+        lat, lon = float(parts["+lat_0"]), float(parts["+lon_0"])
+        return (f"Equal area around {abs(lat):.0f}° {'N' if lat >= 0 else 'S'}, "
+                f"{abs(lon):.0f}° {'E' if lon >= 0 else 'W'}")  # fmt: skip
+    ref = reference(crs)
+    return ref.name if ref else crs
+
+
+def fit(area: Bounds, crs: str, width: float, height: float) -> tuple[tuple[float, float], float]:
+    """Centre and round scale of a map of this size that shows the whole area (in degrees)."""
+    west, south, east, north = area
+    if east < west:  # over the antimeridian
+        east += 360
+    lon = (west + east) / 2
+    centre = ((lon + 180) % 360 - 180, (south + north) / 2)
+    edge = np.linspace(0, 1, 21)
+    lons = np.concatenate([west + (east - west) * edge, np.full(21, east),
+                           west + (east - west) * edge, np.full(21, west)])  # fmt: skip
+    lats = np.concatenate([np.full(21, north), south + (north - south) * edge,
+                           np.full(21, south), south + (north - south) * edge])  # fmt: skip
+    unit = Frame(crs, centre, 1000, width, height)  # at 1 : 1000, a millimetre is a metre
+    x, y = Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform(lons, lats)
+    seen = np.isfinite(x) & np.isfinite(y)
+    if not seen.any():
+        return centre, nice_scale(1e8)
+    places = unit.to_page(np.column_stack([x[seen], y[seen]]))
+    # Centred on the middle of the area as the map shows it, not as degrees do.
+    middle = (places.min(axis=0) + places.max(axis=0)) / 2
+    lon, lat = Transformer.from_crs(crs, "EPSG:4326", always_xy=True).transform(
+        *unit.bounds_of(middle[0], middle[1], 0, 0)[:2]
+    )
+    wide, high = np.ptp(places, axis=0)
+    wanted = 1000 * max(wide / width, high / height, 1e-6) * ROOM
+    return (float(lon), float(lat)), nice_scale(float(wanted))

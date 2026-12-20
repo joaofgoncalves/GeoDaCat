@@ -1,5 +1,7 @@
 """Maps of the composer through the API: saving, undo, backups, and data that moves."""
 
+import base64
+import io
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -7,9 +9,12 @@ from typing import Any
 from uuid import uuid4
 
 import fixtures
+import numpy as np
 import pytest
 from api_helpers import BASE, GUEST, HOST, wait_until_idle
 from fastapi.testclient import TestClient
+from PIL import Image
+from pyproj import Transformer
 
 from geodacat.api.app import create_app
 from geodacat.config import Settings
@@ -191,3 +196,79 @@ def test_others_may_look_but_not_change_when_the_switch_is_on(table: Table) -> N
     assert guest.get(f"/api/maps/{uid}").status_code == 200
     assert guest.put(f"/api/maps/{uid}", json=change).status_code == 403
     assert guest.delete(f"/api/maps/{uid}").status_code == 403
+
+
+# ---------- drawing for the screen ----------
+
+LISBON_CENTRE = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
+    fixtures.LISBON[0] + 500, fixtures.LISBON[1] - 250
+)
+
+
+def page_of(*uids: str, **parts: Any) -> dict[str, Any]:
+    return {
+        "page": {"width": 200, "height": 150, "margin": 10},
+        "layers": [raster(uid, f"r{i}") for i, uid in enumerate(uids)],
+        "frames": [{"id": "main", "box": {"anchor": "top-left", "dy": 12, "width": 180,
+                                          "height": 100},
+                    "centre": list(LISBON_CENTRE), "scale": 10_000}],
+        "elements": [
+            {"id": "title", "kind": "title", "text": "Relevo", "size": 14},
+            {"id": "bar", "kind": "scale_bar", "frame": "main", "box": {"anchor": "bottom-left"}},
+            {"id": "north", "kind": "north_arrow", "frame": "main",
+             "box": {"anchor": "bottom-right"}},
+        ],
+        **parts,
+    }  # fmt: skip
+
+
+def test_a_page_is_laid_out_with_drawings_of_its_parts(table: Table) -> None:
+    layout = table.send("POST", "maps/draw/page", body={"document": page_of()})
+    (frame,) = layout["frames"]
+    assert (frame["x"], frame["y"], frame["width"], frame["height"]) == (10, 22, 180, 100)
+    parts = {part["id"]: part for part in layout["elements"]}
+    assert set(parts) == {"title", "bar", "north"}
+    assert (parts["title"]["x"], parts["title"]["y"]) == (10, 10)
+    assert parts["north"]["x"] + parts["north"]["width"] == pytest.approx(190)
+    assert all(part["svg"].startswith("<?xml") for part in parts.values())
+
+
+def test_a_map_is_drawn_for_the_screen(table: Table) -> None:
+    uids = table.datasets()
+    document = page_of(uids["a"], str(uuid4()))
+    body = {"document": document, "frame": "main", "pixels": 360}
+    answer = table.send("POST", "maps/draw/frame", body=body)
+    picture = Image.open(io.BytesIO(base64.b64decode(answer["image"])))
+    assert picture.size == (360, 200)
+    assert np.asarray(picture.convert("RGBA"))[..., 3].any()  # the raster is there
+    assert answer["crs"] == "EPSG:3763"  # the system of the data
+    assert "Portugal" in answer["crs_name"]
+    assert answer["scale"] == 10_000 and abs(answer["north"]) < 2
+    assert answer["problems"] == [{"layer": "r1", "problem": "The data cannot be reached at the "
+                                   "moment."}]  # fmt: skip
+
+    later = table.send("POST", "maps/draw/frame", body={**body, "channel": "w1", "number": 2})
+    earlier = table.send("POST", "maps/draw/frame", body={**body, "channel": "w1", "number": 1})
+    assert later["image"] and earlier["image"] is None
+    table.send("POST", "maps/draw/frame", 404, {**body, "frame": "other"})
+
+
+def test_a_map_is_fitted_to_its_layers(table: Table) -> None:
+    uids = table.datasets()
+    fitted = table.send("POST", "maps/fit", body={"document": page_of(uids["b"]), "frame": "main"})
+    assert fitted["crs"] == "EPSG:3763"
+    assert fitted["scale"] in (7_500, 10_000, 12_500, 15_000)
+    lon, lat = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
+        fixtures.LISBON[0] + 750, fixtures.LISBON[1] - 500
+    )
+    assert fitted["centre"] == pytest.approx([lon, lat], abs=1e-4)
+    nothing = {"document": page_of(str(uuid4())), "frame": "main"}
+    assert "known place" in table.send("POST", "maps/fit", 400, nothing)["detail"]
+
+
+def test_others_may_draw_when_changes_are_limited(table: Table) -> None:
+    table.send("PATCH", "network", body={"changes_from_host_only": True})
+    guest = TestClient(table.client.app, base_url=BASE, client=GUEST)
+    assert guest.post("/api/maps/draw/page", json={"document": page_of()}).status_code == 200
+    fit = {"document": page_of(table.datasets()["a"]), "frame": "main"}
+    assert guest.post("/api/maps/fit", json=fit).status_code == 200

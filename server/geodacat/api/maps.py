@@ -1,19 +1,33 @@
-"""Maps of the composer: the list, opening and saving."""
+"""Maps of the composer: the list, opening, saving, and drawing them for the screen."""
 
+import base64
+import io
+import sqlite3
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from typing import Annotated
 from uuid import UUID
 
+import numpy as np
+import shapely
 from fastapi import APIRouter
+from PIL import Image
 from pydantic import BaseModel, Field
 
 from geodacat.api.organise import Change, outcome
-from geodacat.api.services import OpenCatalogue
-from geodacat.composer import store
-from geodacat.composer.model import MapDocument
+from geodacat.api.services import OpenCatalogue, RunningLayers
+from geodacat.composer import draw, frames, pages, store
+from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
+from geodacat.composer.prepare import Order
+from geodacat.composer.service import Layers, Prepared
 from geodacat.composer.store import MapEntry, OpenedMap, Saved
+from geodacat.errors import NotThere, Refused
 from geodacat.organise import changes
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
 Name = Field(min_length=1, max_length=store.LONGEST)
+PREPARING = 3  # layers at the same time, as many as there are readers
 
 
 class NewMap(BaseModel):
@@ -33,6 +47,201 @@ class MapChanges(BaseModel):
 class MadeMap(Change):
     uid: str
     name: str
+
+
+# ---------- drawing for the screen ----------
+
+
+class FrameRequest(BaseModel):
+    document: MapDocument
+    frame: Id
+    pixels: Annotated[int, Field(ge=16, le=8000)]  # across, on the screen
+    # Requests of one channel replace each other: only the newest is drawn.
+    channel: Annotated[str, Field(max_length=100)] = ""
+    number: int = 0
+
+
+class LayerProblem(BaseModel):
+    layer: str
+    problem: str
+
+
+class FramePicture(BaseModel):
+    image: str | None  # WebP in base64; None when a newer request came first
+    crs: str
+    crs_name: str
+    scale: float
+    north: float | None  # degrees clockwise from the top of the page
+    problems: list[LayerProblem]
+    partial: list[str]  # layers of which only a part is shown
+
+
+class PageRequest(BaseModel):
+    document: MapDocument
+
+
+class PlacedPart(BaseModel):
+    id: str
+    x: float
+    y: float
+    width: float
+    height: float
+    svg: str | None = None  # of elements; maps are drawn by /draw/frame
+
+
+class PageLayout(BaseModel):
+    frames: list[PlacedPart]
+    elements: list[PlacedPart]
+
+
+class FitRequest(BaseModel):
+    document: MapDocument
+    frame: Id
+    layers: list[Id] | None = None  # None: all that are visible
+
+
+class Fitted(BaseModel):
+    centre: tuple[float, float]
+    scale: float
+    crs: str  # the one it was fitted in, chosen or automatic
+
+
+class Newest:
+    """The newest number of each channel."""
+
+    def __init__(self) -> None:
+        self.numbers: dict[str, int] = {}
+        self.lock = threading.Lock()
+
+    def arrived(self, channel: str, number: int) -> Callable[[], bool]:
+        with self.lock:
+            if len(self.numbers) > 1000:
+                self.numbers.clear()
+            self.numbers[channel] = max(number, self.numbers.get(channel, number))
+        return lambda: self.numbers.get(channel) == number
+
+
+newest = Newest()
+
+
+def systems_of(db: sqlite3.Connection, document: MapDocument) -> list[str]:
+    """The coordinate systems of the layers, top first, for a map that chooses its own."""
+    found = []
+    for layer in document.layers:
+        if layer.visible and not isinstance(layer, FootprintLayer):
+            row = db.execute(
+                "SELECT crs_code FROM dataset WHERE uid = ? AND position = 'located'",
+                (str(layer.dataset),),
+            ).fetchone()
+            if row and row[0]:
+                found.append(str(row[0]))
+    return found
+
+
+def frame_in(document: MapDocument, frame: str) -> MapFrame:
+    found = next((one for one in document.frames if one.id == frame), None)
+    if found is None:
+        raise NotThere(f"There is no map {frame} on this page.")
+    return found
+
+
+def prepared(
+    layers: Layers, layer: Layer, order: Order, still_wanted: Callable[[], bool]
+) -> Prepared:
+    if isinstance(layer, FootprintLayer):
+        return layers.footprints([str(uid) for uid in layer.datasets], order)
+    return layers.prepare(str(layer.dataset), order, still_wanted)
+
+
+@router.post("/draw/frame", operation_id="drawFrame")
+def draw_frame(
+    wanted: FrameRequest, catalogue: OpenCatalogue, layers: RunningLayers
+) -> FramePicture:
+    """One map of a page as a picture, drawn as it will be printed."""
+    still_wanted = newest.arrived(wanted.channel, wanted.number)
+    map_frame = frame_in(wanted.document, wanted.frame)
+    with catalogue.read() as db:
+        frame = pages.frame_of(map_frame, systems_of(db, wanted.document))
+    try:
+        north = frame.north()
+    except ValueError as error:
+        raise Refused(str(error)) from error
+    answer = FramePicture(
+        image=None, crs=frame.crs, crs_name=frames.name_of(frame.crs), scale=frame.scale,
+        north=north, problems=[], partial=[],
+    )  # fmt: skip
+    if not still_wanted():
+        return answer
+    order = Order(frame, wanted.pixels / (frame.width / draw.INCH))
+    shown = [layer for layer in wanted.document.layers if layer.visible]
+    with ThreadPoolExecutor(PREPARING) as pool:
+        ready = list(pool.map(lambda one: prepared(layers, one, order, still_wanted), shown))
+    if not still_wanted():
+        return answer
+    for layer, done in zip(shown, ready, strict=True):
+        if done.problem:
+            answer.problems.append(LayerProblem(layer=layer.id, problem=done.problem))
+        if done.partial:
+            answer.partial.append(layer.id)
+
+    def page(sheet: draw.Sheet) -> None:
+        pages.draw_frame(sheet, frame, map_frame, list(zip(shown, ready, strict=True)))
+
+    pixels = np.vstack(
+        list(draw.strips(page, frame.width, frame.height, order.dpi, background=None))
+    )
+    out = io.BytesIO()
+    Image.fromarray(pixels, "RGBA").save(out, "WEBP", quality=90, method=2)
+    answer.image = base64.b64encode(out.getvalue()).decode("ascii")
+    return answer
+
+
+@router.post("/draw/page", operation_id="drawPage")
+def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
+    """Where maps and elements lie, with a drawing of each element."""
+    with catalogue.read() as db:
+        systems = systems_of(db, wanted.document)
+    try:
+        found = pages.layout(wanted.document, systems)
+    except ValueError as error:
+        raise Refused(str(error)) from error
+
+    def part(key: str, svg: str | None = None) -> PlacedPart:
+        where = found.placed[key]
+        return PlacedPart(id=key, x=where.x, y=where.y, width=where.width, height=where.height,
+                          svg=svg)  # fmt: skip
+
+    return PageLayout(
+        frames=[part(one.id) for one in wanted.document.frames],
+        elements=[part(key, picture.svg()) for key, picture in found.drawn.items()],
+    )
+
+
+@router.post("/fit", operation_id="fitMap")
+def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
+    """Centre and round scale that show the whole of some layers."""
+    map_frame = frame_in(wanted.document, wanted.frame)
+    chosen = [layer for layer in wanted.document.layers if (
+        layer.id in wanted.layers if wanted.layers is not None else layer.visible)]  # fmt: skip
+    uids = [str(uid) for layer in chosen for uid in (
+        layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset])]  # fmt: skip
+    with catalogue.read() as db:
+        rows = db.execute(
+            f"""SELECT f.shape FROM footprint_part f JOIN dataset d ON d.id = f.dataset_id
+                WHERE d.uid IN ({",".join("?" * len(uids))})""",
+            uids,
+        ).fetchall()
+        systems = systems_of(db, wanted.document)
+    if not rows:
+        raise Refused("None of these layers has a known place.")
+    west, south, east, north = shapely.total_bounds(shapely.from_wkb([row[0] for row in rows]))
+    area = (float(west), float(south), float(east), float(north))
+    box = map_frame.box
+    centre = ((west + east) / 2, (south + north) / 2)
+    width = 111.32 * (east - west) * max(0.05, float(np.cos(np.radians(centre[1]))))
+    crs = map_frame.crs or frames.automatic(centre, width, systems)
+    found, scale = frames.fit(area, crs, box.width, box.height)
+    return Fitted(centre=found, scale=scale, crs=crs)
 
 
 @router.get("", operation_id="listMaps")

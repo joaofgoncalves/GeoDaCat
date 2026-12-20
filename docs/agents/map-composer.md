@@ -98,7 +98,7 @@ Lengths on the page are millimetres, sizes of text are points, colours are `#rrg
    raster: warp, style ─► RGBA pixels        "prepared" file in the folder of the readers
    vector: select, project, clip, thin ─► shapes in mm of the frame
                                                   │
-   in the drawing process                         ▼
+   in the server, from our own files only        ▼
    map body ─► picture   elements ─► SVG    page ─► PDF, SVG, strips of pixels
 ```
 
@@ -111,7 +111,19 @@ Lengths on the page are millimetres, sizes of text are points, colours are `#rrg
 - `composer/service.py` (`Layers`, in `Services.layers`) owns three readers, as `crawl/looking.py` does, and keeps results up to 1 GB in a folder of its own among those of the readers. The key holds the dataset with its signature, the frame, the resolution, the part and the draft. When styles come (M16), only what changes the reading belongs into it, never colours or widths.
 - Drafts stop after 2 seconds or 100,000 shapes and say so. Exports read everything.
 
-**Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data. A page is a function that draws on a `Sheet`; `strips`, `png`, `pdf` and `svg` call it. `pixi run python scripts/demo_page.py build/page` draws a page with everything that is hard, for looking at after each change here. `composer/frames.py` knows where a map lies: `Frame(crs, centre, scale, width, height)` with `bounds` for reading and `to_page` for drawing.
+**Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data, so it runs in the server process itself; a process of its own would add a copy of every picture and gain little. A page is a function that draws on a `Sheet`; `strips`, `png`, `pdf` and `svg` call it. `pixi run python scripts/demo_page.py build/page` draws a page with everything that is hard, for looking at after each change here. `composer/frames.py` knows where a map lies: `Frame(crs, centre, scale, width, height)` with `bounds` for reading and `to_page` for drawing.
+
+**Page and elements** (`composer/pages.py`, `composer/elements.py`): `pages.layout(document, systems)` turns the document into a `Frame` for every map (with its system chosen if the user did not), a `Placed` box for maps and elements, and a `Drawn` for every element: its size and a function that draws it at 0, 0. `pages.draw_page` draws the whole page from these; `pages.draw_frame` one map with its layers and border.
+
+**Addresses** (all `POST`, all in `QUESTIONS`, because they change nothing):
+
+| Address | Gets | Answers |
+|---|---|---|
+| `/api/maps/draw/page` | the document | where every map and element lies, and an SVG of each element |
+| `/api/maps/draw/frame` | the document, a map, its width in pixels, a channel and number | the map as WebP, its system and name, scale, north, problems by layer, layers shown in part |
+| `/api/maps/fit` | the document, a map, some layers | centre and round scale that show them all |
+
+The composer window lays the SVGs and the picture of each map over the page at the places given; it draws nothing itself.
 
 **Answer quickly:** a frame request carries a number. When a newer one for the same frame is waiting, the older one is dropped before it starts (`Layers.prepare(..., still_wanted=...)`). The browser moves and scales the last picture until the new one is there.
 
@@ -119,7 +131,7 @@ Lengths on the page are millimetres, sizes of text are points, colours are `#rrg
 
 ## The coordinate system of a map
 
-Automatic, in this order: the system of the top layer that is projected in metres and covers the view; the UTM zone for views up to 6 degrees wide (`pyproj.database.query_utm_crs_info`); a Lambert or Albers projection around the view for a continent; Equal Earth for the world. The user sees its name with "Change", which offers these and the search for EPSG codes.
+Automatic (`frames.automatic`), in this order: the system of the top layer that is projected in metres and made for the centre of the map; the UTM zone for maps up to 6 degrees wide; a Lambert equal-area projection around the centre up to 70 degrees; Equal Earth for the world. The user sees its name (`frames.name_of`) with "Change", which offers these and the search for EPSG codes. A map with a system of its own keeps it.
 
 **Scale** is true at the centre of the frame, measured on the ellipsoid (`geometry.ground_size`). Where it differs by more than 2 % at the edges, the scale bar says "at the centre", as `preview/layout.py` already does.
 

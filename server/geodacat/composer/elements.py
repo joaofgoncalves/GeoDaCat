@@ -1,0 +1,167 @@
+"""Title, texts, scale bar, scale and north arrow: how large they are and how they are drawn.
+
+Each one is drawn with its top left corner at 0, 0. The page puts it in its place, and the
+interface gets the same drawing as SVG, so screen and file cannot differ.
+"""
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+from itertools import pairwise
+
+import numpy as np
+
+from geodacat.composer import draw
+from geodacat.composer.draw import POINT, Lettering, Line, Sheet
+from geodacat.composer.frames import Frame
+from geodacat.composer.model import Element, NorthArrow, ScaleBar, ScaleText, TextElement
+from geodacat.preview.layout import choose_bar
+
+LINE = 1.25  # height of a line of text, in sizes of the text
+ASCENT = 0.8  # of a text, above the line its letters stand on
+LONGEST_BAR = 40.0  # millimetres, unless the box of the scale bar is wider
+BAR = 1.2  # millimetres high
+ARROW = 12.0  # millimetres high
+STRAIGHT = 0.5  # degrees; a smaller turn of the north arrow only looks like a mistake
+THIN = 0.15  # millimetres, lines inside elements
+GROUP = "\u2009"  # a thin space between groups of digits: 1 : 25 000
+
+
+@dataclass(frozen=True)
+class Drawn:
+    width: float
+    height: float
+    paint: Callable[[Sheet], None]
+
+    def svg(self) -> str:
+        return draw.svg(self.paint, self.width, self.height).decode("utf-8")
+
+
+def drawn(element: Element, font: str, frames: dict[str, Frame], sheet: Sheet) -> Drawn | None:
+    """None for what is hidden or empty. `sheet` is only used for measuring."""
+    if not element.visible:
+        return None
+    if isinstance(element, TextElement):
+        return text(element, font, sheet)
+    frame = frames.get(element.frame)
+    if frame is None:
+        return None
+    if isinstance(element, ScaleBar):
+        return scale_bar(element, font, frame, sheet)
+    if isinstance(element, ScaleText):
+        look = Lettering(element.size, element.colour, font=font)
+        return lines([f"1 : {grouped(frame.scale)}"], look, None, sheet)
+    if isinstance(element, NorthArrow):
+        return north_arrow(element, font, frame)
+    return None
+
+
+def grouped(scale: float) -> str:
+    return f"{round(scale):,}".replace(",", GROUP)
+
+
+# ---------- texts ----------
+
+
+def text(element: TextElement, font: str, sheet: Sheet) -> Drawn | None:
+    if not element.text.strip():
+        return None
+    look = Lettering(element.size, element.colour, element.bold, element.italic, font,
+                     align=element.align)  # fmt: skip
+    width = element.box.width
+    found = []
+    for paragraph in element.text.splitlines() or [""]:
+        found += wrap(paragraph, look, width, sheet) if width else [paragraph]
+    return lines(found, look, width, sheet)
+
+
+def wrap(paragraph: str, look: Lettering, width: float, sheet: Sheet) -> list[str]:
+    found: list[str] = []
+    line = ""
+    for word in paragraph.split():
+        longer = f"{line} {word}" if line else word
+        if line and sheet.width(longer, look) > width:
+            found.append(line)
+            line = word
+        else:
+            line = longer
+    return [*found, line]
+
+
+def lines(found: list[str], look: Lettering, width: float | None, sheet: Sheet) -> Drawn:
+    step = look.size * POINT * LINE
+    wide = width or max(sheet.width(line, look) for line in found)
+    x = {"left": 0.0, "middle": wide / 2, "right": wide}[look.align]
+
+    def paint(sheet: Sheet) -> None:
+        for number, line in enumerate(found):
+            sheet.text(x, number * step + look.size * POINT * ASCENT + (step - look.size * POINT)
+                       / 2, line, look)  # fmt: skip
+
+    return Drawn(wide, step * len(found), paint)
+
+
+# ---------- scale bar ----------
+
+
+def scale_bar(element: ScaleBar, font: str, frame: Frame, sheet: Sheet) -> Drawn:
+    """Blocks of a round length, true at the centre of the map."""
+    metres = frame.scale / 1000  # under a millimetre of paper
+    bar = choose_bar((element.box.width or LONGEST_BAR) * metres)
+    length = bar.metres / metres
+    look = Lettering(element.size, element.colour, font=font)
+    labels = [(position * length, text) for position, text in bar.labels]
+    number, _, unit = labels[-1][1].partition(" ")
+    reach = sheet.width(number, look) / 2 + sheet.width(f" {unit}", look)
+    note = ["Scale at the centre of the map"] if frame.varies() else []
+    height = BAR + 0.6 + look.size * POINT * LINE * (1 + len(note))
+    edges = np.linspace(0, length, bar.parts + 1)
+
+    def paint(sheet: Sheet) -> None:
+        for i, (start, end) in enumerate(pairwise(edges.tolist())):
+            box = (float(start), 0.0, float(end - start), BAR)
+            sheet.fill(box, element.colour if i % 2 == 0 else "#ffffff")
+            sheet.frame(box, Line(element.colour, THIN))
+        y = BAR + 0.6 + look.size * POINT * ASCENT
+        for at, label in labels:
+            if at == 0:
+                sheet.text(0, y, label, look)
+                continue
+            value, _, after = label.partition(" ")
+            start = at - sheet.width(value, look) / 2
+            sheet.text(start, y, f"{value} {after}".rstrip(), look)
+        for line in note:
+            quiet = Lettering(element.size * 0.85, element.colour, font=font, italic=True)
+            sheet.text(0, y + look.size * POINT * LINE, line, quiet)
+
+    widest = max([length + reach, *(sheet.width(line, look) for line in note)])
+    return Drawn(widest, height, paint)
+
+
+# ---------- north arrow ----------
+
+
+def north_arrow(element: NorthArrow, font: str, frame: Frame) -> Drawn:
+    """A needle to true north, with the letter above it. It turns where the map does."""
+    size = element.box.height or ARROW
+    north = frame.north() or 0.0
+    turn = 0.0 if abs(north) < STRAIGHT else math.radians(north)
+    middle = size / 2
+
+    def place(x: float, y: float) -> tuple[float, float]:
+        """From the needle, whose tip is at (0, -1), to millimetres in the box."""
+        return (middle + middle * (x * math.cos(turn) - y * math.sin(turn)),
+                middle + middle * (x * math.sin(turn) + y * math.cos(turn)))  # fmt: skip
+
+    tip, tail = place(0, -0.45), place(0, 0.62)
+    west, east = place(-0.34, 0.95), place(0.34, 0.95)
+    letter = Lettering(size * 0.3 / POINT, element.colour, bold=True, font=font, align="middle")
+
+    def paint(sheet: Sheet) -> None:
+        line = Line(element.colour, THIN)
+        sheet.areas([[np.array([tip, tail, west])]], element.colour, line)
+        sheet.areas([[np.array([tip, east, tail])]], "#ffffff", line)
+        x, y = place(0, -0.78)
+        sheet.text(x, y + size * 0.3 * 0.35, "N", letter)
+
+    return Drawn(size, size, paint)
