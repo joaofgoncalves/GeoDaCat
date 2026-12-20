@@ -47,6 +47,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 - **Three passes, each visible immediately:** list files → read metadata and footprint → make previews. Items on screen are processed first. Jobs resume after a restart.
 - **Per source:** include/exclude patterns, depth, schedule (on request, at start, every N hours, daily, weekly), pause, live progress, error list, history of scans. Later: read speed limit. Schedules run while GeoDaCat runs; a missed scan runs at the next start.
+- **Satellite products** are one entry, whether they are a `.SAFE` or `.SEN3` folder, a ZIP or TAR as downloaded, or band files side by side (Landsat, Sentinel-2, HLS). Their bands become one raster, and masks stay out of the list ([names and bands](../server/geodacat/scenes.py)).
 - **Incremental:** every scan lists all files but reopens only those whose size, date or sidecars changed. Folder dates alone are not reliable enough to skip folders.
 - **Moves:** files that were moved keep their entry without being opened, and renamed files keep it after reading, also from one source to another. The old place must be empty, so copies are never mistaken for moves ([ADR 11](adr/0011-moves-need-an-empty-old-place.md)).
 - **Many files gone at once** (at least 20, and more than 40% of a source): nothing is marked as missing until the user confirms that they were deleted.
@@ -72,9 +73,11 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 - **Text:** names, path words, fields, metadata, tags. Accents are ignored and parts of words match. `"exact words"`, `-without`, `field:`, `folder:`, `name:` and `about:` narrow it down. Names are split into words and years (`Lisboa_DTM_2019` → lisboa, dtm, 2019).
 - **Recognised properties:** theme (elevation, imagery, transport …) and year, guessed from name, metadata and folder, and shown as guesses. Kept separate from user tags.
+- **Acquisition:** date and time, mission, sensor, processing level, cloud cover, tile and orbit, from the metadata of the product or else from its official name. Other names give a date when they hold exactly one.
+- **Worth a look:** large rasters without overviews or compression, empty layers, and files that exist twice.
 - **Map:** current view, rectangle, polygon, point with a distance, or "overlaps this dataset". Relations: intersects, within, contains. Place names are found without internet.
 - **Ranking:** spatial results sort by how closely the footprint fits the search area. Otherwise world-wide datasets would top every search.
-- **Filters with counts:** type, tag, theme, format, shapes, CRS, pixel size, year, place on the map, state, source, project. The address of the page holds the search. Any search can be saved under a name; it then always shows what matches at that moment, with its count.
+- **Filters with counts:** type, tag, theme, date (years, months, exact days), mission, cloud cover, processing level, tile, format, shapes, CRS, pixel size, place on the map, state, worth a look, source, project. The address of the page holds the search. Any search can be saved under a name; it then always shows what matches at that moment, with its count.
 - **Pictures without a position** (plots, scans, photos saved as TIFF and the like) are recognised, hidden at first, and shown with one click.
 - **Many results:** the map draws footprints that are large enough to see and shows counts for the others.
 
@@ -109,8 +112,8 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 | Level | What you get | Formats |
 |---|---|---|
-| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, MBTiles, PMTiles, LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, DXF, tables of a PostGIS database |
-| Partial | Whatever can be read | DWG (version and embedded picture), E57, IFC (contents, and the site location if present), QGZ/QGS and APRX/MAPX/LYRX (layers used, and whether each is catalogued), MXD (paths only) |
+| Full | Metadata, footprint, preview | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML/KMZ, GML, GPX, CSV with coordinates, GeoTIFF/COG, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII/Esri grids, Sentinel-1 GRD, Sentinel-2, Landsat and HLS products, MBTiles, PMTiles, LAS/LAZ/COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, DXF, tables of a PostGIS database |
+| Partial | Whatever can be read | Sentinel-1 SLC and Sentinel-3 products (description, place, quicklook), DWG (version and embedded picture), E57, IFC (contents, and the site location if present), QGZ/QGS and APRX/MAPX/LYRX (layers used, and whether each is catalogued), MXD (paths only) |
 | Through QGIS | Full, if QGIS is installed | ECW and MrSID. QGIS for Windows ships both plugins; GeoDaCat calls its GDAL as a separate program |
 
 Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and shown in readable form, with the original available.

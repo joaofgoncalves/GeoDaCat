@@ -16,8 +16,12 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M7 3D → v0.4** ✓ | Point clouds, meshes, 3D Tiles, manual placement | Each format has metadata and preview; unplaced items can be placed |
 | **M8 Projects, databases, CAD → v0.5** ✓ | QGZ, APRX, PostGIS (passwords in Windows Credential Manager), DXF, DWG, IFC, ECW/MrSID through QGIS | A project lists its datasets and flags missing ones |
 | **M9 → v0.9** ✓ | Speed and accessibility pass, lists as GeoPackage/CSV/GeoJSON/STAC, update notice, signing, user guide | All targets met. **1.0 follows when** outside testers have no blocking issues and the installer is signed |
+| **M10 → v0.10** ✓ | Satellite scenes: one entry per product, found by date, mission, clouds and tile ([assessment](../assessment.md)) | A folder of Sentinel and Landsat products shows one entry each, sorted by clouds |
+| **M11 → v0.11** | Looking inside images: bands, full detail on the map, values, histogram, comparison | A burnt area is found by choosing bands and comparing two dates |
+| **M12 → v0.12** | Handing on data: clip, convert, QGIS, STAC API, search areas from files | Data of a study area arrives in QGIS without searching for a file |
+| **M13 → v0.13** | Overview of the collection, dark interface, design | |
 
-**After 1.0:** crawler agents, macOS and Linux, a read-only STAC or OGC API so QGIS can query the catalogue, named accounts.
+**After 1.0:** crawler agents, macOS and Linux, named accounts.
 
 **Targets to confirm by measurement in M1–M3:** first page of search results under 300 ms for 95% of searches; unchanged rescan of 100,000 local files under 60 s; under 300 MB of memory when idle; installer under 250 MB.
 

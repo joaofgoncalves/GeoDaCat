@@ -6,6 +6,14 @@ from dataclasses import dataclass
 
 from geodacat.crawl.listing import File, Folder, Rules, join
 from geodacat.formats import BY_SUFFIX
+from geodacat.scenes import (
+    ABOUT,
+    ARCHIVES,
+    band_file,
+    is_colour,
+    is_product_folder,
+)
+from geodacat.scenes import FORMAT as SCENE
 
 # Found beside `name.tif` as `name.tfw` ...
 SAME_STEM = (
@@ -54,18 +62,47 @@ def group(folder: Folder, rules: Rules) -> list[Asset]:
         folder.folders.clear()
         parent, _, name = folder.path.rpartition("/")
         files = [f for f in folder.files if not f.name.lower().endswith(".lock")]
+        if whole == SCENE:
+            files += folder.below()
         if not files or not rules.wants_file(folder.path):
             return []
         return [make(folder.path, parent, name, whole, files)]
 
+    found = scenes_in(folder, rules)
+    in_scenes = {name for asset in found for name in asset.members}
     by_name = {f.name.lower(): f for f in folder.files}
-    found: list[Asset] = []
     for file in folder.files:
+        if file.name in in_scenes:
+            continue
         path = join(folder.path, file.name)
         format_name = file_format(file.name.lower(), by_name)
         if format_name and rules.wants_file(path):
             parts = [file, *companions(file.name.lower(), by_name)]
             found.append(make(path, folder.path, file.name, format_name, parts))
+    return found
+
+
+def scenes_in(folder: Folder, rules: Rules) -> list[Asset]:
+    """Band files of one scene that lie side by side, such as `LC08_..._B4.TIF`."""
+    bands: dict[str, list[File]] = {}
+    about: dict[str, list[File]] = {}
+    for file in folder.files:
+        if one := band_file(file.name):
+            if rules.wants_file(join(folder.path, file.name)):
+                bands.setdefault(one.scene.upper(), []).append(file)
+        elif match := ABOUT.fullmatch(file.name):
+            about.setdefault(match["scene"].upper(), []).append(file)
+    by_name = {f.name.lower(): f for f in folder.files}
+    found = []
+    for scene, files in bands.items():
+        if len(files) < 2:
+            continue
+        # Its path stands for the scene, so a real band is better than a mask.
+        first = min(files, key=lambda f: (not is_colour(f.name), f.name.lower()))
+        beside = [c for f in files for c in companions(f.name.lower(), by_name)]
+        parts = {f.name: f for f in (*files, *beside, *about.get(scene, ()))}
+        path = join(folder.path, first.name)
+        found.append(make(path, folder.path, first.name, SCENE, parts.values()))
     return found
 
 
@@ -79,6 +116,8 @@ def whole_folder_format(folder: Folder) -> str | None:
         return "Esri grid"
     if "tileset.json" in names:
         return "3D Tiles"
+    if is_product_folder(folder.path, names):
+        return SCENE
     return None
 
 
@@ -88,6 +127,8 @@ def split(name: str) -> tuple[str, str]:
 
 
 def file_format(name: str, by_name: dict[str, File]) -> str | None:
+    if ARCHIVES.fullmatch(name):
+        return SCENE
     stem, suffix = split(name)
     # `town.city.json` is more than a `.json`.
     fmt = BY_SUFFIX.get(split(stem)[1] + suffix) or BY_SUFFIX.get(suffix)

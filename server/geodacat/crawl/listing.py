@@ -1,9 +1,11 @@
 """Lists the files under a folder. Opens none of them."""
 
 import os
-from collections.abc import Iterator, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import suppress
+from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
+from functools import partial
 
 from geodacat.paths import extended
 
@@ -34,6 +36,9 @@ class Folder:
     path: str  # relative to the source, with forward slashes; '' is the source itself
     files: list[File] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
+    # Everything in the folders below, with the path from here as the name. For folders that are
+    # one dataset as a whole.
+    below: Callable[[], list[File]] = field(default=list)
 
 
 @dataclass(frozen=True)
@@ -86,12 +91,30 @@ def walk(root: str, rules: Rules, problems: list[tuple[str, str]]) -> Iterator[F
         except OSError as error:
             problems.append((path, error.strerror or str(error)))
             continue
+        folder.below = partial(everything, place, folder.folders.copy())
         yield folder
         if rules.max_depth is None or depth < rules.max_depth:
             for name in reversed(folder.folders):
                 child = join(path, name)
                 if rules.wants_folder(child):
                     waiting.append((child, depth + 1))
+
+
+def everything(place: str, folders: list[str]) -> list[File]:
+    found = []
+    waiting = list(folders)
+    while waiting:
+        path = waiting.pop()
+        inner = Folder(path)
+        with (
+            suppress(OSError),
+            os.scandir(f"{place.rstrip(os.sep)}{os.sep}{path.replace('/', os.sep)}") as entries,
+        ):
+            for entry in entries:
+                add(inner, entry, [])
+        found += [replace(file, name=join(path, file.name)) for file in inner.files]
+        waiting += [join(path, name) for name in inner.folders]
+    return found
 
 
 def join(folder: str, name: str) -> str:

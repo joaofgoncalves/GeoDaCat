@@ -3,13 +3,16 @@
 import json
 import re
 import sqlite3
+from typing import Any
 
+from geodacat.catalog import hints
 from geodacat.catalog.themes import plain, split_words, theme, year
 from geodacat.formats import BY_NAME
+from geodacat.scenes import Scene, date_in, from_name
 
 # Raise this number when the rules for themes, years or texts change. Every dataset is then
 # indexed again at the next start, without opening a single file.
-VERSION = 1
+VERSION = 2
 KEY = "index_version"
 MAX_ABOUT = 8000
 AT_ONCE = 50
@@ -56,6 +59,7 @@ def index_waiting(db: sqlite3.Connection, limit: int = 200) -> int:
 def index(db: sqlite3.Connection, dataset_id: int) -> None:
     row = db.execute(
         """SELECT d.name, d.kind, d.format, d.crs_code, d.crs_name, d.geometry_type, d.facts,
+                  d.placement, d.width, d.height, a.size,
                   d.asset_id, a.path, a.name AS file, s.name AS source,
                   e.title, e.description, e.theme AS own_theme, e.credit
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
@@ -79,17 +83,26 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
         row["name"] if row["file"].startswith(row["name"]) else f"{row['file']} {row['name']}"
     )
     found_theme = theme(full_name, folders, stated("title", "keywords", "topics"))
+    scene, when_from = scene_of(full_name, folders, facts.get("scene"))
     found_year = year(full_name, folders, stated("dates"))
+    if scene.acquired:
+        found_year = int(scene.acquired[:4]), when_from or "name"
     db.execute(
-        """UPDATE dataset SET theme = ?, year = ?, year_from = ?, sort_name = ?, indexed = 1
+        """UPDATE dataset SET theme = ?, year = ?, year_from = ?, sort_name = ?, indexed = 1,
+                  acquired = ?, acquired_from = ?, mission = ?, level = ?, tile = ?, cloud = ?,
+                  scene = ?, hints = ?
            WHERE id = ?""",
         (
             found_theme,
             *(found_year or (None, None)),
             sort_name(row["title"] or row["name"]),
+            scene.acquired, when_from, scene.mission, scene.level, scene.tile, scene.cloud,
+            json.dumps(scene.to_json()) if scene.mission or scene.acquired else None,
+            hints.of(row["kind"], row["format"], row["placement"], row["width"], row["height"],
+                     row["size"], facts),
             dataset_id,
         ),
-    )
+    )  # fmt: skip
 
     bands = [b.get("description") for b in facts.get("bands", []) if b.get("description")]
     tags = db.execute(
@@ -102,6 +115,8 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
         found_theme if own_theme is None else own_theme, row["kind"], row["format"],
         *BY_NAME_SUFFIXES.get(row["format"], ()),
         row["crs_code"], row["crs_name"], row["geometry_type"], *bands[:50],
+        scene.mission, scene.satellite, scene.sensor, scene.level, scene.mode, scene.direction,
+        scene.tile, f"T{scene.tile}" if scene.mission == "Sentinel-2" else None, scene.acquired,
         *stated("title", "keywords", "topics", "organisations", "abstract", "purpose", "people"),
     ]  # fmt: skip
     texts = (
@@ -121,6 +136,25 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
     for table in ("search_words", "search_parts"):
         db.execute(f"DELETE FROM {table} WHERE rowid = ?", (dataset_id,))
         db.execute(f"INSERT INTO {table} {COLUMNS} VALUES (?, ?, ?, ?, ?)", (dataset_id, *texts))
+
+
+def scene_of(
+    name: str, folders: list[str], told: dict[str, Any] | None
+) -> tuple[Scene, str | None]:
+    """What the file says comes first, then official names of products, then any date."""
+    known = [Scene(**told)] if told else []
+    # Files that were taken out of a product often lie in a folder with its name.
+    for text in (name, *reversed(folders[-3:])):
+        if found := from_name(text):
+            known.append(found)
+            break
+    scene = Scene()
+    for one in known:
+        scene = scene.over(one)
+    if scene.acquired:
+        return scene, "metadata" if told and told.get("acquired") else "name"
+    day = date_in(name)
+    return (Scene(acquired=day).over(scene), "name") if day else (scene, None)
 
 
 BY_NAME_SUFFIXES = {name: fmt.suffixes[:2] for name, fmt in BY_NAME.items()}

@@ -9,9 +9,16 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from geodacat.catalog import hints
+
 Ints = NDArray[np.int64]
 Floats = NDArray[np.float64]
+Days = NDArray[np.datetime64]
 
+NEVER = np.datetime64("9999-12-31")  # stands for datasets without a date
+CLOUDS = (  # upper limit in per cent, label
+    (1, "up to 1%"), (10, "1 to 10%"), (30, "10 to 30%"), (60, "30 to 60%"), (101, "over 60%"),
+)  # fmt: skip
 NOTHING = ""  # the label of datasets without a value, for example without a theme
 RESOLUTIONS = (  # upper limit in metres, label
     (0.5, "up to 50 cm"), (2, "50 cm to 2 m"), (5, "2 to 5 m"), (15, "5 to 15 m"),
@@ -66,6 +73,10 @@ class Snapshot:
     text: dict[str, Coded]
     order: dict[str, list[Any]]  # what to compare when sorting
     tags: Tags
+    hints: Tags  # in the same form as tags
+    # The period a dataset is from: one day, or the whole year if no more is known.
+    first_day: Days
+    last_day: Days
     # Footprint parts: their id, the position of their dataset above, and their bounds.
     parts: Ints
     owners: Ints
@@ -128,6 +139,33 @@ def load_tags(db: sqlite3.Connection, ids: Ints) -> Tags:
     return Tags([row["name"] for row in names], datasets[known], tags[known].astype(np.int64))
 
 
+def load_hints(db: sqlite3.Connection, ids: Ints, found: list[int]) -> Tags:
+    """What deserves a look. Copies are no property of one file, so they are looked up here."""
+    numbers = np.asarray(found, dtype=np.int64)
+    names = [*hints.NAMES.values(), "copies"]
+    pairs = [np.nonzero(numbers & bit)[0] for bit in hints.NAMES]
+    rows = db.execute(
+        """SELECT d.id FROM asset a JOIN dataset d ON d.asset_id = a.id AND d.present = 1
+           WHERE a.state <> 'missing' AND a.fingerprint IN (
+             SELECT fingerprint FROM asset WHERE fingerprint IS NOT NULL AND state <> 'missing'
+             GROUP BY fingerprint HAVING count(*) > 1)"""
+    ).fetchall()
+    at, known = locate(ids, np.asarray([row[0] for row in rows], dtype=np.int64))
+    pairs.append(at[known])
+    return Tags(
+        names,
+        np.concatenate(pairs).astype(np.int64),
+        np.repeat(np.arange(len(names)), [len(p) for p in pairs]).astype(np.int64),
+    )
+
+
+def periods(acquired: list[str | None], years: list[int | None]) -> tuple[Days, Days]:
+    pairs = list(zip(acquired, years, strict=True))
+    first = [a[:10] if a else f"{y:04d}-01-01" if y else str(NEVER) for a, y in pairs]
+    last = [a[:10] if a else f"{y:04d}-12-31" if y else str(NEVER) for a, y in pairs]
+    return np.asarray(first, dtype="datetime64[D]"), np.asarray(last, dtype="datetime64[D]")
+
+
 def load(db: sqlite3.Connection) -> Snapshot:
     started = time.perf_counter()
     revision, marks = current_revision(db)
@@ -137,19 +175,28 @@ def load(db: sqlite3.Connection) -> Snapshot:
                   coalesce(o.position, d.position), coalesce(e.year, d.year),
                   d.pixel_size, d.sort_name, a.source_id,
                   a.folder_id, a.size,
+                  d.mission, d.level, d.tile, d.cloud, d.hints,
+                  -- A year that the user corrected is right, so the date must be wrong.
+                  CASE WHEN e.year IS NULL THEN d.acquired END,
                   a.modified_at, a.path, CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
            LEFT JOIN edit e ON e.dataset_id = d.id
            LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     ).fetchall()
-    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 18
+    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 24
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
-    positions, years, pixels, names, sources, folders, sizes, modified, paths, states = columns[8:]
+    positions, years, pixels, names, sources, folders, sizes = columns[8:15]
+    missions, levels, tiles, clouds, marks_, acquired, modified, paths, states = columns[15:]
     id_array = np.asarray(ids, dtype=np.int64)
 
     limits = [limit for limit, _ in RESOLUTIONS]
     labels = [label for _, label in RESOLUTIONS]
     resolution = [labels[int(np.searchsorted(limits, p))] if p else None for p in pixels]
+    cloud_limits = [limit for limit, _ in CLOUDS]
+    cloudy = [
+        None if c is None else CLOUDS[int(np.searchsorted(cloud_limits, c))][1] for c in clouds
+    ]
+    first_day, last_day = periods(acquired, years)
     crs_labels = [code or name for code, name in zip(crs, crs_names, strict=True)]
 
     parts = db.execute(
@@ -180,6 +227,10 @@ def load(db: sqlite3.Connection) -> Snapshot:
             "resolution": Coded.of(resolution),
             "position": Coded.of(positions),
             "state": Coded.of(states),
+            "mission": Coded.of(missions),
+            "level": Coded.of(levels),
+            "tile": Coded.of(tiles),
+            "cloud": Coded.of(cloudy),
         },
         order={
             "name": names,
@@ -190,8 +241,13 @@ def load(db: sqlite3.Connection) -> Snapshot:
             "modified": modified,
             "folder": [p.casefold() for p in paths],
             "year": [y or 0 for y in years],
+            "acquired": [a or "" for a in acquired],
+            "cloud": [-1.0 if c is None else c for c in clouds],
         },
         tags=load_tags(db, id_array),
+        hints=load_hints(db, id_array, marks_),
+        first_day=first_day,
+        last_day=last_day,
         parts=table[:, 0].astype(np.int64),
         owners=owners,
         west=table[:, 2],

@@ -15,12 +15,17 @@ const t = en.filters;
 const ORDER: Facet[] = [
   "tag",
   "theme",
+  "mission",
+  "cloud",
+  "level",
+  "tile",
   "format",
   "geometry",
   "resolution",
   "crs",
   "position",
   "state",
+  "hint",
 ];
 const FEW = 6;
 
@@ -32,7 +37,7 @@ export function FilterPanel() {
       {ORDER.slice(0, 2).map((facet) => (
         <Section key={facet} facet={facet} facets={facets} />
       ))}
-      <Years counts={facets.year ?? []} />
+      <Years counts={facets.year ?? []} months={facets.month ?? []} />
       {ORDER.slice(2).map((facet) => (
         <Section key={facet} facet={facet} facets={facets} />
       ))}

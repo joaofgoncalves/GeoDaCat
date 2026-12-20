@@ -71,7 +71,8 @@ class Crawler:
         jobs.recover(self.catalogue)
         with self.catalogue.write() as db:
             scan.close_interrupted_runs(db)
-            jobs.retry_after_update(db)
+            if jobs.retry_after_update(db):
+                self.to_list += scan.sources_with_scenes(db)
             indexing.prepare(db)
         for thread in self.threads:
             thread.start()

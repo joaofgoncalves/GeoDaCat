@@ -5,6 +5,7 @@ const named: Partial<Record<Facet, Record<string, string>>> = {
   kind: en.kinds,
   position: en.filters.positions,
   state: en.filters.states,
+  hint: en.filters.hints,
 };
 
 /** What a value of a filter is called in the interface. */

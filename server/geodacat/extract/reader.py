@@ -1,6 +1,7 @@
 """Opens one asset and returns its datasets. Runs only in a worker process."""
 
 import hashlib
+import io
 import locale
 import os
 import sys
@@ -10,8 +11,9 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 from osgeo import gdal, osr
+from PIL import Image
 
-from geodacat.extract import borrowed, clouds, drawings, meshes, postgis, projects
+from geodacat.extract import borrowed, clouds, drawings, meshes, postgis, projects, scenes
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
@@ -162,6 +164,7 @@ OWN_READERS: dict[str, Callable[[Path, Format], list[Dataset]]] = {
     "QGIS project": projects.read_project,
     "ArcGIS project": projects.read_project,
     "ArcMap document": projects.read_project,
+    "Satellite scene": scenes.read_scene,
     "DWG": drawings.read_dwg,
     "IFC": drawings.read_ifc,
     "ECW": borrowed.read_borrowed,
@@ -218,6 +221,14 @@ def draw_preview(
         finally:
             small = None  # or Windows does not let the file go
             file.unlink(missing_ok=True)
+    if format_name == "Satellite scene":
+        try:
+            return draw_raster(scenes.open_scene(path), path.stem, output, on_network, crs)
+        except NoPreview:
+            if found := scenes.quicklook(path):
+                image = Image.open(io.BytesIO(found)).convert("RGBA")
+                return Picture(encode(image, output))
+            raise
     if format_name == "DWG":
         return Picture(encode(drawings.dwg_picture(path), output))
     if fmt.reads == "own":

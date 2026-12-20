@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import demo_data
+import demo_scenes
 
 from geodacat.api.security import Rules
 from geodacat.config import Settings, default_web_dir
@@ -26,6 +27,7 @@ if __name__ == "__main__":
         raise SystemExit(f"{work} was not made by this script, so it is left alone.")
     shutil.rmtree(work, ignore_errors=True)
     demo_data.build(work / "Câmara")
+    demo_scenes.build(work / "Satellite")
     (work / "made-by-e2e").touch()
     firewall.lets_others_in = lambda port: True
     firewall.public_networks = lambda: ["Café"]

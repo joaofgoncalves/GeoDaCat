@@ -4,6 +4,7 @@ import {
   Copy,
   FolderOpen,
   ImageDown,
+  Lightbulb,
   MapPin,
   Pencil,
   SquaresIntersect,
@@ -14,7 +15,7 @@ import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
-import { day, extent, fileSize, hasTable, length, previewUrl, shownName } from "../format";
+import { day, extent, fileSize, hasTable, length, moment, previewUrl, shownName } from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
 import { EditDialog } from "../organise/EditDialog";
@@ -132,6 +133,7 @@ function Content({ dataset }: { dataset: Details }) {
           <ProjectLayers dataset={dataset} />
         </Section>
       )}
+      <Acquisition dataset={dataset} />
       <Facts dataset={dataset} />
       <Documents dataset={dataset} />
       <Fields dataset={dataset} />
@@ -214,6 +216,7 @@ function Notices({ dataset }: { dataset: Details }) {
   else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);
   else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
+  const advice = dataset.hints.map((hint) => t.hints[hint]).filter(Boolean);
   const gone = missingLayers(dataset);
   if (gone > 0) found.push(t.project.missing(gone));
   return (
@@ -221,6 +224,11 @@ function Notices({ dataset }: { dataset: Details }) {
       {found.map((text) => (
         <p key={text} className="notice">
           <TriangleAlert size={14} /> {text}
+        </p>
+      ))}
+      {advice.map((text) => (
+        <p key={text} className="notice mild">
+          <Lightbulb size={14} /> {text}
         </p>
       ))}
       {may_change && (state === "missing" || !dataset.online) && (
@@ -310,6 +318,47 @@ function solidRows({ kind, facts, position }: Details): [string, ReactNode][] {
   ];
 }
 
+/** When, by what and how an image was taken. */
+function Acquisition({ dataset }: { dataset: Details }) {
+  const { scene, acquired } = dataset;
+  if (!scene || !acquired) return null;
+  const r = t.sceneRows;
+  const isPath = scene.tile?.includes("/");
+  const rows: [string, ReactNode][] = [
+    [r.acquired, moment(acquired) + (dataset.acquired_from === "name" ? `, ${t.byName}` : "")],
+    [r.satellite, scene.satellite ?? scene.mission],
+    [r.sensor, scene.sensor],
+    [r.level, scene.level],
+    [r.mode, scene.mode],
+    [r.cloud, scene.cloud == null ? null : `${Number(scene.cloud.toFixed(1))}%`],
+    [isPath ? r.pathRow : r.tile, scene.tile],
+    [r.orbit, t.orbit(scene.orbit, scene.direction)],
+    [r.sun, scene.sun_elevation == null ? null : t.sun(scene.sun_elevation, scene.sun_azimuth)],
+    [r.product, scene.product],
+  ];
+  return (
+    <Section id="scene" title={t.scene} open>
+      <Rows rows={rows} />
+    </Section>
+  );
+}
+
+function Rows({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="facts">
+      {rows.map(
+        ([name, value]) =>
+          value && (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+}
+
 const yours = (own: string | number | null | undefined) => (own == null ? "" : `, ${t.yours}`);
 
 function Facts({ dataset }: { dataset: Details }) {
@@ -344,17 +393,7 @@ function Facts({ dataset }: { dataset: Details }) {
   ];
   return (
     <Section id="facts" title={t.facts} open>
-      <dl className="facts">
-        {rows.map(
-          ([name, value]) =>
-            value && (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-              </div>
-            ),
-        )}
-      </dl>
+      <Rows rows={rows} />
     </Section>
   );
 }
@@ -428,15 +467,27 @@ interface Band {
   description: string | null;
   unit: string | null;
   nodata: number | string | null;
+  meaning?: string | null;
+  wavelength?: number | null;
 }
 
 function Bands({ dataset }: { dataset: Details }) {
   const bands = (dataset.facts.bands ?? []) as Band[];
   if (bands.length === 0) return null;
   const label = (band: Band) =>
-    band.description ?? (band.colour === "Undefined" ? "" : band.colour);
+    [
+      band.description ?? (band.colour === "Undefined" ? "" : band.colour),
+      band.meaning && t.bandNames[band.meaning],
+    ]
+      .filter(Boolean)
+      .join(", ");
   const properties = (band: Band) =>
-    [band.type, band.unit, band.nodata === null ? null : t.nodata(band.nodata)]
+    [
+      band.wavelength && t.wavelength(band.wavelength),
+      band.type,
+      band.unit,
+      band.nodata === null ? null : t.nodata(band.nodata),
+    ]
       .filter(Boolean)
       .join(", ");
   return (

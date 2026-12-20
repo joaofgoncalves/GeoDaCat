@@ -1272,10 +1272,39 @@ export interface components {
              * @default []
              */
             tag?: string[];
+            /**
+             * Mission
+             * @default []
+             */
+            mission?: string[];
+            /**
+             * Level
+             * @default []
+             */
+            level?: string[];
+            /**
+             * Tile
+             * @default []
+             */
+            tile?: string[];
+            /**
+             * Cloud
+             * @default []
+             */
+            cloud?: string[];
+            /**
+             * Hint
+             * @default []
+             */
+            hint?: string[];
             /** Year From */
             year_from?: number | null;
             /** Year To */
             year_to?: number | null;
+            /** Day From */
+            day_from?: string | null;
+            /** Day To */
+            day_to?: string | null;
         };
         /** CircleArea */
         CircleArea: {
@@ -1460,6 +1489,16 @@ export interface components {
             theme: string | null;
             /** Year */
             year: number | null;
+            /** Acquired */
+            acquired: string | null;
+            /** Mission */
+            mission: string | null;
+            /** Level */
+            level: string | null;
+            /** Tile */
+            tile: string | null;
+            /** Cloud */
+            cloud: number | null;
             /** State */
             state: string;
             /** Size */
@@ -1501,6 +1540,11 @@ export interface components {
             };
             /** Year From */
             year_from: ("name" | "metadata" | "folder") | null;
+            /** Acquired From */
+            acquired_from: ("name" | "metadata") | null;
+            scene: components["schemas"]["SceneFacts"] | null;
+            /** Hints */
+            hints: ("no-pyramids" | "not-compressed" | "empty")[];
             /** Drawn Place */
             drawn_place: boolean;
             /** Scanned Position */
@@ -1749,6 +1793,16 @@ export interface components {
             theme: string | null;
             /** Year */
             year: number | null;
+            /** Acquired */
+            acquired: string | null;
+            /** Mission */
+            mission: string | null;
+            /** Level */
+            level: string | null;
+            /** Tile */
+            tile: string | null;
+            /** Cloud */
+            cloud: number | null;
             /** State */
             state: string;
             /** Size */
@@ -1828,15 +1882,20 @@ export interface components {
              *       "text": "",
              *       "relation": "intersects",
              *       "choices": {
+             *         "cloud": [],
              *         "crs": [],
              *         "format": [],
              *         "geometry": [],
+             *         "hint": [],
              *         "kind": [],
+             *         "level": [],
+             *         "mission": [],
              *         "position": [],
              *         "resolution": [],
              *         "state": [],
              *         "tag": [],
-             *         "theme": []
+             *         "theme": [],
+             *         "tile": []
              *       },
              *       "pictures": false
              *     }
@@ -2119,7 +2178,12 @@ export interface components {
              *       "resolution": [],
              *       "position": [],
              *       "state": [],
-             *       "tag": []
+             *       "tag": [],
+             *       "mission": [],
+             *       "level": [],
+             *       "tile": [],
+             *       "cloud": [],
+             *       "hint": []
              *     }
              */
             choices?: components["schemas"]["Choices"];
@@ -2136,15 +2200,20 @@ export interface components {
              *       "text": "",
              *       "relation": "intersects",
              *       "choices": {
+             *         "cloud": [],
              *         "crs": [],
              *         "format": [],
              *         "geometry": [],
+             *         "hint": [],
              *         "kind": [],
+             *         "level": [],
+             *         "mission": [],
              *         "position": [],
              *         "resolution": [],
              *         "state": [],
              *         "tag": [],
-             *         "theme": []
+             *         "theme": [],
+             *         "tile": []
              *       },
              *       "pictures": false
              *     }
@@ -2155,7 +2224,7 @@ export interface components {
              * @default name
              * @enum {string}
              */
-            sort?: "best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year";
+            sort?: "best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year" | "acquired" | "cloud";
             /**
              * Descending
              * @default false
@@ -2243,6 +2312,38 @@ export interface components {
             unlisted: number;
         };
         /**
+         * SceneFacts
+         * @description What is known about an image taken from above.
+         */
+        SceneFacts: {
+            /** Acquired */
+            acquired?: string | null;
+            /** Mission */
+            mission?: string | null;
+            /** Satellite */
+            satellite?: string | null;
+            /** Sensor */
+            sensor?: string | null;
+            /** Level */
+            level?: string | null;
+            /** Cloud */
+            cloud?: number | null;
+            /** Tile */
+            tile?: string | null;
+            /** Orbit */
+            orbit?: number | null;
+            /** Direction */
+            direction?: string | null;
+            /** Sun Elevation */
+            sun_elevation?: number | null;
+            /** Sun Azimuth */
+            sun_azimuth?: number | null;
+            /** Mode */
+            mode?: string | null;
+            /** Product */
+            product?: string | null;
+        };
+        /**
          * Schedule
          * @description `manual` only on request, `start` once each time GeoDaCat starts, the others by the clock.
          */
@@ -2277,15 +2378,20 @@ export interface components {
              *       "text": "",
              *       "relation": "intersects",
              *       "choices": {
+             *         "cloud": [],
              *         "crs": [],
              *         "format": [],
              *         "geometry": [],
+             *         "hint": [],
              *         "kind": [],
+             *         "level": [],
+             *         "mission": [],
              *         "position": [],
              *         "resolution": [],
              *         "state": [],
              *         "tag": [],
-             *         "theme": []
+             *         "theme": [],
+             *         "tile": []
              *       },
              *       "pictures": false
              *     }
@@ -2296,7 +2402,7 @@ export interface components {
              * @default name
              * @enum {string}
              */
-            sort?: "best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year";
+            sort?: "best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year" | "acquired" | "cloud";
             /**
              * Descending
              * @default false
@@ -2629,7 +2735,7 @@ export interface components {
              */
             follow?: boolean;
             /** Sort */
-            sort?: ("best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year") | null;
+            sort?: ("best" | "name" | "kind" | "format" | "crs" | "size" | "modified" | "folder" | "year" | "acquired" | "cloud") | null;
             /**
              * Descending
              * @default false

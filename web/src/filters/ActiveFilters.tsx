@@ -1,5 +1,6 @@
 import { BookmarkPlus, X } from "lucide-react";
 import { useState } from "react";
+import { day } from "../format";
 import { en } from "../i18n/en";
 import { areaLabel } from "../map/areaLabel";
 import { useAccess } from "../network/access";
@@ -40,6 +41,11 @@ export function ActiveFilters() {
   if (from !== null || to !== null) {
     const remove = () => dispatch({ do: "years", years: [null, null] });
     chips.push({ key: "years", text: t.yearRange(from, to), remove });
+  }
+  const [first, last] = state.days;
+  if (first !== null || last !== null) {
+    const remove = () => dispatch({ do: "days", days: [null, null] });
+    chips.push({ key: "days", text: t.dayRange(first && day(first), last && day(last)), remove });
   }
   return (
     <ul className="active-filters" aria-label={t.active}>

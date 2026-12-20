@@ -33,6 +33,7 @@ FORMATS = (
     Format("DTED", (".dt0", ".dt1", ".dt2"), "raster"),
     Format("Surfer or GMT grid", (".grd",), "raster", ambiguous=True),
     Format("Image with position", (".jpg", ".jpeg", ".png", ".bmp", ".gif"), "raster"),
+    Format("Satellite scene", (), "own"),
     Format("Esri grid", (), "raster"),
     Format("MBTiles", (".mbtiles",), "both"),
     Format("PMTiles", (".pmtiles",), "both", ambiguous=True),

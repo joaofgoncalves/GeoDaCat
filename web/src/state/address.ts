@@ -13,7 +13,13 @@ const FACETS: Facet[] = [
   "resolution",
   "position",
   "state",
+  "mission",
+  "level",
+  "cloud",
+  "tile",
+  "hint",
 ];
+const DAY = /^\d{4}-\d\d-\d\d$/;
 const short = (value: number) => String(Number(value.toFixed(5)));
 
 export function writeArea(area: Area): string {
@@ -63,6 +69,9 @@ export function writeAddress(search: Search): string {
   if (search.years.some((year) => year !== null)) {
     parts.set("years", search.years.map((year) => year ?? "").join("-"));
   }
+  if (search.days.some((day) => day !== null)) {
+    parts.set("days", search.days.map((day) => day ?? "").join("_"));
+  }
   if (search.sort) parts.set("sort", `${search.descending ? "-" : ""}${search.sort}`);
   return parts.toString();
 }
@@ -73,6 +82,7 @@ export function readAddress(hash: string): Search {
   const [project, ...projects] = (parts.get("project") ?? "").split("/");
   const area = parts.get("area") ?? "";
   const [from, to] = (parts.get("years") ?? "").split("-").map((year) => Number(year) || null);
+  const days = (parts.get("days") ?? "").split("_").map((day) => (DAY.test(day) ? day : null));
   const sort = parts.get("sort") ?? "";
   const choices: Search["choices"] = {};
   for (const facet of FACETS) {
@@ -92,6 +102,7 @@ export function readAddress(hash: string): Search {
     relation: (parts.get("relation") as Relation | null) ?? "intersects",
     choices,
     years: [from ?? null, to ?? null],
+    days: [days[0] ?? null, days[1] ?? null],
     sort: (sort.replace(/^-/, "") as SortKey) || null,
     descending: sort.startsWith("-"),
   };

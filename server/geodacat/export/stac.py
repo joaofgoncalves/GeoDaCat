@@ -19,6 +19,9 @@ from geodacat.export.records import Listed, Record
 
 VERSION = "1.1.0"
 PROJECTION = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+EO = "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
+SAT = "https://stac-extensions.github.io/sat/v1.1.0/schema.json"
+VIEW = "https://stac-extensions.github.io/view/v1.0.0/schema.json"
 FILE = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
 MEDIA = {
     "GeoTIFF": "image/tiff; application=geotiff",
@@ -39,6 +42,14 @@ Json = dict[str, Any]
 
 
 def when(record: Record) -> Json:
+    if record.acquired and "T" in record.acquired:
+        return {"datetime": record.acquired}
+    if day := record.acquired:
+        return {
+            "datetime": None,
+            "start_datetime": f"{day}T00:00:00Z",
+            "end_datetime": f"{day}T23:59:59Z",
+        }
     if record.year:
         year = f"{record.year:04d}"
         return {
@@ -92,10 +103,37 @@ def item(one: Listed, links: list[Json] | None = None, collection: str | None = 
         if transform := one.facts.get("transform"):
             x, across, skew_x, y, skew_y, down = transform
             properties["proj:transform"] = [across, skew_x, x, skew_y, down, y]
+    scene = one.scene
+    if scene.get("satellite"):
+        properties["platform"] = scene["satellite"].lower()
+        properties["constellation"] = scene["mission"].lower()
+    if scene.get("sensor"):
+        properties["instruments"] = scene["sensor"].lower().split("/")
+    if record.cloud_percent is not None:
+        extensions.append(EO)
+        properties["eo:cloud_cover"] = record.cloud_percent
+    if "orbit" in scene or "direction" in scene:
+        extensions.append(SAT)
+        properties |= {f"sat:{key}": scene[name] for key, name in
+                       (("relative_orbit", "orbit"), ("orbit_state", "direction"))
+                       if name in scene}  # fmt: skip
+    if "sun_elevation" in scene:
+        extensions.append(VIEW)
+        properties["view:sun_elevation"] = scene["sun_elevation"]
+        properties["view:sun_azimuth"] = scene.get("sun_azimuth")
     words = [*(record.tags or "").split(", "), record.theme]
     if keywords := [word for word in words if word]:
         properties["keywords"] = keywords
-    for key in ("layer", "geometry", "features", "projects", "credit", "conditions"):
+    for key in (
+        "level",
+        "tile",
+        "layer",
+        "geometry",
+        "features",
+        "projects",
+        "credit",
+        "conditions",
+    ):
         if (value := getattr(record, key)) is not None:
             properties[f"geodacat:{key}"] = value
     found: Json = {
@@ -125,6 +163,10 @@ def band(facts: Json, number: int) -> Json:
     found: Json = {"name": facts.get("description") or f"band {number}"}
     if kind := TYPES.get(facts.get("type", "")):
         found["data_type"] = kind
+    if facts.get("meaning"):
+        found["eo:common_name"] = facts["meaning"]
+    if facts.get("wavelength"):
+        found["eo:center_wavelength"] = facts["wavelength"]
     if facts.get("nodata") is not None:
         found["nodata"] = facts["nodata"]
     if facts.get("unit"):

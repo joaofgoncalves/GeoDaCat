@@ -24,6 +24,8 @@ ELEVATION = re.compile(
     r"topo|relevo|srtm\w*|aster\w*|bathy\w*|batimetria)(?![a-z])",
     re.IGNORECASE,
 )
+# Where a scene says how it wants to be drawn: LOOK=radar, CLOUDS=34.5 (per cent).
+HINTS = "GEODACAT"
 HEIGHT_FORMATS = {"SRTMHGT", "DTED", "USGSDEM"}
 LAND = ((0.00, (38, 92, 78)), (0.18, (110, 148, 92)), (0.40, (205, 196, 134)),
         (0.65, (176, 132, 90)), (0.85, (150, 118, 108)), (1.00, (246, 246, 248)))  # fmt: skip
@@ -62,7 +64,9 @@ def draw(
         raise NoPreview("The raster holds no values.")
     band = ds.GetRasterBand(bands[0])
     if len(bands) == 3:
-        colours = np.dstack([stretch(layer, visible) for layer in layers])
+        # White for the brightest ground, not for the clouds, or the ground would be black.
+        high = max(50.0, 98 - float(ds.GetMetadataItem("CLOUDS", HINTS) or 0))
+        colours = np.dstack([stretch(layer, visible, high) for layer in layers])
     elif band.GetColorTable() is not None:
         colours = palette(band.GetColorTable(), layers[0], visible)
     else:
@@ -162,18 +166,18 @@ def span(values: Array, low: float = 2, high: float = 98) -> tuple[float, float]
     return float(first), float(last)
 
 
-def scaled(layer: Array, visible: Array) -> Array:
-    first, last = span(layer[visible])
+def scaled(layer: Array, visible: Array, high: float = 98) -> Array:
+    first, last = span(layer[visible], high=high)
     with np.errstate(invalid="ignore", over="ignore"):
         result = (layer - first) / (last - first) if last > first else np.full_like(layer, 0.5)
     return np.clip(np.nan_to_num(result), 0, 1)
 
 
-def stretch(layer: Array, visible: Array) -> Array:
+def stretch(layer: Array, visible: Array, high: float = 98) -> Array:
     values = layer[visible]
     if values.min() >= 0 and 100 < values.max() <= 255:
         return np.nan_to_num(layer).clip(0, 255).astype(np.uint8)  # already an ordinary picture
-    return np.asarray(scaled(layer, visible) * 255, dtype=np.uint8)
+    return np.asarray(scaled(layer, visible, high) * 255, dtype=np.uint8)
 
 
 def ramp(values: Array, stops: tuple[tuple[float, tuple[int, int, int]], ...]) -> Array:
@@ -191,6 +195,10 @@ def palette(table: Any, layer: Array, visible: Array) -> Array:
 def single_band(
     ds: Any, band: Any, layer: Array, visible: Array, name: str, window: Window
 ) -> Array:
+    if ds.GetMetadataItem("LOOK", HINTS) == "radar":
+        # Echoes differ by powers of ten.
+        grey = scaled(np.log10(np.maximum(layer, 1)), visible) * 255
+        return np.asarray(np.dstack([grey, grey, grey]), dtype=np.uint8)
     if is_elevation(ds, band, name):
         shade = hillshade(np.where(visible, layer, np.nan), pixel_in_metres(ds, window))
         return np.asarray((ramp(scaled(layer, visible), LAND) * shade[..., None]).clip(0, 255),

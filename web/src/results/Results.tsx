@@ -27,7 +27,18 @@ const VIEWS = [
   { view: "table", isCompact: true, label: t.compact, icon: Rows4 },
   { view: "gallery", isCompact: false, label: t.gallery, icon: LayoutGrid },
 ] as const;
-const SORTS: SortKey[] = ["name", "kind", "format", "crs", "folder", "size", "modified", "year"];
+const SORTS: SortKey[] = [
+  "name",
+  "kind",
+  "format",
+  "crs",
+  "folder",
+  "size",
+  "modified",
+  "year",
+  "acquired",
+  "cloud",
+];
 
 export function Results({ isClosed }: { isClosed: boolean }) {
   const [state, dispatch] = useAppState();

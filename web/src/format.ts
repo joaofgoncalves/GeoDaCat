@@ -17,7 +17,15 @@ export function day(iso: string): string {
     day: "numeric",
     month: "short",
     year: "numeric",
+    // A date without a time is the same day everywhere.
+    ...(iso.length === 10 && { timeZone: "UTC" }),
   });
+}
+
+/** A moment in the time zone of satellites, or only the day when no more is known. */
+export function moment(iso: string): string {
+  if (!iso.includes("T")) return day(iso);
+  return `${day(iso.slice(0, 10))}, ${iso.slice(11, 16)} UTC`;
 }
 
 export function length(metres: number): string {
@@ -32,6 +40,9 @@ function significant(value: number): string {
 
 /** One short phrase for what is inside, for example "529 polygons" or "800 × 800 px, 3 bands". */
 export function content(item: Item): string {
+  if (item.mission && item.level) {
+    return [item.mission, item.level, item.tile].filter(Boolean).join(" ");
+  }
   if (item.kind === "raster") {
     const size = en.content.pixels(item.width ?? 0, item.height ?? 0);
     const bands = item.band_count ?? 0;

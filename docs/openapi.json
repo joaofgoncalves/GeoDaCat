@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "paths": {
     "/api/health": {
@@ -3293,6 +3293,56 @@
             "title": "Tag",
             "default": []
           },
+          "mission": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Mission",
+            "default": []
+          },
+          "level": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Level",
+            "default": []
+          },
+          "tile": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Tile",
+            "default": []
+          },
+          "cloud": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Cloud",
+            "default": []
+          },
+          "hint": {
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Hint",
+            "default": []
+          },
           "year_from": {
             "anyOf": [
               {
@@ -3318,6 +3368,30 @@
               }
             ],
             "title": "Year To"
+          },
+          "day_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day From"
+          },
+          "day_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day To"
           }
         },
         "additionalProperties": false,
@@ -3840,6 +3914,61 @@
             ],
             "title": "Year"
           },
+          "acquired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired"
+          },
+          "mission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mission"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "tile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
+          },
           "state": {
             "type": "string",
             "title": "State"
@@ -3979,6 +4108,43 @@
             ],
             "title": "Year From"
           },
+          "acquired_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "metadata"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired From"
+          },
+          "scene": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SceneFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hints": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "no-pyramids",
+                "not-compressed",
+                "empty"
+              ]
+            },
+            "type": "array",
+            "title": "Hints"
+          },
           "drawn_place": {
             "type": "boolean",
             "title": "Drawn Place"
@@ -4107,6 +4273,11 @@
           "own_place",
           "theme",
           "year",
+          "acquired",
+          "mission",
+          "level",
+          "tile",
+          "cloud",
           "state",
           "size",
           "modified_at",
@@ -4125,6 +4296,9 @@
           "bounds",
           "facts",
           "year_from",
+          "acquired_from",
+          "scene",
+          "hints",
           "drawn_place",
           "scanned_position",
           "scanned_theme",
@@ -4803,6 +4977,61 @@
             ],
             "title": "Year"
           },
+          "acquired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired"
+          },
+          "mission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mission"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "tile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
+          },
           "state": {
             "type": "string",
             "title": "State"
@@ -4876,6 +5105,11 @@
           "own_place",
           "theme",
           "year",
+          "acquired",
+          "mission",
+          "level",
+          "tile",
+          "cloud",
           "state",
           "size",
           "modified_at",
@@ -5062,15 +5296,20 @@
               "text": "",
               "relation": "intersects",
               "choices": {
+                "cloud": [],
                 "crs": [],
                 "format": [],
                 "geometry": [],
+                "hint": [],
                 "kind": [],
+                "level": [],
+                "mission": [],
                 "position": [],
                 "resolution": [],
                 "state": [],
                 "tag": [],
-                "theme": []
+                "theme": [],
+                "tile": []
               },
               "pictures": false
             }
@@ -5853,7 +6092,12 @@
               "resolution": [],
               "position": [],
               "state": [],
-              "tag": []
+              "tag": [],
+              "mission": [],
+              "level": [],
+              "tile": [],
+              "cloud": [],
+              "hint": []
             }
           },
           "pictures": {
@@ -5874,15 +6118,20 @@
               "text": "",
               "relation": "intersects",
               "choices": {
+                "cloud": [],
                 "crs": [],
                 "format": [],
                 "geometry": [],
+                "hint": [],
                 "kind": [],
+                "level": [],
+                "mission": [],
                 "position": [],
                 "resolution": [],
                 "state": [],
                 "tag": [],
-                "theme": []
+                "theme": [],
+                "tile": []
               },
               "pictures": false
             }
@@ -5898,7 +6147,9 @@
               "size",
               "modified",
               "folder",
-              "year"
+              "year",
+              "acquired",
+              "cloud"
             ],
             "title": "Sort",
             "default": "name"
@@ -6174,6 +6425,156 @@
         ],
         "title": "ScanRun"
       },
+      "SceneFacts": {
+        "properties": {
+          "acquired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acquired"
+          },
+          "mission": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mission"
+          },
+          "satellite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Satellite"
+          },
+          "sensor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensor"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "cloud": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud"
+          },
+          "tile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tile"
+          },
+          "orbit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orbit"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "sun_elevation": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sun Elevation"
+          },
+          "sun_azimuth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sun Azimuth"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          }
+        },
+        "type": "object",
+        "title": "SceneFacts",
+        "description": "What is known about an image taken from above."
+      },
       "Schedule": {
         "properties": {
           "every": {
@@ -6223,15 +6624,20 @@
               "text": "",
               "relation": "intersects",
               "choices": {
+                "cloud": [],
                 "crs": [],
                 "format": [],
                 "geometry": [],
+                "hint": [],
                 "kind": [],
+                "level": [],
+                "mission": [],
                 "position": [],
                 "resolution": [],
                 "state": [],
                 "tag": [],
-                "theme": []
+                "theme": [],
+                "tile": []
               },
               "pictures": false
             }
@@ -6247,7 +6653,9 @@
               "size",
               "modified",
               "folder",
-              "year"
+              "year",
+              "acquired",
+              "cloud"
             ],
             "title": "Sort",
             "default": "name"
@@ -7214,7 +7622,9 @@
                   "size",
                   "modified",
                   "folder",
-                  "year"
+                  "year",
+                  "acquired",
+                  "cloud"
                 ]
               },
               {

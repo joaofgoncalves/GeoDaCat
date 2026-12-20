@@ -1,7 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type DragEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import type { Item } from "../api/client";
-import { content, shownName } from "../format";
+import { content, day, shownName } from "../format";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { dragDatasets } from "../organise/drag";
@@ -141,7 +141,18 @@ function Card({ item, selected, marked, ...on }: CardProps) {
           {shownName(item)}
         </span>
       </span>
-      <span className="quiet name">{[item.format, content(item)].filter(Boolean).join(", ")}</span>
+      <span className="quiet name">
+        {(item.mission && item.acquired
+          ? [
+              item.mission,
+              day(item.acquired.slice(0, 10)),
+              item.cloud !== null && en.content.clouds(item.cloud),
+            ]
+          : [item.format, content(item)]
+        )
+          .filter(Boolean)
+          .join(", ")}
+      </span>
       <TagMarks tags={item.tags} />
       <StateMark item={item} />
     </div>

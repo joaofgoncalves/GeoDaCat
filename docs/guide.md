@@ -42,6 +42,16 @@ Type the name of a town and choose it from the list to search around it.
 
 **Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Theme and year are guesses from names and metadata; you can correct them.
 
+## Satellite images
+
+A Sentinel or Landsat product is one entry, not dozens of files. It can be a folder, a ZIP or TAR as you downloaded it, or band files side by side. The details show when it was recorded, by which satellite, how much of it is cloud, and what each band is.
+
+The filters **Date**, **Mission**, **Cloud cover**, **Processing level** and **Tile** appear when there is something to choose. Click a year to see its months, or type exact dates. Sort the list by **Recorded** or **Clouds** to find the newest or the clearest image.
+
+Dates are also read from names such as `Orthophoto_2023-05-31`.
+
+## Saved searches
+
 **Save a search** under a name to use it again. It always shows what matches at that moment.
 
 ## The map
@@ -126,7 +136,7 @@ GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backu
 
 | What you get | Formats |
 |---|---|
-| Everything | GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML, GML, GPX, CSV with coordinates, MapInfo, DXF, GeoTIFF, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII and Esri grids, Erdas Imagine, MBTiles, PMTiles, LAS, LAZ, COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, PostGIS |
+| Everything | Sentinel-1 GRD, Sentinel-2, Landsat, HLS, GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML, GML, GPX, CSV with coordinates, MapInfo, DXF, GeoTIFF, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII and Esri grids, Erdas Imagine, MBTiles, PMTiles, LAS, LAZ, COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, PostGIS |
 | Part of it | DWG, IFC, E57, projects of QGIS and ArcGIS |
 | With QGIS installed | ECW, MrSID |
 

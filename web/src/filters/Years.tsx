@@ -27,12 +27,19 @@ export function yearBars(counts: { value: string; count: number }[]) {
   return bars;
 }
 
-export function Years({ counts }: { counts: NonNullable<Facets["year"]> }) {
+interface Props {
+  counts: NonNullable<Facets["year"]>;
+  /** Of datasets whose date is known exactly, as 2023-07. */
+  months: NonNullable<Facets["month"]>;
+}
+
+export function Years({ counts, months }: Props) {
   const [state, dispatch] = useAppState();
   const { years } = state;
   const bars = useMemo(() => yearBars(counts), [counts]);
   const [from, to] = years;
-  if (counts.length === 0 || (counts.length < 2 && !isFiltered(state))) return null;
+  if (counts.length === 0) return null;
+  if (counts.length < 2 && months.length < 2 && !isFiltered(state)) return null;
   const highest = Math.max(1, ...bars.map((bar) => bar.count));
   const isIn = (bar: { from: number; to: number }) =>
     (from === null || bar.to >= from) && (to === null || bar.from <= to);
@@ -51,7 +58,9 @@ export function Years({ counts }: { counts: NonNullable<Facets["year"]> }) {
       summary={
         <>
           <span>{t.year}</span>
-          {(from !== null || to !== null) && <span className="badge">1</span>}
+          {[...years, ...state.days].some((end) => end !== null) && (
+            <span className="badge">1</span>
+          )}
           <ChevronDown size={14} />
         </>
       }
@@ -91,7 +100,81 @@ export function Years({ counts }: { counts: NonNullable<Facets["year"]> }) {
           onChange={(text) => dispatch({ do: "years", years: [from, typed(text)] })}
         />
       </div>
+      {from !== null && from === to && <Months year={from} counts={months} />}
+      {(months.length > 0 || state.days.some(Boolean)) && <Days />}
     </Fold>
+  );
+}
+
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+
+/** The year that was chosen, month by month. */
+function Months({ year, counts }: { year: number; counts: Props["months"] }) {
+  const [state, dispatch] = useAppState();
+  const numbers = t.monthNames.map(
+    (_, i) => counts.find(({ value }) => value === `${year}-${twoDigits(i + 1)}`)?.count ?? 0,
+  );
+  if (numbers.every((n) => n === 0)) return null;
+  const highest = Math.max(...numbers);
+  const [first, last] = state.days;
+  return (
+    <fieldset className="year-bars months">
+      <legend className="hidden">{t.month}</legend>
+      {t.monthNames.map((name, i) => {
+        const start = `${year}-${twoDigits(i + 1)}-01`;
+        const end = new Date(Date.UTC(year, i + 1, 0)).toISOString().slice(0, 10);
+        const count = numbers[i] ?? 0;
+        const isIn = first !== null && last !== null && start >= first && end <= last;
+        const pick = (extend: boolean) => {
+          if (first === start && last === end) dispatch({ do: "days", days: [null, null] });
+          else if (extend && first && last) {
+            const ends = [start, end, first, last].sort();
+            dispatch({ do: "days", days: [ends[0] ?? start, ends[3] ?? end] });
+          } else dispatch({ do: "days", days: [start, end] });
+        };
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-label={`${name} ${year}: ${number(count)}`}
+            title={`${name} ${year}: ${number(count)}`}
+            aria-pressed={isIn}
+            className={isIn || first === null ? undefined : "out"}
+            onClick={(event) => pick(event.shiftKey)}
+          >
+            <span style={{ blockSize: `${(count / highest) * 100}%` }} />
+            <small>{name[0]}</small>
+          </button>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+function Days() {
+  const [{ days }, dispatch] = useAppState();
+  const [first, last] = days;
+  return (
+    <div className="day-inputs">
+      <label>
+        {t.dayFrom}
+        <input
+          type="date"
+          value={first ?? ""}
+          max={last ?? undefined}
+          onChange={(event) => dispatch({ do: "days", days: [event.target.value || null, last] })}
+        />
+      </label>
+      <label>
+        {t.dayTo}
+        <input
+          type="date"
+          value={last ?? ""}
+          min={first ?? undefined}
+          onChange={(event) => dispatch({ do: "days", days: [first, event.target.value || null] })}
+        />
+      </label>
+    </div>
   );
 }
 

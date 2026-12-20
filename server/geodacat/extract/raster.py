@@ -1,5 +1,6 @@
 """Facts about rasters. Runs only in a worker process."""
 
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +11,7 @@ from geodacat.extract.crs import read_crs
 from geodacat.extract.model import Crs, Dataset, number, placed, short_metadata
 from geodacat.formats import Format
 from geodacat.geometry import Place, ground_size, place
+from geodacat.scenes import Scene, moment
 
 MAX_SUBDATASETS = 200
 MAX_BANDS = 64
@@ -81,6 +83,7 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
         )  # fmt: skip
     bands = [ds.GetRasterBand(i + 1) for i in range(min(ds.RasterCount, MAX_BANDS))]
     structure = ds.GetMetadata("IMAGE_STRUCTURE") or {}
+    scene = scene_of(ds)
     return Dataset(
         layer=layer,
         name=name,
@@ -101,9 +104,36 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
             "overviews": bands[0].GetOverviewCount() if bands else 0,
             "bands": [describe_band(band) for band in bands],
             "metadata": short_metadata(ds.GetMetadata()),
+            **({"scene": scene.to_json()} if scene else {}),
         },
         **status,
     )
+
+
+MOMENTS = (  # keys of NetCDF, HDF-EOS and others, some split into day and time
+    ("time_coverage_start",), ("NC_GLOBAL#time_coverage_start",), ("NC_GLOBAL#start_date",),
+    ("RANGEBEGINNINGDATE", "RANGEBEGINNINGTIME"), ("CALENDARDATE", "TIMEOFDAY"),
+    ("acquisition_date",), ("ACQUISITION_DATE",), ("acquired",),
+)  # fmt: skip
+
+
+def scene_of(ds: Any) -> Scene | None:
+    """GDAL reads the notes beside images of Landsat, WorldView, Pléiades, SPOT and others."""
+    image = ds.GetMetadata("IMAGERY") or {}
+    general = ds.GetMetadata() or {}
+    acquired = moment(image.get("ACQUISITIONDATETIME", ""))
+    for keys in MOMENTS:
+        acquired = acquired or moment("".join(general.get(key, "").split(".")[0] for key in keys))
+    cloud = None
+    with suppress(ValueError):
+        cloud = float(image.get("CLOUDCOVER") or general.get("CLOUD_COVERAGE_ASSESSMENT") or "")
+    found = Scene(
+        acquired=acquired,
+        mission=image.get("SATELLITEID"),
+        satellite=image.get("SATELLITEID"),
+        cloud=cloud if cloud is not None and 0 <= cloud <= 100 else None,
+    )
+    return found if found.to_json() else None
 
 
 def looks_like_picture(bands: list[Any]) -> bool:

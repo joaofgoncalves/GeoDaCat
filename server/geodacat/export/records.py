@@ -33,6 +33,11 @@ class Record:
     source: str
     theme: str | None
     year: int | None
+    acquired: str | None
+    mission: str | None
+    level: str | None
+    tile: str | None
+    cloud_percent: float | None
     tags: str | None
     projects: str | None
     crs: str | None
@@ -67,6 +72,7 @@ class Listed:
     record: Record
     shape: BaseGeometry | None  # WGS84; a part on each side of the 180th meridian
     facts: dict[str, Any]
+    scene: dict[str, Any]
 
 
 def listed(db: sqlite3.Connection, ids: list[int]) -> Iterator[Listed]:
@@ -117,6 +123,7 @@ def listed(db: sqlite3.Connection, ids: list[int]) -> Iterator[Listed]:
                 ),
                 shape,
                 json.loads(row["facts"]),
+                json.loads(row["scene"] or "{}"),
             )
 
 
@@ -131,6 +138,8 @@ QUESTION = """
            nullif(d.layer, '') AS layer, s.name AS source,
            nullif(coalesce(e.theme, d.theme), '') AS theme,
            nullif(coalesce(e.year, d.year), 0) AS year,
+           CASE WHEN e.year IS NULL THEN d.acquired END AS acquired, d.mission, d.level, d.tile,
+           d.cloud AS cloud_percent, d.scene,
            coalesce(o.crs, d.crs_code) AS crs, coalesce(o.crs_name, d.crs_name) AS crs_name,
            coalesce(o.position, d.position) AS position, d.geometry_type AS geometry,
            d.feature_count AS features, d.width, d.height, d.band_count AS bands,

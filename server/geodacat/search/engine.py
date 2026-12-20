@@ -20,6 +20,8 @@ from geodacat.search import text
 from geodacat.search.areas import BadArea, shape_of
 from geodacat.search.query import DatasetArea, Query, Sort, terms
 from geodacat.search.snapshot import (
+    CLOUDS,
+    NEVER,
     NOTHING,
     RESOLUTIONS,
     Coded,
@@ -31,7 +33,12 @@ from geodacat.search.snapshot import (
 Mask = NDArray[np.bool_]
 Floats = NDArray[np.float64]
 
-FACETS = ("kind", "tag", "theme", "format", "crs", "geometry", "resolution", "position", "state")
+FACETS = (
+    "kind", "tag", "theme", "mission", "level", "cloud", "tile", "format", "crs", "geometry",
+    "resolution", "position", "state", "hint",
+)  # fmt: skip
+MANY = ("tag", "hint")  # of which a dataset can have several
+RANGES = ("year", "day")
 OLDEST_COPY = 3.0  # seconds that a copy may be behind while a scan is running
 MOST_EXACT = 3000  # footprints for which the overlap is measured instead of estimated
 CACHED = 64  # searches remembered per copy
@@ -271,11 +278,21 @@ def choice(snapshot: Snapshot, query: Query, facet: str) -> Mask | None:
             return None
         years = snapshot.years
         return (years >= (first or 1)) & (years <= (last or 9999))
+    if facet == "day":
+        start, end = query.choices.day_from, query.choices.day_to
+        if start is None and end is None:
+            return None
+        mask = snapshot.last_day < NEVER
+        if start is not None:
+            mask &= snapshot.first_day >= np.datetime64(start)
+        if end is not None:
+            mask &= snapshot.last_day <= np.datetime64(end)
+        return mask
     wanted: frozenset[str] = getattr(query.choices, facet)
     if not wanted:
         return None
-    if facet == "tag":
-        tags = snapshot.tags
+    if facet in MANY:
+        tags = snapshot.tags if facet == "tag" else snapshot.hints
         chosen = np.asarray([name in wanted for name in tags.names], dtype=bool)
         mask = untagged(snapshot) if NOTHING in wanted else np.zeros(len(snapshot), dtype=bool)
         if len(chosen):
@@ -294,7 +311,7 @@ def untagged(snapshot: Snapshot) -> Mask:
 
 def all_choices(snapshot: Snapshot, query: Query, but: str | None = None) -> Mask:
     mask = np.ones(len(snapshot), dtype=bool)
-    for facet in (*FACETS, "year"):
+    for facet in (*FACETS, *RANGES):
         if facet != but and (allowed := choice(snapshot, query, facet)) is not None:
             mask &= allowed
     return mask
@@ -315,9 +332,10 @@ def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]
     for facet in FACETS:
         # The number of hidden pictures must stay visible, or nobody would look for them.
         mask = (base if facet == "position" else shown) & all_choices(s, query, but=facet)
-        if facet == "tag":
-            labels = s.tags.names
-            numbers = np.bincount(s.tags.tags[mask[s.tags.datasets]], minlength=len(labels))
+        if facet in MANY:
+            marks = s.tags if facet == "tag" else s.hints
+            labels = marks.names
+            numbers = np.bincount(marks.tags[mask[marks.datasets]], minlength=len(labels))
         else:
             labels = s.text[facet].labels
             numbers = np.bincount(s.text[facet].codes[mask], minlength=len(labels))
@@ -329,12 +347,16 @@ def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]
     years = s.years[shown & all_choices(s, query, but="year")]
     values, numbers = np.unique(years[years > 0], return_counts=True)
     counts["year"] = [(str(y), int(n)) for y, n in zip(values, numbers, strict=True)]
+    exact = shown & (s.first_day == s.last_day) & (s.last_day < NEVER)
+    months = s.first_day[exact & all_choices(s, query, but="day")].astype("datetime64[M]")
+    values, numbers = np.unique(months, return_counts=True)
+    counts["month"] = [(str(m), int(n)) for m, n in zip(values, numbers, strict=True)]
     return counts
 
 
 def order_of(facet: str) -> Callable[[tuple[str, int]], Any]:
-    if facet == "resolution":
-        labels = [label for _, label in RESOLUTIONS]
+    if facet in ("resolution", "cloud"):
+        labels = [label for _, label in (RESOLUTIONS if facet == "resolution" else CLOUDS)]
         return lambda entry: labels.index(entry[0]) if entry[0] else len(labels)
     return lambda entry: (entry[0] == "", -entry[1], entry[0])
 
@@ -362,6 +384,10 @@ def in_order(result: Result, sort: Sort, descending: bool) -> NDArray[np.int64]:
     unknown = np.zeros(len(matching), dtype=bool)
     if sort == "year":
         unknown = s.years[matching] == 0
+    elif sort == "acquired":
+        unknown = s.last_day[matching] == NEVER
+    elif sort == "cloud":
+        unknown = is_value(s.text["cloud"], NOTHING)[matching]
     elif sort == "crs":
         unknown = is_value(s.text["crs"], NOTHING)[matching]
     return matching[np.lexsort((by_name, -main if descending else main, unknown))]

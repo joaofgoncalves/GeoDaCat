@@ -51,6 +51,11 @@ class Item(BaseModel):
     own_place: bool  # a user said where it is
     theme: str | None
     year: int | None
+    acquired: str | None  # a date, or a moment in UTC
+    mission: str | None
+    level: str | None
+    tile: str | None
+    cloud: float | None  # per cent
     state: str
     size: int
     modified_at: str
@@ -98,6 +103,24 @@ class Use(BaseModel):
     path: str
 
 
+class SceneFacts(BaseModel):
+    """What is known about an image taken from above."""
+
+    acquired: str | None = None
+    mission: str | None = None
+    satellite: str | None = None
+    sensor: str | None = None
+    level: str | None = None
+    cloud: float | None = None
+    tile: str | None = None
+    orbit: int | None = None
+    direction: str | None = None
+    sun_elevation: float | None = None
+    sun_azimuth: float | None = None
+    mode: str | None = None
+    product: str | None = None
+
+
 class Details(Item):
     full_path: str
     network_path: str | None  # the same for other computers
@@ -108,6 +131,9 @@ class Details(Item):
     bounds: list[float] | None
     facts: dict[str, Any]
     year_from: Literal["name", "metadata", "folder"] | None
+    acquired_from: Literal["name", "metadata"] | None
+    scene: SceneFacts | None
+    hints: list[Literal["no-pyramids", "not-compressed", "empty"]]
     drawn_place: bool  # as an area on the map, not as a coordinate system
     scanned_position: str
     scanned_theme: str | None

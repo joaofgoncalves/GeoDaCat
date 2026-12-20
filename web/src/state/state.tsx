@@ -11,7 +11,7 @@ export interface Place {
 }
 
 /** The filters with a list of values. */
-export type Facet = Exclude<keyof Choices, "year_from" | "year_to">;
+export type Facet = Exclude<keyof Choices, "year_from" | "year_to" | "day_from" | "day_to">;
 
 /** What is being searched. The address of the page carries all of it. */
 export interface Search {
@@ -24,6 +24,8 @@ export interface Search {
   follow: boolean;
   choices: Partial<Record<Facet, string[]>>;
   years: [number | null, number | null];
+  /** Exact dates, as ISO. Narrower than the years. */
+  days: [string | null, string | null];
   /** null: best match when there is something to match, otherwise by name. */
   sort: SortKey | null;
   descending: boolean;
@@ -55,6 +57,7 @@ export type Action =
   | { do: "toggle"; facet: Facet; value: string }
   | { do: "choose"; facet: Facet; values: string[] }
   | { do: "years"; years: Search["years"] }
+  | { do: "days"; days: Search["days"] }
   | { do: "area"; area: Area | null; name?: string | null }
   | { do: "relation"; relation: Relation }
   | { do: "follow"; on: boolean }
@@ -87,6 +90,7 @@ export const nothing: Search = {
   follow: false,
   choices: {},
   years: [null, null],
+  days: [null, null],
   sort: null,
   descending: false,
 };
@@ -112,6 +116,7 @@ const NEW_RESULTS: ReadonlySet<Action["do"]> = new Set([
   "toggle",
   "choose",
   "years",
+  "days",
   "area",
   "relation",
   "follow",
@@ -144,7 +149,10 @@ function step(state: State, action: Action): State {
     case "choose":
       return { ...state, choices: { ...state.choices, [action.facet]: action.values } };
     case "years":
-      return { ...state, years: action.years };
+      // Months belong to a year, so they go with it.
+      return { ...state, years: action.years, days: [null, null] };
+    case "days":
+      return { ...state, days: action.days };
     case "area":
       return { ...state, area: action.area, areaName: action.name ?? null, follow: false };
     case "relation":
@@ -159,7 +167,8 @@ function step(state: State, action: Action): State {
     case "clear":
       return { ...state, ...nothing, sort: state.sort, descending: state.descending };
     case "restore":
-      return { ...state, ...action.search };
+      // A search that was saved by an older version may lack what came later.
+      return { ...state, ...nothing, ...action.search };
     case "sort":
       return { ...state, ...nextSort(state, action.by) };
     case "pictures":
@@ -207,7 +216,7 @@ function step(state: State, action: Action): State {
 function nextSort(state: State, by: SortKey): Pick<State, "sort" | "descending"> {
   if (by === "best") return { sort: null, descending: false };
   if (sortOf(state) === by) return { sort: by, descending: !state.descending };
-  return { sort: by, descending: ["size", "modified", "year"].includes(by) };
+  return { sort: by, descending: ["size", "modified", "year", "acquired"].includes(by) };
 }
 
 export const canRank = (search: Search) => search.text.trim() !== "" || search.area !== null;
@@ -225,7 +234,12 @@ export const placeOf = (id: number, trail: string[]): Place => ({
 
 /** The question for the server. */
 export function queryOf(state: State): Query {
-  const choices: Choices = { year_from: state.years[0], year_to: state.years[1] };
+  const choices: Choices = {
+    year_from: state.years[0],
+    year_to: state.years[1],
+    day_from: state.days[0],
+    day_to: state.days[1],
+  };
   for (const [facet, values] of Object.entries(state.choices)) {
     if (values.length > 0) choices[facet as Facet] = values;
   }
@@ -250,12 +264,12 @@ export const selectionOf = (state: State): Selection =>
 /** How many filters are set. Words and areas are seen elsewhere. */
 export const filterCount = (search: Search) =>
   Object.values(search.choices).reduce((sum, values) => sum + values.length, 0) +
-  (search.years.some((year) => year !== null) ? 1 : 0);
+  [search.years, search.days].filter((range) => range.some((end) => end !== null)).length;
 
 /** Is anything narrowed down, apart from the folder? */
 export const isFiltered = (search: Search) =>
   canRank(search) ||
-  search.years.some((year) => year !== null) ||
+  [...search.years, ...search.days].some((end) => end !== null) ||
   Object.values(search.choices).some((values) => values.length > 0);
 
 const PICTURES = "geodacat.pictures";

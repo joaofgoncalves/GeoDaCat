@@ -4,7 +4,7 @@ import json
 import sqlite3
 from typing import Any
 
-from geodacat.catalog import uses
+from geodacat.catalog import hints, uses
 from geodacat.databases import is_database
 from geodacat.network.shares import network_path
 from geodacat.organise import edits, projects
@@ -26,6 +26,7 @@ ITEM = """
     coalesce(o.position, d.position) AS position, o.dataset_id IS NOT NULL AS own_place,
     nullif(coalesce(e.theme, d.theme), '') AS theme,
     nullif(coalesce(e.year, d.year), 0) AS year,
+    CASE WHEN e.year IS NULL THEN d.acquired END AS acquired, d.mission, d.level, d.tile, d.cloud,
     p.made_at AS preview_version, p.state = 'waiting' AS to_draw,
     -- The old picture stays until the new one is drawn.
     CASE WHEN p.state = 'waiting' AND p.made_at IS NOT NULL THEN 'ready'
@@ -61,6 +62,7 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
                    s.path AS source_path, s.network_path AS source_network_path,
                    p.partial AS preview_partial, coalesce(o.ring, p.corners) AS corners,
                    o.ring IS NOT NULL AS drawn_place, d.position AS scanned_position,
+                   d.scene, d.acquired_from, d.hints,
                    p.problem AS preview_problem, d.outlined, a.fingerprint,
                    d.theme AS scanned_theme, d.year AS scanned_year,
                    CASE WHEN e.year IS NULL THEN d.year_from END AS year_from
@@ -71,6 +73,8 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
         return None
     found = dict(row)
     found["facts"] = json.loads(found["facts"])
+    found["scene"] = json.loads(found["scene"]) if found["scene"] else None
+    found["hints"] = [name for bit, name in hints.NAMES.items() if found["hints"] & bit]
     if found["kind"] == "project":
         found["facts"]["layers"] = uses.layers(db, found["facts"])
     found["used_in"] = uses.projects_with(db, found["id"])

@@ -6,7 +6,7 @@ import os
 import sqlite3
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from threading import Event
@@ -15,11 +15,12 @@ from typing import Any
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
-from geodacat.crawl.listing import Rules, walk
+from geodacat.crawl.listing import Rules, join, walk
 from geodacat.crawl.readers import READER, TIME_LIMIT, Answer, ReaderProcess
 from geodacat.databases import FORMAT, Address, is_database
 from geodacat.ids import from_ns, new_uid, now
 from geodacat.paths import extended
+from geodacat.scenes import FORMAT as SCENE
 
 MAX_PROBLEMS = 1000
 # When this many files and this share of a source are gone at once, the user is asked first.
@@ -242,6 +243,7 @@ def compare(
     gone = {
         key: row for key, row in known.items() if key not in found and not is_under(key, unlisted)
     }
+    take_in(db, gone, found.values())
     fresh = [asset for key, asset in found.items() if key not in known]
     # A file that the user's rules leave out is still there, so nothing can have come from it.
     olds = [
@@ -284,6 +286,45 @@ def compare(
         result.counts["missing"] = len(lost)
     db.execute("UPDATE source SET held = ? WHERE id = ?", (doubtful if hold else 0, source_id))
     folders.remove_empty()
+
+
+def take_in(db: sqlite3.Connection, gone: dict[str, sqlite3.Row], found: Iterable[Asset]) -> None:
+    """Files that had entries of their own and now belong to the scene they are a part of.
+
+    Their entries go, unless somebody added something to them. Those count as missing, with the
+    reason, so that nothing a user wrote disappears by itself.
+    """
+    folders = tuple(f"{a.path.lower()}/" for a in found if a.format == SCENE)
+    parts = {join(a.folder, name).lower() for a in found if a.format == SCENE for name in a.members}
+    for key in [k for k in gone if k in parts or k.startswith(folders)]:
+        row = gone.pop(key)
+        is_marked = db.execute(
+            """SELECT EXISTS (SELECT 1 FROM dataset d WHERE d.asset_id = ? AND (
+                 EXISTS (SELECT 1 FROM dataset_tag WHERE dataset_id = d.id)
+                 OR EXISTS (SELECT 1 FROM collection_item WHERE dataset_id = d.id)
+                 OR EXISTS (SELECT 1 FROM edit WHERE dataset_id = d.id)
+                 OR EXISTS (SELECT 1 FROM own_place WHERE dataset_id = d.id)))""",
+            (row["id"],),
+        ).fetchone()[0]
+        if not is_marked:
+            db.execute("DELETE FROM asset WHERE id = ?", (row["id"],))
+        elif row["state"] != "missing":
+            db.execute("DELETE FROM job WHERE asset_id = ?", (row["id"],))
+            db.execute(
+                "UPDATE asset SET state = 'missing', missing_since = ?, problem = ? WHERE id = ?",
+                (now(), "This file is now shown as a part of its satellite scene.", row["id"]),
+            )
+
+
+def sources_with_scenes(db: sqlite3.Connection) -> list[int]:
+    """Sources whose scenes were listed file by file, before GeoDaCat knew scenes."""
+    rows = db.execute(
+        """SELECT DISTINCT source_id FROM asset WHERE format <> ? AND state <> 'missing' AND (
+             path LIKE '%.SAFE/%' OR path LIKE '%.SEN3/%' OR name GLOB 'L[COTEM]0[0-9]_L*_B*'
+             OR name GLOB 'T[0-9][0-9][A-Z][A-Z][A-Z]_20*_B*')""",
+        (SCENE,),
+    )
+    return [row[0] for row in rows]
 
 
 def follow(

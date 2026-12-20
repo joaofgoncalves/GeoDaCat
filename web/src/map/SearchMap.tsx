@@ -170,6 +170,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     state.text,
     state.choices,
     state.years,
+    state.days,
     state.follow ? null : state.area,
     state.pictures,
   ]);

@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,7 +12,10 @@ Lon = Annotated[float, Field(ge=-540, le=540, allow_inf_nan=False)]
 Lat = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
 Word = Annotated[str, Field(max_length=300)]
 Relation = Literal["intersects", "within", "contains"]
-Sort = Literal["best", "name", "kind", "format", "crs", "size", "modified", "folder", "year"]
+Sort = Literal[
+    "best", "name", "kind", "format", "crs", "size", "modified", "folder", "year", "acquired",
+    "cloud",
+]  # fmt: skip
 COLUMNS = ("name", "place", "fields", "about")
 
 
@@ -61,8 +65,16 @@ class Choices(Frozen):
     position: frozenset[Word] = frozenset()
     state: frozenset[Word] = frozenset()
     tag: frozenset[Word] = frozenset()
+    mission: frozenset[Word] = frozenset()
+    level: frozenset[Word] = frozenset()
+    tile: frozenset[Word] = frozenset()
+    cloud: frozenset[Word] = frozenset()
+    hint: frozenset[Word] = frozenset()
     year_from: int | None = Field(default=None, ge=0, le=9999)
     year_to: int | None = Field(default=None, ge=0, le=9999)
+    # Both days belong to the range. Where only the year is known, the whole year must lie in it.
+    day_from: date | None = None
+    day_to: date | None = None
 
 
 class Query(Frozen):

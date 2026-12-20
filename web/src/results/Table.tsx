@@ -9,7 +9,8 @@ import {
   useRef,
 } from "react";
 import type { Item, SortKey } from "../api/client";
-import { content, crsLabel, day, fileSize, hasTable, shownName } from "../format";
+import { useResults } from "../api/queries";
+import { content, crsLabel, day, fileSize, hasTable, moment, shownName } from "../format";
 import { en } from "../i18n/en";
 import { useAccess, useFolderText } from "../network/access";
 import { dragDatasets } from "../organise/drag";
@@ -37,6 +38,12 @@ interface TableColumn {
   right?: boolean;
   /** Shown only when the table is at least this wide, in pixels. */
   from?: number;
+  /** Shown only when some of the results have it. The name of a filter. */
+  when?: "month" | "cloud";
+  /** Needs this much more when the date of recording is shown, which says more. */
+  later?: number;
+  /** Gives its place to the date of recording. */
+  unless?: "month";
 }
 
 const COLUMNS: TableColumn[] = [
@@ -45,10 +52,12 @@ const COLUMNS: TableColumn[] = [
   { key: "content", width: "minmax(136px, 1.1fr)" },
   { key: "crs", sort: "crs", width: "minmax(74px, 0.6fr)" },
   { key: "theme", width: "minmax(84px, 0.8fr)", from: 940 },
-  { key: "year", sort: "year", width: "40px", right: true, from: 1000 },
+  { key: "year", sort: "year", width: "40px", right: true, from: 1000, unless: "month" },
+  { key: "acquired", sort: "acquired", width: "82px", right: true, when: "month" },
+  { key: "cloud", sort: "cloud", width: "48px", right: true, from: 760, when: "cloud" },
   { key: "folder", sort: "folder", width: "minmax(90px, 1.5fr)" },
   { key: "size", sort: "size", right: true, width: "54px" },
-  { key: "modified", sort: "modified", right: true, width: "78px" },
+  { key: "modified", sort: "modified", right: true, width: "78px", later: 1000 },
 ];
 
 export function Table(props: ListProps) {
@@ -57,7 +66,14 @@ export function Table(props: ListProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const compact = compactRows.use();
   const width = useWidth(scroller);
-  const columns = COLUMNS.filter(({ from = 0 }) => width >= from);
+  const { facets } = useResults(0, 0);
+  const has = (facet: "month" | "cloud") => facets?.[facet]?.some(({ value }) => value !== "");
+  const columns = COLUMNS.filter(
+    ({ from = 0, later = 0, when, unless }) =>
+      width >= (has("month") ? Math.max(from, later) : from) &&
+      (!when || has(when)) &&
+      !(unless && has(unless)),
+  );
   const list = useVirtualizer({
     count: total,
     getScrollElement: () => scroller.current,
@@ -202,6 +218,14 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       <span title={item.crs_name ?? undefined}>{crsLabel(item)}</span>
       {isShown("theme") && <span>{item.theme}</span>}
       {isShown("year") && <span className="right">{item.year}</span>}
+      {isShown("acquired") && (
+        <span className="right" title={item.acquired ? moment(item.acquired) : undefined}>
+          {item.acquired ? day(item.acquired.slice(0, 10)) : item.year}
+        </span>
+      )}
+      {isShown("cloud") && (
+        <span className="right">{item.cloud !== null && `${Math.round(item.cloud)}%`}</span>
+      )}
       <span className="keep-end" title={folder}>
         <bdi>{folder}</bdi>
       </span>

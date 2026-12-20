@@ -30,7 +30,7 @@ from geodacat.databases import is_database, joined
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
-READERS = 3  # raise it when files can be read that failed before
+READERS = 4  # raise it when files can be read that failed before
 
 
 @dataclass(frozen=True)
@@ -75,12 +75,14 @@ def add(db: sqlite3.Connection, asset_id: int, priority: int = 0) -> None:
     )
 
 
-def retry_after_update(db: sqlite3.Connection) -> None:
-    """Files that an older version could not read may work now."""
+def retry_after_update(db: sqlite3.Connection) -> bool:
+    """Files that an older version could not read may work now. Says whether there was one."""
     row = db.execute("SELECT value FROM setting WHERE key = 'readers'").fetchone()
     if row is None or json.loads(row[0]) != READERS:
         retry_unreadable(db)
         db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', ?)", (json.dumps(READERS),))
+        return True
+    return False
 
 
 def retry_unreadable(db: sqlite3.Connection, source_id: int | None = None) -> int:
