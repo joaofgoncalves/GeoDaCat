@@ -183,7 +183,12 @@ class Crawler:
             self.browser.close()
 
     def is_listing(self, source_id: int) -> bool:
-        return self.listing == source_id or source_id in self.to_list
+        return source_id in self.being_listed()
+
+    def being_listed(self) -> frozenset[int | None]:
+        """Sources that are listed now or wait for it."""
+        with self.news:  # or one could be between the two
+            return frozenset({self.listing, *self.to_list})
 
     def wake(self) -> None:
         with self.news:

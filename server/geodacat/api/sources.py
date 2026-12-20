@@ -123,8 +123,8 @@ class Problems(BaseModel):
     folders: list[FolderProblem]
 
 
-def activity(row: queries.Row, crawler: RunningCrawler) -> Activity:
-    if crawler.is_listing(row["id"]):
+def activity(row: queries.Row, listed: frozenset[int | None]) -> Activity:
+    if row["id"] in listed:
         return "listing"
     if not row["online"]:
         return "idle"
@@ -137,10 +137,13 @@ def activity(row: queries.Row, crawler: RunningCrawler) -> Activity:
 
 @router.get("/sources", operation_id="listSources")
 def list_sources(catalogue: OpenCatalogue, crawler: RunningCrawler) -> list[Source]:
+    # Asked first: a scan that ends in between would otherwise be over, but with the old numbers,
+    # and the interface would not ask again for a while.
+    listed = crawler.being_listed()
     with catalogue.read() as db:
         rows = queries.sources(db)
     return [
-        Source(**row, activity=activity(row, crawler), next_scan=next_scan(row, crawler))
+        Source(**row, activity=activity(row, listed), next_scan=next_scan(row, crawler))
         for row in rows
     ]
 

@@ -220,3 +220,26 @@ def test_files_on_a_cloud_drive_are_only_listed(
     assert (source["list_only"], source["cloud_only"], source["datasets"]) == (True, 2, 0)
     client.patch(f"/api/sources/{source['id']}", json={"list_only": False})
     wait_for(lambda: client.get("/api/sources").json()[0]["datasets"] == 2)
+
+
+def test_a_scan_that_ends_meanwhile_is_not_reported_with_old_numbers(
+    client: TestClient, demo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from geodacat.catalog import queries
+
+    source = client.post("/api/sources", json={"path": str(demo)}).json()["id"]
+    wait_until_idle(client, source)
+    crawler = client.app.state.services.crawler  # type: ignore[attr-defined]
+    read = queries.sources
+
+    def ends_right_after(db: Any) -> Any:
+        found = read(db)
+        crawler.listing = None
+        return found
+
+    monkeypatch.setattr(queries, "sources", ends_right_after)
+    crawler.listing = source
+    (told,) = client.get("/api/sources").json()
+    assert told["activity"] == "listing"  # so that somebody asks again soon
+    (told,) = client.get("/api/sources").json()
+    assert told["activity"] == "idle"
