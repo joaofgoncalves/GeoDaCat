@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/health": {
@@ -3861,6 +3861,13 @@
             "type": "array",
             "title": "Projects"
           },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/Use"
+            },
+            "type": "array",
+            "title": "Used In"
+          },
           "outlined": {
             "type": "boolean",
             "title": "Outlined"
@@ -3966,6 +3973,7 @@
           "scanned_year",
           "own",
           "projects",
+          "used_in",
           "outlined",
           "siblings",
           "copies",
@@ -6753,6 +6761,30 @@
           "fits"
         ],
         "title": "Unfound"
+      },
+      "Use": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "path"
+        ],
+        "title": "Use",
+        "description": "A GIS project that uses the dataset."
       },
       "ValidationError": {
         "properties": {

@@ -3,7 +3,7 @@
 import json
 import sqlite3
 
-from geodacat.catalog import footprints, indexing
+from geodacat.catalog import footprints, indexing, uses
 from geodacat.crawl.readers import Answer, Drawing
 from geodacat.extract.model import Dataset
 from geodacat.ids import new_uid, now
@@ -53,7 +53,9 @@ def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> int
     row = db.execute(UPSERT, (new_uid(), asset_id, dataset.layer, facts, *values)).fetchone()
     footprints.store(db, row[0], dataset.shape())
     placing.after_scan(db, row[0])
-    if dataset.kind == "table" or dataset.placement == "empty":
+    if dataset.kind == "project":
+        uses.store(db, row[0], dataset.facts)
+    if dataset.kind in ("table", "project") or dataset.placement == "empty":
         db.execute("DELETE FROM preview WHERE dataset_id = ?", (row[0],))
     else:
         db.execute(

@@ -1436,6 +1436,8 @@ export interface components {
             own: components["schemas"]["Edit"];
             /** Projects */
             projects: components["schemas"]["Membership"][];
+            /** Used In */
+            used_in: components["schemas"]["Use"][];
             /** Outlined */
             outlined: boolean;
             /** Siblings */
@@ -2439,6 +2441,18 @@ export interface components {
             path: string;
             /** Fits */
             fits: number;
+        };
+        /**
+         * Use
+         * @description A GIS project that uses the dataset.
+         */
+        Use: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
         };
         /** ValidationError */
         ValidationError: {

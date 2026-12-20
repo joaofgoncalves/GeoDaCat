@@ -105,6 +105,7 @@ def use_own_temporary_folder() -> None:
     if problem:
         raise ctypes.WinError(problem)
     os.environ["TMP"] = os.environ["TEMP"] = str(folder)
+    tempfile.tempdir = None  # a library may have asked for the folder before
 
 
 def crash_quietly() -> None:

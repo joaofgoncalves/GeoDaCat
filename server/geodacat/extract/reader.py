@@ -11,14 +11,14 @@ from xml.sax.saxutils import escape
 
 from osgeo import gdal, osr
 
-from geodacat.extract import clouds, meshes
+from geodacat.extract import borrowed, clouds, drawings, meshes, projects
 from geodacat.extract.model import Dataset, NotSpatial
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
 from geodacat.formats import BY_NAME, Format
 from geodacat.paths import extended, openable
-from geodacat.preview.image import NoPreview, Output, Picture
+from geodacat.preview.image import NoPreview, Output, Picture, encode
 from geodacat.preview.raster import draw as draw_raster
 from geodacat.preview.solid import draw as draw_solid
 from geodacat.preview.vector import draw as draw_vector
@@ -158,6 +158,13 @@ OWN_READERS: dict[str, Callable[[Path, Format], list[Dataset]]] = {
     "E57": clouds.read_e57,
     "CityJSON": meshes.read_city,
     "3D Tiles": meshes.read_tiles,
+    "QGIS project": projects.read_project,
+    "ArcGIS project": projects.read_project,
+    "ArcMap document": projects.read_project,
+    "DWG": drawings.read_dwg,
+    "IFC": drawings.read_ifc,
+    "ECW": borrowed.read_borrowed,
+    "MrSID": borrowed.read_borrowed,
     **dict.fromkeys(("Wavefront OBJ", "PLY", "STL", "glTF"), meshes.read_mesh),
 }
 
@@ -203,8 +210,19 @@ def draw_preview(
     fmt = BY_NAME[format_name]
     if kind in ("pointcloud", "mesh"):
         return draw_solid(path, format_name, output, crs)
+    if format_name in borrowed.PLUGINS:
+        small, file = borrowed.reduced(path, format_name, output)
+        try:
+            return draw_raster(small, path.stem, output, on_network=False, crs=crs)
+        finally:
+            small = None  # or Windows does not let the file go
+            file.unlink(missing_ok=True)
+    if format_name == "DWG":
+        return Picture(encode(drawings.dwg_picture(path), output))
+    if fmt.reads == "own":
+        raise NoPreview("GeoDaCat reads the description of this file, but cannot draw it.")
     ds = open_dataset(path, fmt)
-    if kind == "vector":
+    if kind in ("vector", "cad"):
         source = ds.GetLayerByName(layer) if layer else ds.GetLayer(0)
         if source is None:
             raise NoPreview("The layer is no longer in the file.")

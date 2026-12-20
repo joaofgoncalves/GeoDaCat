@@ -57,6 +57,14 @@ FORMATS = (
     Format("glTF", (".glb", ".gltf"), "own"),
     Format("CityJSON", (".city.json", ".city.jsonl"), "own"),
     Format("3D Tiles", (), "own"),
+    Format("QGIS project", (".qgz", ".qgs"), "own"),
+    Format("ArcGIS project", (".aprx", ".mapx", ".lyrx"), "own"),
+    Format("ArcMap document", (".mxd",), "own"),
+    Format("DXF", (".dxf",), "vector"),
+    Format("DWG", (".dwg",), "own"),
+    Format("IFC", (".ifc",), "own"),
+    Format("ECW", (".ecw",), "own"),
+    Format("MrSID", (".sid",), "own"),
 )
 
 BY_NAME = {f.name: f for f in FORMATS}

@@ -39,6 +39,8 @@ export function content(item: Item): string {
   }
   const count = item.feature_count;
   if (item.kind === "pointcloud") return count === null ? "" : en.content.points(compact(count));
+  if (item.kind === "project") return en.content.layers(count ?? 0);
+  if (item.kind === "cad") return count === null ? "" : en.content.objects(compact(count));
   if (item.kind === "mesh") return count === null ? "" : en.content.triangles(compact(count));
   if (item.kind === "table") return count === null ? "" : en.content.rows(count);
   const shape = (item.geometry_type ?? "").replace(/^Multi /, "").replace(/ [ZM]+$/, "");
@@ -56,8 +58,8 @@ export function compact(value: number): string {
   return `${Number((value / size).toPrecision(3))} ${unit}`;
 }
 
-export const hasTable = (item: Pick<Item, "kind">) =>
-  item.kind === "vector" || item.kind === "table" || item.kind === "cad";
+export const hasTable = (item: Pick<Item, "kind" | "format">) =>
+  item.kind === "vector" || item.kind === "table" || item.format === "DXF";
 
 export function folderOf(item: Item): string {
   const inside = item.path.split("/").slice(0, -1).join(" / ");

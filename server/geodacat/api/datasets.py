@@ -89,6 +89,14 @@ class Membership(BaseModel):
     trail: list[str]
 
 
+class Use(BaseModel):
+    """A GIS project that uses the dataset."""
+
+    uid: str
+    name: str
+    path: str
+
+
 class Details(Item):
     full_path: str
     network_path: str | None  # the same for other computers
@@ -105,6 +113,7 @@ class Details(Item):
     scanned_year: int | None
     own: Edit  # what users said themselves
     projects: list[Membership]
+    used_in: list[Use]
     outlined: bool
     siblings: list[Sibling]
     copies: list[Copy]

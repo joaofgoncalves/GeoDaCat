@@ -98,7 +98,7 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
     )
     own_theme = row["own_theme"]
     about = [
-        *(name for (name,) in tags), row["description"], row["credit"],
+        *(name for (name,) in tags), row["description"], row["credit"], facts.get("title"),
         found_theme if own_theme is None else own_theme, row["kind"], row["format"],
         *BY_NAME_SUFFIXES.get(row["format"], ()),
         row["crs_code"], row["crs_name"], row["geometry_type"], *bands[:50],
@@ -107,7 +107,15 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
     texts = (
         with_words(f"{row['title']} {full_name}" if row["title"] else full_name),
         with_words(" / ".join([row["source"], *folders])),
-        " ".join(f["name"] for f in facts.get("fields", [])),
+        # What is in it: the fields of a table, the layers of a project or drawing.
+        " ".join(
+            str(part["name"])
+            for part in (
+                *facts.get("fields", []),
+                *facts.get("layers", []),
+                *facts.get("kinds", []),
+            )
+        )[:MAX_ABOUT],
         "\n".join(part for part in about if part)[:MAX_ABOUT],
     )
     for table in ("search_words", "search_parts"):

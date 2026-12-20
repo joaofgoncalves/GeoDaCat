@@ -2982,3 +2982,49 @@ a.button {
   text-decoration: underline;
   background: none;
 }
+
+/* ---------- GIS projects ---------- */
+
+.project-layers li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--canvas);
+}
+
+.project-layers svg {
+  margin-top: 2px;
+  color: var(--text-quiet);
+}
+
+.project-layers .known svg {
+  color: var(--good);
+}
+
+.project-layers .missing svg {
+  color: var(--bad);
+}
+
+.project-layers .outside svg {
+  color: var(--warn);
+}
+
+.project-layers small {
+  display: block;
+  color: var(--text-quiet);
+  overflow-wrap: anywhere;
+}
+
+.project-layers button {
+  min-height: 0;
+  padding: 0;
+  font-weight: 500;
+  color: var(--accent);
+  text-align: left;
+  background: none;
+}
+
+.project-layers button:hover {
+  text-decoration: underline;
+}

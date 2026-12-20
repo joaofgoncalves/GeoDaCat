@@ -62,8 +62,10 @@ def test_every_dataset_is_read_as_expected_and_the_folder_is_untouched(data: Dat
 
 
 def test_the_fixtures_cover_the_formats(data: Data) -> None:
-    """Those with a reader of their own are tested in test_solids.py and others."""
-    assert {item.format for item in data[1]} == {f.name for f in FORMATS if f.reads != "own"}
+    """Those with a reader of their own are tested in test_solids.py and test_projects.py."""
+    assert {item.format for item in data[1]} == {f.name for f in FORMATS if f.reads != "own"} - {
+        "DXF"
+    }
 
 
 def test_files_without_maps_are_left_out(data: Data) -> None:

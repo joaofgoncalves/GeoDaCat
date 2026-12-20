@@ -1,14 +1,19 @@
 """Facts about vector layers and tables. Runs only in a worker process."""
 
+import itertools
+import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 from osgeo import ogr, osr
 
 from geodacat.extract.crs import read_crs
+from geodacat.extract.drawings import version_name
 from geodacat.extract.model import MAX_ITEMS, Dataset, placed, short_metadata
 from geodacat.formats import Format
 from geodacat.geometry import place
+from geodacat.paths import extended
 
 MAX_LAYERS = 1000
 LONGITUDE = "lon,long,longitude,lng,x_wgs84,lon_dd"
@@ -63,13 +68,40 @@ def describe(layer: Any, path: Path, fmt: Format) -> Dataset:
         crs = read_crs(wgs84)
         facts["crs_assumed"] = True
     facts["extent"] = [*corners[0], *corners[2]] if corners else None
+    if fmt.name == "DXF":
+        facts |= about_dxf(path, layer)
     return Dataset(
-        kind="vector",
+        kind="cad" if fmt.name == "DXF" else "vector",
         geometry_type=geometry_name(layer, kind),
         facts=facts,
         **placed(place(corners, crs.key if crs else None), crs),
         **common,
     )
+
+
+UNITS = {1: "inches", 2: "feet", 4: "millimetres", 5: "centimetres", 6: "metres", 7: "kilometres"}
+
+
+def about_dxf(path: Path, layer: Any) -> dict[str, Any]:
+    """The names that the drawing gives to its layers, its units, and who can open it."""
+    with Path(extended(path)).open("rb") as file:
+        start = file.read(200_000).decode("latin-1").replace("\r\n", "\n")
+
+    def said(variable: str) -> str:
+        found = re.search(rf"\${variable}\s*\n\s*\d+\s*\n\s*([^\n]*)", start)
+        return found[1].strip() if found else ""
+
+    names: Counter[str] = Counter()
+    layer.ResetReading()
+    for feature in itertools.islice(iter(layer.GetNextFeature, None), 100_000):
+        names[feature.GetFieldAsString("Layer")] += 1
+    layer.ResetReading()
+    units = said("INSUNITS")
+    return {
+        "version": version_name(said("ACADVER")) or None,
+        "units": UNITS.get(int(units)) if units.isdigit() else None,
+        "kinds": [{"name": name, "count": n} for name, n in names.most_common(200)],
+    }
 
 
 def extent_corners(layer: Any) -> list[tuple[float, float]]:

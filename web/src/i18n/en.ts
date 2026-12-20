@@ -594,6 +594,8 @@ export const en = {
     rows: (n: number) => (n === 1 ? "1 row" : `${number(n)} rows`),
     points: (n: string) => `${n} points`,
     triangles: (n: string) => `${n} triangles`,
+    objects: (n: string) => `${n} objects`,
+    layers: (n: number) => (n === 1 ? "1 layer" : `${number(n)} layers`),
     shapes: {
       Point: ["point", "points"],
       "Line String": ["line", "lines"],
@@ -681,6 +683,21 @@ export const en = {
       offline: "The folder is not reachable at the moment.",
       assumed: "The file names no coordinate system. Degrees (WGS 84) are assumed.",
     },
+    project: {
+      layers: "Layers",
+      usedIn: "Used in GIS projects",
+      missing: (n: number) =>
+        n === 1
+          ? "1 layer of this project is not there any more."
+          : `${number(n)} layers of this project are not there any more.`,
+      status: {
+        known: "In the catalogue",
+        outside: "There, but not in the catalogue",
+        missing: "Not there",
+        unknown: "On a drive that was not asked",
+        elsewhere: "Not a file",
+      },
+    },
     facts: "Properties",
     metadata: "Metadata",
     original: "Show the original file",
@@ -709,6 +726,9 @@ export const en = {
       measures: "Size",
       classes: "Classes",
       objects: "Objects",
+      contents: "Content",
+      title: "Title",
+      units: "Units",
       colours: "Colours",
       textures: "Pictures",
       tiles: "Tiles",

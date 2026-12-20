@@ -4,6 +4,7 @@ import json
 import sqlite3
 from typing import Any
 
+from geodacat.catalog import uses
 from geodacat.network.shares import network_path
 from geodacat.organise import edits, projects
 
@@ -69,6 +70,9 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
         return None
     found = dict(row)
     found["facts"] = json.loads(found["facts"])
+    if found["kind"] == "project":
+        found["facts"]["layers"] = uses.layers(db, found["facts"])
+    found["used_in"] = uses.projects_with(db, found["id"])
     found["own"] = edits.of(db, found["id"])
     found["projects"] = projects.of_dataset(db, found["id"])
     found["tags"] = [

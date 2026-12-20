@@ -28,6 +28,7 @@ import { Fold, useFold } from "../ui/Fold";
 import { KindIcon } from "../ui/KindIcon";
 import { LargePreview } from "./LargePreview";
 import { Own } from "./Own";
+import { missingLayers, ProjectLayers } from "./ProjectLayers";
 
 const t = en.details;
 const SHORT_LIST = 60;
@@ -120,11 +121,21 @@ function Content({ dataset }: { dataset: Details }) {
       )}
       <Notices dataset={dataset} />
       <Own dataset={dataset} />
+      {dataset.kind === "project" && (
+        <Section
+          id="layers"
+          title={`${t.project.layers} (${number(dataset.feature_count ?? 0)})`}
+          open
+        >
+          <ProjectLayers dataset={dataset} />
+        </Section>
+      )}
       <Facts dataset={dataset} />
       <Documents dataset={dataset} />
       <Fields dataset={dataset} />
       <Bands dataset={dataset} />
       <Siblings dataset={dataset} />
+      <UsedIn dataset={dataset} />
       <Copies dataset={dataset} />
       <Files dataset={dataset} />
     </div>
@@ -175,7 +186,7 @@ function Preview({ dataset }: { dataset: Details }) {
       </figure>
     );
   }
-  if (dataset.kind === "table" || dataset.placement === "empty") return null;
+  if (["table", "project"].includes(dataset.kind) || dataset.placement === "empty") return null;
   return (
     <p className="preview none quiet">
       {dataset.preview === "waiting"
@@ -201,6 +212,8 @@ function Notices({ dataset }: { dataset: Details }) {
   else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);
   else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
+  const gone = missingLayers(dataset);
+  if (gone > 0) found.push(t.project.missing(gone));
   return (
     <>
       {found.map((text) => (
@@ -252,7 +265,12 @@ function Section({ id, title, open = false, children }: SectionProps) {
 }
 
 const countName = ({ kind }: Details) =>
-  kind === "pointcloud" ? t.rows.points : kind === "mesh" ? t.rows.triangles : t.rows.features;
+  ({
+    pointcloud: t.rows.points,
+    mesh: t.rows.triangles,
+    cad: t.rows.objects,
+    project: t.project.layers,
+  })[kind as string] ?? t.rows.features;
 
 interface Share {
   name: string;
@@ -261,7 +279,7 @@ interface Share {
 
 /** What only point clouds and 3D models have. */
 function solidRows({ kind, facts, position }: Details): [string, ReactNode][] {
-  if (kind !== "pointcloud" && kind !== "mesh") return [];
+  if (["raster", "vector", "table"].includes(kind)) return [];
   const metres = (value: number) => `${Number(value.toFixed(2)).toLocaleString("en-GB")} m`;
   const range = facts.heights as [number, number] | null | undefined;
   const size = facts.size as number[] | undefined;
@@ -275,12 +293,17 @@ function solidRows({ kind, facts, position }: Details): [string, ReactNode][] {
     [t.rows.heights, range && `${metres(range[0])} to ${metres(range[1])}`],
     [t.rows.measures, size && position !== "located" && size.map(metres).join(" × ")],
     [t.rows.classes, classes.map((c) => `${c.name} ${percent(c.share)}`).join(", ")],
-    [t.rows.objects, kinds.map((k) => `${k.name} ${number(k.count)}`).join(", ")],
+    [
+      kind === "cad" ? t.rows.contents : t.rows.objects,
+      kinds.map((k) => `${k.name} ${number(k.count)}`).join(", "),
+    ],
     [t.rows.colours, kind === "pointcloud" && facts.has_colours === true && t.hasColours],
     [t.rows.textures, (facts.textures as number) || null],
     [t.rows.tiles, tiles ? t.tiles(tiles, facts.levels as number) : null],
     [t.rows.scans, (facts.scan_count as number) || null],
     [t.rows.version, facts.version as string | null],
+    [t.rows.title, facts.title as string | null],
+    [t.rows.units, facts.units as string | null],
     [t.rows.software, facts.software as string | null],
   ];
 }
@@ -439,6 +462,28 @@ function Siblings({ dataset }: { dataset: Details }) {
           <li key={other.uid}>
             <button type="button" onClick={() => dispatch({ do: "select", uid: other.uid })}>
               <KindIcon kind={other.kind} /> {other.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function UsedIn({ dataset }: { dataset: Details }) {
+  const [, dispatch] = useAppState();
+  if (dataset.used_in.length === 0) return null;
+  return (
+    <Section id="used" title={`${t.project.usedIn} (${number(dataset.used_in.length)})`} open>
+      <ul className="siblings">
+        {dataset.used_in.map((project) => (
+          <li key={project.uid}>
+            <button
+              type="button"
+              title={project.path}
+              onClick={() => dispatch({ do: "select", uid: project.uid })}
+            >
+              <KindIcon kind="project" /> {project.name}
             </button>
           </li>
         ))}
