@@ -6,9 +6,11 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 
 ## Read before you start
 
-1. `docs/SPEC.md`: what the product must do.
-2. `docs/plan/ROADMAP.md` and the card for your task in `docs/plan/M*.md`.
-3. `docs/adr/`: settled decisions. Do not reopen one without the maintainer.
+1. `docs/agents/state.md`: where the work stands, what comes next, how the maintainer likes to work.
+2. `docs/SPEC.md`: what the product must do.
+3. `docs/plan/ROADMAP.md` and the card for your task in `docs/plan/M*.md`.
+4. `docs/adr/`: settled decisions. Do not reopen one without the maintainer.
+5. For the map composer (M15 to M20): `docs/agents/map-composer.md`.
 
 ## Rules the code must always keep
 
@@ -18,6 +20,16 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 4. **Do not open cloud-only files** (OneDrive placeholders). Opening downloads them.
 5. **Scanned facts and user edits are stored apart.** A rescan never overwrites a user edit.
 6. **Listen on 127.0.0.1 unless network access is switched on**, and check `Host` and `Origin` on every request. `api/security.py` decides who may do what (ADR 12). What only the host may do needs `Depends(host_only)`.
+
+## The maintainer's computer
+
+You work on a computer that is in use. These limits hold even when a test would be easier without them.
+
+1. **Leave the installed GeoDaCat alone:** its process, port 8737 and its data in `%LOCALAPPDATA%\GeoDaCat`. Stop only programs that you started yourself.
+2. **Use invented data** (`scripts/demo_data.py`, `scripts/demo_scenes.py`, `server/tests/fixtures.py`). Do not scan or open the maintainer's own folders or cloud drives unless asked to.
+3. **Nothing leaves the computer:** no push, no release, no upload before the maintainer gives the address of the repository. No names, e-mail addresses or paths of real people in code, commits or requests.
+4. **Do not change Windows:** no firewall rules, no answers to questions for administrator rights, no listening on real network addresses.
+5. **QGIS** may be started only with a profile folder of its own (`--profiles-path`).
 
 ## Commands
 
@@ -30,10 +42,15 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 | `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data for trying things |
 | `GEODACAT_TEST_POSTGRES=FOLDER` before the tests | Also runs the tests that need PostgreSQL, with the programs in that folder (conda-forge package `postgresql`) |
 | `pixi run python scripts/measure.py` | Times searches on an invented catalogue of 100,000 datasets against the targets |
+| `pixi run python scripts/e2e_server.py build/try 8748` | Server for trying things by hand, with a visitor from "another computer" at `127.0.0.2` |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |
 | `pixi run package` | Builds the installer into `dist/` |
 | `pixi run package-test` | Installs, starts, checks and uninstalls that installer |
+
+Checks run side by side already, in about 100 seconds. Do not start two full runs at once. While working, run only the tests of your part: `pixi run pytest server/tests/composer -n 4`, `npx vitest run src/composer` or `npx playwright test composer` in `web/` (after `pixi run web-build`, because browser tests use the built pages). When you pipe the output of a check, use `set -o pipefail`, or a failure goes unnoticed.
+
+Some tests start reader processes with lowered rights, local servers and Edge. If they fail only inside the sandbox of your tool, ask for permission to run them outside it instead of changing them.
 
 ## Layout
 
@@ -52,6 +69,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 - **Satellite products:** `scenes.py` knows their names, which files make one scene and what the bands are, without opening anything. `extract/scenes.py` opens them as one raster. A new product needs a rule in `RULES`, perhaps a pattern in `GROUPS`, and a case in `test_scenes.py`.
 - **Handing on data:** `export/records.py` says what a list knows about a dataset; each format is one function there. `export/orders.py` runs copies, `extract/handing.py` writes them in a reader process. The STAC API (`api/stac.py`) follows a public standard, so its answers must not change shape.
 - **Search:** `search/engine.py` answers every question about many datasets from memory (ADR 10). A new filter needs a column in `search/snapshot.py`, a name in `FACETS` and `Choices`, and a label in `en.ts`. Raise `VERSION` in `catalog/indexing.py` when the rules for themes, years or texts change.
+- **Map composer:** the document in `composer/model.py` is the contract between server and web (ADR 15). `composer/draw.py` is the only file that knows Cairo (ADR 14); it draws the picture on the screen and every export, so never draw a page element a second time in the browser. Reader processes prepare the layers, the drawing process opens no user data. Addresses and terms of basemaps live in one module (ADR 16). In the web part, `src/map/` is the search map and `src/composer/` the composer.
 - **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else; the exception is `repair/`, on the user's word.
 - **What users add** lives in tables of its own (ADR 13). Change them only inside `organise.changes.recorded(...)`, so that it can be undone. A new column there also belongs into `changes.TABLES` and the triggers of a new migration. What the user may read as an explanation is raised as `errors.Refused`.
 - **Searching for changes of one's own:** `revision.number` counts changes of datasets, `revision.marks` those of tags, projects and texts. A search loads only what is out of date.
@@ -62,7 +80,8 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 ## How to work
 
 - One task card, one branch (`task/M1-03-short-name`), one pull request. Change only the files the card allows; if you need others, say so in the card first.
-- Set the card's status and owner when you start. When you stop, fill in its handover notes: what is done, what is left, what surprised you.
+- Set the card's status and owner when you start. When you stop, fill in its handover notes: what is done, what is left, what surprised you. Then bring `docs/agents/state.md` up to date.
+- One agent may take a whole milestone on one branch (`milestone/M15`), with a commit for each card. Two agents at the same time need cards that share no files.
 - Add a test with each behaviour change. Test fixtures are generated by code and stay small. Never commit real datasets or paths from someone's computer.
 - A new dependency needs a reason in the pull request and a licence compatible with Apache-2.0. The installer as a whole is under GPL-3.0 (ADR 7); `scripts/third_party.py` stops the build on parts that do not fit.
 - Record a decision that others must follow as a short file in `docs/adr/`.

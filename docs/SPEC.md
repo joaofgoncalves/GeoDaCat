@@ -107,6 +107,19 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 - **STAC API** at `/stac`, read-only: a collection per source, an item per dataset with a place, search by area, date, source and id ([STAC API 1.0](https://github.com/radiantearth/stac-api-spec)).
 - **Search area from a file:** one outline around all shapes of a GeoJSON, KML, GPX, GeoPackage, FlatGeobuf, GML or zipped shapefile. The file is read by a protected process and deleted at once.
 
+### Map composer
+
+Planned for M15 to M20 ([roadmap](plan/ROADMAP.md), [design](agents/map-composer.md)). Until a milestone is done, this says what it has to do.
+
+- **Purpose:** a finished map from datasets of the catalogue, by people who may not know GIS programs. Figures for papers and reports come first.
+- **Layers:** rasters, vector layers, database tables, DXF and footprints of datasets, drawn in the order of a list that can be rearranged, each with its own transparency. Formats that can only be described (DWG, IFC) or that are not flat (point clouds, models) take part with their footprint.
+- **Styles:** GeoDaCat chooses a fitting one by the kind of data. Rasters: stretched, in steps, by classes, as a combination of bands, as an index or as relief, with ramps made for sequential, diverging, cyclic or categorical data. Vectors: one symbol, categories or steps, with lines, fills, patterns, point shapes and labels.
+- **Page:** A5 to A0, Letter, Tabloid, 16:9, square, common widths of journal figures or an own size. Title, text, legend, scale bar, scale, north arrow, sources, logo and coordinate grid are placed freely, snap to each other, and keep their corner when the size changes. Up to four maps, and insets at given positions.
+- **Map:** any coordinate system; a round scale, true at the centre; zoom and fit to a layer.
+- **Basemaps:** streets, light grey, dark, satellite, relief, and an outline without internet, from services that allow printing ([ADR 16](adr/0016-basemaps-for-print.md)).
+- **Export:** PDF and SVG with sharp lines and text; PNG, TIFF and JPEG in a chosen resolution. Problems are listed before. Screen and file come from the same drawing code ([ADR 14](adr/0014-one-drawing-engine.md)).
+- **Maps are saved** in the catalogue by themselves ([ADR 15](adr/0015-maps-are-documents.md)). Others on the network may make and export them, unless changes are limited to this computer; then they may look at saved maps and export them.
+
 ### Opening data
 
 - **On the host:** "Open folder" shows the file selected in Explorer.

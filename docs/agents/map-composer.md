@@ -1,0 +1,189 @@
+# The map composer
+
+The design behind milestones M15 to M20. Read this before you take one of their cards. What the product must do is in the [specification](../SPEC.md#map-composer), what is settled in ADR [14](../adr/0014-one-drawing-engine.md), [15](../adr/0015-maps-are-documents.md) and [16](../adr/0016-basemaps-for-print.md).
+
+## Who it is for
+
+Someone who found data in GeoDaCat and needs a figure for a paper or report, and who may never have opened a GIS. Papers and reports come first: A5 to A4, exact millimetres, 300 to 600 dpi, sharp PDF. Posters, slides and technical maps work too, but lose when there is a conflict.
+
+Four rules decide most questions:
+
+1. **The page is never empty.** A new map starts from a template, with the layers ordered, coloured and fitted. Every later step improves something that already looks right.
+2. **No modes.** Dragging inside the map moves the map. Dragging an element moves the element. There is no "move content" tool as in QGIS and ArcGIS Pro.
+3. **Four to six main settings for each thing.** The rest is under "More". If a setting needs an explanation, look for a better default first.
+4. **What you see is what you export.** Screen and file come from the same drawing code (ADR 14). Never draw a page element a second time in the browser.
+
+Words in the interface: *map*, *layer*, *page*, *legend*, *inset*, *steps* (graduated), *categories*, *blend*. Avoid: frame, layout, symbology, renderer, denominator, graticule, choropleth.
+
+## The window
+
+```
+┌ ‹ Maps ─ Flood risk Minho ───────── Undo Redo ── Saved ── [Export] ┐
+│ LAYERS   [+] │                              │ ROADS               │
+│ ≡ ☑ Roads    │   ┌──────────────────────┐   │ Colour by  one ▾    │
+│ ≡ ☑ Parcels  │   │ Title                │   │ Colour     ■        │
+│ ≡ ☑ DTM 2019 │   │ ┌───────────┬──────┐ │   │ Width      ─●── 0.4 │
+│   Basemap ▾  │   │ │           │Inset │ │   │ Line       ──── ▾   │
+│              │   │ │   map     ├──────┤ │   │ Transparency ●──    │
+│ ON THE PAGE  │   │ │           │Legend│ │   │ ▸ Labels            │
+│ Title        │   │ └───────────┴──────┘ │   │ ▸ More              │
+│ Legend  [+]  │   │ scale   N    sources │   │                     │
+│ Page A4 ▾    │   └──────────────────────┘   │                     │
+└─────────── 1 : 25 000 ▾ ── Fit ── 85 % ────────────────────────────┘
+```
+
+- **It takes the place of the three columns** in the same window. The toolbar gets a switch "Data | Maps". The address `?map=UID` opens a map, so Back and Reload work (`state/address.ts`).
+- **Left:** layers, top first as they are drawn; below them what stands on the page; then the page itself. A click selects, and the settings on the right follow. Panels close as in the rest of the program (`shell/layout.tsx`).
+- **Middle:** the page at true proportions on grey, with its margin as a thin line. `Ctrl` and wheel zoom the page, the wheel over the map zooms the map.
+- **Right:** settings of what is selected. Nothing selected shows the page.
+- **Keyboard:** arrow keys move the selected element by 1 mm, with Shift by 10 mm. `Ctrl+Z`, `Ctrl+Y`, `Ctrl+D` (duplicate), `Delete`. Layers move with `Alt` and the arrow keys. Every drag needs a keyboard way, because the accessibility check asks for it.
+- **The interface has a dark look, the page has not.** The page is always shown as it will be printed.
+
+## The document
+
+One JSON document per map, defined by Pydantic models in `server/geodacat/composer/model.py`. The TypeScript types come from them with `pixi run contract`. Lengths on the page are millimetres, sizes of text are points, colours are `#rrggbb`, opacity runs from 0 to 1.
+
+```jsonc
+{
+  "version": 1,
+  "page": {"size": "A4", "width": 297, "height": 210, "margin": 10, "background": "#ffffff"},
+  "font": "Segoe UI",
+  "layers": [                            // the first is drawn last, on top
+    {
+      "id": "l1", "kind": "vector", "dataset": "UID", "name": "Roads",
+      "visible": true, "opacity": 1, "blend": "normal", "in_legend": true,
+      "style": {
+        "line": {"colour": "#7a3b12", "width": 0.4, "dash": "solid", "casing": null},
+        "by": null,                      // or categories, or steps
+        "label": null
+      }
+    },
+    {
+      "id": "l2", "kind": "raster", "dataset": "UID", "name": "Elevation",
+      "visible": true, "opacity": 1, "blend": "normal", "in_legend": true,
+      "style": {"look": "stretched", "band": 1, "ramp": "batlow", "reverse": false,
+                "low": 0, "high": 1200, "centre": null, "steps": null}
+    },
+    {"id": "base", "kind": "basemap", "basemap": "grey", "labels": true, "opacity": 1}
+  ],
+  "frames": [
+    {
+      "id": "main", "role": "main",
+      "box": {"anchor": "top-left", "dx": 0, "dy": 14, "width": 200, "height": 160},
+      "crs": null,                       // null: chosen automatically
+      "centre": [-8.42, 41.55],          // longitude, latitude, so that it survives another system
+      "scale": 25000,
+      "linked_to": null,                 // the id of a frame with the same centre and scale
+      "hidden": [],                      // layers left out of this frame
+      "border": true, "grid": null
+    }
+  ],
+  "elements": [
+    {"id": "e1", "kind": "title", "text": "Flood risk", "size": 16,
+     "box": {"anchor": "top-left", "dx": 0, "dy": 0, "width": null, "height": null}},
+    {"id": "e2", "kind": "scale_bar", "frame": "main", "look": "blocks",
+     "box": {"anchor": "bottom-left", "dx": 0, "dy": 0, "width": null, "height": null}}
+  ]
+}
+```
+
+- **Positions hang on an anchor:** one of nine points of the area inside the margins, plus an offset towards the middle of the page. `null` as width or height means "as large as the content". While something is dragged, the nearest anchor is chosen on release. So a legend at the bottom right stays there when A4 becomes A3.
+- **A new page size keeps all sizes in millimetres** and stretches only the main map, or all maps in equal parts when there are several. Offer "Enlarge everything" (text and lines grow along) as a button, not as the default.
+- **`version`** rises when an old document has to be changed on loading. Write one function per step from version to version, and keep a document of every released version as a test.
+- **Unknown datasets:** a layer also keeps `name` and the last known path. If the dataset has left the catalogue, the layer stays, says so, and offers "Choose replacement".
+
+## From document to page
+
+```
+ document ─► frames: centre, scale, system ─► view of each frame
+                                                  │
+   per layer and frame, in a reader process       ▼
+   raster: warp, style ─► RGBA pixels        "prepared" file in the folder of the readers
+   vector: select, project, clip, thin ─► shapes in mm of the frame
+                                                  │
+   in the drawing process                         ▼
+   map body ─► picture   elements ─► SVG    page ─► PDF, SVG, strips of pixels
+```
+
+**Prepare** (`composer/prepare.py`, runs in a reader process, so ADR 9 and the time limits hold):
+
+- Rasters go through `preview/view.py`. `View.on_map` warps to `MERCATOR` today. Give it the target system, and let `View.tile` and the composer share one function that returns the pixels of a window.
+- Vectors are projected, clipped to the frame with a small margin, and thinned to 0.1 mm for the screen and 0.02 mm for export. They are stored as arrays of coordinates in millimetres from the top left corner of the frame, with the position of every part, the class of every shape and the text of its label.
+- The cache key is the dataset with the date and size of its file, the view, the resolution, and only those parts of the style that change what is read (field, breaks, band, ramp). Colour, width, order and opacity of vectors are not part of it, so changing them is instant.
+- Drafts stop after 2 seconds or 100,000 shapes and say so. Exports read everything, with the time limit of `export/orders.py`.
+
+**Draw** (`composer/draw.py`): the only file that knows Cairo. It gets prepared layers and lengths in millimetres and never opens user data.
+
+**Answer quickly:** a frame request carries a number. When a newer one for the same frame is waiting, the older one is dropped before it starts. The browser moves and scales the last picture until the new one is there.
+
+**Limits:** at most 200 million pixels on a page, 30 layers, 6 frames. PDF pictures at most 300 dpi unless the user wants more; lines and text are not affected.
+
+## The coordinate system of a map
+
+Automatic, in this order: the system of the top layer that is projected in metres and covers the view; the UTM zone for views up to 6 degrees wide (`pyproj.database.query_utm_crs_info`); a Lambert or Albers projection around the view for a continent; Equal Earth for the world. The user sees its name with "Change", which offers these and the search for EPSG codes.
+
+**Scale** is true at the centre of the frame, measured on the ellipsoid (`geometry.ground_size`). Where it differs by more than 2 % at the edges, the scale bar says "at the centre", as `preview/layout.py` already does.
+
+## Colours and defaults
+
+`composer/colours.py` holds the ramps as data: name, family, colours, source, licence, whether it is safe for colour blindness. Families: sequential, diverging, cyclic, categorical.
+
+| Source | Licence | Use |
+|---|---|---|
+| [ColorBrewer](https://colorbrewer2.org) | Apache-style | Sequential, diverging, categorical. Needs its credit line in `licenses` |
+| [Crameri's scientific colour maps](https://www.fabiocrameri.ch/colourmaps/) | MIT | batlow, oslo, lapaz, vik, roma, bukavu, romaO |
+| viridis, magma, cividis | CC0 | Sequential |
+| Okabe-Ito | published for free use | Categorical, up to 8 |
+
+`composer/suggest.py` chooses the first look from what the catalogue knows (`preview/raster.is_elevation`, `catalog/themes.py`, units, band meanings, name, value range):
+
+| Data | First look |
+|---|---|
+| Elevation | Land colours with relief |
+| Slope | Sequential, light to dark, from 0 |
+| Aspect | Cyclic, 0 to 360 |
+| Satellite scene | Natural colours; otherwise the first of `View.looks()` |
+| NDVI and other indices | Their usual ramp and fixed range |
+| Difference, change, anomaly; or values on both sides of 0 with a name that suggests it | Diverging, centred on 0 |
+| Temperature | Sequential from blue to red without green |
+| Precipitation, water depth | Sequential, white to blue |
+| Colour table in the file | That table |
+| Few whole numbers | Categories; official colours for CORINE and ESA WorldCover when all values fit |
+| Anything else | viridis |
+| Points, lines, areas | One colour each from a fixed row, never the same twice in a map; areas with light fill and darker outline |
+
+Draw order: points, lines, areas, rasters, basemap. A relief layer above another raster blends with "multiply".
+
+Steps: equal, quantiles, natural breaks (Fisher-Jenks on at most 5,000 values), round numbers. Standard is natural breaks with 5 steps; at most 9. Categories: the 12 most frequent values, the rest as "Other" in grey.
+
+## Labels
+
+One field per layer. Points: right above, then the other corners. Lines: along the middle, one per line. Areas: at `representative_point`, only when the text fits the area or the area is the largest of its kind. Larger things first. A label that would cover another one is left out, and the settings say how many were. No manual placing at first.
+
+## Basemaps
+
+See [ADR 16](../adr/0016-basemaps-for-print.md) for services, terms and credits. They are fetched by the server process, because readers have no internet. Streets, grey and dark are three style tables for the same vector tiles (OpenMapTiles schema): water, green areas, buildings, roads by class, borders, place names. Keep them quiet: a basemap must never be louder than the data.
+
+## What others do
+
+| | QGIS layouts | ArcGIS Pro | GeoDaCat |
+|---|---|---|---|
+| Map view and page | Two windows | Two views | One page |
+| Moving the content | Separate tool | "Activate" the frame | Drag |
+| Legend | Built by hand or automatic | Automatic, then converted | Always automatic; entries can be renamed, hidden and ordered |
+| Styles | Hundreds of options | Hundreds of options | One symbol, categories, steps |
+| Series | Atlas with expressions | Map series | One field, one page per value |
+| Faulty output | Seen on paper | Seen on paper | Check before export |
+
+The licences in the table above and this comparison come from general knowledge; confirm the licences when the colours are added (M16-01). GeoLibre's feature list names a print layout with map series and an automatic legend; its code was not studied.
+
+## Pitfalls known from earlier milestones
+
+- GDAL takes axes in the order of the authority unless told otherwise. Use `OAMS_TRADITIONAL_GIS_ORDER`, or `always_xy=True` in pyproj.
+- Class rasters need the nearest pixel, everything else bilinear or average. Look at `handing.nearest`.
+- A warped raster needs its mask: pixels outside must be transparent, not 0.
+- Formats without a spatial index (GeoJSON, CSV) are read from the start for every view. The cache of prepared layers matters most for them.
+- Files stay locked in Explorer while they are open. `Lookers.close_later` closes them after 20 seconds.
+- Exports need a folder per process, or a second GeoDaCat deletes them (`orders.FOLDER`).
+- A dialog or panel over MapLibre needs a higher specificity in CSS than MapLibre's own rules.
+- Cairo knows only single letters: no joined scripts such as Arabic or Hindi. Choose a font that has the letters (`preview/layout.load` shows how) and accept the rest as a known limit.
