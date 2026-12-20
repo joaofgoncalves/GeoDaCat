@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "paths": {
     "/api/health": {
@@ -645,6 +645,47 @@
                   },
                   "type": "array",
                   "title": "Response Searchuids"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search/overview": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Get Overview",
+        "operationId": "getOverview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
                 }
               }
             }
@@ -6679,6 +6720,101 @@
         ],
         "title": "OrderState"
       },
+      "Overview": {
+        "properties": {
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "groups": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Share"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Groups"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceShare"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/FacetValue"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "hints": {
+            "items": {
+              "$ref": "#/components/schemas/Share"
+            },
+            "type": "array",
+            "title": "Hints"
+          },
+          "spare": {
+            "type": "integer",
+            "title": "Spare"
+          }
+        },
+        "type": "object",
+        "required": [
+          "datasets",
+          "files",
+          "size",
+          "groups",
+          "sources",
+          "years",
+          "hints",
+          "spare"
+        ],
+        "title": "Overview",
+        "description": "What the results are made of."
+      },
+      "OverviewRequest": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/Query",
+            "default": {
+              "text": "",
+              "relation": "intersects",
+              "choices": {
+                "cloud": [],
+                "crs": [],
+                "day_touches": false,
+                "format": [],
+                "geometry": [],
+                "hint": [],
+                "kind": [],
+                "level": [],
+                "mission": [],
+                "position": [],
+                "resolution": [],
+                "state": [],
+                "tag": [],
+                "theme": [],
+                "tile": []
+              },
+              "pictures": false
+            }
+          }
+        },
+        "type": "object",
+        "title": "OverviewRequest"
+      },
       "Place": {
         "properties": {
           "name": {
@@ -7761,6 +7897,29 @@
         "type": "object",
         "title": "Selection"
       },
+      "Share": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "count",
+          "size"
+        ],
+        "title": "Share"
+      },
       "Sibling": {
         "properties": {
           "uid": {
@@ -8139,6 +8298,34 @@
           "better"
         ],
         "title": "SourceOutcome"
+      },
+      "SourceShare": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "count",
+          "size"
+        ],
+        "title": "SourceShare"
       },
       "Statistics": {
         "properties": {

@@ -85,6 +85,12 @@ Large files without overviews can only be shown from close up. Until then you se
 - GIS projects (QGIS, ArcGIS Pro) list the layers they use and flag those that are missing.
 - Metadata files beside the data are shown in readable form, and the original is one click away.
 
+## Overview of the collection
+
+**Overview**, beside Table and Gallery, shows what the results are made of: types, sources by the room they take, years, themes, formats and more. It follows the search and the filters, and a click on a bar sets a filter.
+
+**Worth a look** points out large rasters that are slow to open, files that could be smaller, empty layers, and files that exist more than once, with the space that the copies take. GeoDaCat never deletes anything. It only shows you where they are.
+
 ## Organising
 
 Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the list, or all with `Ctrl+A`. A bar appears with everything that can be done with them.
@@ -138,6 +144,10 @@ With **GeoDaCat Client** installed, other computers can open folders in their ow
 ## Backups
 
 GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backups** changes the schedule or the folder, makes a copy now, or brings an older one back. Your data files are not part of the backup.
+
+## Light and dark
+
+**⋮ → Appearance** changes between light and dark, or follows Windows. Images are easier to judge against a dark frame.
 
 ## Keyboard
 

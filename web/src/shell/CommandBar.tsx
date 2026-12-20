@@ -1,11 +1,12 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { EllipsisVertical, FolderPlus } from "lucide-react";
+import { Check, EllipsisVertical, FolderPlus } from "lucide-react";
 import type { Kind } from "../api/client";
 import { useResults, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
+import { chosenTheme, type Theme } from "../ui/theme";
 import { SearchBox } from "./SearchBox";
 
 const t = en.command;
@@ -25,6 +26,7 @@ interface Props {
 export function CommandBar(props: Props) {
   const { is_host, may_change } = useAccess();
   const [, dispatch] = useAppState();
+  const theme = chosenTheme.use();
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
     <header className="command-bar">
@@ -60,6 +62,20 @@ export function CommandBar(props: Props) {
               </Menu.Item>
             )}
             <Menu.Item onSelect={props.onConnect}>{en.connect.menu}</Menu.Item>
+            <Menu.Separator />
+            <Menu.Label className="label">{t.look}</Menu.Label>
+            <Menu.RadioGroup value={theme} onValueChange={(one) => chosenTheme.set(one as Theme)}>
+              {(["light", "dark", "system"] as const).map((one) => (
+                <Menu.RadioItem key={one} value={one}>
+                  <span className="mark">
+                    <Menu.ItemIndicator>
+                      <Check size={13} />
+                    </Menu.ItemIndicator>
+                  </span>
+                  {t.themes[one]}
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioGroup>
             <Menu.Separator />
             <Menu.Item onSelect={props.onGuide}>
               {t.guide} <kbd>F1</kbd>

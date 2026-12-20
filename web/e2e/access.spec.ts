@@ -23,6 +23,32 @@ test("every main view can be used by everyone", async ({ page, server }) => {
   }
 });
 
+test("the dark look and the overview are as easy to read", async ({ page, server }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openWithData(page, server);
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("option", { name: /Parcels/ }).click();
+  await expect(page.getByRole("button", { name: "Open folder" }).first()).toBeVisible();
+  await check(page, "the dark list");
+  await page.getByRole("button", { name: "Overview" }).click();
+  const overview = page.getByRole("region", { name: "Overview" });
+  await expect(overview.getByRole("button", { name: /^Vector/ })).toContainText("4");
+  await check(page, "the dark overview");
+  await page.reload(); // the choice is kept
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await page.getByRole("button", { name: "Overview" }).click();
+  await check(page, "the light overview");
+
+  // A bar is a filter, and the numbers follow.
+  await overview.getByRole("button", { name: /^Vector/ }).click();
+  await expect(page.getByText("4 datasets")).toBeVisible();
+  await expect(overview.getByRole("definition").first()).toHaveText("4");
+});
+
 test("the guide opens with F1 and finds words", async ({ page, server }) => {
   await openWithData(page, server);
   await page.keyboard.press("F1");

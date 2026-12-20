@@ -193,3 +193,23 @@ def test_files_listed_one_by_one_become_one_scene(products: Path, tmp_path: Path
 
 def test_two_dates_are_no_copies_of_each_other(sky: Scanned) -> None:
     assert all(not entry["count"] for entry in sky.search(facets=True)["facets"]["hint"])
+
+
+def test_an_overview_of_the_results(sky: Scanned) -> None:
+    def ask(**query: Any) -> dict[str, Any]:
+        answer = sky.client.post("/api/search/overview", json={"query": query})
+        assert answer.status_code == 200, answer.text
+        found: dict[str, Any] = answer.json()
+        return found
+
+    everything = ask()
+    assert (everything["datasets"], everything["files"]) == (5, 5)
+    real = sum(f.stat().st_size for f in sky.folder.rglob("*") if f.is_file())
+    assert everything["size"] == real
+    missions = {g["value"]: g["count"] for g in everything["groups"]["mission"]}
+    assert missions == {"Sentinel-2": 3, "Landsat": 1, "Sentinel-1": 1}
+    assert [s["count"] for s in everything["sources"]] == [5]
+    assert everything["years"] == [{"value": "2022", "count": 1}, {"value": "2023", "count": 4}]
+    some = ask(choices={"mission": ["Landsat"]})
+    assert (some["datasets"], some["groups"]["mission"][0]["size"]) == (1, some["size"])
+    assert ask(text="nothing like this")["datasets"] == 0

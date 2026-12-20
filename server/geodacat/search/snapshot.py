@@ -66,6 +66,7 @@ class Snapshot:
     loaded_at: float
     ids: Ints  # in rising order; all other columns follow this order
     uids: list[str]
+    assets: Ints  # the file it is in; layers of one file share it
     sources: Ints
     folders: Ints
     sizes: Ints
@@ -178,15 +179,17 @@ def load(db: sqlite3.Connection) -> Snapshot:
                   d.mission, d.level, d.tile, d.cloud, d.hints,
                   -- A year that the user corrected is right, so the date must be wrong.
                   CASE WHEN e.year IS NULL THEN d.acquired END,
-                  a.modified_at, a.path, CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
+                  a.id, a.modified_at, a.path,
+                  CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
            LEFT JOIN edit e ON e.dataset_id = d.id
            LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     ).fetchall()
-    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 24
+    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 25
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
     positions, years, pixels, names, sources, folders, sizes = columns[8:15]
-    missions, levels, tiles, clouds, marks_, acquired, modified, paths, states = columns[15:]
+    missions, levels, tiles, clouds, marks_, acquired, assets = columns[15:22]
+    modified, paths, states = columns[22:]
     id_array = np.asarray(ids, dtype=np.int64)
 
     limits = [limit for limit, _ in RESOLUTIONS]
@@ -214,6 +217,7 @@ def load(db: sqlite3.Connection) -> Snapshot:
         loaded_at=time.monotonic(),
         ids=id_array,
         uids=uids,
+        assets=np.asarray(assets, dtype=np.int64),
         sources=np.asarray(sources, dtype=np.int64),
         folders=np.asarray(folders, dtype=np.int64),
         sizes=np.asarray(sizes, dtype=np.int64),

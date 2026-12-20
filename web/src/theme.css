@@ -8,6 +8,15 @@
   --accent: #0a6670;
   --accent-hover: #084f57;
   --accent-soft: #e1eff0;
+  /* Behind white text. In the dark, the accent itself is too light for that. */
+  --fill: #0a6670;
+  --fill-hover: #084f57;
+  --bad-fill: #a8321f;
+  --picked: #f0f7f7;
+  --chosen-row: #fbe9f0;
+  --mark: #d6246e;
+  --sea: #dfe6eb;
+  --edge: #7b8995;
   --hover: #f1f5f7;
   --good: #23703f;
   --bad: #a8321f;
@@ -32,6 +41,44 @@
   color: var(--text);
   background: var(--canvas);
   color-scheme: light;
+}
+
+/* Quiet greys, so that images and the map are what stands out. */
+:root[data-theme="dark"] {
+  --canvas: #12181e;
+  --panel: #1b232b;
+  --line: #2d3843;
+  --line-strong: #4a5865;
+  --text: #e4e9ee;
+  --text-quiet: #a3b0bc;
+  --accent: #55c2cd;
+  --accent-hover: #7bd3dc;
+  --accent-soft: #173a41;
+  --fill: #13767f;
+  --fill-hover: #188b96;
+  --bad-fill: #b4412d;
+  --hover: #242e38;
+  --good: #63c68b;
+  --bad: #ff9a88;
+  --warn: #f0bd66;
+  --warn-soft: #382d18;
+  --picked: #1a2f35;
+  --chosen-row: #43202f;
+  --mark: #f0659b;
+  --sea: #10161b;
+  --edge: #7b8995;
+  --shadow-small: 0 1px 4px rgb(0 0 0 / 50%);
+  --shadow: 0 6px 20px rgb(0 0 0 / 50%);
+
+  --type-vector: #7ba6f5;
+  --type-raster: #e29a4e;
+  --type-table: #a5b3c0;
+  --type-pointcloud: #b595ee;
+  --type-mesh: #ee7cab;
+  --type-cad: #a5b3c0;
+  --type-project: #62bd8a;
+
+  color-scheme: dark;
 }
 
 * {
@@ -80,14 +127,14 @@ button {
   font-weight: 500;
   white-space: nowrap;
   color: #ffffff;
-  background: var(--accent);
+  background: var(--fill);
   border: 1px solid transparent;
   border-radius: 4px;
   cursor: pointer;
 }
 
 button:hover {
-  background: var(--accent-hover);
+  background: var(--fill-hover);
 }
 
 input:read-only {
@@ -100,7 +147,7 @@ button:disabled {
 }
 
 button.danger {
-  background: var(--bad);
+  background: var(--bad-fill);
 }
 
 button.plain,
@@ -824,7 +871,7 @@ progress::-webkit-progress-value {
   font-size: 11px;
   color: #ffffff;
   text-align: center;
-  background: var(--accent);
+  background: var(--fill);
   border-radius: 999px;
 }
 
@@ -1277,7 +1324,7 @@ input[type="checkbox"] {
 }
 
 .table-row.marked {
-  background: #f0f7f7;
+  background: var(--picked);
 }
 
 .table-row.selected {
@@ -1292,14 +1339,14 @@ input[type="checkbox"] {
   width: 15px;
   height: 15px;
   background: var(--panel);
-  border: 1px solid #7b8995;
+  border: 1px solid var(--edge);
   border-radius: 3px;
   cursor: pointer;
 }
 
 .pick.marked {
   color: #ffffff;
-  background: var(--accent);
+  background: var(--fill);
   border-color: var(--accent);
 }
 
@@ -1362,7 +1409,7 @@ input[type="checkbox"] {
   padding: 5px 12px;
   font-weight: 500;
   color: #ffffff;
-  background: var(--accent);
+  background: var(--fill);
   border-radius: 4px;
 }
 
@@ -1457,7 +1504,7 @@ input[type="checkbox"] {
 }
 
 .card.marked {
-  background: #f0f7f7;
+  background: var(--picked);
 }
 
 .card.selected {
@@ -1487,7 +1534,7 @@ input[type="checkbox"] {
 .card .tag-marks span {
   line-height: 17px;
   color: var(--text);
-  background: rgb(255 255 255 / 90%);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
 }
 
 .card-name {
@@ -1704,7 +1751,7 @@ summary {
 .map {
   position: relative;
   height: 100%;
-  background: #dfe6eb;
+  background: var(--sea);
 }
 
 .map-canvas {
@@ -1758,7 +1805,7 @@ summary {
 
 .map-tools .icon-button[aria-pressed="true"] {
   color: #ffffff;
-  background: var(--accent);
+  background: var(--fill);
 }
 
 .area-panel {
@@ -1809,7 +1856,7 @@ summary {
 
 .cell:hover {
   z-index: 1;
-  background: var(--accent-hover);
+  background: var(--fill-hover);
 }
 
 .cell.one {
@@ -1822,7 +1869,7 @@ summary {
   font-family: inherit;
   font-size: 11px;
   color: var(--text);
-  background: rgb(255 255 255 / 75%);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
   border-color: var(--text-quiet);
 }
 
@@ -2238,12 +2285,12 @@ summary {
 
 .grid-row[aria-selected="true"],
 .grid-row[aria-selected="true"] > .grid-number {
-  background: #fbe9f0;
+  background: var(--chosen-row);
 }
 
 /* On the number, because that cell stays in view and covers the edge of the row. */
 .grid-row[aria-selected="true"] > .grid-number {
-  box-shadow: inset 3px 0 #d6246e;
+  box-shadow: inset 3px 0 var(--mark);
 }
 
 .grid-row > [role="gridcell"] {
@@ -2570,7 +2617,7 @@ input[type="range"] {
 }
 
 .hint-box.warn {
-  background: #fdf3e1;
+  background: var(--warn-soft);
 }
 
 .hint-box.warn svg {
@@ -2669,7 +2716,7 @@ a.button {
   max-width: 100%;
   max-height: 46vh;
   /* Squares show where the picture is transparent. */
-  background: repeating-conic-gradient(#e9edf0 0% 25%, #ffffff 0% 50%) 0 0 / 14px 14px;
+  background: repeating-conic-gradient(var(--canvas) 0% 25%, var(--panel) 0% 50%) 0 0 / 14px 14px;
   box-shadow:
     0 0 0 1px var(--line),
     0 2px 10px rgb(27 37 48 / 12%);
@@ -3009,7 +3056,7 @@ a.button {
 }
 
 /* Where there is little room, the pictures on these buttons say enough. */
-@container (max-width: 820px) {
+@container (max-width: 960px) {
   .segments .label {
     display: none;
   }
@@ -3064,7 +3111,7 @@ a.button {
   gap: 10px;
   align-items: center;
   color: #ffffff;
-  background: var(--accent);
+  background: var(--fill);
 }
 
 .map-note.placing button {
@@ -3416,7 +3463,7 @@ kbd,
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--text);
-  background: rgb(255 255 255 / 85%);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
   border-radius: 3px;
 }
 
@@ -3503,12 +3550,12 @@ a.button {
   font-weight: 500;
   color: #ffffff;
   text-decoration: none;
-  background: var(--accent);
+  background: var(--fill);
   border-radius: 4px;
 }
 
 a.button:hover {
-  background: var(--accent-hover);
+  background: var(--fill-hover);
 }
 
 .steps {
@@ -3533,4 +3580,253 @@ a.button:hover {
   overflow-wrap: anywhere;
   background: var(--canvas);
   border-radius: 4px;
+}
+
+/* ---------- overview ---------- */
+
+.overview {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--canvas);
+}
+
+.results:has(> .overview) {
+  background: var(--canvas);
+}
+
+.results:has(> .overview) > .results-head {
+  background: var(--panel);
+}
+
+.overview .wide,
+.overview .tiles {
+  grid-column: 1 / -1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.tiles > div,
+.chart-card {
+  min-width: 0;
+  padding: 10px 14px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.tiles dt {
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+.tiles dd {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.overview h3 {
+  margin-bottom: 8px;
+}
+
+.overview h3 small {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--text-quiet);
+}
+
+.overview .bars button {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) 62px;
+  gap: 10px;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 6px;
+  margin: 0 -6px;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+  background: none;
+}
+
+.overview .bars button:hover {
+  background: var(--hover);
+}
+
+.overview .bars button[aria-pressed="true"] {
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+
+.overview .bars .name {
+  justify-self: stretch;
+}
+
+.overview .bars .name svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.overview .bars .count {
+  text-align: right;
+}
+
+.track {
+  justify-self: stretch;
+  height: 8px;
+}
+
+.track > span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+
+.columns-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+}
+
+.columns-chart .axis {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-quiet);
+}
+
+.bars-area {
+  display: flex;
+  gap: 2px;
+  height: 120px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.bars-area button {
+  position: relative;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+
+.bars-area button > span {
+  flex: 1;
+  max-width: 24px;
+  min-height: 1px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.bars-area button:hover,
+.bars-area button:focus-visible {
+  background: var(--hover);
+}
+
+.bars-area button:is(:hover, :focus-visible)::after {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 2;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--text);
+  content: attr(data-tip);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  box-shadow: var(--shadow-small);
+  transform: translateX(-50%);
+}
+
+.ends-of-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-quiet);
+}
+
+.hints li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.hints li + li {
+  border-top: 1px solid var(--line);
+}
+
+.hints svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.hints li > span {
+  display: grid;
+  flex: 1;
+}
+
+.hints strong {
+  font-weight: 500;
+}
+
+.hints small {
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+.menu [role="menuitemradio"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu .label {
+  padding: 4px 10px 2px;
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+/* ---------- the map library in the dark ---------- */
+
+[data-theme="dark"] .maplibregl-ctrl-group {
+  background: var(--panel);
+}
+
+[data-theme="dark"] .maplibregl-ctrl-group button + button {
+  border-top-color: var(--line);
+}
+
+[data-theme="dark"] .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+[data-theme="dark"] .maplibregl-ctrl-attrib.maplibregl-compact,
+[data-theme="dark"] .maplibregl-ctrl-attrib {
+  color: var(--text-quiet);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+}
+
+[data-theme="dark"] .maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+[data-theme="dark"] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }

@@ -285,3 +285,12 @@ def test_unknown_and_malformed_ids(scanned: Scanned) -> None:
         assert scanned.client.get(f"/api/{address}").status_code == 404
     assert scanned.client.get("/api/datasets/..%2F..%2Fsecret/preview").status_code in (404, 422)
     assert scanned.client.post(f"/api/assets/{unknown}/reveal").status_code == 404
+
+
+def test_layers_of_one_file_take_its_space_once(scanned: Scanned) -> None:
+    found = scanned.client.post("/api/search/overview", json={}).json()
+    assert (found["datasets"], found["files"]) == (8, 7)  # Parcels and Trees share a GeoPackage
+    town = next(scanned.folder.rglob("Town.gpkg")).stat().st_size
+    formats = {g["value"]: (g["count"], g["size"]) for g in found["groups"]["format"]}
+    assert formats["GeoPackage"] == (2, town)
+    assert found["spare"] == 0

@@ -26,6 +26,10 @@ class SearchRequest(BaseModel):
     facets: bool = False
 
 
+class OverviewRequest(BaseModel):
+    query: Query = Query()
+
+
 class FacetValue(BaseModel):
     value: str  # empty for datasets that do not say
     count: int
@@ -122,6 +126,58 @@ def search_uids(wanted: Range, catalogue: OpenCatalogue, find: SearchEngine) -> 
     order = engine.in_order(result, wanted.sort, wanted.descending)
     uids = result.snapshot.uids
     return [uids[at] for at in order[wanted.offset : wanted.offset + wanted.limit]]
+
+
+class Share(BaseModel):
+    value: str  # empty for datasets that do not say
+    count: int
+    size: int  # bytes on disk
+
+
+class SourceShare(BaseModel):
+    id: int
+    name: str
+    count: int
+    size: int
+
+
+class Overview(BaseModel):
+    """What the results are made of."""
+
+    datasets: int
+    files: int
+    size: int
+    groups: dict[str, list[Share]]
+    sources: list[SourceShare]
+    years: list[FacetValue]
+    hints: list[Share]
+    spare: int  # bytes that copies of the same file take
+
+
+@router.post("/search/overview", operation_id="getOverview")
+def get_overview(wanted: OverviewRequest, catalogue: OpenCatalogue, find: SearchEngine) -> Overview:
+    with catalogue.read() as db:
+        result = find.search(db, wanted.query)
+        made = engine.overview(db, result)
+        names = dict(db.execute("SELECT id, name FROM source").fetchall())
+    years = result.snapshot.years[result.matches]
+    values, numbers = np.unique(years[years > 0], return_counts=True)
+    return Overview(
+        datasets=int(np.count_nonzero(result.matches)),
+        files=made.files,
+        size=made.size,
+        groups={name: [Share(**vars(g)) for g in found] for name, found in made.groups.items()},
+        sources=[
+            SourceShare(id=int(g.value), name=names.get(int(g.value), ""), count=g.count,
+                        size=g.size)
+            for g in made.sources
+        ],
+        years=[
+            FacetValue(value=str(y), count=int(n)) for y, n in zip(values, numbers, strict=True)
+        ],
+        hints=[Share(**vars(g)) for g in made.hints],
+        spare=made.spare,
+    )  # fmt: skip
 
 
 @router.post("/search/map", operation_id="searchMap", response_model=MapAnswer)

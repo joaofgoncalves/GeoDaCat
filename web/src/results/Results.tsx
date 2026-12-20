@@ -1,4 +1,4 @@
-import { LayoutGrid, Rows3, Rows4 } from "lucide-react";
+import { ChartColumn, LayoutGrid, Rows3, Rows4 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
@@ -18,6 +18,7 @@ import {
   useAppState,
 } from "../state/state";
 import { Gallery } from "./Gallery";
+import { Overview } from "./Overview";
 import { compactRows, Table } from "./Table";
 
 const t = en.results;
@@ -25,6 +26,7 @@ const VIEWS = [
   { view: "table", isCompact: false, label: t.table, icon: Rows3 },
   { view: "table", isCompact: true, label: t.compact, icon: Rows4 },
   { view: "gallery", isCompact: false, label: t.gallery, icon: LayoutGrid },
+  { view: "overview", isCompact: false, label: t.overview, icon: ChartColumn },
 ] as const;
 const SORTS: SortKey[] = [
   "name",
@@ -112,7 +114,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
               className="toggle"
               aria-label={label}
               title={label}
-              aria-pressed={state.view === view && (view === "gallery" || compact === isCompact)}
+              aria-pressed={state.view === view && (view !== "table" || compact === isCompact)}
               onClick={() => {
                 if (view === "table") compactRows.set(isCompact);
                 dispatch({ do: "view", view });
@@ -154,6 +156,8 @@ export function Results({ isClosed }: { isClosed: boolean }) {
             </button>
           )}
         </div>
+      ) : state.view === "overview" ? (
+        <Overview />
       ) : state.view === "table" ? (
         <Table {...shared} />
       ) : (

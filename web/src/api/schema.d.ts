@@ -269,6 +269,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get Overview */
+        post: operations["getOverview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search/map": {
         parameters: {
             query?: never;
@@ -2359,6 +2376,58 @@ export interface components {
             /** Size */
             size: number | null;
         };
+        /**
+         * Overview
+         * @description What the results are made of.
+         */
+        Overview: {
+            /** Datasets */
+            datasets: number;
+            /** Files */
+            files: number;
+            /** Size */
+            size: number;
+            /** Groups */
+            groups: {
+                [key: string]: components["schemas"]["Share"][];
+            };
+            /** Sources */
+            sources: components["schemas"]["SourceShare"][];
+            /** Years */
+            years: components["schemas"]["FacetValue"][];
+            /** Hints */
+            hints: components["schemas"]["Share"][];
+            /** Spare */
+            spare: number;
+        };
+        /** OverviewRequest */
+        OverviewRequest: {
+            /**
+             * @default {
+             *       "text": "",
+             *       "relation": "intersects",
+             *       "choices": {
+             *         "cloud": [],
+             *         "crs": [],
+             *         "day_touches": false,
+             *         "format": [],
+             *         "geometry": [],
+             *         "hint": [],
+             *         "kind": [],
+             *         "level": [],
+             *         "mission": [],
+             *         "position": [],
+             *         "resolution": [],
+             *         "state": [],
+             *         "tag": [],
+             *         "theme": [],
+             *         "tile": []
+             *       },
+             *       "pictures": false
+             *     }
+             */
+            query?: components["schemas"]["Query"];
+        };
         /** Place */
         Place: {
             /** Name */
@@ -2760,6 +2829,15 @@ export interface components {
             uids?: string[] | null;
             query?: components["schemas"]["Query"] | null;
         };
+        /** Share */
+        Share: {
+            /** Value */
+            value: string;
+            /** Count */
+            count: number;
+            /** Size */
+            size: number;
+        };
         /** Sibling */
         Sibling: {
             /** Uid */
@@ -2872,6 +2950,17 @@ export interface components {
             new: number;
             /** Better */
             better: string | null;
+        };
+        /** SourceShare */
+        SourceShare: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+            /** Size */
+            size: number;
         };
         /** Statistics */
         Statistics: {
@@ -3599,6 +3688,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
                 };
             };
             /** @description Validation Error */

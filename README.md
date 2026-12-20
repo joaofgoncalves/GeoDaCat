@@ -2,24 +2,38 @@
 
 A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only the background map comes from the internet, and one click replaces it with a simple built-in map.
 
-**Status:** early development. version 0.1 was the first one meant for testers. The [roadmap](docs/plan/ROADMAP.md) shows what comes next.
+![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
 
-**What works now**
+**Status:** version 0.13, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
 
-- Use the catalogue from other computers on your network, in the browser, without login. Off until you switch it on.
-- Scan folders on this computer, on external drives and on network shares, on request or on a schedule. Moved and renamed files keep their entry.
-- Browse previews, metadata and footprints on a map.
-- Search by words, by place or by an area drawn on the map, and narrow the results with filters.
-- Open the attribute table of vector data: sort it, search in it, sum up a column, and see a row on the map.
-- Export previews as PNG, JPEG, WebP or TIFF in the size, resolution and quality you need, with title, scale bar and north arrow.
-- Organise: tags, projects, your own titles and descriptions, and saved searches that stay up to date. On one dataset or on thousands at once, and every step can be undone.
-- Repair: when files or whole folders were moved, find them again and connect them with their entries. You see first what would change.
-- Back up the catalogue by schedule or by hand, and go back to a backup from the interface.
-- Point clouds (LAS, LAZ, COPC, E57) and 3D models (OBJ, PLY, STL, glTF, CityJSON, 3D Tiles) beside rasters and vector data, with previews and on the map.
-- GIS projects (QGIS, ArcGIS Pro) with the data they use and what is missing, drawings (DXF, DWG) and building models (IFC), and the tables of a PostGIS database. ECW and MrSID are read if QGIS is installed.
-- Say where data lies that does not say so itself: choose its coordinate system, with suggestions, or draw its area on the map.
+## What it does
 
-GIS projects, databases and CAD drawings are still to come.
+**Finds and describes**
+
+- Scans folders on this computer, on external drives and on network shares, and the tables of PostGIS databases, on request or on a schedule. Moved and renamed files keep their entry.
+- Reads rasters, vector data, point clouds, 3D models, drawings, building models and GIS projects ([formats](docs/guide.md#formats)).
+- Shows a Sentinel or Landsat product as one entry, with date, cloud cover, tile and orbit.
+
+**Searches**
+
+- By words, by place, by an area drawn on the map or taken from a file, by date, and with filters that show how many datasets each choice would leave.
+- Tags, projects, your own titles and descriptions, and saved searches keep a collection in order. Every step can be undone.
+- An overview shows what the collection is made of, and where space or speed is lost.
+
+**Looks inside**
+
+- Opens images on the map in full detail: band combinations, indices such as NDVI, histogram, values at a click, and two dates side by side.
+- Opens attribute tables: sort, search, sum up a column, see a row on the map.
+
+**Hands on**
+
+- Cuts and converts data into a new file. Saves maps as images with title, scale bar and north arrow.
+- Gives layers to QGIS, and lists to Excel, GIS and Earth observation tools. Other programs can search the catalogue over a STAC API.
+- Opens to other computers on your network, in the browser, if you switch that on.
+
+![Two dates of one place in short-wave infrared. The burnt area shows in red](docs/images/compare-dark.png)
+
+The pictures show invented data.
 
 ## Build it yourself
 

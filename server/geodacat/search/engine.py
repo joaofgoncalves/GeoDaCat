@@ -31,6 +31,7 @@ from geodacat.search.snapshot import (
 )
 
 Mask = NDArray[np.bool_]
+Ints = NDArray[np.int64]
 Floats = NDArray[np.float64]
 
 FACETS = (
@@ -360,6 +361,80 @@ def order_of(facet: str) -> Callable[[tuple[str, int]], Any]:
         labels = [label for _, label in (RESOLUTIONS if facet == "resolution" else CLOUDS)]
         return lambda entry: labels.index(entry[0]) if entry[0] else len(labels)
     return lambda entry: (entry[0] == "", -entry[1], entry[0])
+
+
+# ---------- overview ----------
+
+OVERVIEW = ("kind", "format", "theme", "mission", "crs", "resolution")
+
+
+@dataclass(frozen=True)
+class Group:
+    value: str
+    count: int
+    size: int  # bytes on disk
+
+
+@dataclass(frozen=True)
+class Overview:
+    files: int
+    size: int
+    groups: dict[str, list[Group]]
+    sources: list[Group]  # by number
+    hints: list[Group]
+    spare: int  # bytes of copies, beyond the first of each
+
+
+def overview(db: sqlite3.Connection, result: Result) -> Overview:
+    """How the results are made up, and how much room they take. Layers of one file share its
+    size, so it counts once for each group they are in."""
+    s = result.snapshot
+    (at,) = np.nonzero(result.matches)
+    assets, sizes = s.assets[at], s.sizes[at]
+    _, first = np.unique(assets, return_index=True)
+
+    def grouped(codes: Ints, labels: list[str]) -> list[Group]:
+        counts = np.bincount(codes, minlength=len(labels))
+        pairs, once = np.unique(np.column_stack([codes, assets]), axis=0, return_index=True)
+        sums = np.bincount(pairs[:, 0], weights=sizes[once], minlength=len(labels))
+        found = [
+            Group(label, int(n), int(size))
+            for label, n, size in zip(labels, counts, sums, strict=True)
+            if n
+        ]
+        return sorted(found, key=lambda g: (g.value == NOTHING, -g.count, g.value))
+
+    numbers, codes = np.unique(s.sources[at], return_inverse=True)
+    matching = result.matches[s.hints.datasets]
+    position = np.zeros(len(s), dtype=np.int64)
+    position[at] = np.arange(len(at))
+    hints = []
+    for i, name in enumerate(s.hints.names):
+        which = position[s.hints.datasets[matching & (s.hints.tags == i)]]
+        if len(which):
+            _, once = np.unique(assets[which], return_index=True)
+            hints.append(Group(name, len(which), int(sizes[which][once].sum())))
+    return Overview(
+        files=len(first),
+        size=int(sizes[first].sum()),
+        groups={f: grouped(s.text[f].codes[at], s.text[f].labels) for f in OVERVIEW},
+        sources=grouped(codes.astype(np.int64), [str(n) for n in numbers]),
+        hints=hints,
+        spare=spare_bytes(db, np.unique(assets)),
+    )
+
+
+def spare_bytes(db: sqlite3.Connection, assets: Ints) -> int:
+    """What would be free if of every file only one copy was left."""
+    row = db.execute(
+        """SELECT sum(spare) FROM (
+             SELECT (count(*) - 1) * max(a.size) AS spare FROM json_each(?) j
+             JOIN asset a ON a.id = j.value
+             WHERE a.fingerprint IS NOT NULL AND a.state <> 'missing'
+             GROUP BY a.fingerprint HAVING count(*) > 1)""",
+        (json.dumps(assets.tolist()),),
+    ).fetchone()
+    return int(row[0] or 0)
 
 
 # ---------- order ----------

@@ -23,29 +23,41 @@ type Corners = [Point, Point, Point, Point];
 
 const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
-// The type colours of theme.css. The map cannot read CSS variables.
-const colour: ExpressionSpecification = [
-  "match",
-  ["get", "kind"],
-  "raster",
-  "#a85b08",
-  "vector",
-  "#2f66cf",
-  "pointcloud",
-  "#7a4bbd",
-  "mesh",
-  "#b8326f",
-  "project",
-  "#2a7a4b",
-  "#4b5b6b",
-];
+// The colours of theme.css. The map cannot read CSS variables.
+const LIGHT = {
+  raster: "#a85b08",
+  vector: "#2f66cf",
+  pointcloud: "#7a4bbd",
+  mesh: "#b8326f",
+  project: "#2a7a4b",
+  other: "#4b5b6b",
+  accent: "#0a6670",
+};
+const DARK: typeof LIGHT = {
+  raster: "#e29a4e",
+  vector: "#7ba6f5",
+  pointcloud: "#b595ee",
+  mesh: "#ee7cab",
+  project: "#62bd8a",
+  other: "#a5b3c0",
+  accent: "#55c2cd",
+};
+const byKind = ({ other, accent: _, ...kinds }: typeof LIGHT): ExpressionSpecification =>
+  [
+    "match",
+    ["get", "kind"],
+    ...Object.entries(kinds).flat(),
+    other,
+  ] as unknown as ExpressionSpecification;
 const has = (state: string): ExpressionSpecification => [
   "boolean",
   ["feature-state", state],
   false,
 ];
 
-export function addLayers(map: MapLibre) {
+export function addLayers(map: MapLibre, isDark: boolean) {
+  const colours = isDark ? DARK : LIGHT;
+  const colour = byKind(colours);
   if (map.getSource(SHAPES)) return;
   map.addSource(AREA, { type: "geojson", data: empty });
   map.addSource(SHAPES, { type: "geojson", data: empty, promoteId: "uid" });
@@ -53,7 +65,7 @@ export function addLayers(map: MapLibre) {
     id: "area-fill",
     type: "fill",
     source: AREA,
-    paint: { "fill-color": "#0a6670", "fill-opacity": 0.08 },
+    paint: { "fill-color": colours.accent, "fill-opacity": 0.08 },
   });
   map.addLayer({
     id: FILL,
@@ -78,13 +90,13 @@ export function addLayers(map: MapLibre) {
     id: "footprints-selected",
     type: "line",
     source: SHAPES,
-    paint: { "line-color": "#0a6670", "line-width": ["case", has("selected"), 3, 0] },
+    paint: { "line-color": colours.accent, "line-width": ["case", has("selected"), 3, 0] },
   });
   map.addLayer({
     id: "area-line",
     type: "line",
     source: AREA,
-    paint: { "line-color": "#0a6670", "line-width": 2, "line-dasharray": [2.5, 1.5] },
+    paint: { "line-color": colours.accent, "line-width": 2, "line-dasharray": [2.5, 1.5] },
   });
   addFeatureLayers(map);
 }

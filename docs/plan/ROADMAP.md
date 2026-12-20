@@ -19,7 +19,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M10 → v0.10** ✓ | Satellite scenes: one entry per product, found by date, mission, clouds and tile ([assessment](../assessment.md)) | A folder of Sentinel and Landsat products shows one entry each, sorted by clouds |
 | **M11 → v0.11** ✓ | Looking inside images: bands, full detail on the map, values, histogram, comparison | A burnt area is found by choosing bands and comparing two dates |
 | **M12 → v0.12** ✓ | Handing on data: clip, convert, QGIS, STAC API, search areas from files | Data of a study area arrives in QGIS without searching for a file |
-| **M13 → v0.13** | Overview of the collection, dark interface, design | |
+| **M13 → v0.13** ✓ | Overview of the collection, dark interface, design | The overview shows where space is lost; both looks pass the accessibility check |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

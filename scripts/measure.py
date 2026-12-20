@@ -111,6 +111,7 @@ def questions(chance: random.Random) -> dict[str, tuple[str, dict[str, Any]]]:
             {**first, "sort": "size",
              "query": {"choices": {"kind": ["raster"], "year_from": chance.randint(1990, 2020)}}},
         ),
+        "overview": ("search/overview", {"query": {"text": word}}),
         "map": (
             "search/map",
             {"query": {"text": word}, "view": [x - 10, y - 8, x + 10, y + 8], "width": 1200},

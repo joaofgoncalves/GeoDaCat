@@ -41,7 +41,7 @@ export interface Picked {
 
 export interface State extends Search {
   pictures: boolean;
-  view: "table" | "gallery";
+  view: "table" | "gallery" | "overview";
   selected: string | null;
   /** Datasets that were picked together, for actions on all of them. */
   marked: ReadonlySet<string>;

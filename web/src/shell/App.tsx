@@ -22,6 +22,7 @@ import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
 import { AboutDialog } from "../system/AboutDialog";
 import { AttributeTable } from "../table/AttributeTable";
+import { useTheme } from "../ui/theme";
 import { CommandBar } from "./CommandBar";
 import { BAR, LayoutProvider, RAIL, useLayout } from "./layout";
 import { PaneButtons } from "./PaneButtons";
@@ -39,6 +40,7 @@ export function App() {
   >(null);
   const sources = useSources();
   const narrow = useNarrow();
+  useTheme();
   useFreshResults();
   useAddress();
   const add = () => setDialog("add");

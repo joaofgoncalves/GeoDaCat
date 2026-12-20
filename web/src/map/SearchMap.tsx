@@ -18,6 +18,7 @@ import { usePlace } from "../organise/queries";
 import { PaneButtons } from "../shell/PaneButtons";
 import { hovered, onHover, setHovered } from "../state/hover";
 import { useAppState } from "../state/state";
+import { useDark } from "../ui/theme";
 import { AreaFile } from "./AreaFile";
 import { AreaPanel } from "./AreaPanel";
 import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
@@ -79,6 +80,9 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   const [basemap, setBasemap] = useState<Basemap>(chosenBasemap);
   const [overlay, setOverlay] = useState(() => localStorage.getItem(PREVIEW_KEY) !== "false");
   const [state, dispatch] = useAppState();
+  const isDark = useDark();
+  const darkNow = useRef(isDark);
+  darkNow.current = isDark;
   const { mutate: place } = usePlace();
   const { placing } = state;
   const imageNow = useRef(state.image);
@@ -108,7 +112,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     made.addControl(new ScaleControl({ maxWidth: 110 }), "bottom-left");
     map.current = made;
     made.on("style.load", () => {
-      addLayers(made);
+      addLayers(made, darkNow.current);
       setReady((n) => n + 1);
     });
     made.on("moveend", () => {
@@ -154,19 +158,19 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       let style = null;
       if (basemap === "online") {
         try {
-          style = await onlineStyle();
+          style = await onlineStyle(isDark);
         } catch {
           if (current) dispatch({ do: "notify", text: t.fallback, minor: true });
         }
       }
-      style ??= await offlineStyle();
+      style ??= await offlineStyle(isDark);
       if (current) map.current?.setStyle(style, { diff: false });
     };
     load();
     return () => {
       current = false;
     };
-  }, [basemap, dispatch]);
+  }, [basemap, isDark, dispatch]);
 
   useEffect(() => {
     if (map.current && ready) showShapes(map.current, answer?.shapes ?? []);
