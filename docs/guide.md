@@ -64,6 +64,19 @@ Dates are also read from names such as `Orthophoto_2023-05-31`.
 
 Every panel can be closed to make room. Drag the lines between them, or use the small buttons in their corners. `Ctrl+B` closes the left side and `Ctrl+I` the details.
 
+## Looking closer at an image
+
+Select a raster and choose **Look closer**. The map shows the image itself, down to single pixels, with a panel of settings.
+
+- **Show** chooses what you see. Satellite scenes offer natural colours, infrared, short-wave infrared and indices such as NDVI. Every raster lets you choose three bands, or one band with a colour scale.
+- The **histogram** shows how often each value occurs. The dashed lines mark what is drawn darkest and brightest. Change them for a single band, or choose another **contrast** for three.
+- **Click the image** to read the values of all its bands at that place. Reflectance and temperature are calculated from the stored numbers. For satellite scenes you also see the curve over the wavelengths.
+- **Compare with** lays a second image of the same place beside the first. Drag the line between them. Both are drawn in the same way, so differences are real.
+
+The coordinates under the mouse are at the foot of the map. Click them to change between degrees and minutes. A right-click on the map copies them.
+
+Large files without overviews can only be shown from close up. Until then you see the preview.
+
 ## Looking inside a dataset
 
 - Click the preview to see it larger.

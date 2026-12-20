@@ -37,6 +37,10 @@ export type Step = Schemas["Step"];
 export type TrialState = Schemas["TrialState"];
 export type FilesOutcome = Schemas["FilesOutcome"];
 export type Level = FilesOutcome["pairs"][number]["level"];
+export type Look = Required<Schemas["Look"]>;
+export type ImageView = Omit<Schemas["ImageView"], "looks"> & { looks: Look[] };
+export type Statistics = Schemas["Statistics"];
+export type Values = Schemas["Values"];
 export type BackupState = Schemas["BackupState"];
 export type BackupSettings = Schemas["BackupSettings"];
 

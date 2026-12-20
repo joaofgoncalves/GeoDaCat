@@ -62,6 +62,12 @@ export function content(item: Item): string {
 /** The name a user gave it, or the one it has on disk. */
 export const shownName = (item: Pick<Item, "name" | "title">) => item.title ?? item.name;
 
+/** Scenes by their date, because that is what sets them apart. */
+export const sceneName = (item: Pick<Item, "name" | "title" | "acquired" | "mission">) =>
+  item.mission && item.acquired
+    ? `${day(item.acquired.slice(0, 10))}, ${item.mission}`
+    : shownName(item);
+
 /** 1.2 million says more in a list than seven digits. */
 export function compact(value: number): string {
   if (value < 100_000) return number(value);

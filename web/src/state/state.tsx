@@ -31,6 +31,11 @@ export interface Search {
   descending: boolean;
 }
 
+export interface Picked {
+  uid: string;
+  name: string;
+}
+
 export interface State extends Search {
   pictures: boolean;
   view: "table" | "gallery";
@@ -48,6 +53,9 @@ export interface State extends Search {
   /** `undo` is the number of the change that the message is about. */
   /** The dataset whose place is being drawn on the map. */
   placing: { uid: string; name: string } | null;
+  /** The raster that is open on the map in full detail, and the one it is compared with. */
+  image: Picked | null;
+  compare: Picked | null;
   notice: { text: string; bad: boolean; undo: number | null } | null;
 }
 
@@ -79,6 +87,8 @@ export type Action =
   | { do: "notify"; text: string; bad?: boolean; undo?: number | null; minor?: boolean }
   | { do: "client"; uid: string | null }
   | { do: "placing"; target: State["placing"] }
+  | { do: "image"; image: Picked | null }
+  | { do: "compare"; compare: Picked | null }
   | { do: "dismiss" };
 
 export const nothing: Search = {
@@ -106,6 +116,8 @@ export const initial: State = {
   pane: "results",
   client: null,
   placing: null,
+  image: null,
+  compare: null,
   notice: null,
 };
 
@@ -207,6 +219,11 @@ function step(state: State, action: Action): State {
       };
     case "placing":
       return { ...state, placing: action.target };
+    case "image":
+      if (action.image?.uid === state.image?.uid) return state;
+      return { ...state, image: action.image, compare: null };
+    case "compare":
+      return { ...state, compare: action.compare };
     case "dismiss":
       return { ...state, notice: null };
   }

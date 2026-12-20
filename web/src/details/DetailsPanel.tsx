@@ -7,6 +7,7 @@ import {
   Lightbulb,
   MapPin,
   Pencil,
+  ScanSearch,
   SquaresIntersect,
   Table2,
   TriangleAlert,
@@ -15,13 +16,23 @@ import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
-import { day, extent, fileSize, hasTable, length, moment, previewUrl, shownName } from "../format";
+import {
+  day,
+  extent,
+  fileSize,
+  hasTable,
+  length,
+  moment,
+  previewUrl,
+  sceneName,
+  shownName,
+} from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
 import { EditDialog } from "../organise/EditDialog";
 import { hasCoordinates, PlaceDialog } from "../organise/PlaceDialog";
 import { RepairDialog } from "../repair/RepairDialog";
-import { useShowOnMap } from "../shell/layout";
+import { useLayout, useShowOnMap } from "../shell/layout";
 import { PaneButtons } from "../shell/PaneButtons";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
@@ -60,6 +71,7 @@ function Content({ dataset }: { dataset: Details }) {
   const { is_host, may_change } = useAccess();
   const [exporting, setExporting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const layout = useLayout();
   const { bounds } = dataset;
   const copy = async () => {
     await copyText((is_host ? null : dataset.network_path) ?? dataset.full_path);
@@ -82,6 +94,19 @@ function Content({ dataset }: { dataset: Details }) {
         {dataset.format !== "PostGIS" && (
           <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
             <FolderOpen size={15} /> {t.openFolder}
+          </button>
+        )}
+        {layout && canLookInto(dataset) && (
+          <button
+            type="button"
+            className="plain"
+            title={en.image.openHint}
+            onClick={() => {
+              layout.open("map");
+              dispatch({ do: "image", image: { uid: dataset.uid, name: sceneName(dataset) } });
+            }}
+          >
+            <ScanSearch size={15} /> {en.image.open}
           </button>
         )}
         {hasTable(dataset) && (
@@ -199,6 +224,10 @@ function Preview({ dataset }: { dataset: Details }) {
     </p>
   );
 }
+
+/** Rasters that can be shown pixel by pixel. */
+const canLookInto = ({ kind, position, drawn_place, online, facts }: Details) =>
+  kind === "raster" && position === "located" && !drawn_place && online && !!facts.transform;
 
 /** Data that may need a word from the user about where it is. */
 const unplaced = ["missing", "doubtful", "picture"];

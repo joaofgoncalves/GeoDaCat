@@ -14,6 +14,7 @@ from PIL import Image
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl import jobs, scan
+from geodacat.crawl.looking import Lookers
 from geodacat.crawl.protection import temporary_folder
 from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
 from geodacat.crawl.schedule import Schedule, next_due
@@ -57,6 +58,7 @@ class Crawler:
         self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
         self.drawing = Lock()
         self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT)
+        self.lookers = Lookers(catalogue, command)
         self.looking = Lock()
         self.letting_go: Timer | None = None
         self.working = 0  # readers that found something to do; only a hint, so without a lock
@@ -81,10 +83,12 @@ class Crawler:
         """Returns within moments. Unfinished work continues at the next start."""
         self.stopping.set()
         self.wake()
+        self.lookers.abort()
         for worker in (*self.workers, self.viewer, self.browser):
             worker.abort()
         for thread in self.threads:
             thread.join(timeout=5)
+        self.lookers.close()
         for worker in (*self.workers, self.viewer, self.browser):
             worker.close()
 

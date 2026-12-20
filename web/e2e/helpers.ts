@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { resolve } from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 
 const FIRST_PORT = 8791;
@@ -53,4 +54,17 @@ export async function openWithData(page: Page, server: Server) {
   if (await welcome.isVisible()) await addFolder(page, server.demo);
   await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("8 datasets")).toBeVisible();
+}
+
+/** Contrast, names of controls, roles, headings: what a program can check by itself. */
+export async function check(page: Page, where: string) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
+    .exclude(".maplibregl-canvas-container") // drawn, and described beside it
+    .analyze();
+  const found = violations.map(
+    (one) =>
+      `${one.id}: ${one.help}\n   ${one.nodes.map((node) => node.html.slice(0, 160)).join("\n   ")}`,
+  );
+  expect(found.join("\n"), where).toBe("");
 }

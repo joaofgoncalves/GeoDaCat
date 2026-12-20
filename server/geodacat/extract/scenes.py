@@ -22,9 +22,10 @@ from geodacat.geometry import Place, place_shape
 from geodacat.paths import openable
 from geodacat.preview.image import NoPreview
 from geodacat.preview.raster import HINTS
-from geodacat.scenes import Scene, band_file, from_name, meaning_of, moment
+from geodacat.scenes import FORMAT, Scene, band_file, from_name, meaning_of, moment
 
 ARCHIVES = {".zip": "/vsizip/", ".tar": "/vsitar/"}
+__all__ = ["FORMAT", "open_scene", "quicklook", "read_scene"]
 LARGEST_TEXT = 8_000_000
 SENTINEL2_BAND = re.compile(r"_(B\d[\dA]|SCL|TCI)(?:_(\d0)m)?\.jp2$", re.IGNORECASE)
 SENTINEL1_BAND = re.compile(r"measurement/[^/]+-(vv|vh|hh|hv)-[^/]+\.tiff?$", re.IGNORECASE)
@@ -119,6 +120,22 @@ class Product:
         return sorted(best.values(), key=lambda part: (part.meaning == "classes", part.band))
 
 
+def calibration(product: Product, part: Part) -> tuple[float, float, str]:
+    """Scale, offset and unit that turn stored numbers into reflectance or kelvin."""
+    name = product.name.upper()
+    if name.startswith("L"):
+        level2 = re.search(r"_L2\w\w_", name)
+        if part.meaning.startswith("lwir"):
+            return (0.00341802, 149.0, "K") if level2 else (1.0, 0.0, "")
+        return (2.75e-5, -0.2, "reflectance") if level2 else (2e-5, -0.1, "reflectance")
+    if name.startswith("HLS"):
+        return (0.01, 0.0, "°C") if part.meaning.startswith("lwir") else (1e-4, 0.0, "reflectance")
+    # Since January 2022 (baseline 04.00), Sentinel-2 numbers are 1000 higher.
+    baseline = re.search(r"_N(\d{4})_", name)
+    shifted = baseline is not None and int(baseline[1]) >= 400
+    return 1e-4, -0.1 if shifted else 0.0, "reflectance"
+
+
 def set_virtual_overviews(raster: Any, sample: Any) -> None:
     """Smaller versions that exist in the band files, so that nobody reads all pixels for them."""
     if sample.GetRasterBand(1).GetOverviewCount() == 0:
@@ -148,6 +165,13 @@ def stack(product: Product, parts: list[Part]) -> Any:
         band = raster.GetRasterBand(i)
         band.SetDescription(part.band)
         band.SetColorInterpretation(COLOURS.get(part.meaning, gdal.GCI_Undefined))
+        band.SetMetadataItem("MEANING", part.meaning, HINTS)
+        band.SetMetadataItem("MICROMETRES", str(part.micrometres or ""), HINTS)
+        if part.meaning and part.meaning != "classes":
+            scale, offset, unit = calibration(product, part)
+            band.SetScale(scale)
+            band.SetOffset(offset)
+            band.SetUnitType(unit)
     set_virtual_overviews(raster, sample)
     return raster
 

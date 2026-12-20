@@ -22,7 +22,10 @@ import { AreaPanel } from "./AreaPanel";
 import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
 import { type Bounds, setCamera } from "./camera";
 import { boundsOf, boundsOfShape, cornersOf, draw, ringOf, type Tool } from "./draw";
+import { ImageOnMap } from "./ImageOnMap";
 import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes } from "./layers";
+
+import { Position } from "./Position";
 
 setWorkerUrl(workerUrl);
 
@@ -50,6 +53,12 @@ function inView(map: MapLibre, [west = 0, south = 0, east = 0, north = 0]: Bound
   return across && south < view.getNorth() && north > view.getSouth();
 }
 
+/** Goes nearer when the image is small on the map, but never away from a part of it. */
+function fitCloser(map: MapLibre, bounds: Bounds) {
+  const camera = map.cameraForBounds(bounds as [number, number, number, number]);
+  if (camera?.zoom && camera.zoom > map.getZoom() + 0.5) fit(map, bounds, true);
+}
+
 function viewOf(map: MapLibre): View {
   const b = map.getBounds();
   const round = (value: number) => Number(value.toFixed(5));
@@ -71,6 +80,8 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   const [state, dispatch] = useAppState();
   const { mutate: place } = usePlace();
   const { placing } = state;
+  const imageNow = useRef(state.image);
+  imageNow.current = state.image;
   const placingNow = useRef(placing);
   placingNow.current = placing;
   useEffect(() => {
@@ -110,13 +121,14 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       null;
     made.on("mousemove", (event) => {
       if (toolNow.current) return;
-      const uid = under(event);
+      const uid = imageNow.current ? null : under(event);
       made.getCanvas().style.cursor = uid ? "pointer" : "";
       setHovered(uid);
     });
     made.on("mouseout", () => setHovered(null));
     made.on("click", (event) => {
-      const uid = toolNow.current ? null : under(event);
+      // Over an open image, a click asks for its values.
+      const uid = toolNow.current || imageNow.current ? null : under(event);
       if (uid) dispatch({ do: "select", uid });
     });
     setCamera((bounds) => fit(made, bounds, true));
@@ -270,11 +282,25 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     localStorage.setItem(PREVIEW_KEY, String(!overlay));
     setOverlay(!overlay);
   };
+  const fitImage = useCallback((bounds: Bounds) => {
+    if (map.current && !inView(map.current, bounds)) fit(map.current, bounds, true);
+    else if (map.current) fitCloser(map.current, bounds);
+  }, []);
   const other = basemap === "online" ? t.offline : t.online;
 
   return (
     <section className="map" aria-label={t.label}>
       <div className="map-canvas" ref={box} />
+      {ready > 0 && map.current && <Position map={map.current} />}
+      {ready > 0 && map.current && state.image && !tool && (
+        <ImageOnMap
+          key={state.image.uid}
+          map={map.current}
+          ready={ready}
+          image={state.image}
+          onFit={fitImage}
+        />
+      )}
       <div className="map-corner">
         <PaneButtons pane="map" />
       </div>

@@ -230,7 +230,7 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
         <bdi>{folder}</bdi>
       </span>
       <span className="right">{fileSize(item.size)}</span>
-      <span className="right">{day(item.modified_at)}</span>
+      {isShown("modified") && <span className="right">{day(item.modified_at)}</span>}
     </div>
   );
 }

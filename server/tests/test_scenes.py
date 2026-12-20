@@ -186,3 +186,7 @@ def test_files_listed_one_by_one_become_one_scene(products: Path, tmp_path: Path
         assert rows[0]["name"].endswith("_SR_B5.TIF")  # somebody had tagged it
         assert scan.sources_with_scenes(db) == []
     catalogue.close()
+
+
+def test_two_dates_are_no_copies_of_each_other(sky: Scanned) -> None:
+    assert all(not entry["count"] for entry in sky.search(facets=True)["facets"]["hint"])

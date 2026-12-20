@@ -1113,6 +1113,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/datasets/{uid}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get View */
+        get: operations["getView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Statistics */
+        get: operations["getStatistics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Values */
+        get: operations["getValues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/datasets/{uid}/tiles/{z}/{x}/{y}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tile */
+        get: operations["getTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1180,6 +1248,13 @@ export interface components {
             /** Backups */
             backups: components["schemas"]["Backup"][];
         };
+        /** BandValue */
+        BandValue: {
+            /** Raw */
+            raw: number | null;
+            /** Value */
+            value: number | null;
+        };
         /** BoxArea */
         BoxArea: {
             /**
@@ -1221,6 +1296,30 @@ export interface components {
             changed: number;
             /** Undo */
             undo: number | null;
+        };
+        /**
+         * Channel
+         * @description Estimated from a small version of the raster.
+         */
+        Channel: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** First */
+            first: number;
+            /** Last */
+            last: number;
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
+            /** Mean */
+            mean: number;
+            /** Deviation */
+            deviation: number;
+            /** Counts */
+            counts: number[];
         };
         /**
          * Choices
@@ -1322,6 +1421,17 @@ export interface components {
              * @description metres
              */
             radius: number;
+        };
+        /** ClassShare */
+        ClassShare: {
+            /** Value */
+            value: number;
+            /** Name */
+            name: string | null;
+            /** Colour */
+            colour: number[];
+            /** Share */
+            share: number;
         };
         /** Column */
         Column: {
@@ -1737,6 +1847,26 @@ export interface components {
             /** Problem */
             problem: string | null;
         };
+        /** ImageView */
+        ImageView: {
+            /** Bands */
+            bands: components["schemas"]["ViewBand"][];
+            /** Looks */
+            looks: components["schemas"]["Look"][];
+            /** Ramps */
+            ramps: {
+                [key: string]: [
+                    number,
+                    number[]
+                ][];
+            };
+            /** Bounds */
+            bounds: number[];
+            /** Min Zoom */
+            min_zoom: number;
+            /** Max Zoom */
+            max_zoom: number;
+        };
         /**
          * Item
          * @description One line of the results.
@@ -1849,6 +1979,38 @@ export interface components {
         Location: {
             /** Path */
             path: string;
+        };
+        /**
+         * Look
+         * @description A sensible way to look at a raster. Three bands, one, or two for an index.
+         */
+        Look: {
+            /** Id */
+            id: string;
+            /** Bands */
+            bands: number[];
+            /**
+             * Index
+             * @default false
+             */
+            index?: boolean;
+            /**
+             * Ramp
+             * @default values
+             * @enum {string}
+             */
+            ramp?: "values" | "grey" | "land" | "heat" | "health" | "water";
+            /**
+             * Mode
+             * @default plain
+             * @enum {string}
+             */
+            mode?: "plain" | "log" | "classes" | "relief";
+            /** Range */
+            range?: [
+                number,
+                number
+            ] | null;
         };
         /** Looking */
         Looking: {
@@ -2569,6 +2731,15 @@ export interface components {
             /** Better */
             better: string | null;
         };
+        /** Statistics */
+        Statistics: {
+            /** Channels */
+            channels: components["schemas"]["Channel"][];
+            /** Classes */
+            classes: components["schemas"]["ClassShare"][];
+            /** Covered */
+            covered?: number | null;
+        };
         /**
          * Step
          * @description One change in the history.
@@ -2722,6 +2893,24 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** Values */
+        Values: {
+            /** Inside */
+            inside: boolean;
+            /** Column */
+            column?: number | null;
+            /** Row */
+            row?: number | null;
+            /** X */
+            x?: number | null;
+            /** Y */
+            y?: number | null;
+            /**
+             * Bands
+             * @default []
+             */
+            bands?: components["schemas"]["BandValue"][];
+        };
         /**
          * View
          * @description How the results were shown.
@@ -2741,6 +2930,19 @@ export interface components {
              * @default false
              */
             descending?: boolean;
+        };
+        /** ViewBand */
+        ViewBand: {
+            /** Number */
+            number: number;
+            /** Name */
+            name: string | null;
+            /** Meaning */
+            meaning: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Wavelength */
+            wavelength: number | null;
         };
         /**
          * Wanted
@@ -4843,6 +5045,144 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdateReport"];
+                };
+            };
+        };
+    };
+    getView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getStatistics: {
+        parameters: {
+            query: {
+                bands: string;
+                index?: boolean;
+                mode?: "plain" | "log" | "classes" | "relief";
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Statistics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getValues: {
+        parameters: {
+            query: {
+                lon: number;
+                lat: number;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Values"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTile: {
+        parameters: {
+            query: {
+                bands: string;
+                ranges?: string;
+                index?: boolean;
+                ramp?: "values" | "grey" | "land" | "heat" | "health" | "water";
+                mode?: "plain" | "log" | "classes" | "relief";
+            };
+            header?: never;
+            path: {
+                uid: string;
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

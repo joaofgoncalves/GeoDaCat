@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "paths": {
     "/api/health": {
@@ -2940,6 +2940,314 @@
           }
         }
       }
+    },
+    "/api/datasets/{uid}/view": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get View",
+        "operationId": "getView",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/statistics": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Statistics",
+        "operationId": "getStatistics",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "bands",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bands"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Index"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "plain",
+                "log",
+                "classes",
+                "relief"
+              ],
+              "type": "string",
+              "default": "plain",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Statistics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/values": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Values",
+        "operationId": "getValues",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "title": "Lat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Values"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/datasets/{uid}/tiles/{z}/{x}/{y}": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Tile",
+        "operationId": "getTile",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Y"
+            }
+          },
+          {
+            "name": "bands",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Bands"
+            }
+          },
+          {
+            "name": "ranges",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Ranges"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Index"
+            }
+          },
+          {
+            "name": "ramp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "values",
+                "grey",
+                "land",
+                "heat",
+                "health",
+                "water"
+              ],
+              "type": "string",
+              "default": "values",
+              "title": "Ramp"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "plain",
+                "log",
+                "classes",
+                "relief"
+              ],
+              "type": "string",
+              "default": "plain",
+              "title": "Mode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3088,6 +3396,38 @@
         ],
         "title": "BackupState"
       },
+      "BandValue": {
+        "properties": {
+          "raw": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw",
+          "value"
+        ],
+        "title": "BandValue"
+      },
       "BoxArea": {
         "properties": {
           "type": {
@@ -3200,6 +3540,63 @@
         ],
         "title": "Change",
         "description": "What a change did. `undo` is the number to undo it with; None when nothing changed."
+      },
+      "Channel": {
+        "properties": {
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "first": {
+            "type": "number",
+            "title": "First"
+          },
+          "last": {
+            "type": "number",
+            "title": "Last"
+          },
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          },
+          "mean": {
+            "type": "number",
+            "title": "Mean"
+          },
+          "deviation": {
+            "type": "number",
+            "title": "Deviation"
+          },
+          "counts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "first",
+          "last",
+          "min",
+          "max",
+          "mean",
+          "deviation",
+          "counts"
+        ],
+        "title": "Channel",
+        "description": "Estimated from a small version of the raster."
       },
       "Choices": {
         "properties": {
@@ -3435,6 +3832,44 @@
           "radius"
         ],
         "title": "CircleArea"
+      },
+      "ClassShare": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "colour": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Colour"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "name",
+          "colour",
+          "share"
+        ],
+        "title": "ClassShare"
       },
       "Column": {
         "properties": {
@@ -4787,6 +5222,72 @@
         ],
         "title": "Health"
       },
+      "ImageView": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/ViewBand"
+            },
+            "type": "array",
+            "title": "Bands"
+          },
+          "looks": {
+            "items": {
+              "$ref": "#/components/schemas/Look"
+            },
+            "type": "array",
+            "title": "Looks"
+          },
+          "ramps": {
+            "additionalProperties": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Ramps"
+          },
+          "bounds": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Bounds"
+          },
+          "min_zoom": {
+            "type": "integer",
+            "title": "Min Zoom"
+          },
+          "max_zoom": {
+            "type": "integer",
+            "title": "Max Zoom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bands",
+          "looks",
+          "ramps",
+          "bounds",
+          "min_zoom",
+          "max_zoom"
+        ],
+        "title": "ImageView"
+      },
       "Item": {
         "properties": {
           "uid": {
@@ -5200,6 +5701,78 @@
           "path"
         ],
         "title": "Location"
+      },
+      "Look": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "bands": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Bands"
+          },
+          "index": {
+            "type": "boolean",
+            "title": "Index",
+            "default": false
+          },
+          "ramp": {
+            "type": "string",
+            "enum": [
+              "values",
+              "grey",
+              "land",
+              "heat",
+              "health",
+              "water"
+            ],
+            "title": "Ramp",
+            "default": "values"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "log",
+              "classes",
+              "relief"
+            ],
+            "title": "Mode",
+            "default": "plain"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "bands"
+        ],
+        "title": "Look",
+        "description": "A sensible way to look at a raster. Three bands, one, or two for an index."
       },
       "Looking": {
         "properties": {
@@ -7161,6 +7734,41 @@
         ],
         "title": "SourceOutcome"
       },
+      "Statistics": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassShare"
+            },
+            "type": "array",
+            "title": "Classes"
+          },
+          "covered": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channels",
+          "classes"
+        ],
+        "title": "Statistics"
+      },
       "Step": {
         "properties": {
           "id": {
@@ -7590,6 +8198,71 @@
         ],
         "title": "Value"
       },
+      "Values": {
+        "properties": {
+          "inside": {
+            "type": "boolean",
+            "title": "Inside"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "row": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Row"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/BandValue"
+            },
+            "type": "array",
+            "title": "Bands",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "inside"
+        ],
+        "title": "Values"
+      },
       "View": {
         "properties": {
           "area_name": {
@@ -7642,6 +8315,67 @@
         "type": "object",
         "title": "View",
         "description": "How the results were shown."
+      },
+      "ViewBand": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "meaning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "wavelength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "name",
+          "meaning",
+          "unit",
+          "wavelength"
+        ],
+        "title": "ViewBand"
       },
       "Wanted": {
         "properties": {

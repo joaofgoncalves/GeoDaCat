@@ -25,6 +25,7 @@ from geodacat.extract.reader import (
     draw_preview,
     fingerprint,
     open_table,
+    open_view,
     read_asset,
     set_up_gdal,
 )
@@ -32,6 +33,7 @@ from geodacat.extract.table import Order, Table
 from geodacat.geometry import picture_corners, place_shape
 from geodacat.paths import extended
 from geodacat.preview.image import NoPreview, Output, Picture
+from geodacat.preview.view import Style, View
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
 MAX_PROBLEM = 500
@@ -97,6 +99,9 @@ def drawn(made: Picture, crs: str | None) -> dict[str, Any]:
 
 # The table asked for last. The next question is usually about the same one.
 opened: dict[tuple[Any, ...], Table] = {}
+# Rasters that somebody looks into. Two, because people compare.
+views: dict[tuple[Any, ...], View] = {}
+MOST_VIEWS = 2
 
 
 def table(task: Task) -> dict[str, Any]:
@@ -121,12 +126,41 @@ def table(task: Task) -> dict[str, Any]:
     return {"status": "read", "shape": found.shape(task["fid"], task["crs"])}
 
 
+def look(task: Task) -> dict[str, Any]:
+    """Questions about a raster that is open on the map."""
+    info = Path(extended(task["path"])).stat()
+    key = (task["path"], task["layer"], task["crs"], info.st_mtime_ns, info.st_size)
+    if key not in views:
+        while len(views) >= MOST_VIEWS:
+            views.pop(next(iter(views)))
+        views[key] = open_view(Path(task["path"]), task["format"], task["layer"], task["crs"])
+    view = views[key]
+    if task["do"] == "view":
+        return {"status": "read", **view.describe()}
+    if task["do"] == "values":
+        return {"status": "read", **view.values(task["lon"], task["lat"])}
+    wanted = task["style"]
+    style = Style(
+        bands=tuple(wanted["bands"]), ranges=tuple((a, b) for a, b in wanted["ranges"]),
+        ramp=wanted["ramp"], index=wanted["index"], mode=wanted["mode"],
+    )  # fmt: skip
+    if task["do"] == "statistics":
+        return {"status": "read", **view.statistics(style)}
+    made = view.tile(task["z"], task["x"], task["y"], style)
+    return {"status": "read", "image": base64.b64encode(made).decode("ascii") if made else None}
+
+
+LOOKS = ("view", "values", "statistics", "tile")
+
+
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
         if task["do"] == "tables":
             return {"status": "read", "tables": postgis.list_tables(task["path"], task["password"])}
         if task["do"] == "draw":
             return picture(task)
+        if task["do"] in LOOKS:
+            return look(task)
         return describe(task, read) if task["do"] == "read" else table(task)
     except Exception as error:  # any failure concerns this one file only
         problem = explain(error, Path(task["path"]))

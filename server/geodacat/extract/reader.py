@@ -24,6 +24,8 @@ from geodacat.preview.image import NoPreview, Output, Picture, encode
 from geodacat.preview.raster import draw as draw_raster
 from geodacat.preview.solid import draw as draw_solid
 from geodacat.preview.vector import draw as draw_vector
+from geodacat.preview.view import View
+from geodacat.scenes import PRODUCT_FOLDERS
 
 # A file in a scanned folder may point to the internet. The catalogue must not follow it.
 NETWORK_DRIVERS = (
@@ -74,6 +76,10 @@ def fingerprint(path: Path) -> str | None:
     other = SECOND_HALF.get(path.suffix.lower())
     if other and path.with_suffix(other).is_file():
         return f"{of_file(path)}+{of_file(path.with_suffix(other))}"
+    if path.suffix.lower() in PRODUCT_FOLDERS:
+        # Two dates of one place have files of the same names and often of the same sizes.
+        parts = [of_file(p) for p in sorted(path.iterdir()) if p.is_file()]
+        return "product:" + hashlib.blake2b(repr(parts).encode(), digest_size=16).hexdigest()
     if path.is_dir():
         files = sorted((p.name.lower(), p.stat().st_size) for p in path.iterdir() if p.is_file())
         files = [f for f in files if not f[0].endswith(".lock")]
@@ -254,3 +260,20 @@ def open_table(path: Path, format_name: str, layer: str) -> Table:
     if source is None:
         raise NoTable("The layer is no longer in the file.")
     return Table(ds, source)
+
+
+def open_view(path: Path, format_name: str, layer: str, crs: str | None) -> View:
+    """A raster to look into. Raises NoPreview when that is not possible."""
+    fmt = BY_NAME[format_name]
+    if format_name == scenes.FORMAT:
+        ds = scenes.open_scene(path)
+    elif fmt.reads == "own":
+        raise NoPreview("GeoDaCat can only show the preview of this format.")
+    else:
+        ds = open_dataset(path, fmt)
+        if ds.RasterCount == 0 and layer:
+            whole, ds = ds, open_subdataset(ds, layer, fmt)
+            del whole
+        if ds is None:
+            raise NoPreview("The raster is no longer in the file.")
+    return View(ds, layer or path.stem, crs)

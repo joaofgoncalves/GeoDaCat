@@ -11,8 +11,11 @@ import type { MapAnswer } from "../api/client";
 export const SHAPES = "footprints";
 export const FILL = "footprints-fill";
 const AREA = "search-area";
-const PREVIEW = "preview";
 const FEATURE = "feature";
+export const PREVIEW = "preview";
+export const IMAGE = "image";
+/** Every source that GeoDaCat adds to the background. */
+export const OURS: ReadonlySet<unknown> = new Set([SHAPES, AREA, PREVIEW, IMAGE, FEATURE]);
 const HIGHLIGHT = "#d6246e";
 
 type Point = [number, number];
@@ -161,6 +164,6 @@ export function showPreview(map: MapLibre, picture: { url: string; corners: numb
       source: PREVIEW,
       paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 },
     },
-    "area-fill",
+    map.getLayer(IMAGE) ? IMAGE : "area-fill",
   );
 }

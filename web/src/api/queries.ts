@@ -8,7 +8,15 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { queryOf, sortOf, useAppState } from "../state/state";
-import { api, type NewSource, type Source, type SourceChange, unwrap } from "./client";
+import {
+  api,
+  type NewSource,
+  type Query,
+  type SortKey,
+  type Source,
+  type SourceChange,
+  unwrap,
+} from "./client";
 
 export const PAGE = 100;
 const BUSY = 1000;
@@ -79,6 +87,14 @@ export function useResults(first: number, last: number) {
     loaded: head.data !== undefined,
     error,
   };
+}
+
+/** Datasets that another question finds than the one on screen. At most 100. */
+export function useResultsIn(query: Query, sort: SortKey) {
+  return useQuery({
+    queryKey: ["search", query, sort],
+    queryFn: () => unwrap(api.POST("/api/search", { body: { query, sort, limit: PAGE } })),
+  });
 }
 
 interface PageOptions<T> {

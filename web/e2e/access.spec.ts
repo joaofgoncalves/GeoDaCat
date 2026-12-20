@@ -1,19 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
-import { openWithData, test } from "./helpers";
-
-/** Contrast, names of controls, roles, headings: what a program can check by itself. */
-async function check(page: Page, where: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
-    .exclude(".maplibregl-canvas-container") // drawn, and described beside it
-    .analyze();
-  const found = violations.map(
-    (one) =>
-      `${one.id}: ${one.help}\n   ${one.nodes.map((node) => node.html.slice(0, 160)).join("\n   ")}`,
-  );
-  expect(found.join("\n"), where).toBe("");
-}
+import { expect } from "@playwright/test";
+import { check, openWithData, test } from "./helpers";
 
 test("every main view can be used by everyone", async ({ page, server }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

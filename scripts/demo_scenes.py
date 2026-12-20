@@ -92,7 +92,7 @@ def band(name: str, ground: Grid, heights: Grid, season: float, clouds: Grid) ->
     values = np.array(COLOURS[name], dtype=np.float32)[ground] * season
     values = values * (1 + np.gradient(heights)[1] / 30) + random.normal(0, 25, ground.shape)
     values = values * (1 - clouds) + 8200 * clouds
-    return np.asarray(values.clip(1, 12000), dtype=np.uint16)
+    return np.asarray(values.clip(1, 12000) + 1000, dtype=np.uint16)  # as ESA does since 2022
 
 
 def clouds_of(share: float, seed: int) -> Grid:
@@ -144,7 +144,7 @@ def landsat(root: Path, day: str, cloud: float) -> None:
     name = f"LC08_L2SP_204033_{day.replace('-', '')}_20230901_02_T1"
     names = {"B2": "B02", "B3": "B03", "B4": "B04", "B5": "B8A", "B6": "B11", "B7": "B12"}
     for own, alike in names.items():
-        data = band(alike, ground, heights, 0.9, clouds)[::3, ::3] * 2 + 7000
+        data = band(alike, ground, heights, 0.9, clouds)[::3, ::3] * 3 + 4000
         write(root / f"{name}_SR_{own}.TIF", data, 30, "GTiff", ["COMPRESS=DEFLATE"])
     quality = np.full((SIZE // 3, SIZE // 3), 21824, dtype=np.uint16)
     write(root / f"{name}_QA_PIXEL.TIF", quality, 30, "GTiff", ["COMPRESS=DEFLATE"])
