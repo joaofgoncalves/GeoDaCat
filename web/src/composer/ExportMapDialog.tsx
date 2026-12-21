@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { fileSize } from "../format";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
+import { useOnline } from "./Basemap";
 import { cancelExport, useExport, useStartExport, type Wishes } from "./queries";
 
 const t = en.composer.exporting;
@@ -18,9 +19,11 @@ export function ExportMapDialog({
   onClose: () => void;
 }) {
   const id = useId();
+  const online = useOnline();
   const [wishes, setWishes] = useState<Required<Wishes>>({
     format: "pdf",
     dpi: 300,
+    online,
     transparent: false,
     title: "",
     author: "",

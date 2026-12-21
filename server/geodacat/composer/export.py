@@ -38,6 +38,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 
 
 class Wishes(BaseModel):
+    online: bool = False
     format: Literal["png", "pdf"] = "pdf"
     # PNG: the resolution of the file. PDF: of its pictures; lines and texts are always sharp.
     dpi: Annotated[int, Field(ge=50, le=1200)] = 300

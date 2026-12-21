@@ -2313,6 +2313,7 @@ export interface components {
             map: string;
             /**
              * @default {
+             *       "online": false,
              *       "format": "pdf",
              *       "dpi": 300,
              *       "transparent": false,
@@ -2586,6 +2587,11 @@ export interface components {
         };
         /** FrameRequest */
         FrameRequest: {
+            /**
+             * Online
+             * @default false
+             */
+            online?: boolean;
             document: components["schemas"]["MapDocument"];
             /** Frame */
             frame: string;
@@ -3119,6 +3125,12 @@ export interface components {
         };
         /** MapFrame */
         MapFrame: {
+            /**
+             * Basemap
+             * @default none
+             * @enum {string}
+             */
+            basemap?: "none" | "outline";
             grid?: components["schemas"]["Grid"] | null;
             /** Linked To */
             linked_to?: string | null;
@@ -4871,6 +4883,11 @@ export interface components {
         };
         /** Wishes */
         geodacat__composer__export__Wishes: {
+            /**
+             * Online
+             * @default false
+             */
+            online?: boolean;
             /**
              * Format
              * @default pdf

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "paths": {
     "/api/health": {
@@ -6561,6 +6561,7 @@
           "wishes": {
             "$ref": "#/components/schemas/geodacat__composer__export__Wishes",
             "default": {
+              "online": false,
               "format": "pdf",
               "dpi": 300,
               "transparent": false,
@@ -7254,6 +7255,11 @@
       },
       "FrameRequest": {
         "properties": {
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "default": false
+          },
           "document": {
             "$ref": "#/components/schemas/MapDocument"
           },
@@ -8652,6 +8658,15 @@
       },
       "MapFrame": {
         "properties": {
+          "basemap": {
+            "type": "string",
+            "enum": [
+              "none",
+              "outline"
+            ],
+            "title": "Basemap",
+            "default": "none"
+          },
           "grid": {
             "anyOf": [
               {
@@ -12795,6 +12810,11 @@
       },
       "geodacat__composer__export__Wishes": {
         "properties": {
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "default": false
+          },
           "format": {
             "type": "string",
             "enum": [

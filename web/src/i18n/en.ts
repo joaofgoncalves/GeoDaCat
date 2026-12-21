@@ -668,6 +668,12 @@ export const en = {
     forMap: "For map",
     inMap: "Layers in this map",
     linked: "Link centre and zoom to first map",
+    basemap: "Basemap",
+    backgroundMap: "Background",
+    backgrounds: { none: "None", outline: "Outline (offline)" },
+    onlineMaps: "Allow online basemaps in this tab",
+    mapPrivacy:
+      "Online services learn which area you view. With this off, maps use only saved tiles or local outlines.",
     grid: "Coordinate grid",
     gridUnits: "Grid units",
     gridUnitNames: { degrees: "Degrees", metres: "Metres" },

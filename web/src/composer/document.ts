@@ -305,6 +305,7 @@ export function addInset(
   const inset: MapFrame = {
     ...parent,
     id: `inset${index}`,
+    basemap: "none",
     grid: null,
     role,
     parent: parent.id,

@@ -4,6 +4,7 @@ import { api, type Selection, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
+import { useOnline } from "./Basemap";
 import type { MapDocument, MapFrame } from "./document";
 
 type Schemas = components["schemas"];
@@ -106,6 +107,7 @@ export function useFramePicture(
   frame: MapFrame,
   pixels: number,
 ) {
+  const online = useOnline();
   const number = useRef(0);
   const channel = useRef(Math.random().toString(36).slice(2, 12));
   const key = useMemo(
@@ -122,13 +124,14 @@ export function useFramePicture(
     [document.font, document.layers, document.frames, frame, pixels],
   );
   return useQuery({
-    queryKey: ["map-frame", uid, frame.id, key],
+    queryKey: ["map-frame", uid, frame.id, key, online],
     queryFn: () => {
       number.current += 1;
       return unwrap(
         api.POST("/api/maps/draw/frame", {
           body: {
             document,
+            online,
             frame: frame.id,
             pixels: Math.round(pixels),
             channel: `${uid}:${frame.id}:${channel.current}`,

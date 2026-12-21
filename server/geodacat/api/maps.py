@@ -129,6 +129,7 @@ class MoreLayers(BaseModel):
 
 
 class FrameRequest(BaseModel):
+    online: bool = False
     document: MapDocument
     frame: Id
     pixels: Annotated[int, Field(ge=16, le=8000)]  # across, on the screen

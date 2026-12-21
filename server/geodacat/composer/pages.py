@@ -168,6 +168,8 @@ def draw_frame(
             layers = []
         if map_frame.role == "detail":
             sheet.fill(box, "#ffffff")
+        if map_frame.basemap == "outline" and map_frame.role != "locator":
+            outline.background(sheet, frame)
         for layer, prepared in reversed(layers):
             if not layer.visible or prepared.file is None:
                 continue

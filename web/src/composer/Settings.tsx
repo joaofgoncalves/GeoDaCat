@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { api, explain, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
+import { Basemap } from "./Basemap";
 import {
   ANCHORS,
   type Anchor,
@@ -437,6 +438,7 @@ function FrameSettings({
   };
   return (
     <div className="settings-fields">
+      {frame.role !== "locator" && <Basemap frame={frame} set={set} />}
       {frame.role === "map" && (
         <>
           <Field label={t.panelLetter}>
