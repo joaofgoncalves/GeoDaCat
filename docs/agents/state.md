@@ -6,9 +6,9 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M19, version 0.19.0. The [map composer](map-composer.md) imports simple QGIS styles, exports map series, anchors notes to geographic coordinates, and saves layouts and per-dataset styles. Saved maps keep document version 1. Migration 0012 records the reusable settings with catalogue undo.
-- **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.19.0-setup.exe` and tested an isolated copy. See the [M19 handover](../plan/M19.md#handover-notes) for the visual and QGIS comparisons and outstanding trials. Check basemap terms before each release.
-- **Next:** M20, polish. Start `milestone/M20` from `milestone/M19` and raise the app version first.
+- **Done:** M0 to M19 plus the 0.19.1 composer usability patch. Both side panels resize and the Maps list and editor share 14 step-by-step recipes under Map help. The [composer](map-composer.md) still uses document version 1.
+- **Checked:** All 12 checks passed, including both Edge looks with axe. Built and tested `dist\GeoDaCat-0.19.1-setup.exe` in isolation. See the [M19 handover](../plan/M19.md#handover-notes) for visual checks and remaining trials. Check basemap terms before each release.
+- **Next:** M20, polish. Start `milestone/M20` from `main` including the 0.19.1 patch. Raise the app version first.
 
 ## How the maintainer likes to work
 

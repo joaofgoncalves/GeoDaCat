@@ -3848,6 +3848,7 @@ a.button:hover {
 }
 
 .composer {
+  min-width: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -3857,6 +3858,7 @@ a.button:hover {
 
 .composer-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-height: 42px;
@@ -3872,6 +3874,7 @@ a.button:hover {
 
 .composer-bar .map-name {
   width: min(360px, 40vw);
+  min-width: 100px;
   font-weight: 600;
   background: transparent;
   border-color: transparent;
@@ -3887,22 +3890,172 @@ a.button:hover {
   text-align: right;
 }
 
-.composer-body {
+.map-recipes {
   display: grid;
+  grid-template-columns: minmax(258px, 20%) 1fr auto;
+  align-items: start;
+  gap: 16px;
+  padding: 12px 14px;
+  max-height: 32vh;
+  flex: none;
+  overflow: auto;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 4px 0 var(--accent);
+}
+.map-recipes label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.map-recipes select {
+  min-width: 0;
+  font-weight: 500;
+}
+.map-recipes ol {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  counter-reset: step;
+}
+.map-recipes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  counter-increment: step;
+}
+.map-recipes li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (max-width: 1050px) {
+  .map-recipes {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .map-recipes label {
+    grid-template-columns: max-content minmax(0, 320px);
+    align-items: center;
+    gap: 10px;
+  }
+  .map-recipes ol {
+    grid-area: 2 / 1 / 3 / -1;
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+.composer-body {
   flex: 1;
-  grid-template-columns: 260px minmax(0, 1fr) 280px;
   min-height: 0;
+  min-width: 0;
+}
+
+.composer-side,
+.composer-body .page-view {
+  height: 100%;
+  min-width: 0;
 }
 
 .composer-side {
   overflow-y: auto;
+  overflow-wrap: anywhere;
   background: var(--panel);
-  border-right: 1px solid var(--line);
 }
 
-.composer-side.settings {
-  border-right: none;
-  border-left: 1px solid var(--line);
+.composer-divider {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 9px;
+  background: var(--canvas);
+  touch-action: none;
+}
+
+.composer-divider::before {
+  content: "";
+  width: 3px;
+  height: 44px;
+  background: var(--text-quiet);
+  border-radius: 4px;
+}
+
+.composer-divider:hover,
+.composer-divider:focus-visible,
+.composer-divider[data-separator="active"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.composer-divider:is(:hover, :focus-visible, [data-separator="active"])::before {
+  background: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .composer-divider {
+    width: auto;
+    height: 9px;
+  }
+  .composer-divider::before {
+    width: 44px;
+    height: 3px;
+  }
+}
+
+.composer-side
+  :is(
+    .field,
+    fieldset,
+    details,
+    input,
+    select,
+    textarea,
+    .scale-field,
+    .ramp-picker,
+    .ramp-options
+  ) {
+  min-width: 0;
+  max-width: 100%;
+}
+.composer-side .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.composer-side button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.composer-side .style-actions,
+.composer-section > header {
+  flex-wrap: wrap;
+}
+.composer-side .layer-row .icon-button,
+.composer-side .layer-name svg {
+  flex: none;
+}
+.composer-side .settings-fields fieldset {
+  margin-inline: 0;
+}
+.composer-side .add-element {
+  max-width: 100%;
+  min-width: 0;
+}
+.composer-side .settings-fields :is(.style-row, .style-colour) > input[type="checkbox"] {
+  flex: none;
 }
 
 .composer-section {
@@ -3922,15 +4075,13 @@ a.button:hover {
 }
 
 .composer-section h2 {
+  min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: 12px;
   font-weight: 600;
-  text-overflow: ellipsis;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-quiet);
-  white-space: nowrap;
 }
 
 .composer-section .add-element {
@@ -3942,6 +4093,7 @@ a.button:hover {
 
 .layer-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -3949,6 +4101,7 @@ a.button:hover {
 }
 
 .layer-list li {
+  min-width: 0;
   border-radius: 4px;
 }
 
@@ -3958,11 +4111,22 @@ a.button:hover {
 
 .layer-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
 }
 
+.layer-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.composer-side .layer-row .layer-name {
+  flex-basis: max-content;
+  max-width: calc(100% - 28px);
+}
 .layer-name {
+  justify-content: flex-start;
   display: flex;
   flex: 1;
   align-items: center;
@@ -3980,8 +4144,9 @@ a.button:hover {
 }
 
 .layer-name .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .swatch {

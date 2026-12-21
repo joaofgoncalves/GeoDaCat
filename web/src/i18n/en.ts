@@ -481,6 +481,143 @@ export const en = {
     removed: (name: string) => `The map “${name}” was deleted.`,
   },
   composer: {
+    help: {
+      button: "Map help",
+      topic: "How do I…",
+      close: "Close map help",
+      recipes: [
+        {
+          group: "Getting started",
+          items: [
+            {
+              title: "Build my first map",
+              steps: [
+                "In Maps, choose New map. Or select a dataset in the catalogue and choose Make a map.",
+                "Under Layers, choose Add layer. Search for data, tick the layers you want and add them.",
+                "Select Map under “On the page”, then Fit to layers. Click the title on the page to edit it. Edits save automatically.",
+              ],
+            },
+            {
+              title: "Resize the panels",
+              steps: [
+                "Drag the grip between the page and either panel. In narrow windows the panels sit above and below the page.",
+                "Or press Tab to reach a divider and use the arrow keys to move it. The page scales to fit.",
+                "Double-click a divider to reset it. This browser remembers your layout separately from the map.",
+              ],
+            },
+            {
+              title: "Put parcels above an image",
+              steps: [
+                "Use Add layer to add the image and the parcel boundaries. The top layer draws last.",
+                "Move the parcels above the image with the arrows. Or focus the layer name and press Alt with Up or Down.",
+                "Select the parcels. Reduce their opacity or turn off Use fill to see the image through the outlines.",
+              ],
+            },
+            {
+              title: "Colour and label features",
+              steps: [
+                "Select a vector layer. Under Colour by, choose Categories for names or Steps for numbers.",
+                "Choose a Column, then open Classes to edit colours and names. The legend follows these changes.",
+                "Open Labels and choose a field under Label from. If labels overlap, zoom in or reduce the text size.",
+              ],
+            },
+            {
+              title: "Keep the map in place",
+              steps: [
+                "Select Map under “On the page”. Drag the map to centre it and use the wheel to set the scale.",
+                "Turn on Lock zoom to prevent wheel changes and Lock centre to prevent panning.",
+                "Turn on Lock position and size to keep the frame in place on the paper. Clear these locks to adjust it again.",
+              ],
+            },
+          ],
+        },
+        {
+          group: "On the page",
+          items: [
+            {
+              title: "Add a locator inset",
+              steps: [
+                "Select the main Map under “On the page”. In its settings choose Add locator.",
+                "Under Show in locator, choose Surrounding region, Country or World. The outline marks your map’s location.",
+                "Use the move and resize handles to place the inset. Select Locator inset in the list to adjust it later.",
+              ],
+            },
+            {
+              title: "Add a detail inset",
+              steps: [
+                "Select the main Map under “On the page” and choose Add detail. The inset starts at three times the magnification.",
+                "Drag inside the inset to centre it and use the wheel to zoom. A rectangle marks the area on the main map.",
+                "Use Layers in this map to choose what appears. Move the inset with its handle to keep the chosen view.",
+              ],
+            },
+            {
+              title: "Make a legend for selected layers",
+              steps: [
+                "Open Add next to “On the page” and choose Legend. Visible layers supply the symbols and colours.",
+                "In Entries, clear the layers or classes you want to leave out. Edit names and use the arrows to reorder them.",
+                "Add a second legend for a different group. To omit a layer from every legend, select the layer, open More and clear Include in legend.",
+              ],
+            },
+            {
+              title: "Write a caption",
+              steps: [
+                "Open Add next to “On the page” and choose Text. Type a caption such as “Figure 1. Land cover in 2018.”",
+                "Set the text size and alignment. Insert {scale} or {date} to keep that information up to date.",
+                "Use the move handle to place the caption under the map or legend. Turn on White background if the text is hard to read.",
+              ],
+            },
+            {
+              title: "Point to a place with a note",
+              steps: [
+                "Select a main map or detail inset. Open Notes on the map and choose Text with a pointer.",
+                "Choose Add note and enter your text. Use Pick start on map for the words and Pick end on map for the place.",
+                "You can also type longitude and latitude. The note follows the ground when the map moves.",
+              ],
+            },
+            {
+              title: "Compare two maps",
+              steps: [
+                "Select Page, then choose Two maps under Page template. This replaces the layout. Use Undo to restore it.",
+                "Select each map and choose Layers in this map. Use Panel label to distinguish the two views.",
+                "For independent views, select the second map and clear Link centre and zoom to first map.",
+              ],
+            },
+            {
+              title: "Add a scale bar or north arrow",
+              steps: [
+                "Check the list under “On the page” first. A new map may already have both.",
+                "Open Add and choose Scale bar or North arrow. If there are several maps, choose the right one under For map.",
+                "Move the item with its handle or focus the handle and use the arrow keys. Hold Shift for larger steps.",
+              ],
+            },
+          ],
+        },
+        {
+          group: "Finishing",
+          items: [
+            {
+              title: "Reuse a layout or style",
+              steps: [
+                "Select Page and open My templates. Enter a name and choose Save template.",
+                "On another map, open My templates, choose the saved layout and apply it. Check the titles, notes and logos.",
+                "For a dataset’s colours and labels, select its layer and choose Remember style for this dataset. New layers will use it.",
+              ],
+            },
+            {
+              title: "Export a map series",
+              steps: [
+                "Put {series} in a title or text. Check that the vector layer defining the areas is visible.",
+                "Choose Export. Under Map series, select the layer and a field. Group matching values for one page per distinct value.",
+                "Keep the current scale or let each page fit its area. Export up to 500 pages in one PDF or a ZIP of pictures.",
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    resizeLayers: "Resize layers panel",
+    resizeSettings: "Resize settings panel",
+    dragPanel: "Drag or use the arrow keys to resize. Double-click to reset.",
     tint: "Switch to coloured relief",
     personal: {
       "style-removed": (name: string) => `Forgot style for ${name}`,

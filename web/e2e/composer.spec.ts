@@ -356,3 +356,100 @@ for (const dark of [false, true]) {
     await check(page, "map series");
   });
 }
+
+for (const dark of [false, true]) {
+  test(`composer panels and map help in the ${dark ? "dark" : "light"} look`, async ({
+    page,
+    server,
+  }) => {
+    await openWithData(page, server);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    if (dark) {
+      await button("More").click();
+      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    }
+    await button("Maps").click();
+    await button("Map help").click();
+    const guide = page.getByRole("region", { name: "Map help" });
+    const topic = guide.getByRole("combobox");
+    await topic.selectOption({ label: "Add a locator inset" });
+    await expect(guide).toContainText("Add locator");
+    await button("New map").click();
+    await button("Map help").click();
+    await expect(topic).toHaveValue("Add a locator inset");
+    await button("Add layer").click();
+    await page.getByLabel("Search the catalogue").fill("Parcels");
+    await page.getByRole("checkbox", { name: /Parcels/ }).check();
+    await button("Add 1 layer").click();
+    const layers = page.getByRole("complementary", { name: "Layers" });
+    const settings = page.getByRole("complementary", { name: "Settings" });
+    const left = page.getByRole("separator", { name: "Resize layers panel" });
+    const right = page.getByRole("separator", { name: "Resize settings panel" });
+    const widths = async () =>
+      page.locator(".composer-side").evaluateAll((els) => els.map((el) => el.clientWidth));
+    const overflow = async () =>
+      page
+        .locator(".composer-side")
+        .evaluateAll((els) => els.map((el) => el.scrollWidth - el.clientWidth));
+    await layers.locator(".layer-row .layer-name").first().click();
+    const name = "Agricultural_parcels_land_use_and_land_cover_2026";
+    await settings.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    await topic.selectOption({ label: "Make a legend for selected layers" });
+    await expect(guide).toContainText("Include in legend");
+    await expect.poll(overflow).toEqual([0, 0]);
+    const [a, b] = await widths();
+    const box = await left.boundingBox();
+    if (!box) throw Error("Missing grip");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 85, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(async () => (await widths())[0]).toBeGreaterThan(a ?? 0);
+    await right.press("ArrowLeft");
+    await expect.poll(async () => (await widths())[1]).toBeGreaterThan(b ?? 0);
+    await left.press("Home");
+    await right.press("End");
+    await expect.poll(overflow).toEqual([0, 0]);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      .toBe(0);
+    await expect(layers.locator(".layer-row .name")).toHaveCSS("white-space", "normal");
+    await check(page, "map help and panel dividers");
+    await layers.locator(".add-element").selectOption("legend");
+    await expect(settings.getByLabel(`Rename ${name}`)).toBeVisible();
+    await expect.poll(overflow).toEqual([0, 0]);
+    await topic.selectOption({ label: "Add a detail inset" });
+    await layers.getByRole("button", { name: "Map", exact: true }).click();
+    await settings.getByRole("button", { name: "Fit to layers" }).click();
+    await settings.getByRole("button", { name: "Add detail" }).click();
+    await expect(layers.getByRole("button", { name: "Detail inset" })).toBeVisible();
+    await expect.poll(overflow).toEqual([0, 0]);
+    await settings.getByRole("button", { name: "Remove inset" }).click();
+    await left.press("ArrowRight");
+    await right.press("ArrowLeft");
+    await left.dblclick();
+    await right.dblclick();
+    await expect.poll(widths).toEqual([a, b]);
+    await left.press("ArrowRight");
+    await right.press("ArrowLeft");
+    const saved = await widths();
+    await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+    await button("All maps").click();
+    await page.locator(".map-card-open").first().click();
+    await expect.poll(widths).toEqual(saved);
+    await button("Map help").click();
+    await topic.selectOption({ label: "Write a caption" });
+    await expect(guide).toContainText("White background");
+    await layers.locator(".add-element").selectOption("text");
+    await expect(settings.locator("textarea")).toBeVisible();
+    await page.setViewportSize({ width: 800, height: 780 });
+    await expect(left).toHaveAttribute("aria-orientation", "horizontal");
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+      .toBe(0);
+    await expect.poll(overflow).toEqual([0, 0]);
+    await topic.press("Escape");
+    await expect(guide).toBeHidden();
+    await expect(button("Map help")).toBeFocused();
+  });
+}

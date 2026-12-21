@@ -13,11 +13,14 @@ import {
   Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { api, type Selection, unwrap } from "../api/client";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { useNarrow } from "../shell/useNarrow";
 import { useAppState } from "../state/state";
 import { AddLayerDialog } from "./AddLayerDialog";
+import { ComposerBar } from "./ComposerBar";
 import {
   addElement,
   changeLayer,
@@ -58,6 +61,14 @@ export function MapEditor({ uid }: { uid: string }) {
 }
 
 function Editor({ opened }: { opened: OpenedMap }) {
+  const stacked = useNarrow();
+  const layoutKey = stacked ? "geodacat.mapRows" : "geodacat.mapColumns";
+  const sizes = useDefaultLayout({
+    id: layoutKey,
+    storage: localStorage,
+    onlySaveAfterUserInteractions: true,
+    debounceSaveMs: 0,
+  });
   const { uid } = opened;
   const [, dispatch] = useAppState();
   const client = useQueryClient();
@@ -184,7 +195,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
 
   return (
     <main className="composer">
-      <header className="composer-bar">
+      <ComposerBar>
         <button
           type="button"
           className="plain"
@@ -229,45 +240,70 @@ function Editor({ opened }: { opened: OpenedMap }) {
         >
           <Download size={15} /> {t.export}
         </button>
-      </header>
-      <div className="composer-body">
-        <aside className="composer-side" aria-label={t.layers}>
-          <LayerList
-            doc={doc}
-            chosen={chosen}
-            problems={problems}
-            partial={partial}
-            onChoose={setChosen}
-            onChange={change}
-            onAdd={may_change ? () => setAdding(true) : undefined}
-          />
-          <ElementList
-            doc={doc}
-            chosen={chosen}
-            onChoose={setChosen}
-            onChange={may_change ? change : undefined}
-          />
-        </aside>
-        <PageView
-          uid={uid}
-          name={opened.name}
-          doc={doc}
-          chosen={chosen}
-          onChoose={setChosen}
-          onChange={change}
-          onPicture={onPicture}
-        />
-        <aside className="composer-side settings" aria-label={t.settings}>
-          <Settings
+      </ComposerBar>
+      <Group
+        key={layoutKey}
+        {...sizes}
+        orientation={stacked ? "vertical" : "horizontal"}
+        className="composer-body"
+      >
+        <Panel
+          id="map-layers"
+          defaultSize={stacked ? "26%" : 300}
+          minSize={stacked ? "16%" : 240}
+          maxSize="42%"
+          groupResizeBehavior={stacked ? "preserve-relative-size" : "preserve-pixel-size"}
+        >
+          <aside className="composer-side" aria-label={t.layers}>
+            <LayerList
+              doc={doc}
+              chosen={chosen}
+              problems={problems}
+              partial={partial}
+              onChoose={setChosen}
+              onChange={change}
+              onAdd={may_change ? () => setAdding(true) : undefined}
+            />
+            <ElementList
+              doc={doc}
+              chosen={chosen}
+              onChoose={setChosen}
+              onChange={may_change ? change : undefined}
+            />
+          </aside>
+        </Panel>
+        <Separator className="composer-divider" aria-label={t.resizeLayers} title={t.dragPanel} />
+        <Panel id="map-sheet" minSize={stacked ? "28%" : 280}>
+          <PageView
             uid={uid}
+            name={opened.name}
             doc={doc}
             chosen={chosen}
-            pictures={pictures}
-            onChange={change}
             onChoose={setChosen}
+            onChange={change}
+            onPicture={onPicture}
           />
-        </aside>
-      </div>
+        </Panel>
+        <Separator className="composer-divider" aria-label={t.resizeSettings} title={t.dragPanel} />
+        <Panel
+          id="map-settings"
+          defaultSize={stacked ? "30%" : 320}
+          minSize={stacked ? "16%" : 268}
+          maxSize="45%"
+          groupResizeBehavior={stacked ? "preserve-relative-size" : "preserve-pixel-size"}
+        >
+          <aside className="composer-side settings" aria-label={t.settings}>
+            <Settings
+              uid={uid}
+              doc={doc}
+              chosen={chosen}
+              pictures={pictures}
+              onChange={change}
+              onChoose={setChosen}
+            />
+          </aside>
+        </Panel>
+      </Group>
       {adding && (
         <AddLayerDialog
           onAdd={(what) => {
@@ -365,6 +401,7 @@ function LayerList({
                 <button
                   type="button"
                   className="layer-name"
+                  title={name}
                   aria-pressed={isChosen}
                   onClick={() => onChoose({ kind: "layer", id: layer.id })}
                   onKeyDown={(event) => {
@@ -377,38 +414,42 @@ function LayerList({
                   <span className="name">{name}</span>
                   {layer.locked && <LockKeyhole size={13} aria-label={t.lockedLayer} />}
                 </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t.up(name)}
-                  title={t.up(name)}
-                  disabled={layer.locked || doc.layers[index - 1]?.locked || index === 0}
-                  onClick={() => onChange(moveLayer(doc, layer.id, -1))}
-                >
-                  <ArrowUp size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t.down(name)}
-                  title={t.down(name)}
-                  disabled={
-                    layer.locked || doc.layers[index + 1]?.locked || index === doc.layers.length - 1
-                  }
-                  onClick={() => onChange(moveLayer(doc, layer.id, 1))}
-                >
-                  <ArrowDown size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-button"
-                  disabled={layer.locked}
-                  aria-label={t.removeLayer(name)}
-                  title={t.removeLayer(name)}
-                  onClick={() => onChange(removeLayer(doc, layer.id))}
-                >
-                  <Trash2 size={13} />
-                </button>
+                <span className="layer-actions">
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={t.up(name)}
+                    title={t.up(name)}
+                    disabled={layer.locked || doc.layers[index - 1]?.locked || index === 0}
+                    onClick={() => onChange(moveLayer(doc, layer.id, -1))}
+                  >
+                    <ArrowUp size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={t.down(name)}
+                    title={t.down(name)}
+                    disabled={
+                      layer.locked ||
+                      doc.layers[index + 1]?.locked ||
+                      index === doc.layers.length - 1
+                    }
+                    onClick={() => onChange(moveLayer(doc, layer.id, 1))}
+                  >
+                    <ArrowDown size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    disabled={layer.locked}
+                    aria-label={t.removeLayer(name)}
+                    title={t.removeLayer(name)}
+                    onClick={() => onChange(removeLayer(doc, layer.id))}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </span>
               </span>
               {problems[layer.id] && (
                 <p className="bad layer-note" role="status">

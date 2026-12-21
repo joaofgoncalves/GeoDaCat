@@ -26,6 +26,12 @@ GeoDaCat makes simple, finished maps from your data, for reports, papers and sli
 
 The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
 
+### Finding help and making room
+
+Choose **Map help** in the map list or editor. Pick a question under **How do I…**. The steps stay above the workspace as you follow them. Open the guide again to return to the last recipe.
+
+Drag either divider to make room for the layer list or the settings. You can also press Tab to focus a divider and use the arrow keys. Double-click a divider to reset it. The browser remembers panel sizes. In a narrow window the panels move above and below the map.
+
 ### Comparing two dates on one page
 
 1. Make a map from two images. Move the earlier image to the top of **Layers**. You can mix images and vector layers in any order. For example, put parcels above an aerial photo.
@@ -101,9 +107,13 @@ Open **Points**, **Lines** or **Areas** to change the symbol, width or pattern. 
 
 Under **More**, **Copy style to** applies the same settings to another layer of the same kind. Choose one with matching columns or bands. You can undo the copy.
 
+### Writing a caption
+
+Next to **On the page**, open **Add** and choose **Text**. Enter the caption, set the alignment and move it below the map or legend. A caption is a separate page item. To move it with its map, Shift-click to select both and use the move handle.
+
 ### Adding a legend
 
-Under **On the page**, choose **Add** and **Legend**. The colours and symbols follow the visible layers. Change the number of columns or choose **Vertical ramps**. In **Entries**, you can change the wording, hide entries or move them with the arrows without changing the map. **Reset entries** restores the order and names from the layers. To omit a layer from every legend, clear **Include in legend** under **More**.
+Under **On the page**, choose **Add** and **Legend**. The colours and symbols follow the visible layers. Change the number of columns or choose **Vertical ramps**. In **Entries**, you can change the wording, hide entries or move them with the arrows without changing the map. For separate legends, add another legend and choose a different set of entries in each. **Reset entries** restores the order and names from the layers. To omit a layer from every legend, clear **Include in legend** under **More**.
 
 ## Sources and scans
 

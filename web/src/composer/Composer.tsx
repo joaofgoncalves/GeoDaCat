@@ -2,6 +2,7 @@ import { Copy, FileImage, Plus, Trash2 } from "lucide-react";
 import { en, when } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
+import { ComposerBar } from "./ComposerBar";
 import { sizeName } from "./document";
 import { MapEditor } from "./MapEditor";
 import { type MapEntry, useMakeMap, useMapChange, useMaps } from "./queries";
@@ -20,7 +21,7 @@ function MapList() {
   const { may_change } = useAccess();
   return (
     <main className="composer map-list">
-      <header className="composer-bar">
+      <ComposerBar>
         <h2>{t.list}</h2>
         <span className="spacer" />
         {may_change && (
@@ -28,7 +29,7 @@ function MapList() {
             <Plus size={15} /> {t.new}
           </button>
         )}
-      </header>
+      </ComposerBar>
       {maps.error && (
         <p className="bad pad" role="alert">
           {maps.error.message}
