@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from queue import Empty, Queue
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -20,6 +20,7 @@ from pyproj import Transformer
 
 from geodacat.catalog.database import Catalogue
 from geodacat.composer import prepare
+from geodacat.composer.basemaps import fetch
 from geodacat.composer.model import Layer, RasterLayer, RasterStyle, VectorLayer
 from geodacat.composer.prepare import Order
 from geodacat.crawl import jobs
@@ -64,6 +65,53 @@ class Layers:
         self.preparing = [threading.Lock() for _ in range(64)]
         self.timer: threading.Timer | None = None
         self.stopped = False
+
+    def basemap(self, which: str, order: Order, download: fetch.Download) -> Prepared:
+        if which in ("none", "outline"):
+            return Prepared("none")
+        source = fetch.SOURCES[which]
+        tiles = download.tiles(source, order.frame, order.dpi)
+        missing = Prepared("none", problem="Basemap unavailable here. Showing the offline outline.")
+        if not tiles:
+            return missing
+        digest = hashlib.blake2b(digest_size=16)
+        digest.update(repr((source, order.frame)).encode())
+        for tile, data in tiles.items():
+            digest.update(repr(tile).encode())
+            digest.update(data)
+        key = digest.hexdigest()
+        with self.preparing[int(key[:2], 16) % len(self.preparing)]:
+            if known := self.known.get(key):
+                return known
+            out = self.home / f"{key}.npz"
+            with TemporaryDirectory(dir=self.home) as directory:
+                for (z, x, y), data in tiles.items():
+                    (Path(directory) / f"{z}_{x}_{y}.tile").write_bytes(data)
+                try:
+                    worker = self.free.get(timeout=PATIENCE)
+                except Empty:
+                    return missing
+                try:
+                    answer = worker.reader(self.home).ask(
+                        {
+                            "do": "tiles",
+                            "path": directory,
+                            "out": str(out),
+                            "which": which,
+                            "frame": asdict(order.frame),
+                            "dpi": order.dpi,
+                            "draft": order.draft,
+                        }
+                    )
+                finally:
+                    self.free.put(worker)
+                    self.close_later()
+            if answer["status"] != "read":
+                out.unlink(missing_ok=True)
+                return missing
+            found = Prepared("vector", out)
+            self.keep(key, found)
+            return found
 
     def describe(self, uid: str, kind: str, **question: Any) -> dict[str, Any]:
         job = jobs.find_drawing(self.catalogue, uid)

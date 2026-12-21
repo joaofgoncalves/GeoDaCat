@@ -230,6 +230,7 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
                 id=unique("main" if not number else f"map{number + 1}"),
                 box=box,
                 hidden_layers=hidden,
+                place_names=source.place_names if source else True,
                 basemap=source.basemap if source else "none",
                 linked_to=panels[0].id if number else None,
                 letter="abcd"[number] if count > 1 else "",

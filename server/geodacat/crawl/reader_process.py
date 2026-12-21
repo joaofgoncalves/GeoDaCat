@@ -200,6 +200,10 @@ def prepared(task: Task) -> dict[str, Any]:
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "tiles":
+            from geodacat.composer.basemaps import decode
+
+            return decode.read(task)
         if task["do"] == "logo":
             from geodacat.composer.pictures import decoded
 

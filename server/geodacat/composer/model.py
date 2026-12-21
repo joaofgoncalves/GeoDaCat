@@ -263,7 +263,8 @@ class Grid(Part):
 
 
 class MapFrame(Part):
-    basemap: Literal["none", "outline"] = "none"
+    basemap: Literal["none", "outline", "streets", "grey", "dark"] = "none"
+    place_names: bool = True
     grid: Grid | None = None
     linked_to: Id | None = None
     hidden_layers: list[Id] = Field(default=[], max_length=MOST_LAYERS)

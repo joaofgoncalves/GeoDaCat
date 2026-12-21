@@ -7184,6 +7184,17 @@
       },
       "FramePicture": {
         "properties": {
+          "background_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background Problem"
+          },
           "image": {
             "anyOf": [
               {
@@ -8662,10 +8673,18 @@
             "type": "string",
             "enum": [
               "none",
-              "outline"
+              "outline",
+              "streets",
+              "grey",
+              "dark"
             ],
             "title": "Basemap",
             "default": "none"
+          },
+          "place_names": {
+            "type": "boolean",
+            "title": "Place Names",
+            "default": true
           },
           "grid": {
             "anyOf": [

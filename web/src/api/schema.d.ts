@@ -2563,6 +2563,8 @@ export interface components {
         };
         /** FramePicture */
         FramePicture: {
+            /** Background Problem */
+            background_problem?: string | null;
             /** Image */
             image: string | null;
             /** Crs */
@@ -3130,7 +3132,12 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            basemap?: "none" | "outline";
+            basemap?: "none" | "outline" | "streets" | "grey" | "dark";
+            /**
+             * Place Names
+             * @default true
+             */
+            place_names?: boolean;
             grid?: components["schemas"]["Grid"] | null;
             /** Linked To */
             linked_to?: string | null;

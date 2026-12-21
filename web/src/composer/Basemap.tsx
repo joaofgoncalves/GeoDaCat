@@ -38,6 +38,16 @@ export function Basemap({
           ))}
         </select>
       </label>
+      {["streets", "grey", "dark"].includes(frame.basemap) && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={frame.place_names}
+            onChange={(event) => set({ place_names: event.target.checked })}
+          />
+          {t.placeNames}
+        </label>
+      )}
       <label className="check">
         <input
           type="checkbox"

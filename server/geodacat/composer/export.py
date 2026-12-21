@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from geodacat.catalog.database import Catalogue
 from geodacat.composer import draw, pages, store
+from geodacat.composer.basemaps import fetch
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import FootprintLayer, Layer, MapDocument, MapFrame, RasterLayer
 from geodacat.composer.prepare import Order
@@ -196,6 +197,22 @@ def write(
             progress.problems.append((layer.name or layer.id, made.problem))
         return made
 
+    bases: dict[str, Prepared] = {}
+    download = None
+    for part in document.frames:
+        if part.role == "locator" or part.basemap == "none":
+            continue
+        if download is None:
+            download = fetch.Download(
+                layers.catalogue.path.parent, wishes.online, lambda: progress.state == "running"
+            )
+        base = layers.basemap(
+            part.basemap, Order(found.frames[part.id], wishes.dpi, draft=False), download
+        )
+        bases[part.id] = base
+        if base.problem:
+            progress.problems.append((part.letter or "Basemap", base.problem))
+
     whole: dict[str, list[tuple[Layer, Prepared]]] = {}
     for map_frame in document.frames:
         frame = found.frames[map_frame.id]
@@ -248,7 +265,7 @@ def write(
 
         def page(sheet: draw.Sheet) -> None:
             background(sheet)
-            pages.draw_page(sheet, document, found, ready_all)
+            pages.draw_page(sheet, document, found, ready_all, bases)
 
         with out.open("wb") as file:
             draw.pdf_into(file, page, width, height, wishes.title, wishes.author)
@@ -269,7 +286,7 @@ def write(
         ready_now = with_rasters(strip, wishes.dpi)
 
         def page(sheet: draw.Sheet) -> None:
-            pages.draw_page(sheet, document, found, ready_now)
+            pages.draw_page(sheet, document, found, ready_now, bases)
 
         step()
         return page

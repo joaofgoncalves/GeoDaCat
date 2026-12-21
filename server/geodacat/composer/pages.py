@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from geodacat.composer import draw, frames, grid, labels, outline, paint, store
+from geodacat.composer.basemaps import streets
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
@@ -159,6 +160,7 @@ def draw_frame(
     layers: Sequence[tuple[Layer, Prepared]],
     font: str = draw.FONT,
     marks: Sequence[Frame] = (),
+    base: Prepared | None = None,
 ) -> dict[str, int]:
     """The map with its top left corner at 0, 0. `layers` are top first, as in the document."""
     box = (0.0, 0.0, frame.width, frame.height)
@@ -168,7 +170,9 @@ def draw_frame(
             layers = []
         if map_frame.role == "detail":
             sheet.fill(box, "#ffffff")
-        if map_frame.basemap == "outline" and map_frame.role != "locator":
+        if base and base.file:
+            streets.streets(sheet, frame, base.file, map_frame.basemap)
+        elif map_frame.basemap != "none" and map_frame.role != "locator":
             outline.background(sheet, frame)
         for layer, prepared in reversed(layers):
             if not layer.visible or prepared.file is None:
@@ -194,6 +198,8 @@ def draw_frame(
                 with sheet.layer(layer.opacity, layer.blend):
                     for label in placed:
                         sheet.label(label.x, label.y, label.angle, label.text, look)
+        if base and base.file and map_frame.place_names:
+            streets.names(sheet, base.file, placement, map_frame.basemap, font)
         for other in marks:
             outline.extent(sheet, frame, other)
         if map_frame.letter:
@@ -223,6 +229,7 @@ def draw_layer(
 def draw_page(
     sheet: Sheet, document: MapDocument, found: Layout,
     layers: Mapping[str, Sequence[tuple[Layer, Prepared]]],
+    bases:Mapping[str,Prepared]|None=None,
 ) -> None:  # fmt: skip
     """The whole page. `layers` hold, for every map, its prepared layers."""
     for map_frame in document.frames:
@@ -236,6 +243,7 @@ def draw_page(
             layers.get(map_frame.id, []),
             document.font,
             extents(document, found.frames, map_frame),
+            bases.get(map_frame.id) if bases else None,
         )
         if overlay := found.grids.get(map_frame.id):
             sheet.pen.translate(-grid.PAD, -grid.PAD)

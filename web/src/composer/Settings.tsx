@@ -438,6 +438,7 @@ function FrameSettings({
   };
   return (
     <div className="settings-fields">
+      {picture?.background_problem && <small role="status">{picture.background_problem}</small>}
       {frame.role !== "locator" && <Basemap frame={frame} set={set} />}
       {frame.role === "map" && (
         <>

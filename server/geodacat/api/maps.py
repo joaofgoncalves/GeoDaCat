@@ -31,6 +31,7 @@ from geodacat.composer import (
     store,
     templates,
 )
+from geodacat.composer.basemaps import fetch
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
@@ -144,6 +145,7 @@ class LayerProblem(BaseModel):
 
 
 class FramePicture(BaseModel):
+    background_problem: str | None = None
     image: str | None  # WebP in base64; None when a newer request came first
     crs: str
     crs_name: str
@@ -291,6 +293,15 @@ def draw_frame(
         if done.partial:
             answer.partial.append(layer.id)
 
+    base = None
+    if map_frame.role != "locator" and map_frame.basemap != "none":
+        base = layers.basemap(
+            map_frame.basemap,
+            order,
+            fetch.Download(catalogue.path.parent, wanted.online, still_wanted),
+        )
+        answer.background_problem = base.problem
+
     def page(sheet: draw.Sheet) -> None:
         answer.omitted = pages.draw_frame(
             sheet,
@@ -299,6 +310,7 @@ def draw_frame(
             list(zip(shown, ready, strict=True)),
             wanted.document.font,
             pages.extents(wanted.document, found, map_frame),
+            base,
         )
 
     pixels = np.vstack(
