@@ -73,6 +73,7 @@ const doc: MapDocument = {
     {
       id: "main",
       role: "map",
+      grid: null,
       letter: "",
       linked_to: null,
       hidden_layers: [],
@@ -129,6 +130,11 @@ describe("the page", () => {
       ...doc,
       frames: [main, { ...main, id: "second", linked_to: "main", hidden_layers: ["a"] }],
     };
+    const second = together.frames[1];
+    if (!second) throw Error();
+    const drag = panned(second, 5, 0, 0);
+    expect(drag.centre).not.toEqual(main.centre);
+    expect(changeFrame(together, "second", drag).frames[0]?.centre).toEqual(drag.centre);
     const moved = changeFrame(together, "second", { centre: [5, 6], scale: 900 });
     expect(moved.frames[0]).toMatchObject({ scale: 900, centre: [5, 6], hidden_layers: [] });
     expect(changeFrame(moved, "main", { lock_scale: true }).frames[1]).toMatchObject({
@@ -157,7 +163,7 @@ describe("the page", () => {
   });
   it("snaps and reanchors items, resizes and leaves locked items where they are", () => {
     const n = { id: "n", x: 275, y: 188, width: 12, height: 12 };
-    const layout = { frames: [], legends: {}, elements: [n] };
+    const layout = { frames: [], legends: {}, grids: {}, elements: [n] };
     const moved = arrange(doc, layout, ["n"], -264, -177, 2);
     expect(moved.elements[0]?.box).toMatchObject({ anchor: "top-left", dx: 0, dy: 0 });
     expect(arrange(doc, layout, ["n"], 1, 2, 0, true).elements[0]?.box.height).toBe(14);
@@ -177,6 +183,7 @@ describe("the page", () => {
       frames: [{ id: "main", x: 10, y: 22, width: 277, height: 160 }],
       elements: items,
       legends: {},
+      grids: {},
     };
     const moved = arrange(doc, layout, ["n"], 6, 0, 2);
     expect(moved.elements[0]?.box.dx).toBe(35);
@@ -205,6 +212,9 @@ describe("the page", () => {
   it("stretches only the map when it grows, and turns", () => {
     const a3 = resize(doc, 420, 297);
     expect(a3.frames[0]?.box).toMatchObject({ width: 400, height: 247, dy: 12 });
+    expect(a3.frames[0]?.scale).toBeCloseTo((25000 * 160) / 247);
+    const fixed = changeFrame(doc, "main", { lock_scale: true });
+    expect(resize(fixed, 420, 297).frames[0]?.scale).toBe(25000);
     expect(a3.elements[0]?.box).toEqual(doc.elements[0]?.box);
     expect(turn(doc).page).toMatchObject({ width: 210, height: 297 });
   });

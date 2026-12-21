@@ -26,6 +26,30 @@ GeoDaCat makes simple, finished maps from your data, for reports, papers and sli
 
 The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
 
+### Comparing two dates on one page
+
+1. Make a map from two images. Move the earlier image to the top of **Layers**. You can mix images and vector layers in any order. For example, put parcels above an aerial photo.
+2. Select **Page** and choose **Figure 175** under **Size** for a figure 175 mm wide. Choose **Two maps** under **Page template**. A template replaces the layout and keeps your layer styles. **Undo** restores the previous layout.
+3. When there is one image per map, GeoDaCat assigns them in list order. Click each map to set its **Panel label** and choose **Layers in this map**. You can show the same parcels in both maps. The legend covers the whole figure.
+4. Choose **Fit to layers**. Moving or zooming either map updates both. Clear **Link centre and zoom to first map** on the second map to explore it separately. The same steps work for three or four maps.
+5. Choose **Add locator** to mark the area on a country, region or world map. **Add detail** shows a closer view and draws a rectangle on the main map. Turn on **Coordinate grid** for lines, crosses or ticks in degrees or metres, with optional numbers outside the frame.
+
+GeoDaCat converts layers with different coordinate systems to the map’s system as it draws. If a layer has no known system, a warning explains why it cannot be placed. Set its correct system in the catalogue before using it.
+
+### Keeping a map in place
+
+Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.
+
+Shift-click to select several items. Drag the move or resize handle to line them up with the margins, the middle of the page or other items. For precise changes, enter millimetres and choose one of nine anchor points, or focus a handle and press the arrow keys. Hold Shift for 10 mm steps.
+
+Choose **Page** to switch between paper sizes, slides, square, 85, 120 or 175 mm figures and **Own size**. When the page grows, the maps grow with it. An unlocked map keeps the same ground distance across its shorter side. Text and symbols keep their printed size unless you choose **Scale everything with the page** before changing size.
+
+### Adding text and a logo
+
+Under **On the page**, choose **Add** to place text, the date, the coordinate system or source credits from the datasets. Insert `{name}`, `{date}`, `{scale}`, `{crs}` or `{sources}` in text to keep it up to date. The page fonts include IBM Plex Sans Condensed, Serif and Mono.
+
+For a **Logo**, choose a PNG or JPEG up to 5 MB and 24 million pixels. The map keeps a copy up to 1024 pixels on its longest side.
+
 ### Choosing colours and labels
 
 Select a layer on the left. For an image, **Look** switches between a continuous range, steps, classes, three bands, an index or relief. A map saved before 0.16 opens with **Usual look**. Choose another look to edit the colours.

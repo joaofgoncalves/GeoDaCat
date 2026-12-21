@@ -1,6 +1,32 @@
 import { expect } from "@playwright/test";
 import { check, openWithData, test } from "./helpers";
 
+test("dataset actions wait for the selected dataset", async ({ page, server }) => {
+  await openWithData(page, server);
+  await page.getByRole("option", { name: /Land_cover_2018/ }).click();
+  const make = page.getByRole("button", { name: "Make a map" });
+  const inspect = page.getByRole("button", { name: "Look closer" });
+  await expect(make).toBeVisible();
+  let release = () => {};
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/datasets/*", async (route) => {
+    await wait;
+    await route.continue();
+  });
+  try {
+    await page.getByRole("option", { name: /^Raster DTM_25m_2021/ }).click();
+    await expect(make).toBeHidden();
+    await expect(inspect).toBeHidden();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("heading", { name: /DTM_25m_2021/ })).toBeVisible();
+  await expect(make).toBeVisible();
+  await expect(inspect).toBeVisible();
+});
+
 test("a map is made from a dataset, changed, and exported", async ({ page, server }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openWithData(page, server);
@@ -18,6 +44,15 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await page.getByRole("checkbox", { name: /Parcels/ }).check();
   await page.getByRole("button", { name: "Add 1 layer" }).click();
   await expect(page.getByRole("button", { name: "Move Parcels down" })).toBeEnabled();
+
+  const parcels = page.locator(".layer-row .layer-name").filter({ hasText: "Parcels" });
+  await parcels.press("Alt+ArrowDown");
+  await expect(page.locator(".layer-row .layer-name").first()).toHaveText("DTM_25m_2021");
+  await parcels.press("Alt+ArrowUp");
+  await parcels.click();
+  await page.getByRole("checkbox", { name: "Lock layer" }).check();
+  await expect(page.getByRole("button", { name: "Move Parcels down" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Lock layer" }).uncheck();
 
   // The title, by mouse and by keyboard, and back again.
   await view.getByRole("button", { name: "Title" }).click();
@@ -171,10 +206,27 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await expect(page.getByLabel("Link centre and zoom to first map")).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Orthophoto_2023" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Land_cover_2018" })).not.toBeChecked();
+  await page.getByLabel("Link centre and zoom to first map").uncheck();
+  await page.getByLabel("Lock zoom").check();
+  const scale = page.getByLabel("Scale", { exact: true });
+  const fixed = await scale.inputValue();
+  await a.click();
+  await a.press("-");
+  await expect(scale).not.toHaveValue(fixed);
+  await b.click();
+  await expect(scale).toHaveValue(fixed);
+  await page.getByLabel("Lock zoom").uncheck();
+  await page.getByLabel("Link centre and zoom to first map").check();
+  await page.getByLabel("Coordinate grid").check();
+  await page.getByLabel("Grid marks").selectOption("crosses");
+  await expect(view.locator(".coordinate-grid")).toHaveCount(1);
   await page.getByLabel("Panel label").fill("b · 2023");
   await page.getByRole("button", { name: "Fit to layers" }).click();
   await a.click();
   await expect(page.getByRole("checkbox", { name: "Land_cover_2018" })).toBeChecked();
+  await page.getByLabel("Coordinate grid").check();
+  await page.getByLabel("Grid marks").selectOption("ticks");
+  await expect(view.locator(".coordinate-grid")).toHaveCount(2);
   await page.getByLabel("Panel label").fill("a · 2018");
   await page.getByRole("button", { name: "Add locator" }).click();
   await expect(page.getByLabel("Show in locator")).toHaveValue("country");
@@ -193,4 +245,15 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   const download = page.waitForEvent("download");
   await link.click();
   await (await download).saveAs(`${server.work}/comparison.pdf`);
+  await page.keyboard.press("Escape");
+  const sizes = page.getByRole("combobox", { name: "Size", exact: true });
+  await sizes.selectOption("A4");
+  await sizes.selectOption("A3");
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+  await expect(view.locator(".page-frame[aria-busy=true]")).toHaveCount(0);
+  await page.screenshot({ path: `${server.work}/comparison-a3.png` });
+  await page.reload();
+  await expect(view.locator(".page-frame img")).toHaveCount(3);
+  await expect(sizes).toHaveValue("A3");
+  await expect(view.locator(".coordinate-grid")).toHaveCount(2);
 });

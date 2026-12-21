@@ -227,6 +227,14 @@ def test_template(table: Table) -> None:
     assert len(doc["frames"]) == 2 and doc["frames"][0]["box"]["width"] == 88
 
 
+def test_grid_is_a_server_overlay(table: Table) -> None:
+    doc = page_of()
+    doc["frames"][0]["grid"] = {"units": "degrees", "style": "ticks"}
+    layout = table.send("POST", "maps/draw/page", body={"document": doc})
+    grid = layout["grids"]["main"]
+    assert grid["width"] == 188 and grid["x"] == 6 and "<svg" in grid["svg"]
+
+
 def test_a_page_is_laid_out_with_drawings_of_its_parts(table: Table) -> None:
     layout = table.send("POST", "maps/draw/page", body={"document": page_of()})
     (frame,) = layout["frames"]

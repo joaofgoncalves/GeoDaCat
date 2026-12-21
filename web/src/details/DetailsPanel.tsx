@@ -49,7 +49,7 @@ const SHORT_LIST = 60;
 export function DetailsPanel() {
   const [state] = useAppState();
   const query = useDataset(state.selected);
-  const dataset = state.selected ? query.data : undefined;
+  const dataset = query.data?.uid === state.selected ? query.data : undefined;
   return (
     <section className="panel details" aria-labelledby="details-title">
       <header className="pane-head">

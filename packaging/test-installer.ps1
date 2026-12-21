@@ -124,6 +124,9 @@ try {
     Assert ($opened.document.layers.Count -eq 2 -and $opened.document.frames[0].scale -lt 1000000) "a fitted map: $($opened.document.frames[0].scale)"
     $heightLayer = $opened.document.layers | Where-Object kind -eq 'raster'
     Assert ($heightLayer.style.mode -eq 'relief' -and $heightLayer.style.ramp -eq 'land') 'terrain style'
+    $opened.document.font = 'IBM Plex Serif'
+    $opened.document.frames[0].grid = @{units='degrees';style='crosses'}
+    $opened.document.frames += @{id='locator';role='locator';parent=$opened.document.frames[0].id;centre=@(0,0);scale=10000;box=@{anchor='top-left';dy=16;width=42;height=35}}
     $opened.document.elements += @{id='legend';kind='legend';box=@{anchor='top-right';dy=16}}
     $body = @{document=$opened.document;revision=$opened.revision} | ConvertTo-Json -Depth 30
     $null = Invoke-RestMethod "$url/api/maps/$($made.uid)" -Method Put -ContentType 'application/json' -Body $body

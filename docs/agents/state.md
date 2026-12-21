@@ -6,14 +6,14 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M16, version 0.16.0. The [map composer](map-composer.md) now supports raster and vector styles, automatic first looks, labels and editable legends. Maps saved by 0.15 still open.
-- **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.16.0-setup.exe` and tested an isolated copy. The maintainer has yet to try the composer. See the [M16 handover](../plan/M16.md#handover-notes) for the visual checks and sampling limits.
-- **Next:** M17-07 on `milestone/M17`. Linked comparison and locator verified. Next coordinate grids and release checks.
+- **Done:** M0 to M17, version 0.17.0. The [map composer](map-composer.md) has page templates, linked comparisons, insets, grids, text, logos, private fonts and separate locks for navigation, layout and layers. Mixed vector and raster layers share one drawing order. Saved maps keep document version 1.
+- **Checked:** All 12 checks passed, including 40 Edge tests. Built `dist\GeoDaCat-0.17.0-setup.exe` and tested an isolated copy. See the [M17 handover](../plan/M17.md#handover-notes) for the visual checks and remaining limits.
+- **Next:** M18, [Basemaps and export](../plan/M18.md). Branch from M17, raise the application version to 0.18.0 first and review ADR 16 and service terms.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M17:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M18:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

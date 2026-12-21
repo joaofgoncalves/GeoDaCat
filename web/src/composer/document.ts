@@ -91,6 +91,7 @@ export function resize(
   };
   for (const frame of result.frames) {
     const box = frame.box;
+    const previous = Math.min(box.width, box.height);
     box.width = Math.min(
       innerW,
       Math.max(1, box.width * factor + (frame.role === "map" ? grow / columns : 0)),
@@ -99,9 +100,24 @@ export function resize(
       innerH,
       Math.max(1, box.height * factor + (frame.role === "map" ? higher / rows : 0)),
     );
-    box.dx = Math.max(0, Math.min(innerW - box.width, box.dx * factor));
-    box.dy = Math.max(0, Math.min(innerH - box.height, box.dy * factor));
+    const offset = (value: number, room: number, centred: boolean) =>
+      centred
+        ? Math.max(-room / 2, Math.min(room / 2, value * factor))
+        : Math.max(0, Math.min(room, value * factor));
+    box.dx = offset(box.dx, innerW - box.width, !/left|right/.test(box.anchor));
+    box.dy = offset(box.dy, innerH - box.height, !/top|bottom/.test(box.anchor));
+    // Keep the ground distance across the short side, even when turning the page.
+    if (frame.role === "map" && !frame.lock_scale && !frame.linked_to) {
+      frame.scale = Math.min(
+        1e9,
+        Math.max(1, (frame.scale * previous) / Math.min(box.width, box.height)),
+      );
+    }
     line(frame.border);
+  }
+  for (const frame of maps) {
+    const lead = maps.find((m) => m.id === frame.linked_to);
+    if (lead) frame.scale = lead.scale;
   }
   if (enlarge) {
     const font = (size: number) => Math.max(2, Math.min(300, size * factor));
@@ -238,7 +254,7 @@ export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFra
   next.scale = Math.max(1, Math.min(1e9, next.scale));
   if (Object.keys(change).every((k) => next[k as keyof MapFrame] === current[k as keyof MapFrame]))
     return doc;
-  if (change.linked_to) {
+  if (change.linked_to && change.linked_to !== current.linked_to) {
     const lead = doc.frames.find((f) => f.id === change.linked_to);
     if (!lead || lead.linked_to || lead === current) return doc;
     return {
@@ -289,6 +305,7 @@ export function addInset(
   const inset: MapFrame = {
     ...parent,
     id: `inset${index}`,
+    grid: null,
     role,
     parent: parent.id,
     letter: "",

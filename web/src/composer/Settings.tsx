@@ -142,7 +142,15 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value ?? ""));
-  useEffect(() => setDraft(value === null ? "" : String(Math.round(value * 100) / 100)), [value]);
+  useEffect(
+    () =>
+      setDraft(
+        value === null
+          ? ""
+          : String(min < 0.0001 && min > 0 ? value : Math.round(value * 100) / 100),
+      ),
+    [value, min],
+  );
   return (
     <Field label={label}>
       {(id) => (
@@ -649,6 +657,27 @@ function FrameSettings({
         />
         {t.border}
       </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={!!frame.grid}
+          onChange={(e) =>
+            set({
+              grid: e.target.checked
+                ? {
+                    units: "degrees",
+                    style: "ticks",
+                    labels: true,
+                    interval: null,
+                    colour: "#1b2530",
+                  }
+                : null,
+            })
+          }
+        />
+        {t.grid}
+      </label>
+      {frame.grid && <GridSettings value={frame.grid} onChange={(grid) => set({ grid })} />}
       <Position
         item={frame}
         update={(box, locked) =>
@@ -897,6 +926,79 @@ function Position({
         )}
       </fieldset>
       <p className="quiet">{t.positionHelp}</p>
+    </>
+  );
+}
+
+type Grid = NonNullable<MapFrame["grid"]>;
+function GridSettings({ value, onChange }: { value: Grid; onChange: (value: Grid) => void }) {
+  return (
+    <>
+      <Field label={t.gridUnits}>
+        {(id) => (
+          <select
+            id={id}
+            value={value.units}
+            onChange={(e) =>
+              onChange({ ...value, units: e.target.value as Grid["units"], interval: null })
+            }
+          >
+            {Object.entries(t.gridUnitNames).map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label={t.gridStyle}>
+        {(id) => (
+          <select
+            id={id}
+            value={value.style}
+            onChange={(e) => onChange({ ...value, style: e.target.value as Grid["style"] })}
+          >
+            {Object.entries(t.gridStyles).map(([v, label]) => (
+              <option key={v} value={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label={t.gridColour}>
+        {(id) => (
+          <input
+            type="color"
+            id={id}
+            value={value.colour}
+            onChange={(e) => onChange({ ...value, colour: e.target.value })}
+          />
+        )}
+      </Field>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={value.labels}
+          onChange={(e) => onChange({ ...value, labels: e.target.checked })}
+        />
+        {t.gridLabels}
+      </label>
+      <NumberField
+        label={t.gridStep}
+        min={0.00000001}
+        max={1e8}
+        step={value.units === "degrees" ? 0.01 : 100}
+        value={value.interval}
+        onChange={(interval) => onChange({ ...value, interval })}
+      />
+      <button
+        type="button"
+        className="plain"
+        onClick={() => onChange({ ...value, interval: null })}
+      >
+        {t.gridAuto}
+      </button>
     </>
   );
 }

@@ -108,9 +108,12 @@ function Editor({ opened }: { opened: OpenedMap }) {
 
   // Saves by itself, a moment after the last change.
   useEffect(() => {
-    if (doc === saved.current || !may_change) return;
-    setStatus("unsaved");
     if (timer.current) clearTimeout(timer.current);
+    if (doc === saved.current || !may_change) {
+      setStatus("saved");
+      return;
+    }
+    setStatus("unsaved");
     timer.current = setTimeout(() => void saveNow(doc), QUIET);
   }, [doc, saveNow, may_change]);
 
@@ -362,7 +365,7 @@ function LayerList({
                 >
                   <span className={`swatch ${layer.kind}`} aria-hidden="true" />
                   <span className="name">{name}</span>
-                  {layer.locked && <LockKeyhole size={13} aria-label={t.lockLayer} />}
+                  {layer.locked && <LockKeyhole size={13} aria-label={t.lockedLayer} />}
                 </button>
                 <button
                   type="button"

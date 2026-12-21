@@ -7344,6 +7344,56 @@
         ],
         "title": "FullRow"
       },
+      "Grid": {
+        "properties": {
+          "units": {
+            "type": "string",
+            "enum": [
+              "degrees",
+              "metres"
+            ],
+            "title": "Units",
+            "default": "degrees"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "lines",
+              "crosses",
+              "ticks"
+            ],
+            "title": "Style",
+            "default": "ticks"
+          },
+          "labels": {
+            "type": "boolean",
+            "title": "Labels",
+            "default": true
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000000.0,
+                "minimum": 1e-08
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Grid"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -8602,6 +8652,16 @@
       },
       "MapFrame": {
         "properties": {
+          "grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "linked_to": {
             "anyOf": [
               {
@@ -9574,6 +9634,13 @@
       },
       "PageLayout": {
         "properties": {
+          "grids": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PlacedPart"
+            },
+            "type": "object",
+            "title": "Grids"
+          },
           "legends": {
             "additionalProperties": {
               "items": {
@@ -9601,6 +9668,7 @@
         },
         "type": "object",
         "required": [
+          "grids",
           "legends",
           "frames",
           "elements"

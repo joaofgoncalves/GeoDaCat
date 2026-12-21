@@ -4,7 +4,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 ![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
 
-**Status:** version 0.16, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
+**Status:** version 0.17, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
 
 ## What it does
 
@@ -30,6 +30,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 - Turns chosen datasets into a finished page: fitted at a round scale, in a coordinate system that suits the place, with title, scale bar, scale and north arrow. Layers, colours, page size and positions can be changed, and every change can be undone.
 - Colours parcels by use or value, labels features where there is room, and builds a legend from the layer styles. Rasters can show height, relief, differences, land cover or band combinations.
+- Compares up to four linked maps on one page. Adds locator and detail maps, coordinate grids, source credits and logos, with sizes for journal figures and slides.
 - Exports the page as PDF with sharp lines and texts, or as PNG in any resolution.
 
 **Hands on**

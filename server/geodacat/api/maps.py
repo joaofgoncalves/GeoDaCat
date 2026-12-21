@@ -23,6 +23,7 @@ from geodacat.composer import (
     colours,
     draw,
     frames,
+    grid,
     legend,
     model,
     pages,
@@ -183,6 +184,7 @@ class LegendItem(BaseModel):
 
 
 class PageLayout(BaseModel):
+    grids: dict[str, PlacedPart]
     legends: dict[str, list[LegendItem]]
     frames: list[PlacedPart]
     elements: list[PlacedPart]
@@ -324,6 +326,17 @@ def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
                           svg=svg)  # fmt: skip
 
     return PageLayout(
+        grids={
+            key: PlacedPart(
+                id=key,
+                x=found.placed[key].x - grid.PAD,
+                y=found.placed[key].y - grid.PAD,
+                width=overlay.width,
+                height=overlay.height,
+                svg=overlay.svg(),
+            )
+            for key, overlay in found.grids.items()
+        },
         legends={
             e.id: [
                 LegendItem(key=r.key, layer=r.layer.id, name=r.name, visible=r.visible)

@@ -2613,6 +2613,33 @@ export interface components {
             /** Cells */
             cells: (string | number | boolean | null)[];
         };
+        /** Grid */
+        Grid: {
+            /**
+             * Units
+             * @default degrees
+             * @enum {string}
+             */
+            units?: "degrees" | "metres";
+            /**
+             * Style
+             * @default ticks
+             * @enum {string}
+             */
+            style?: "lines" | "crosses" | "ticks";
+            /**
+             * Labels
+             * @default true
+             */
+            labels?: boolean;
+            /** Interval */
+            interval?: number | null;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3092,6 +3119,7 @@ export interface components {
         };
         /** MapFrame */
         MapFrame: {
+            grid?: components["schemas"]["Grid"] | null;
             /** Linked To */
             linked_to?: string | null;
             /**
@@ -3520,6 +3548,10 @@ export interface components {
         };
         /** PageLayout */
         PageLayout: {
+            /** Grids */
+            grids: {
+                [key: string]: components["schemas"]["PlacedPart"];
+            };
             /** Legends */
             legends: {
                 [key: string]: components["schemas"]["LegendItem"][];

@@ -254,7 +254,16 @@ Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminato
 # ---------- maps on the page ----------
 
 
+class Grid(Part):
+    units: Literal["degrees", "metres"] = "degrees"
+    style: Literal["lines", "crosses", "ticks"] = "ticks"
+    labels: bool = True
+    interval: Annotated[FiniteFloat, Field(ge=1e-8, le=1e8)] | None = None
+    colour: Colour = INK
+
+
 class MapFrame(Part):
+    grid: Grid | None = None
     linked_to: Id | None = None
     hidden_layers: list[Id] = Field(default=[], max_length=MOST_LAYERS)
     letter: Annotated[str, StringConstraints(max_length=8)] = ""

@@ -11,14 +11,14 @@ interface Server {
   demo: string;
 }
 
-/** Every test file runs beside the others, with a server and a catalogue of its own. */
-export const test = base.extend<object, { server: Server }>({
+/** Playwright reuses workers between files. Give tests that rename data a separate worker. */
+export const test = base.extend<object, { server: Server; catalogue: "shared" | "moves" }>({
+  catalogue: ["shared", { scope: "worker", option: true }],
   server: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright insists on a pattern
-    async ({}, use, { parallelIndex }) => {
+    async ({ catalogue }, use, { parallelIndex }) => {
       const port = FIRST_PORT + parallelIndex;
       const url = `http://127.0.0.1:${port}`;
-      const work = resolve(`../build/e2e-${parallelIndex}`);
+      const work = resolve(`../build/e2e-${parallelIndex}${catalogue === "moves" ? "-moves" : ""}`);
       const arguments_ = ["scripts/e2e_server.py", work, String(port)];
       const process_ = spawn("python", arguments_, { cwd: "..", stdio: "ignore" });
       try {

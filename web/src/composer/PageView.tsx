@@ -202,6 +202,7 @@ function FrameView({
   onChange: (doc: MapDocument) => void;
   onPicture: (frame: string, picture: FramePicture) => void;
 }) {
+  const grid = layout?.grids[frame.id];
   const placed: Box = layout?.frames.find((one) => one.id === frame.id) ?? {
     x: doc.page.margin + frame.box.dx,
     y: doc.page.margin + frame.box.dy,
@@ -289,6 +290,22 @@ function FrameView({
           />
         )}
       </div>
+      {grid?.svg && (
+        <img
+          className="coordinate-grid"
+          alt=""
+          draggable={false}
+          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(grid.svg)}`}
+          style={{
+            position: "absolute",
+            pointerEvents: "none",
+            left: grid.x * zoom,
+            top: grid.y * zoom,
+            width: grid.width * zoom,
+            height: grid.height * zoom,
+          }}
+        />
+      )}
       {/* Beside the map, not in it: its name must say everything that it shows. */}
       <span className="frame-note" style={where} aria-live="polite">
         {picture.isFetching && <span className="drawing">{t.drawing}</span>}

@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodacat.composer import draw, frames, labels, outline, paint, store
+from geodacat.composer import draw, frames, grid, labels, outline, paint, store
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
@@ -72,6 +72,7 @@ class Layout:
     frames: dict[str, Frame]
     placed: dict[str, Placed]  # maps and elements
     drawn: dict[str, Drawn]  # elements only
+    grids: dict[str, Drawn]
 
 
 def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
@@ -145,7 +146,10 @@ def layout(
             picture = bounded(picture, element, document.page)
             pictures[element.id] = picture
             placed[element.id] = place(element.box, picture.width, picture.height, document.page)
-    return Layout(found, placed, pictures)
+    grids = {
+        f.id: grid.overlay(found[f.id], f.grid, document.font) for f in document.frames if f.grid
+    }
+    return Layout(found, placed, pictures, grids)
 
 
 def draw_frame(
@@ -231,6 +235,9 @@ def draw_page(
             document.font,
             extents(document, found.frames, map_frame),
         )
+        if overlay := found.grids.get(map_frame.id):
+            sheet.pen.translate(-grid.PAD, -grid.PAD)
+            overlay.paint(sheet)
         sheet.pen.restore()
     for element in document.elements:
         picture = found.drawn.get(element.id)

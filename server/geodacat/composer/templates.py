@@ -302,7 +302,7 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
                     id=unique("legend"),
                     size=7 if w < 130 else 8,
                     columns=2 if count > 1 else 1,
-                    box=m.Box(anchor="bottom", height=foot * 0.94, width=w * 0.48)
+                    box=m.Box(anchor="bottom", height=max(foot * 0.5, foot - 4.5), width=w * 0.48)
                     if count > 1
                     else m.Box(
                         anchor="top-right",

@@ -3,6 +3,9 @@ import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { openWithData, test } from "./helpers";
 
+// Readers from map and table tests can hold Town.gpkg open on Windows.
+test.use({ catalogue: "moves" });
+
 const option = (page: Page, name: string) => page.getByRole("option", { name: new RegExp(name) });
 const panel = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Selected datasets" });
