@@ -37,6 +37,17 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await map.press("-");
   await expect(scale).not.toHaveValue(before);
   await map.press("ArrowLeft");
+  const lockedScale = await scale.inputValue();
+  await page.getByLabel("Lock zoom").check();
+  await page.getByLabel("Lock centre").check();
+  await map.hover();
+  await page.mouse.wheel(0, 200);
+  await map.press("-");
+  await expect(scale).toHaveValue(lockedScale);
+  await expect(scale).toBeDisabled();
+  await page.getByLabel("Lock position and size").check();
+  await expect(page.getByRole("button", { name: "Resize selection" })).toHaveCount(0);
+  await check(page, "locked map");
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Export", exact: true }).click();

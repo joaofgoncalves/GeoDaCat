@@ -114,14 +114,14 @@ function NumberField({
   onChange,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   min: number;
   max: number;
   step?: number;
   onChange: (value: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(Math.round(value * 100) / 100)), [value]);
+  const [draft, setDraft] = useState(String(value ?? ""));
+  useEffect(() => setDraft(value === null ? "" : String(Math.round(value * 100) / 100)), [value]);
   return (
     <Field label={label}>
       {(id) => (
@@ -131,6 +131,7 @@ function NumberField({
           min={min}
           max={max}
           step={step}
+          placeholder={t.autoLength}
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
@@ -289,80 +290,92 @@ function LayerSettings({
   layer: Layer;
   onChange: (doc: MapDocument) => void;
 }) {
-  const targets = doc.layers.filter((l) => l.kind === layer.kind && l.id !== layer.id);
+  const targets = doc.layers.filter((l) => !l.locked && l.kind === layer.kind && l.id !== layer.id);
   const [copied, setCopied] = useState(false);
   const set = (change: Partial<Layer>) => onChange(changeLayer(doc, layer.id, change));
   return (
     <div className="settings-fields">
-      <Field label={t.layerName}>
-        {(id) => (
-          <input
-            id={id}
-            value={layer.name}
-            onChange={(event) => onChange(changeLayer(doc, layer.id, { name: event.target.value }))}
-          />
-        )}
-      </Field>
-      <Field label={`${t.opacity}: ${Math.round(layer.opacity * 100)} %`}>
-        {(id) => (
-          <input
-            id={id}
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(layer.opacity * 100)}
-            onChange={(event) =>
-              onChange(changeLayer(doc, layer.id, { opacity: Number(event.target.value) / 100 }))
-            }
-          />
-        )}
-      </Field>
-      {layer.kind === "vector" ? (
-        <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
-      ) : layer.kind === "raster" ? (
-        <Raster uid={layer.dataset} style={layer.style} change={(style) => set({ style })} />
-      ) : (
-        <Shape look={layer.style} change={(style) => set({ style })} />
-      )}
-      <details className="style-section">
-        <summary>{t.styles.more}</summary>
-        <Choice
-          label={t.styles.inLegend}
-          value={layer.in_legend}
-          change={(in_legend) => set({ in_legend })}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={layer.locked}
+          onChange={(e) => set({ locked: e.target.checked })}
         />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={layer.blend === "multiply"}
-            onChange={(event) =>
-              onChange(
-                changeLayer(doc, layer.id, {
-                  blend: event.target.checked ? "multiply" : "normal",
-                }),
-              )
-            }
-          />
-          {t.blend}
-        </label>
-        {targets.length > 0 && (
-          <Select
-            label={t.styles.copy}
-            value=""
-            options={{
-              "": t.styles.choose,
-              ...Object.fromEntries(targets.map((l) => [l.id, l.name || l.id])),
-            }}
-            change={(id) => {
-              if (id) {
-                onChange(copyStyle(doc, layer, id));
-                setCopied(true);
+        {t.lockLayer}
+      </label>
+      <fieldset disabled={layer.locked} className="settings-fields item-settings">
+        <Field label={t.layerName}>
+          {(id) => (
+            <input
+              id={id}
+              value={layer.name}
+              onChange={(event) =>
+                onChange(changeLayer(doc, layer.id, { name: event.target.value }))
               }
-            }}
-          />
+            />
+          )}
+        </Field>
+        <Field label={`${t.opacity}: ${Math.round(layer.opacity * 100)} %`}>
+          {(id) => (
+            <input
+              id={id}
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(layer.opacity * 100)}
+              onChange={(event) =>
+                onChange(changeLayer(doc, layer.id, { opacity: Number(event.target.value) / 100 }))
+              }
+            />
+          )}
+        </Field>
+        {layer.kind === "vector" ? (
+          <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
+        ) : layer.kind === "raster" ? (
+          <Raster uid={layer.dataset} style={layer.style} change={(style) => set({ style })} />
+        ) : (
+          <Shape look={layer.style} change={(style) => set({ style })} />
         )}
-        {copied && <small role="status">{t.styles.copied}</small>}
-      </details>
+        <details className="style-section">
+          <summary>{t.styles.more}</summary>
+          <Choice
+            label={t.styles.inLegend}
+            value={layer.in_legend}
+            change={(in_legend) => set({ in_legend })}
+          />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={layer.blend === "multiply"}
+              onChange={(event) =>
+                onChange(
+                  changeLayer(doc, layer.id, {
+                    blend: event.target.checked ? "multiply" : "normal",
+                  }),
+                )
+              }
+            />
+            {t.blend}
+          </label>
+          {targets.length > 0 && (
+            <Select
+              label={t.styles.copy}
+              value=""
+              options={{
+                "": t.styles.choose,
+                ...Object.fromEntries(targets.map((l) => [l.id, l.name || l.id])),
+              }}
+              change={(id) => {
+                if (id) {
+                  onChange(copyStyle(doc, layer, id));
+                  setCopied(true);
+                }
+              }}
+            />
+          )}
+          {copied && <small role="status">{t.styles.copied}</small>}
+        </details>
+      </fieldset>
     </div>
   );
 }
@@ -386,6 +399,22 @@ function FrameSettings({
   const set = (change: Partial<MapFrame>) => onChange(changeFrame(doc, frame.id, change));
   return (
     <div className="settings-fields">
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={frame.lock_scale}
+          onChange={(e) => set({ lock_scale: e.target.checked })}
+        />
+        {t.lockScale}
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={frame.lock_centre}
+          onChange={(e) => set({ lock_centre: e.target.checked })}
+        />
+        {t.lockCentre}
+      </label>
       <Field label={t.scale}>
         {(id) => (
           <span className="scale-field">
@@ -393,6 +422,7 @@ function FrameSettings({
             <input
               id={id}
               list={`${id}-round`}
+              disabled={frame.lock_scale}
               value={scaleText}
               placeholder={t.scaleHint}
               onChange={(event) => setScaleText(event.target.value)}
@@ -415,6 +445,7 @@ function FrameSettings({
         <button
           type="button"
           className="icon-button"
+          disabled={frame.lock_scale}
           aria-label={t.closer}
           title={t.closer}
           onClick={() => set({ scale: zoomed(frame.scale, true) })}
@@ -424,6 +455,7 @@ function FrameSettings({
         <button
           type="button"
           className="icon-button"
+          disabled={frame.lock_scale}
           aria-label={t.farther}
           title={t.farther}
           onClick={() => set({ scale: zoomed(frame.scale, false) })}
@@ -433,7 +465,9 @@ function FrameSettings({
         <button
           type="button"
           className="plain"
-          disabled={fit.isPending || doc.layers.length === 0}
+          disabled={
+            frame.lock_centre || frame.lock_scale || fit.isPending || doc.layers.length === 0
+          }
           onClick={() =>
             fit.mutate(
               { document: doc, frame: frame.id },
@@ -487,6 +521,19 @@ function FrameSettings({
         />
         {t.border}
       </label>
+      <Position
+        item={frame}
+        update={(box, locked) =>
+          set({
+            box: {
+              ...box,
+              width: box.width ?? frame.box.width,
+              height: box.height ?? frame.box.height,
+            },
+            locked,
+          })
+        }
+      />
     </div>
   );
 }
@@ -555,43 +602,95 @@ function ElementSettings({
           onChange={(height) => set({ box: { ...box, height } })}
         />
       )}
-      <Field label={t.position}>
-        {(id) => (
-          <select
-            id={id}
-            value={box.anchor}
-            onChange={(event) =>
-              set({ box: { ...box, anchor: event.target.value as Anchor, dx: 0, dy: 0 } })
-            }
-          >
-            {ANCHORS.map((anchor) => (
-              <option key={anchor} value={anchor}>
-                {t.anchors[anchor]}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <NumberField
-        label={t.across}
-        value={box.dx}
-        min={-2000}
-        max={2000}
-        step={0.5}
-        onChange={(dx) => set({ box: { ...box, dx } })}
-      />
-      <NumberField
-        label={t.downwards}
-        value={box.dy}
-        min={-2000}
-        max={2000}
-        step={0.5}
-        onChange={(dy) => set({ box: { ...box, dy } })}
-      />
+      <Position item={element} update={(box, locked) => set({ box, locked })} />
       <p className="quiet">{t.moveHint}</p>
-      <button type="button" className="plain" onClick={onRemove}>
+      <button type="button" className="plain" disabled={element.locked} onClick={onRemove}>
         <Trash2 size={14} /> {t.removeElement}
       </button>
     </div>
+  );
+}
+
+function Position({
+  item,
+  update,
+}: {
+  item: MapFrame | Element;
+  update: (box: Element["box"], locked: boolean) => void;
+}) {
+  const box = item.box;
+  const set = (next: Element["box"]) => update(next, item.locked);
+  return (
+    <>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={item.locked}
+          onChange={(e) => update(box, e.target.checked)}
+        />
+        {t.lockPosition}
+      </label>
+      <fieldset disabled={item.locked} className="settings-fields item-settings">
+        <Field label={t.position}>
+          {(id) => (
+            <select
+              id={id}
+              value={box.anchor}
+              onChange={(event) =>
+                set({ ...box, anchor: event.target.value as Anchor, dx: 0, dy: 0 })
+              }
+            >
+              {ANCHORS.map((anchor) => (
+                <option key={anchor} value={anchor}>
+                  {t.anchors[anchor]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <NumberField
+          label={t.across}
+          value={box.dx}
+          min={-2000}
+          max={2000}
+          step={0.5}
+          onChange={(dx) => set({ ...box, dx })}
+        />
+        <NumberField
+          label={t.downwards}
+          value={box.dy}
+          min={-2000}
+          max={2000}
+          step={0.5}
+          onChange={(dy) => set({ ...box, dy })}
+        />
+        <NumberField
+          label={t.width}
+          value={box.width}
+          min={1}
+          max={2000}
+          step={0.5}
+          onChange={(width) => set({ ...box, width })}
+        />
+        <NumberField
+          label={t.height}
+          value={box.height}
+          min={1}
+          max={2000}
+          step={0.5}
+          onChange={(height) => set({ ...box, height })}
+        />
+        {"kind" in item && (
+          <button
+            type="button"
+            className="plain"
+            onClick={() => set({ ...box, width: null, height: null })}
+          >
+            {t.autoSize}
+          </button>
+        )}
+      </fieldset>
+      <p className="quiet">{t.positionHelp}</p>
+    </>
   );
 }

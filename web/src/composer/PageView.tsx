@@ -4,12 +4,12 @@ import {
   changeFrame,
   type MapDocument,
   type MapFrame,
-  moveElement,
   panned,
   removeElement,
   zoomed,
 } from "./document";
-import type { Chosen } from "./MapEditor";
+import { type Chosen, selectItem } from "./MapEditor";
+import { arrange } from "./page/position";
 import { type FramePicture, type PageLayout, useFramePicture, usePageLayout } from "./queries";
 
 const t = en.composer;
@@ -39,6 +39,7 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
     return () => observer.disconnect();
   }, []);
   const layout = usePageLayout(doc);
+  const selected = chosen?.group ?? (chosen ? [chosen.id] : []);
   const { width, height, margin, background } = doc.page;
   const zoom = Math.max(
     0.2,
@@ -74,8 +75,8 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               frame={frame}
               layout={layout.data}
               zoom={zoom}
-              isChosen={chosen?.kind === "frame" && chosen.id === frame.id}
-              onChoose={() => onChoose({ kind: "frame", id: frame.id })}
+              isChosen={selected.includes(frame.id)}
+              onChoose={(e) => onChoose(selectItem(chosen, "frame", frame.id, e.shiftKey))}
               onChange={onChange}
               onPicture={onPicture}
             />
@@ -91,9 +92,22 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
                 svg={part.svg}
                 box={part}
                 zoom={zoom}
-                isChosen={chosen?.kind === "element" && chosen.id === part.id}
-                onChoose={() => onChoose({ kind: "element", id: part.id })}
-                onMove={(right, down) => onChange(moveElement(doc, part.id, right, down))}
+                isChosen={selected.includes(part.id)}
+                onChoose={(e) => onChoose(selectItem(chosen, "element", part.id, e.shiftKey))}
+                locked={element.locked}
+                onMove={(right, down, keyboard) => {
+                  if (layout.data)
+                    onChange(
+                      arrange(
+                        doc,
+                        layout.data,
+                        selected.includes(part.id) ? selected : [part.id],
+                        right,
+                        down,
+                        keyboard ? 0 : 5 / zoom,
+                      ),
+                    );
+                }}
                 onRemove={() => {
                   onChange(removeElement(doc, part.id));
                   onChoose(null);
@@ -101,6 +115,30 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               />
             );
           })}
+          {chosen &&
+            layout.data &&
+            [...layout.data.frames, ...layout.data.elements]
+              .filter(
+                (p) =>
+                  p.id === chosen.id &&
+                  ![...doc.frames, ...doc.elements].some((e) => e.id === p.id && e.locked),
+              )
+              .map((p) =>
+                [false, true].map((resize) => (
+                  <Handle
+                    key={p.id + String(resize)}
+                    zoom={zoom}
+                    box={p}
+                    resize={resize}
+                    apply={(x, y, keys) => {
+                      if (layout.data)
+                        onChange(
+                          arrange(doc, layout.data, selected, x, y, keys ? 0 : 5 / zoom, resize),
+                        );
+                    }}
+                  />
+                )),
+              )}
         </div>
       )}
       {layout.error && (
@@ -127,6 +165,10 @@ function useDrag(zoom: number, onEnd: (right: number, down: number) => void) {
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
       if (!start.current) return;
       setShift({ x: event.clientX - start.current.x, y: event.clientY - start.current.y });
+    },
+    onPointerCancel: () => {
+      start.current = null;
+      setShift(null);
     },
     onPointerUp: (event: ReactPointerEvent<HTMLElement>) => {
       if (!start.current) return;
@@ -156,7 +198,7 @@ function FrameView({
   layout: PageLayout | undefined;
   zoom: number;
   isChosen: boolean;
-  onChoose: () => void;
+  onChoose: (e: { shiftKey: boolean }) => void;
   onChange: (doc: MapDocument) => void;
   onPicture: (frame: string, picture: FramePicture) => void;
 }) {
@@ -187,8 +229,9 @@ function FrameView({
     const { current } = element;
     if (!current) return;
     const wheel = (event: WheelEvent) => {
-      event.preventDefault();
       const now = zoomRef.current;
+      if (now.frame.lock_scale || event.ctrlKey) return;
+      event.preventDefault();
       const scale = zoomed(now.frame.scale, event.deltaY < 0);
       now.onChange(changeFrame(now.doc, now.frame.id, { scale }));
     };
@@ -225,11 +268,11 @@ function FrameView({
           if (step) pan(step[0], step[1]);
           else if (event.key === "+" || event.key === "-")
             onChange(changeFrame(doc, frame.id, { scale: zoomed(frame.scale, event.key === "+") }));
-          else if (event.key === "Enter" || event.key === " ") onChoose();
+          else if (event.key === "Enter" || event.key === " ") onChoose(event);
           else return;
           event.preventDefault();
         }}
-        {...handlers}
+        {...(frame.lock_centre ? {} : handlers)}
       >
         {shown?.image && (
           <img
@@ -257,6 +300,7 @@ function ElementView({
   zoom,
   isChosen,
   onChoose,
+  locked,
   onMove,
   onRemove,
 }: {
@@ -266,8 +310,9 @@ function ElementView({
   box: Box;
   zoom: number;
   isChosen: boolean;
-  onChoose: () => void;
-  onMove: (right: number, down: number) => void;
+  onChoose: (e: { shiftKey: boolean }) => void;
+  locked: boolean;
+  onMove: (right: number, down: number, keyboard?: boolean) => void;
   onRemove: () => void;
 }) {
   const { shift, handlers } = useDrag(zoom, onMove);
@@ -296,18 +341,59 @@ function ElementView({
           ArrowDown: [0, step],
         };
         const move = moves[event.key];
-        if (move) onMove(move[0], move[1]);
+        if (locked) return;
+        if (move) onMove(move[0], move[1], true);
         else if (event.key === "Delete") onRemove();
         else return;
         event.preventDefault();
       }}
-      {...handlers}
+      {...(locked ? {} : handlers)}
     >
       <img
         src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`}
         alt=""
         draggable={false}
       />
+    </button>
+  );
+}
+
+function Handle({
+  zoom,
+  box,
+  resize,
+  apply,
+}: {
+  zoom: number;
+  box: Box;
+  resize: boolean;
+  apply: (dx: number, dy: number, keys?: boolean) => void;
+}) {
+  const { handlers, shift } = useDrag(zoom, apply);
+  const label = resize ? t.resizeItem : t.moveItem;
+  return (
+    <button
+      type="button"
+      className="page-handle"
+      aria-label={label}
+      title={label}
+      style={{
+        left: (box.x + (resize ? box.width : 0)) * zoom + (shift?.x ?? 0),
+        top: (box.y + (resize ? box.height : 0)) * zoom + (shift?.y ?? 0),
+        cursor: resize ? "nwse-resize" : "move",
+      }}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 10 : 1;
+        const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+        const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+        if (dx || dy) {
+          e.preventDefault();
+          apply(dx, dy, true);
+        }
+      }}
+      {...handlers}
+    >
+      {resize ? "⤡" : "✥"}
     </button>
   );
 }

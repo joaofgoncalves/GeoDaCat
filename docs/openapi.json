@@ -6956,6 +6956,11 @@
       },
       "FootprintLayer": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -7836,6 +7841,11 @@
       },
       "Legend": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "panel": {
             "type": "boolean",
             "title": "Panel",
@@ -8470,6 +8480,21 @@
       },
       "MapFrame": {
         "properties": {
+          "lock_scale": {
+            "type": "boolean",
+            "title": "Lock Scale",
+            "default": false
+          },
+          "lock_centre": {
+            "type": "boolean",
+            "title": "Lock Centre",
+            "default": false
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -9007,6 +9032,11 @@
       },
       "NorthArrow": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "panel": {
             "type": "boolean",
             "title": "Panel",
@@ -10075,6 +10105,11 @@
       },
       "RasterLayer": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -10453,6 +10488,11 @@
       },
       "ScaleBar": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "panel": {
             "type": "boolean",
             "title": "Panel",
@@ -10511,6 +10551,11 @@
       },
       "ScaleText": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "panel": {
             "type": "boolean",
             "title": "Panel",
@@ -11685,6 +11730,11 @@
       },
       "TextElement": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "panel": {
             "type": "boolean",
             "title": "Panel",
@@ -12133,6 +12183,11 @@
       },
       "VectorLayer": {
         "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",

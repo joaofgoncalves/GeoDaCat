@@ -2451,6 +2451,11 @@ export interface components {
          * @description Where datasets lie, for data that cannot be drawn or to show what there is.
          */
         FootprintLayer: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Id */
             id: string;
             /**
@@ -2754,6 +2759,11 @@ export interface components {
         /** Legend */
         Legend: {
             /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
              * Panel
              * @default false
              */
@@ -3025,6 +3035,21 @@ export interface components {
         };
         /** MapFrame */
         MapFrame: {
+            /**
+             * Lock Scale
+             * @default false
+             */
+            lock_scale?: boolean;
+            /**
+             * Lock Centre
+             * @default false
+             */
+            lock_centre?: boolean;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Id */
             id: string;
             box: components["schemas"]["MapBox"];
@@ -3255,6 +3280,11 @@ export interface components {
         };
         /** NorthArrow */
         NorthArrow: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /**
              * Panel
              * @default false
@@ -3694,6 +3724,11 @@ export interface components {
         };
         /** RasterLayer */
         RasterLayer: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Id */
             id: string;
             /**
@@ -3848,6 +3883,11 @@ export interface components {
         /** ScaleBar */
         ScaleBar: {
             /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
              * Panel
              * @default false
              */
@@ -3890,6 +3930,11 @@ export interface components {
          * @description `1 : 25 000`
          */
         ScaleText: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /**
              * Panel
              * @default false
@@ -4338,6 +4383,11 @@ export interface components {
         /** TextElement */
         TextElement: {
             /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
              * Panel
              * @default false
              */
@@ -4510,6 +4560,11 @@ export interface components {
         };
         /** VectorLayer */
         VectorLayer: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Id */
             id: string;
             /**

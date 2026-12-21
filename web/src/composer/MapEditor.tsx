@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  LockKeyhole,
   Plus,
   Redo2,
   Trash2,
@@ -35,7 +36,7 @@ import { Settings } from "./Settings";
 const t = en.composer;
 const QUIET = 1000; // milliseconds after the last change, then it is saved
 
-export type Chosen = { kind: "layer" | "frame" | "element"; id: string } | null;
+export type Chosen = { kind: "layer" | "frame" | "element"; id: string; group?: string[] } | null;
 
 export function MapEditor({ uid }: { uid: string }) {
   const opened = useOpenedMap(uid);
@@ -339,6 +340,7 @@ function LayerList({
                 <button
                   type="button"
                   className="icon-button"
+                  disabled={layer.locked}
                   aria-label={t.show(name)}
                   aria-pressed={layer.visible}
                   title={t.visible}
@@ -359,13 +361,14 @@ function LayerList({
                 >
                   <span className={`swatch ${layer.kind}`} aria-hidden="true" />
                   <span className="name">{name}</span>
+                  {layer.locked && <LockKeyhole size={13} aria-label={t.lockLayer} />}
                 </button>
                 <button
                   type="button"
                   className="icon-button"
                   aria-label={t.up(name)}
                   title={t.up(name)}
-                  disabled={index === 0}
+                  disabled={layer.locked || doc.layers[index - 1]?.locked || index === 0}
                   onClick={() => onChange(moveLayer(doc, layer.id, -1))}
                 >
                   <ArrowUp size={13} />
@@ -375,7 +378,9 @@ function LayerList({
                   className="icon-button"
                   aria-label={t.down(name)}
                   title={t.down(name)}
-                  disabled={index === doc.layers.length - 1}
+                  disabled={
+                    layer.locked || doc.layers[index + 1]?.locked || index === doc.layers.length - 1
+                  }
                   onClick={() => onChange(moveLayer(doc, layer.id, 1))}
                 >
                   <ArrowDown size={13} />
@@ -383,6 +388,7 @@ function LayerList({
                 <button
                   type="button"
                   className="icon-button"
+                  disabled={layer.locked}
                   aria-label={t.removeLayer(name)}
                   title={t.removeLayer(name)}
                   onClick={() => onChange(removeLayer(doc, layer.id))}
@@ -404,6 +410,16 @@ function LayerList({
   );
 }
 
+export function selectItem(
+  chosen: Chosen,
+  kind: "element" | "frame",
+  id: string,
+  extend: boolean,
+): Chosen {
+  if (!extend || !chosen || chosen.kind === "layer") return { kind, id };
+  const group = [...new Set([...(chosen.group ?? [chosen.id]), id])];
+  return { kind, id, group };
+}
 const elementName = (element: Element) =>
   element.kind === "title" || element.kind === "text"
     ? element.text.split("\n")[0] || t.elementKinds[element.kind]
@@ -450,12 +466,14 @@ function ElementList({
         {doc.frames.map((frame) => (
           <li
             key={frame.id}
-            className={chosen?.kind === "frame" && chosen.id === frame.id ? "chosen" : undefined}
+            className={
+              chosen?.group?.includes(frame.id) || chosen?.id === frame.id ? "chosen" : undefined
+            }
           >
             <button
               type="button"
               className="layer-name"
-              onClick={() => onChoose({ kind: "frame", id: frame.id })}
+              onClick={(e) => onChoose(selectItem(chosen, "frame", frame.id, e.shiftKey))}
             >
               <span className="name">{t.mapOnPage.split(".")[0]}</span>
             </button>
@@ -465,13 +483,15 @@ function ElementList({
           <li
             key={element.id}
             className={
-              chosen?.kind === "element" && chosen.id === element.id ? "chosen" : undefined
+              chosen?.group?.includes(element.id) || chosen?.id === element.id
+                ? "chosen"
+                : undefined
             }
           >
             <button
               type="button"
               className="layer-name"
-              onClick={() => onChoose({ kind: "element", id: element.id })}
+              onClick={(e) => onChoose(selectItem(chosen, "element", element.id, e.shiftKey))}
             >
               <span className="name">{elementName(element)}</span>
             </button>

@@ -4314,3 +4314,26 @@ a.button:hover {
 .style-group label.field {
   font-weight: 500;
 }
+
+.item-settings {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.page .page-handle {
+  position: absolute;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  padding: 0;
+  touch-action: none;
+  background: #07535f;
+  color: white;
+  border: 1px solid white;
+  line-height: 1;
+  font-size: 14px;
+}

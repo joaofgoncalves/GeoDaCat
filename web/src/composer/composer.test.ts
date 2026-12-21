@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addElement,
+  changeFrame,
+  changeLayer,
   colourLayer,
   copyStyle,
   editLegend,
@@ -19,6 +21,7 @@ import {
   zoomed,
 } from "./document";
 import { begin, did, redo, STEPS, undo } from "./history";
+import { arrange } from "./page/position";
 
 const line = {
   colour: "#2f66cf",
@@ -38,6 +41,7 @@ const doc: MapDocument = {
       geometry: "line",
       dataset: "u1",
       name: "Roads",
+      locked: false,
       visible: true,
       opacity: 1,
       blend: "normal",
@@ -56,6 +60,7 @@ const doc: MapDocument = {
       style: null,
       dataset: "u2",
       name: "DTM",
+      locked: false,
       visible: true,
       opacity: 1,
       blend: "normal",
@@ -65,6 +70,9 @@ const doc: MapDocument = {
   frames: [
     {
       id: "main",
+      locked: false,
+      lock_scale: false,
+      lock_centre: false,
       box: { anchor: "top-left", dx: 0, dy: 12, width: 277, height: 160 },
       centre: [-8.4, 41.5],
       scale: 25_000,
@@ -79,6 +87,7 @@ const doc: MapDocument = {
       panel: false,
       frame: "main",
       colour: "#1b2530",
+      locked: false,
       visible: true,
       box: { anchor: "bottom-right", dx: 0, dy: 0, width: null, height: 12 },
     },
@@ -105,6 +114,43 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("locks zoom, pan, edits and stacking independently", () => {
+    const fixed = changeFrame(doc, "main", { lock_scale: true });
+    const moved = changeFrame(fixed, "main", { scale: 400, centre: [5, 6] });
+    expect(moved.frames[0]).toMatchObject({ scale: 25000, centre: [5, 6] });
+    const locked = changeLayer(doc, "a", { locked: true });
+    expect(moveLayer(locked, "b", -1)).toBe(locked);
+    expect(changeLayer(locked, "a", { opacity: 0 })).toBe(locked);
+  });
+  it("snaps and reanchors items, resizes and leaves locked items where they are", () => {
+    const n = { id: "n", x: 275, y: 188, width: 12, height: 12 };
+    const layout = { frames: [], legends: {}, elements: [n] };
+    const moved = arrange(doc, layout, ["n"], -264, -177, 2);
+    expect(moved.elements[0]?.box).toMatchObject({ anchor: "top-left", dx: 0, dy: 0 });
+    expect(arrange(doc, layout, ["n"], 1, 2, 0, true).elements[0]?.box.height).toBe(14);
+    const locked = structuredClone(doc);
+    const item = locked.elements[0];
+    if (item) item.locked = true;
+    expect(arrange(locked, layout, ["n"], -50, 0)).toBe(locked);
+  });
+
+  it("snaps into an equal gap and moves several together", () => {
+    const items = [
+      { id: "one", x: 25, y: 20, width: 10, height: 10 },
+      { id: "two", x: 65, y: 20, width: 10, height: 10 },
+      { id: "n", x: 38, y: 37, width: 10, height: 10 },
+    ];
+    const layout = {
+      frames: [{ id: "main", x: 10, y: 22, width: 277, height: 160 }],
+      elements: items,
+      legends: {},
+    };
+    const moved = arrange(doc, layout, ["n"], 6, 0, 2);
+    expect(moved.elements[0]?.box.dx).toBe(35);
+    const group = arrange(doc, layout, ["n", "main"], 1, 2);
+    expect(group.elements[0]?.box.dx).toBe(29);
+    expect(group.frames[0]?.box.dx).toBe(1);
+  });
   it("uses publication widths, respects margins and optionally scales type and lines", () => {
     expect(sizeName(175, 123)).toContain("175");
     expect(sizeName(180, 320)).toBe("16:9");

@@ -107,6 +107,7 @@ export function resize(
       if (box.height) box.height = Math.min(innerH, box.height * factor);
     }
     for (const layer of result.layers) {
+      if (layer.locked) continue;
       if (layer.kind === "vector") {
         const { point, area, labels } = layer.style;
         point.size = Math.min(20, point.size * factor);
@@ -130,13 +131,21 @@ export function turn(doc: MapDocument): MapDocument {
 export function moveLayer(doc: MapDocument, id: string, by: -1 | 1): MapDocument {
   const at = doc.layers.findIndex((layer) => layer.id === id);
   const to = at + by;
-  if (at < 0 || to < 0 || to >= doc.layers.length) return doc;
+  if (
+    doc.layers[at]?.locked ||
+    doc.layers[to]?.locked ||
+    at < 0 ||
+    to < 0 ||
+    to >= doc.layers.length
+  )
+    return doc;
   const layers = [...doc.layers];
   [layers[at], layers[to]] = [layers[to] as Layer, layers[at] as Layer];
   return { ...doc, layers };
 }
 
 export function changeLayer(doc: MapDocument, id: string, change: Partial<Layer>): MapDocument {
+  if (doc.layers.find((l) => l.id === id)?.locked && change.locked !== false) return doc;
   return {
     ...doc,
     layers: doc.layers.map((layer) =>
@@ -146,6 +155,7 @@ export function changeLayer(doc: MapDocument, id: string, change: Partial<Layer>
 }
 
 export function removeLayer(doc: MapDocument, id: string): MapDocument {
+  if (doc.layers.find((l) => l.id === id)?.locked) return doc;
   return { ...doc, layers: doc.layers.filter((layer) => layer.id !== id) };
 }
 
@@ -201,13 +211,21 @@ export const colourOf = (layer: Layer): string | null =>
 // ---------- maps and elements ----------
 
 export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFrame>): MapDocument {
-  return {
-    ...doc,
-    frames: doc.frames.map((frame) => (frame.id === id ? { ...frame, ...change } : frame)),
-  };
+  const current = doc.frames.find((f) => f.id === id);
+  if (!current) return doc;
+  const next = { ...current, ...change };
+  if (current.lock_scale) next.scale = current.scale;
+  if (current.lock_centre) next.centre = current.centre;
+  if (current.locked) next.box = current.box;
+  next.scale = Math.max(1, Math.min(1e9, next.scale));
+  if (Object.keys(change).every((k) => next[k as keyof MapFrame] === current[k as keyof MapFrame]))
+    return doc;
+  return { ...doc, frames: doc.frames.map((f) => (f === current ? next : f)) };
 }
 
 export function changeElement(doc: MapDocument, id: string, change: Partial<Element>): MapDocument {
+  if (doc.elements.find((e) => e.id === id)?.locked && change.locked !== false && change.box)
+    return doc;
   return {
     ...doc,
     elements: doc.elements.map((element) =>
@@ -232,7 +250,7 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
   while (taken.has(`e${number}`)) number += 1;
   const id = `e${number}`;
   const frame = doc.frames[0]?.id ?? "";
-  const common = { id, panel: false, visible: true, colour: INK };
+  const common = { id, locked: false, panel: false, visible: true, colour: INK };
   const made: Element | null =
     kind === "title" || kind === "text"
       ? {
@@ -270,6 +288,7 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
 }
 
 export function removeElement(doc: MapDocument, id: string): MapDocument {
+  if (doc.elements.find((e) => e.id === id)?.locked) return doc;
   return { ...doc, elements: doc.elements.filter((element) => element.id !== id) };
 }
 

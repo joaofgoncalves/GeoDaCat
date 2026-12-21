@@ -170,6 +170,7 @@ class VectorStyle(Part):
 
 
 class AnyLayer(Part):
+    locked: bool = False
     id: Id
     name: Name = ""
     visible: bool = True
@@ -245,6 +246,9 @@ Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminato
 
 
 class MapFrame(Part):
+    lock_scale: bool = False
+    lock_centre: bool = False
+    locked: bool = False
     id: Id
     box: MapBox
     centre: tuple[
@@ -259,6 +263,7 @@ class MapFrame(Part):
 
 
 class AnyElement(Part):
+    locked: bool = False
     panel: bool = False
     id: Id
     box: Box = Box()
