@@ -43,3 +43,35 @@ def test_all_templates_fit_both_ways() -> None:
                         placed,
                     )
                 assert len(doc.frames) == {"two": 2, "four": 4}.get(preset, 1)
+
+
+def test_insets_follow_the_parent_and_draw_without_opening_data() -> None:
+    from geodacat.composer import draw, outline
+
+    page = templates.arrange(m.MapDocument(), "map")
+    main = page.frames[0]
+    main.centre = (-8, 41)
+    main.scale = 120000
+    detail = m.MapFrame(
+        id="detail",
+        parent=main.id,
+        role="detail",
+        centre=main.centre,
+        scale=25000,
+        box=m.MapBox(width=40, height=35),
+    )
+    locator = detail.model_copy(update={"role": "locator", "id": "locator"})
+    page.frames.extend([detail, locator])
+    for scope in get_args(m.MapFrame.model_fields["scope"].annotation):
+        locator.scope = scope
+        found = pages.layout(page, [])
+        view = found.frames["locator"]
+        assert view.scale > main.scale
+        assert outline.paths(view)
+        assert pages.extents(page, found.frames, main) == [found.frames["detail"]]
+        assert pages.extents(page, found.frames, locator) == [found.frames[main.id]]
+
+        def render(sheet: draw.Sheet, layout: pages.Layout = found) -> None:
+            pages.draw_page(sheet, page, layout, {})
+
+        assert draw.pdf(render, 297, 210)

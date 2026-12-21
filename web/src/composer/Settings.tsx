@@ -7,6 +7,7 @@ import { en } from "../i18n/en";
 import {
   ANCHORS,
   type Anchor,
+  addInset,
   changeElement,
   changeFrame,
   changeLayer,
@@ -19,6 +20,7 @@ import {
   type MapFrame,
   readScale,
   removeElement,
+  removeInset,
   resize,
   SCALES,
   SIZES,
@@ -67,7 +69,7 @@ export function Settings({ uid, doc, chosen, pictures, onChange, onChoose }: Pro
           {layer
             ? layer.name || t.layers
             : frame
-              ? t.mapOnPage.split(".")[0]
+              ? t.mapRoles[frame.role]
               : element
                 ? t.elementKinds[element.kind]
                 : t.page}
@@ -85,7 +87,14 @@ export function Settings({ uid, doc, chosen, pictures, onChange, onChoose }: Pro
           onChange={onChange}
         />
       ) : frame ? (
-        <FrameSettings doc={doc} frame={frame} picture={pictures[frame.id]} onChange={onChange} />
+        <FrameSettings
+          key={frame.id}
+          onChoose={onChoose}
+          doc={doc}
+          frame={frame}
+          picture={pictures[frame.id]}
+          onChange={onChange}
+        />
       ) : element ? (
         <ElementSettings
           key={element.id}
@@ -393,6 +402,7 @@ function LayerSettings({
 }
 
 function FrameSettings({
+  onChoose,
   doc,
   frame,
   picture,
@@ -400,6 +410,7 @@ function FrameSettings({
 }: {
   doc: MapDocument;
   frame: MapFrame;
+  onChoose: Props["onChoose"];
   picture: FramePicture | undefined;
   onChange: (doc: MapDocument) => void;
 }) {
@@ -409,110 +420,168 @@ function FrameSettings({
   useEffect(() => setScaleText(groupedScale(frame.scale)), [frame.scale]);
   useEffect(() => setCode(frame.crs ?? ""), [frame.crs]);
   const set = (change: Partial<MapFrame>) => onChange(changeFrame(doc, frame.id, change));
+  const inset = (role: "locator" | "detail") => {
+    const next = addInset(doc, frame, role);
+    onChange(next);
+    const made = next.frames.at(-1);
+    if (made) onChoose({ kind: "frame", id: made.id });
+  };
   return (
     <div className="settings-fields">
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={frame.lock_scale}
-          onChange={(e) => set({ lock_scale: e.target.checked })}
-        />
-        {t.lockScale}
-      </label>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={frame.lock_centre}
-          onChange={(e) => set({ lock_centre: e.target.checked })}
-        />
-        {t.lockCentre}
-      </label>
-      <Field label={t.scale}>
-        {(id) => (
-          <span className="scale-field">
-            <span aria-hidden="true">1 :</span>
-            <input
-              id={id}
-              list={`${id}-round`}
-              disabled={frame.lock_scale}
-              value={scaleText}
-              placeholder={t.scaleHint}
-              onChange={(event) => setScaleText(event.target.value)}
-              onBlur={() => {
-                const scale = readScale(scaleText);
-                if (scale) set({ scale });
-                else setScaleText(groupedScale(frame.scale));
-              }}
-              onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-            />
-            <datalist id={`${id}-round`}>
-              {SCALES.map((scale) => (
-                <option key={scale} value={groupedScale(scale)} />
-              ))}
-            </datalist>
-          </span>
-        )}
-      </Field>
-      <span className="actions">
+      {frame.role === "map" ? (
+        <span className="actions">
+          <button
+            className="plain"
+            type="button"
+            disabled={doc.frames.length >= 6}
+            onClick={() => inset("locator")}
+          >
+            {t.addLocator}
+          </button>
+          <button
+            className="plain"
+            type="button"
+            disabled={doc.frames.length >= 6}
+            onClick={() => inset("detail")}
+          >
+            {t.addDetail}
+          </button>
+        </span>
+      ) : (
         <button
-          type="button"
-          className="icon-button"
-          disabled={frame.lock_scale}
-          aria-label={t.closer}
-          title={t.closer}
-          onClick={() => set({ scale: zoomed(frame.scale, true) })}
-        >
-          <Plus size={15} />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          disabled={frame.lock_scale}
-          aria-label={t.farther}
-          title={t.farther}
-          onClick={() => set({ scale: zoomed(frame.scale, false) })}
-        >
-          <Minus size={15} />
-        </button>
-        <button
-          type="button"
           className="plain"
-          disabled={
-            frame.lock_centre || frame.lock_scale || fit.isPending || doc.layers.length === 0
-          }
-          onClick={() =>
-            fit.mutate(
-              { document: doc, frame: frame.id },
-              {
-                onSuccess: (found) =>
-                  set({ centre: found.centre as [number, number], scale: found.scale }),
-              },
-            )
-          }
+          type="button"
+          disabled={frame.locked}
+          onClick={() => {
+            onChange(removeInset(doc, frame.id));
+            onChoose(null);
+          }}
         >
-          <Crosshair size={14} /> {t.fit}
+          {t.removeInset}
         </button>
-      </span>
-      {fit.error && <p className="bad">{fit.error.message}</p>}
-      <Field label={t.system}>
-        {(id) => (
-          <input
-            id={id}
-            value={code}
-            placeholder={t.ownSystem}
-            onChange={(event) => setCode(event.target.value)}
-            onBlur={() => {
-              const clean = code.trim().toUpperCase();
-              if (clean === "") set({ crs: null });
-              else if (/^[A-Z]+:\d+$/.test(clean)) set({ crs: clean });
-              else setCode(frame.crs ?? "");
-            }}
-          />
-        )}
-      </Field>
-      <p className="quiet">
-        {frame.crs ? picture?.crs_name : `${t.automatic}: ${picture?.crs_name ?? "…"}`}
-      </p>
+      )}
+      {frame.role === "locator" ? (
+        <Field label={t.locatorArea}>
+          {(id) => (
+            <select
+              id={id}
+              value={frame.scope}
+              onChange={(e) => set({ scope: e.target.value as MapFrame["scope"] })}
+            >
+              {Object.entries(t.scopes).map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ) : (
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={frame.lock_scale}
+              onChange={(e) => set({ lock_scale: e.target.checked })}
+            />
+            {t.lockScale}
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={frame.lock_centre}
+              onChange={(e) => set({ lock_centre: e.target.checked })}
+            />
+            {t.lockCentre}
+          </label>
+          <Field label={t.scale}>
+            {(id) => (
+              <span className="scale-field">
+                <span aria-hidden="true">1 :</span>
+                <input
+                  id={id}
+                  list={`${id}-round`}
+                  disabled={frame.lock_scale}
+                  value={scaleText}
+                  placeholder={t.scaleHint}
+                  onChange={(event) => setScaleText(event.target.value)}
+                  onBlur={() => {
+                    const scale = readScale(scaleText);
+                    if (scale) set({ scale });
+                    else setScaleText(groupedScale(frame.scale));
+                  }}
+                  onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+                />
+                <datalist id={`${id}-round`}>
+                  {SCALES.map((scale) => (
+                    <option key={scale} value={groupedScale(scale)} />
+                  ))}
+                </datalist>
+              </span>
+            )}
+          </Field>
+          <span className="actions">
+            <button
+              type="button"
+              className="icon-button"
+              disabled={frame.lock_scale}
+              aria-label={t.closer}
+              title={t.closer}
+              onClick={() => set({ scale: zoomed(frame.scale, true) })}
+            >
+              <Plus size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              disabled={frame.lock_scale}
+              aria-label={t.farther}
+              title={t.farther}
+              onClick={() => set({ scale: zoomed(frame.scale, false) })}
+            >
+              <Minus size={15} />
+            </button>
+            <button
+              type="button"
+              className="plain"
+              disabled={
+                frame.lock_centre || frame.lock_scale || fit.isPending || doc.layers.length === 0
+              }
+              onClick={() =>
+                fit.mutate(
+                  { document: doc, frame: frame.id },
+                  {
+                    onSuccess: (found) =>
+                      set({ centre: found.centre as [number, number], scale: found.scale }),
+                  },
+                )
+              }
+            >
+              <Crosshair size={14} /> {t.fit}
+            </button>
+          </span>
+          {fit.error && <p className="bad">{fit.error.message}</p>}
+          <Field label={t.system}>
+            {(id) => (
+              <input
+                id={id}
+                value={code}
+                placeholder={t.ownSystem}
+                onChange={(event) => setCode(event.target.value)}
+                onBlur={() => {
+                  const clean = code.trim().toUpperCase();
+                  if (clean === "") set({ crs: null });
+                  else if (/^[A-Z]+:\d+$/.test(clean)) set({ crs: clean });
+                  else setCode(frame.crs ?? "");
+                }}
+              />
+            )}
+          </Field>
+          <p className="quiet">
+            {frame.crs ? picture?.crs_name : `${t.automatic}: ${picture?.crs_name ?? "…"}`}
+          </p>
+        </>
+      )}
       <label className="check">
         <input
           type="checkbox"

@@ -78,8 +78,9 @@ export function resize(
   const higher = innerH - (doc.page.height - 2 * doc.page.margin) * factor;
   const result = structuredClone(doc);
   result.page = { ...doc.page, width, height, margin };
-  const columns = result.frames.length > 1 ? 2 : 1,
-    rows = result.frames.length > 2 ? 2 : 1;
+  const maps = result.frames.filter((f) => f.role === "map");
+  const columns = maps.length > 1 ? 2 : 1,
+    rows = maps.length > 2 ? 2 : 1;
   const scaled = new Set<VectorStyle["line"]>();
   const line = (value: VectorStyle["line"] | null) => {
     if (value && !scaled.has(value)) {
@@ -90,8 +91,14 @@ export function resize(
   };
   for (const frame of result.frames) {
     const box = frame.box;
-    box.width = Math.min(innerW, Math.max(1, box.width * factor + grow / columns));
-    box.height = Math.min(innerH, Math.max(1, box.height * factor + higher / rows));
+    box.width = Math.min(
+      innerW,
+      Math.max(1, box.width * factor + (frame.role === "map" ? grow / columns : 0)),
+    );
+    box.height = Math.min(
+      innerH,
+      Math.max(1, box.height * factor + (frame.role === "map" ? higher / rows : 0)),
+    );
     box.dx = Math.max(0, Math.min(innerW - box.width, box.dx * factor));
     box.dy = Math.max(0, Math.min(innerH - box.height, box.dy * factor));
     line(frame.border);
@@ -214,6 +221,10 @@ export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFra
   const current = doc.frames.find((f) => f.id === id);
   if (!current) return doc;
   const next = { ...current, ...change };
+  if (current.role === "locator") {
+    next.scale = current.scale;
+    next.centre = current.centre;
+  }
   if (current.lock_scale) next.scale = current.scale;
   if (current.lock_centre) next.centre = current.centre;
   if (current.locked) next.box = current.box;
@@ -221,6 +232,47 @@ export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFra
   if (Object.keys(change).every((k) => next[k as keyof MapFrame] === current[k as keyof MapFrame]))
     return doc;
   return { ...doc, frames: doc.frames.map((f) => (f === current ? next : f)) };
+}
+
+export function addInset(
+  doc: MapDocument,
+  parent: MapFrame,
+  role: "detail" | "locator",
+): MapDocument {
+  if (doc.frames.length >= 6 || parent.role !== "map") return doc;
+  const taken = new Set([...doc.layers, ...doc.frames, ...doc.elements].map((e) => e.id));
+  let index = 1;
+  while (taken.has(`inset${index}`)) index++;
+  const width = Math.min(48, (doc.page.width - 2 * doc.page.margin) * 0.29),
+    height = Math.min(width * 0.8, (doc.page.height - 2 * doc.page.margin) * 0.34);
+  const inset: MapFrame = {
+    ...parent,
+    id: `inset${index}`,
+    role,
+    parent: parent.id,
+    locked: false,
+    lock_scale: false,
+    lock_centre: false,
+    scope: "country",
+    scale: Math.max(1, parent.scale / 3),
+    border: defaultLine,
+    box: {
+      width,
+      height,
+      anchor: role === "detail" ? "bottom-right" : "top-left",
+      dx: 2,
+      dy: Math.min(16, Math.max(0, doc.page.height - 2 * doc.page.margin - height)),
+    },
+  };
+  return { ...doc, frames: [...doc.frames, inset] };
+}
+export function removeInset(doc: MapDocument, id: string): MapDocument {
+  if (!doc.frames.some((f) => f.id === id && f.role !== "map" && !f.locked)) return doc;
+  return {
+    ...doc,
+    frames: doc.frames.filter((f) => f.id !== id),
+    elements: doc.elements.filter((e) => !("frame" in e && e.frame === id)),
+  };
 }
 
 export function changeElement(doc: MapDocument, id: string, change: Partial<Element>): MapDocument {

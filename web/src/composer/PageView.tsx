@@ -251,7 +251,7 @@ function FrameView({
         ref={element}
         role="button"
         tabIndex={0}
-        aria-label={t.mapOnPage}
+        aria-label={frame.role === "map" ? t.mapOnPage : t.mapRoles[frame.role]}
         aria-pressed={isChosen}
         aria-busy={picture.isFetching}
         className={isChosen ? "page-frame chosen" : "page-frame"}
@@ -272,7 +272,7 @@ function FrameView({
           else return;
           event.preventDefault();
         }}
-        {...(frame.lock_centre ? {} : handlers)}
+        {...(frame.lock_centre || frame.role === "locator" ? {} : handlers)}
       >
         {shown?.image && (
           <img

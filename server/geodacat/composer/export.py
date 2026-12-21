@@ -178,7 +178,10 @@ def write(
     columns, rows = draw.size_in_pixels(width, height, wishes.dpi) if wishes.format == "png" else (
         0, 0)  # fmt: skip
     strips = math.ceil(rows / draw.ROWS) if wishes.format == "png" else 1
-    progress.total = len(document.frames) * (len(others) + len(rasters) * strips) + strips
+    progress.total = (
+        sum(f.role != "locator" for f in document.frames) * (len(others) + len(rasters) * strips)
+        + strips
+    )
 
     def step() -> None:
         if progress.state != "running":
@@ -194,6 +197,8 @@ def write(
     for map_frame in document.frames:
         frame = found.frames[map_frame.id]
         whole[map_frame.id] = []
+        if map_frame.role == "locator":
+            continue
         for layer in others:
             whole[map_frame.id].append((layer, ready(layer, prepared(layers, layer, Order(
                 frame, wishes.dpi, draft=False)))))  # fmt: skip
@@ -207,6 +212,9 @@ def write(
             frame = found.frames[map_frame.id]
             mine = {layer.id: made for layer, made in whole[map_frame.id]}
             listed: list[tuple[Layer, Prepared]] = []
+            if map_frame.role == "locator":
+                found_now[map_frame.id] = []
+                continue
             boxes = parts(map_frame, frame)
             for layer in shown:
                 if not isinstance(layer, RasterLayer):

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addElement,
+  addInset,
   changeFrame,
   changeLayer,
   colourLayer,
@@ -13,6 +14,7 @@ import {
   type RasterStyle,
   readScale,
   recolour,
+  removeInset,
   resize,
   setRange,
   shifted,
@@ -70,6 +72,9 @@ const doc: MapDocument = {
   frames: [
     {
       id: "main",
+      role: "map",
+      parent: null,
+      scope: "country",
       locked: false,
       lock_scale: false,
       lock_centre: false,
@@ -114,6 +119,15 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("keeps inset sizes when the main map grows", () => {
+    const main = doc.frames[0];
+    if (!main) throw Error();
+    const next = addInset(doc, main, "locator");
+    const large = resize(next, 420, 297);
+    expect(large.frames[1]?.box).toEqual(next.frames[1]?.box);
+    expect(large.frames[0]?.box.width).toBe(400);
+    expect(removeInset(next, "inset1")).toEqual(doc);
+  });
   it("locks zoom, pan, edits and stacking independently", () => {
     const fixed = changeFrame(doc, "main", { lock_scale: true });
     const moved = changeFrame(fixed, "main", { scale: 400, centre: [5, 6] });

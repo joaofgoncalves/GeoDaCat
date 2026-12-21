@@ -8602,6 +8602,38 @@
       },
       "MapFrame": {
         "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "map",
+              "locator",
+              "detail"
+            ],
+            "title": "Role",
+            "default": "map"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "region",
+              "country",
+              "world"
+            ],
+            "title": "Scope",
+            "default": "country"
+          },
           "lock_scale": {
             "type": "boolean",
             "title": "Lock Scale",

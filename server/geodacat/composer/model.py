@@ -255,6 +255,9 @@ Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminato
 
 
 class MapFrame(Part):
+    role: Literal["map", "locator", "detail"] = "map"
+    parent: Id | None = None
+    scope: Literal["region", "country", "world"] = "country"
     lock_scale: bool = False
     lock_centre: bool = False
     locked: bool = False
@@ -354,6 +357,10 @@ class MapDocument(Part):
         if len(set(everything)) < len(everything):
             raise ValueError("Two parts of the map have the same id.")
         frames = {frame.id for frame in self.frames}
+        main = {frame.id for frame in self.frames if frame.role == "map"}
+        for part in self.frames:
+            if part.role != "map" and part.parent not in main:
+                raise ValueError("An inset needs a main map.")
         if sum(isinstance(e, Logo) for e in self.elements) > 8:
             raise ValueError("A page can hold up to eight logos.")
         for element in self.elements:

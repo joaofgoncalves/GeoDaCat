@@ -164,7 +164,7 @@ def data_parts() -> list[Part]:
         Part("GeoNames place names", "2022", "CC BY 4.0", (), "https://www.geonames.org"),
         Part(
             "Natural Earth countries",
-            "110m",
+            "110m and 10m",
             "public domain",
             (),
             "https://www.naturalearthdata.com",

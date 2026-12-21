@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodacat.composer import draw, frames, labels, paint, store
+from geodacat.composer import draw, frames, labels, outline, paint, store
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
@@ -107,10 +107,28 @@ def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
     return Drawn(wide, high, paint_box)
 
 
+def views(document: MapDocument, systems: Sequence[str]) -> dict[str, Frame]:
+    found = {one.id: frame_of(one, systems) for one in document.frames if one.role != "locator"}
+    for item in document.frames:
+        if item.role == "locator" and item.parent:
+            found[item.id] = outline.locator(
+                found[item.parent], item.scope, item.box.width, item.box.height
+            )
+    return found
+
+
+def extents(document: MapDocument, found: dict[str, Frame], item: MapFrame) -> list[Frame]:
+    if item.role == "locator" and item.parent:
+        return [found[item.parent]]
+    return [
+        found[one.id] for one in document.frames if one.role == "detail" and one.parent == item.id
+    ]
+
+
 def layout(
     document: MapDocument, systems: Sequence[str], details: store.Details | None = None
 ) -> Layout:
-    found = {one.id: frame_of(one, systems) for one in document.frames}
+    found = views(document, systems)
     placed = {one.id: place(one.box, one.box.width, one.box.height, document.page)
               for one in document.frames}  # fmt: skip
     pictures: dict[str, Drawn] = {}
@@ -130,10 +148,16 @@ def draw_frame(
     map_frame: MapFrame,
     layers: Sequence[tuple[Layer, Prepared]],
     font: str = draw.FONT,
+    marks: Sequence[Frame] = (),
 ) -> dict[str, int]:
     """The map with its top left corner at 0, 0. `layers` are top first, as in the document."""
     box = (0.0, 0.0, frame.width, frame.height)
     with sheet.inside(box):
+        if map_frame.role == "locator":
+            outline.background(sheet, frame)
+            layers = []
+        if map_frame.role == "detail":
+            sheet.fill(box, "#ffffff")
         for layer, prepared in reversed(layers):
             if not layer.visible or prepared.file is None:
                 continue
@@ -158,6 +182,8 @@ def draw_frame(
                 with sheet.layer(layer.opacity, layer.blend):
                     for label in placed:
                         sheet.label(label.x, label.y, label.angle, label.text, look)
+        for other in marks:
+            outline.extent(sheet, frame, other)
     if map_frame.border:
         width = map_frame.border.width
         inside = (width / 2, width / 2, frame.width - width, frame.height - width)
@@ -192,6 +218,7 @@ def draw_page(
             map_frame,
             layers.get(map_frame.id, []),
             document.font,
+            extents(document, found.frames, map_frame),
         )
         sheet.pen.restore()
     for element in document.elements:

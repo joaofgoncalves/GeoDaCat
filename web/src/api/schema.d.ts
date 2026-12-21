@@ -3093,6 +3093,20 @@ export interface components {
         /** MapFrame */
         MapFrame: {
             /**
+             * Role
+             * @default map
+             * @enum {string}
+             */
+            role?: "map" | "locator" | "detail";
+            /** Parent */
+            parent?: string | null;
+            /**
+             * Scope
+             * @default country
+             * @enum {string}
+             */
+            scope?: "region" | "country" | "world";
+            /**
              * Lock Scale
              * @default false
              */

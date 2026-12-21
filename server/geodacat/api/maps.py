@@ -264,7 +264,8 @@ def draw_frame(
     still_wanted = newest.arrived(wanted.channel, wanted.number)
     map_frame = frame_in(wanted.document, wanted.frame)
     with catalogue.read() as db:
-        frame = pages.frame_of(map_frame, store.systems(db, wanted.document))
+        found = pages.views(wanted.document, store.systems(db, wanted.document))
+        frame = found[map_frame.id]
     try:
         north = frame.north()
     except ValueError as error:
@@ -276,7 +277,9 @@ def draw_frame(
     if not still_wanted():
         return answer
     order = Order(frame, wanted.pixels / (frame.width / draw.INCH))
-    shown = [layer for layer in wanted.document.layers if layer.visible]
+    shown = [
+        layer for layer in wanted.document.layers if layer.visible and map_frame.role != "locator"
+    ]
     with ThreadPoolExecutor(PREPARING) as pool:
         ready = list(pool.map(lambda one: prepared(layers, one, order, still_wanted), shown))
     if not still_wanted():
@@ -289,7 +292,12 @@ def draw_frame(
 
     def page(sheet: draw.Sheet) -> None:
         answer.omitted = pages.draw_frame(
-            sheet, frame, map_frame, list(zip(shown, ready, strict=True)), wanted.document.font
+            sheet,
+            frame,
+            map_frame,
+            list(zip(shown, ready, strict=True)),
+            wanted.document.font,
+            pages.extents(wanted.document, found, map_frame),
         )
 
     pixels = np.vstack(
