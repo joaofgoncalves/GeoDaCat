@@ -394,3 +394,22 @@ def test_symbols_and_patterns() -> None:
 
     assert draw.png(page, 80, 30, 96)
     assert draw.pdf(page, 80, 30, "Test")
+
+
+def test_class_look_uses_official_values_and_preserves_a_file_table() -> None:
+    from geodacat.composer.suggest import first
+
+    ds = block_raster()
+    band = ds.GetRasterBand(1)
+    band.WriteArray(np.where(np.indices((200, 200))[0] < 100, 10, 80).astype(np.uint8))
+    view = View(ds, "WorldCover", "EPSG:3763")
+    style = first(view, "WorldCover")
+    assert style and style.mode == "classes"
+    assert [s.name for s in style.classes] == ["Tree cover", "Permanent water bodies"]
+    assert first(view, "", 1) == style
+    table = gdal.ColorTable()
+    table.SetColorEntry(10, (1, 2, 3, 255))
+    table.SetColorEntry(80, (4, 5, 6, 0))
+    band.SetColorTable(table)
+    custom = first(view, "", 1)
+    assert custom and custom.classes[0].colour == "#010203" and not custom.classes[1].visible

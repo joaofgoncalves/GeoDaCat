@@ -20,7 +20,7 @@ from geodacat.composer.frames import Frame
 from geodacat.composer.model import FootprintLayer, Layer, MapDocument, MapFrame, RasterLayer
 from geodacat.composer.prepare import Order
 from geodacat.composer.service import Layers, Prepared
-from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.crawl.readers import READER
 from geodacat.errors import NotThere, Refused
 from geodacat.export.orders import safe
@@ -30,7 +30,6 @@ log = logging.getLogger(__name__)
 LIMIT = 3600.0  # seconds for one layer
 KEEP = 3600.0  # seconds that a finished file waits to be fetched
 FOLDER = "exports-"  # and the number of the process, because two GeoDaCats may run
-OLD = 86_400.0  # seconds after which the folder of another process is taken for left behind
 PDF_PIXELS = 100_000_000  # of all pictures in a PDF; more makes files that readers choke on
 PART = 20_000_000  # pixels of one picture in a PDF
 SPARE = 1_000_000_000  # bytes that stay free on the drive
@@ -75,9 +74,7 @@ class Exports:
         self.working = threading.Lock()  # one after the other
         self.layers: Layers | None = None  # of the export that runs
         self.home = temporary_folder() / f"{FOLDER}{os.getpid()}"
-        for left in temporary_folder().glob(f"{FOLDER}*"):
-            if left != self.home and time.time() - left.stat().st_mtime > OLD:
-                shutil.rmtree(left, ignore_errors=True)
+        remove_old_folders(self.home, FOLDER)
 
     def begin(self, uid: str, wishes: Wishes) -> Progress:
         with self.catalogue.read() as db:

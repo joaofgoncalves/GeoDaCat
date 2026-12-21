@@ -27,6 +27,7 @@ New-Item -ItemType Directory -Force $WorkFolder | Out-Null
 $demo = Join-Path $WorkFolder 'Dados geográficos'
 python "$root\scripts\demo_data.py" $demo
 $env:GEODACAT_DATA_DIR = $data
+$env:GEODACAT_INSTALLER_TEST = '1'
 # What another GIS program might have left in the user's settings. GeoDaCat must ignore it.
 $env:PROJ_LIB = 'C:\does-not-exist'
 $env:PYTHONHOME = 'C:\does-not-exist'
@@ -63,6 +64,7 @@ try {
     Step 'Start in the background'
     Start-Process "$app\GeoDaCat.exe" -ArgumentList '--background'
     $url = Get-Server
+    Assert (([uri]$url).Port -ge 18747) 'isolated test port'
 
     Step "Check the libraries at $url"
     $report = Invoke-RestMethod "$url/api/system" -TimeoutSec 60
@@ -120,6 +122,11 @@ try {
     $made = Invoke-RestMethod "$url/api/maps/from-datasets" -ContentType 'application/json' -Method Post -Body "{""what"":{""uids"":[""$($terrain.uid)"",""$($parcels.uid)""]}}"
     $opened = Invoke-RestMethod "$url/api/maps/$($made.uid)"
     Assert ($opened.document.layers.Count -eq 2 -and $opened.document.frames[0].scale -lt 1000000) "a fitted map: $($opened.document.frames[0].scale)"
+    $heightLayer = $opened.document.layers | Where-Object kind -eq 'raster'
+    Assert ($heightLayer.style.mode -eq 'relief' -and $heightLayer.style.ramp -eq 'land') 'terrain style'
+    $opened.document.elements += @{id='legend';kind='legend';box=@{anchor='top-right';dy=16}}
+    $body = @{document=$opened.document;revision=$opened.revision} | ConvertTo-Json -Depth 30
+    $null = Invoke-RestMethod "$url/api/maps/$($made.uid)" -Method Put -ContentType 'application/json' -Body $body
     foreach ($format in 'pdf', 'png') {
         $export = Invoke-RestMethod "$url/api/maps/export" -ContentType 'application/json' -Method Post -Body "{""map"":""$($made.uid)"",""wishes"":{""format"":""$format"",""dpi"":96}}"
         foreach ($i in 1..120) {

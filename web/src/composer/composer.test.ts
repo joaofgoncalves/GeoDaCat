@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  addElement,
   colourLayer,
+  copyStyle,
+  editLegend,
   type MapDocument,
   moveElement,
   moveLayer,
   panned,
+  type RasterStyle,
   readScale,
+  recolour,
   resize,
+  setRange,
   shifted,
   sizeName,
   turn,
@@ -158,5 +164,59 @@ describe("the map", () => {
     expect(readScale("1 : 25 000")).toBe(25_000);
     expect(readScale("25,000")).toBe(25_000);
     expect(readScale("nothing")).toBeNull();
+  });
+});
+
+describe("map styles", () => {
+  it("copies one compatible style in a single undoable edit", () => {
+    const source = doc.layers[0];
+    if (source?.kind !== "vector") throw new Error();
+    const start = {
+      ...doc,
+      layers: [...doc.layers, { ...source, id: "c", dataset: "different", opacity: 0.2 }],
+    };
+    const result = copyStyle(start, source, "c");
+    expect(result.layers[2]).toEqual({ ...source, id: "c", dataset: "different" });
+    expect(result.layers[2]?.style).not.toBe(source.style);
+    expect(start.layers[2]?.opacity).toBe(0.2);
+    expect(copyStyle(doc, source, "b")).toBe(doc);
+  });
+  it("keeps a middle only while inside the chosen range", () => {
+    const style: RasterStyle = {
+      mode: "stretched",
+      ramp: "vik",
+      bands: [1],
+      ranges: [[-4, 4]],
+      middle: 0,
+      steps: 5,
+      classes: [],
+      reverse: false,
+    };
+    expect(setRange(style, 0, [4, 4])).toBe(style);
+    expect(setRange(style, 0, [1, 4]).middle).toBeNull();
+    expect(style.middle).toBe(0);
+  });
+  it("preserves hidden positions and value keys", () => {
+    const items = [true, false, true].map((visible, value) => ({ visible, value, colour: "a" }));
+    expect(recolour(items, ["a", "b", "c"], true)[2]?.colour).toBe("c");
+    expect(recolour(items, ["a", "b", "c", "d", "e"], false)[1]).toEqual({
+      ...items[1],
+      colour: "c",
+    });
+  });
+  it("moves and renames legend entries without changing the map", () => {
+    const doc2 = addElement(doc, "legend");
+    const key = doc2.elements.at(-1);
+    if (key?.kind !== "legend") throw new Error();
+    const items = ["a", "a/x", "a/y", "b"].map((key) => ({
+      key,
+      layer: key.slice(0, 1),
+      visible: true,
+      name: key,
+    }));
+    const edited = editLegend(key, items, "a/y", { name: "Water", visible: false }, -1);
+    expect(edited.entries[1]).toEqual({ key: "a/y", name: "Water", visible: false });
+    expect(key.entries).toEqual([]);
+    expect(doc2.layers).toBe(doc.layers);
   });
 });

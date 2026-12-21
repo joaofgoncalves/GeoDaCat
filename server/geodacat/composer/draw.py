@@ -12,7 +12,7 @@ import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any, BinaryIO, Literal
 
 import cairo
@@ -312,9 +312,17 @@ class Sheet:
         pen.new_path()
         return width
 
+    @cached_property
+    def _label_ruler(self) -> "Sheet":
+        # Cairo rounds ink bounds to device pixels. Use the same grid for every output
+        # so a close pair of labels cannot switch places between PNG and PDF.
+        ruler = measuring()
+        ruler.pen.scale(10, 10)
+        return ruler
+
     def label_size(self, text: str, look: Lettering) -> tuple[float, float]:
-        self.width(text, look)
-        ink = self.pen.text_extents(text)
+        self._label_ruler.width(text, look)
+        ink = self._label_ruler.pen.text_extents(text)
         pad = (look.halo_width if look.halo else 0) + 0.4
         return float(ink.width + 2 * pad), float(ink.height + 2 * pad)
 

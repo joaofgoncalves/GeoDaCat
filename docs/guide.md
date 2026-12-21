@@ -26,6 +26,24 @@ GeoDaCat makes simple, finished maps from your data, for reports, papers and sli
 
 The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
 
+### Choosing colours and labels
+
+Select a layer on the left. For an image, **Look** switches between a continuous range, steps, classes, three bands, an index or relief. A map saved before 0.16 opens with **Usual look**. Choose another look to edit the colours.
+
+- Open **Colours** for samples. The eye marks sets whose neighbouring samples stay distinct in simulations of two common forms of red-green colour blindness. Check your final map too, especially when using thin lines.
+- **Range** uses a sample of the data. **All values** includes the extremes of that sample. **2–98 %** ignores the outer two percent at each end. You can also type the limits. For differences, a light middle colour marks zero by default.
+- In a satellite image, choose **Band combination** for natural colours or a vegetation index such as NDVI when the necessary bands are present. For land cover, open **Classes** to hide, rename or recolour individual values.
+
+For parcels, choose **Colour by** and **Categories**, then choose the column that holds the land use. The twelve most frequent values get colours of their own. The rest are grouped under **Other**. For numbers, **Steps** starts with five natural breaks and keeps similar values together. Quantiles aim for equal numbers of features in each step. Equal intervals divide the range evenly. Round numbers give simpler limits. A column with few different numbers may give fewer steps.
+
+Open **Points**, **Lines** or **Areas** to change the symbol, width or pattern. In **Labels**, choose a column. GeoDaCat leaves out labels that would overlap or fall outside the map. The settings show how many were left out. Try a smaller size or zoom in.
+
+Under **More**, **Copy style to** applies the same settings to another layer of the same kind. Choose one with matching columns or bands. You can undo the copy.
+
+### Adding a legend
+
+Under **On the page**, choose **Add** and **Legend**. The colours and symbols follow the visible layers. Change the number of columns or choose **Vertical ramps**. In **Entries**, you can change the wording, hide entries or move them with the arrows without changing the map. **Reset entries** restores the order and names from the layers. To omit a layer from every legend, clear **Include in legend** under **More**.
+
 ## Sources and scans
 
 A *source* is a folder that you added. The menu beside its name has everything that can be done with it.

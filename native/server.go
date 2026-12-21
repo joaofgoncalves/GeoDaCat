@@ -105,6 +105,10 @@ func (s *supervisor) run() {
 
 func (s *supervisor) runOnce() error {
 	cmd := exec.Command(s.layout.python(), "-m", "geodacat", "serve", "--exit-with-parent", "--data-dir", s.layout.data)
+	// The installer test runs beside the installed catalogue, even when its port is free.
+	if os.Getenv("GEODACAT_INSTALLER_TEST") == "1" && os.Getenv("GEODACAT_DATA_DIR") != "" {
+		cmd.Args = append(cmd.Args, "--port", "18747")
+	}
 	cmd.Dir = s.layout.data
 	cmd.Env = s.layout.environment(os.Environ())
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}

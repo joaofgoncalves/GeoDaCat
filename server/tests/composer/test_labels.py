@@ -38,3 +38,15 @@ def test_labels_share_the_page_without_touching(tmp_path: Path) -> None:
             sheet.label(one.x, one.y, one.angle, one.text, letters)
 
     assert draw.pdf(page, 100, 65, "Labels")
+
+
+def test_labels_have_the_same_boxes_on_screen_and_in_exports() -> None:
+    sizes: list[tuple[float, float]] = []
+
+    def measure(sheet: draw.Sheet) -> None:
+        sizes.append(sheet.label_size("Parcel 18-22", draw.Lettering(9, halo="#ffffff")))
+
+    draw.pdf(measure, 100, 65)
+    draw.png(measure, 100, 65, 150)
+    draw.png(measure, 100, 65, 96)
+    assert len(set(sizes)) == 1

@@ -97,8 +97,8 @@ def raster(
     return Choice("viridis")
 
 
-def first(view: View, name: str) -> RasterStyle | None:
-    look = view.looks()[0]
+def first(view: View, name: str, classes_band: int | None = None) -> RasterStyle | None:
+    look = {"bands": [classes_band]} if classes_band else view.looks()[0]
     bands = tuple(look["bands"])
     if look.get("mode") == "log":
         return None
@@ -124,6 +124,10 @@ def first(view: View, name: str) -> RasterStyle | None:
         few=bool(legend) or 2 <= len(codes) <= 40,
         elevation=is_elevation(view.ds, band, name),
     )
+    if classes_band:
+        if not codes or (not legend and not table and len(codes) > 40):
+            return None
+        choice = Choice("Paired", "classes")
     if choice.mode == "classes":
         names = band.GetCategoryNames() or []
         row = PALETTES[choice.ramp].colours

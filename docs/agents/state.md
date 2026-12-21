@@ -6,14 +6,14 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M15. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
-- **Done also:** M15, the first milestone of the [map composer](map-composer.md), version 0.15.0. Users can make a map from datasets, change it and export it as PDF or PNG. The maintainer has not tried it yet.
-- **Next:** M16-07 on `milestone/M16`. Legend drawing and editing contract complete. Next finish the window, guide, browser checks and installer.
+- **Done:** M0 to M16, version 0.16.0. The [map composer](map-composer.md) now supports raster and vector styles, automatic first looks, labels and editable legends. Maps saved by 0.15 still open.
+- **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.16.0-setup.exe` and tested an isolated copy. The maintainer has yet to try the composer. See the [M16 handover](../plan/M16.md#handover-notes) for the visual checks and sampling limits.
+- **Next:** M17, [The page](../plan/M17.md). Start `milestone/M17` at M16 and raise the version to 0.17.0 first.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M16:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M17:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

@@ -313,6 +313,9 @@ def test_datasets_are_added_on_top_once(table: Table) -> None:
 
 
 def test_palette_catalogue(table: Table) -> None:
+    for name in ("Paired", "vik"):
+        result = table.client.get(f"/api/maps/colours/{name}")
+        assert Image.open(io.BytesIO(result.content)).size == (360, 40)
     rows = table.send("GET", "maps/colours")
     assert len(rows) >= 35
     assert sum(r["family"] == "categorical" for r in rows) == 5

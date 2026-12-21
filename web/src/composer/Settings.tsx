@@ -7,8 +7,7 @@ import {
   changeElement,
   changeFrame,
   changeLayer,
-  colourLayer,
-  colourOf,
+  copyStyle,
   type Element,
   groupedScale,
   isLandscape,
@@ -26,6 +25,10 @@ import {
 } from "./document";
 import type { Chosen } from "./MapEditor";
 import { type FramePicture, useFit } from "./queries";
+import { Choice, Select } from "./style/Controls";
+import { LegendSettings } from "./style/Legend";
+import { Raster } from "./style/Raster";
+import { Shape, Vector } from "./style/Vector";
 
 const t = en.composer;
 const FONTS = ["Segoe UI", "Arial", "Calibri", "Times New Roman", "Georgia"] as const;
@@ -58,7 +61,16 @@ export function Settings({ doc, chosen, pictures, onChange, onChoose }: Props) {
         </h2>
       </header>
       {layer ? (
-        <LayerSettings doc={doc} layer={layer} onChange={onChange} />
+        <LayerSettings
+          key={layer.id}
+          omitted={Object.values(pictures).reduce(
+            (sum, p) => sum + (p.omitted?.[layer.id] ?? 0),
+            0,
+          )}
+          doc={doc}
+          layer={layer}
+          onChange={onChange}
+        />
       ) : frame ? (
         <FrameSettings doc={doc} frame={frame} picture={pictures[frame.id]} onChange={onChange} />
       ) : element ? (
@@ -220,15 +232,19 @@ function PageSettings({
 }
 
 function LayerSettings({
+  omitted,
   doc,
   layer,
   onChange,
 }: {
   doc: MapDocument;
+  omitted: number;
   layer: Layer;
   onChange: (doc: MapDocument) => void;
 }) {
-  const colour = colourOf(layer);
+  const targets = doc.layers.filter((l) => l.kind === layer.kind && l.id !== layer.id);
+  const [copied, setCopied] = useState(false);
+  const set = (change: Partial<Layer>) => onChange(changeLayer(doc, layer.id, change));
   return (
     <div className="settings-fields">
       <Field label={t.layerName}>
@@ -254,48 +270,52 @@ function LayerSettings({
           />
         )}
       </Field>
-      {colour && (
-        <Field label={t.colour}>
-          {(id) => (
-            <input
-              id={id}
-              type="color"
-              value={colour}
-              onChange={(event) => onChange(colourLayer(doc, layer.id, event.target.value))}
-            />
-          )}
-        </Field>
+      {layer.kind === "vector" ? (
+        <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
+      ) : layer.kind === "raster" ? (
+        <Raster uid={layer.dataset} style={layer.style} change={(style) => set({ style })} />
+      ) : (
+        <Shape look={layer.style} change={(style) => set({ style })} />
       )}
-      {layer.kind === "vector" && (
-        <NumberField
-          label={t.lineWidth}
-          value={layer.style.line.width}
-          min={0.05}
-          max={5}
-          step={0.05}
-          onChange={(width) =>
-            onChange(
-              changeLayer(doc, layer.id, {
-                style: { ...layer.style, line: { ...layer.style.line, width } },
-              }),
-            )
-          }
+      <details className="style-section">
+        <summary>{t.styles.more}</summary>
+        <Choice
+          label={t.styles.inLegend}
+          value={layer.in_legend}
+          change={(in_legend) => set({ in_legend })}
         />
-      )}
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={layer.blend === "multiply"}
-          onChange={(event) =>
-            onChange(
-              changeLayer(doc, layer.id, {
-                blend: event.target.checked ? "multiply" : "normal",
-              }),
-            )
-          }
-        />
-        {t.blend}
-      </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={layer.blend === "multiply"}
+            onChange={(event) =>
+              onChange(
+                changeLayer(doc, layer.id, {
+                  blend: event.target.checked ? "multiply" : "normal",
+                }),
+              )
+            }
+          />
+          {t.blend}
+        </label>
+        {targets.length > 0 && (
+          <Select
+            label={t.styles.copy}
+            value=""
+            options={{
+              "": t.styles.choose,
+              ...Object.fromEntries(targets.map((l) => [l.id, l.name || l.id])),
+            }}
+            change={(id) => {
+              if (id) {
+                onChange(copyStyle(doc, layer, id));
+                setCopied(true);
+              }
+            }}
+          />
+        )}
+        {copied && <small role="status">{t.styles.copied}</small>}
+      </details>
     </div>
   );
 }
@@ -469,6 +489,7 @@ function ElementSettings({
           </label>
         </>
       )}
+      {element.kind === "legend" && <LegendSettings doc={doc} element={element} change={set} />}
       {"size" in element && (
         <NumberField
           label={t.textSize}

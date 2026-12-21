@@ -3684,13 +3684,102 @@
         }
       }
     },
+    "/api/maps/colours/{name}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Palette Picture",
+        "operationId": "palette_picture_api_maps_colours__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/classes/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Raster Classes",
+        "operationId": "rasterClasses",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "band",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 65535,
+              "minimum": 1,
+              "title": "Band"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RasterStyle"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/classify/{uid}": {
       "get": {
         "tags": [
           "maps"
         ],
         "summary": "Classify Layer",
-        "operationId": "classify_layer_api_maps_classify__uid__get",
+        "operationId": "classifyLayer",
         "parameters": [
           {
             "name": "uid",

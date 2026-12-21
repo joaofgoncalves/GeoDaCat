@@ -16,7 +16,7 @@ from osgeo import gdal, ogr, osr
 
 from geodacat.api.app import create_app
 from geodacat.config import Settings
-from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.export import orders
 
 LISBON = {"type": "box", "west": -9.16, "south": 38.74, "east": -9.12, "north": 38.77}
@@ -231,6 +231,18 @@ def test_files_that_are_no_area(scanned: Scanned, name: str, content: bytes) -> 
     answer = upload(scanned, name, content)
     assert answer.status_code == 422
     assert "Traceback" not in answer.text
+
+
+def test_other_pool_closes_during_cleanup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    home = tmp_path / "orders-current"
+    old = tmp_path / "orders-old"
+    for folder in (home, old):
+        folder.mkdir()
+        os.utime(folder, (1e9, 1e9))
+    listed = [tmp_path / "orders-already-gone", home, old]
+    monkeypatch.setattr(Path, "glob", lambda self, pattern: iter(listed))
+    remove_old_folders(home, orders.FOLDER)
+    assert home.exists() and not old.exists()
 
 
 def test_orders_of_the_last_time_are_gone(scanned: Scanned) -> None:

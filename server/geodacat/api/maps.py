@@ -12,7 +12,7 @@ from uuid import UUID
 import numpy as np
 import shapely
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
 
@@ -22,6 +22,7 @@ from geodacat.composer import colours, draw, frames, legend, model, pages, store
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
+from geodacat.composer.rasters import colour
 from geodacat.composer.service import Layers, Prepared
 from geodacat.composer.store import MapEntry, OpenedMap, Saved
 from geodacat.errors import NotThere, Refused
@@ -38,7 +39,37 @@ def palettes() -> list[colours.Palette]:
     return list(colours.PALETTES.values())
 
 
-@router.get("/classify/{uid}")
+@router.get("/colours/{name}", response_class=Response)
+def palette_picture(name: str) -> Response:
+    row = colours.PALETTES.get(name)
+    if row is None:
+        raise NotThere("These colours are not available.")
+
+    def sample(sheet: draw.Sheet) -> None:
+        if row.family == "categorical":
+            size = 36 / len(row.colours)
+            for i, swatch in enumerate(row.colours):
+                sheet.fill((i * size, 0, size + 0.08, 4), swatch)
+        else:
+            rgb = colour(model.RasterStyle(ramp=name), np.linspace(0, 1, 360).reshape(1, -1))
+            sheet.picture(np.dstack((rgb, np.full((1, 360), 255, np.uint8))), (0, 0, 36, 4), False)
+
+    return Response(
+        draw.png(sample, 36, 4, 254),
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=86400"},
+    )
+
+
+@router.get("/classes/{uid}", operation_id="rasterClasses")
+def raster_classes(uid: UUID, band: model.Band, layers: RunningLayers) -> model.RasterStyle:
+    answer = layers.describe(str(uid), "raster", do="first_look", name="", classes_band=band)
+    if not answer.get("style"):
+        raise Refused(answer.get("problem") or "No small set of whole numbers was found.")
+    return model.RasterStyle.model_validate(answer["style"])
+
+
+@router.get("/classify/{uid}", operation_id="classifyLayer")
 def classify_layer(
     uid: UUID,
     layers: RunningLayers,

@@ -18,7 +18,7 @@ from shapely.geometry.base import BaseGeometry
 
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl import jobs
-from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.crawl.readers import READER
 from geodacat.databases import is_database
 from geodacat.errors import NotThere, Refused
@@ -31,7 +31,6 @@ KEEP = 3600.0  # seconds that a finished file waits to be fetched
 MOST = 200  # datasets in one order
 SPARE = 1_000_000_000  # bytes that stay free on the drive
 FOLDER = "orders-"  # and the number of the process, because two GeoDaCats may run
-OLD = 86_400.0  # seconds after which the folder of another process is taken for left behind
 VectorFormat = Literal["gpkg", "geojson", "shp", "fgb", "csv"]
 PACKED = (".tif", ".zip", ".jp2", ".laz", ".gpkg")  # gain nothing from being packed again
 
@@ -76,9 +75,7 @@ class Orders:
         self.active: str | None = None  # the order that the worker belongs to
         self.stopped = False
         self.home = temporary_folder() / f"{FOLDER}{os.getpid()}"
-        for left in temporary_folder().glob(f"{FOLDER}*"):
-            if left != self.home and time.time() - left.stat().st_mtime > OLD:
-                shutil.rmtree(left, ignore_errors=True)
+        remove_old_folders(self.home, FOLDER)
 
     def begin(
         self, datasets: list[int], wishes: Wishes, clip: BaseGeometry | None

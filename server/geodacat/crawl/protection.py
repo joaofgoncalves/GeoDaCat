@@ -2,8 +2,10 @@
 
 import ctypes
 import os
+import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 TOKEN_QUERY, TOKEN_ADJUST_DEFAULT = 0x0008, 0x0080
@@ -60,6 +62,20 @@ def lower_own_rights() -> None:
 
 def temporary_folder() -> Path:
     return Path(tempfile.gettempdir()) / "GeoDaCat readers"
+
+
+def remove_old_folders(home: Path, prefix: str) -> None:
+    """Discard folders left behind for more than a day by other reader pools."""
+    cutoff = time.time() - 86_400
+    for left in home.parent.glob(f"{prefix}*"):
+        if left == home:
+            continue
+        try:
+            modified = left.stat().st_mtime
+        except FileNotFoundError:
+            continue  # another pool closed after the listing
+        if modified < cutoff:
+            shutil.rmtree(left, ignore_errors=True)
 
 
 def use_own_temporary_folder() -> None:

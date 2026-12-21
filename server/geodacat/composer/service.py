@@ -23,7 +23,7 @@ from geodacat.composer import prepare
 from geodacat.composer.model import Layer, RasterLayer, RasterStyle, VectorLayer
 from geodacat.composer.prepare import Order
 from geodacat.crawl import jobs
-from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.crawl.readers import READER
 
 READERS = 3
@@ -32,7 +32,6 @@ PATIENCE = 60.0  # seconds to wait for a free reader
 LET_GO = 20.0  # seconds after which the files are closed
 BUDGET = 1_000_000_000  # bytes of prepared layers that are kept
 FOLDER = "prepared-"  # one for each process and pool, because two GeoDaCats may run
-OLD = 86_400.0  # seconds after which the folder of another process is taken for left behind
 VECTOR_KINDS = ("vector", "table", "cad")
 
 
@@ -59,9 +58,7 @@ class Layers:
             self.free.put(worker)
         # Inside the folder of the readers, which gives it the label that lets them write.
         self.home = Path(mkdtemp(prefix=f"{FOLDER}{os.getpid()}-", dir=temporary_folder()))
-        for left in self.home.parent.glob(f"{FOLDER}*"):
-            if left != self.home and time.time() - left.stat().st_mtime > OLD:
-                shutil.rmtree(left, ignore_errors=True)
+        remove_old_folders(self.home, FOLDER)
         self.known: dict[str, Prepared] = {}
         self.lock = threading.Lock()
         self.timer: threading.Timer | None = None

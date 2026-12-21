@@ -285,3 +285,89 @@ export const readScale = (text: string): number | null => {
   const value = Number(text.replace(/^1\s*:\s*/, "").replaceAll(/[\s\u2009,.]/g, ""));
   return Number.isFinite(value) && value >= 1 ? value : null;
 };
+
+export type RasterStyle = NonNullable<Extract<Layer, { kind: "raster" }>["style"]>;
+export type Classification = NonNullable<VectorStyle["by"]>;
+export type Legend = Extract<Element, { kind: "legend" }>;
+export type LegendItem = Schemas["LegendItem"];
+
+export function copyStyle(doc: MapDocument, source: Layer, target: string): MapDocument {
+  if (
+    !doc.layers.some(
+      (layer) => layer.id === target && layer.kind === source.kind && source.id !== target,
+    )
+  )
+    return doc;
+  return changeLayer(doc, target, {
+    style: structuredClone(source.style),
+    opacity: source.opacity,
+    blend: source.blend,
+  } as Partial<Layer>);
+}
+
+export function editLegend(
+  element: Legend,
+  items: LegendItem[],
+  key: string,
+  change: { name?: string | null; visible?: boolean },
+  move = 0,
+): Legend {
+  const edits = new Map(element.entries.map((item) => [item.key, item]));
+  const current = items.map(
+    (item) => edits.get(item.key) ?? { key: item.key, name: null, visible: true },
+  );
+  const index = current.findIndex((item) => item.key === key);
+  const original = current[index];
+  const row = items[index];
+  if (!original || !row) return element;
+  current[index] = { ...original, ...change };
+  const peers = items
+    .map((item, i) => ({ item, i }))
+    .filter(({ item }) =>
+      row.layer === key
+        ? item.layer === item.key
+        : item.layer === row.layer && item.key !== row.layer,
+    );
+  const other = peers[peers.findIndex((p) => p.i === index) + move]?.i;
+  if (move && other !== undefined) {
+    const swap = current[other];
+    if (swap) {
+      current[other] = current[index] as Legend["entries"][number];
+      current[index] = swap;
+    }
+  }
+  const live = new Set(items.map((item) => item.key));
+  return {
+    ...element,
+    entries: [...current, ...element.entries.filter((item) => !live.has(item.key))],
+  };
+}
+
+export function setRange(
+  style: RasterStyle,
+  channel: number,
+  limits: [number, number],
+): RasterStyle {
+  const [lo, hi] = limits;
+  if (!(lo < hi && Number.isFinite(lo) && Number.isFinite(hi))) return style;
+  const middle =
+    style.middle !== null && style.middle > lo && style.middle < hi ? style.middle : null;
+  return {
+    ...style,
+    middle,
+    ranges: style.ranges.map((range, i) => (i === channel ? limits : range)),
+  };
+}
+
+export function recolour<T extends { colour: string }>(
+  classes: T[],
+  colours: string[],
+  categories: boolean,
+): T[] {
+  return classes.map((item, i) => {
+    const at = categories
+      ? i
+      : Math.round((i * (colours.length - 1)) / Math.max(1, classes.length - 1));
+    return { ...item, colour: colours[at] ?? item.colour };
+  });
+}

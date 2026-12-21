@@ -204,7 +204,7 @@ def answer(task: Task, read: Read) -> dict[str, Any]:
             by = classify(tabled(task), task["field"], task["method"], task["steps"])
             return {"status": "read", "by": by.model_dump()}
         if task["do"] == "first_look":
-            style = suggest.first(viewed(task), task["name"])
+            style = suggest.first(viewed(task), task["name"], task.get("classes_band"))
             return {"status": "read", "style": style.model_dump() if style else None}
         if task["do"] == "prepare":
             return prepared(task)

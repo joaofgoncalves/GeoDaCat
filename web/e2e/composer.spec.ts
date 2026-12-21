@@ -27,7 +27,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await expect(page.getByLabel("Across (mm)")).toHaveValue("1");
   await page.getByTitle("Undo (Ctrl+Z)").click(); // a notice may offer an undo of its own
   await expect(page.getByLabel("Across (mm)")).toHaveValue("0");
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 
   // The map moves with the keys and zooms by round scales.
   const map = view.getByRole("button", { name: /^Map\./ });
@@ -37,7 +37,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await map.press("-");
   await expect(scale).not.toHaveValue(before);
   await map.press("ArrowLeft");
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -64,3 +64,76 @@ test("the composer is as easy to read in the dark look", async ({ page, server }
   await expect(page.getByText("No layers yet.")).toBeVisible();
   await check(page, "the dark composer");
 });
+
+for (const dark of [false, true]) {
+  test(`style parcels, label them and edit a legend ${dark ? "in the dark" : "in the light"}`, async ({
+    page,
+    server,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWithData(page, server);
+    if (dark) {
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    }
+    await page.getByRole("option", { name: /^Raster DTM_25m_2021/ }).click();
+    await page.getByRole("button", { name: "Make a map" }).click();
+    await page.locator(".layer-name").first().click();
+    await expect(page.getByRole("combobox", { name: "Look", exact: true })).toHaveValue("relief");
+    await page.getByRole("button", { name: /^Colours/ }).click();
+    await expect(page.locator(".ramp-options img").first()).toBeVisible();
+    await check(page, "palette samples");
+    await page.locator(".ramp-options button").filter({ hasText: "viridis" }).press("Enter");
+    await page.getByLabel("Reverse colours").check();
+    await page.getByRole("button", { name: "Add layer" }).click();
+    await page.getByLabel("Search the catalogue").fill("Parcels");
+    await page.getByRole("checkbox", { name: /Parcels/ }).check();
+    await page.getByRole("button", { name: "Add 1 layer" }).click();
+    await page.locator(".layer-name").filter({ hasText: "Parcels" }).click();
+    await page.getByRole("combobox", { name: "Colour by", exact: true }).selectOption("categories");
+    await page.getByRole("combobox", { name: "Column", exact: true }).selectOption("class");
+    await expect(page.getByRole("combobox", { name: "Column", exact: true })).toHaveValue("class");
+    await page.getByText("Classes (4)", { exact: true }).click();
+    await page.getByLabel("Rename 0", { exact: true }).fill("Orchard");
+    await page.getByLabel("Show 1", { exact: true }).uncheck();
+    await page.locator("summary").filter({ hasText: "Labels" }).click();
+    await page.getByRole("combobox", { name: "Label from", exact: true }).selectOption("name");
+    await expect(page.getByText(/labels? left out/)).toBeVisible();
+    await check(page, "parcel classes and labels");
+    await page.locator(".add-element").selectOption("legend");
+    await expect(page.getByLabel("Rename Orchard")).toBeVisible();
+    await page.getByLabel("Rename Orchard").fill("Fruit trees");
+    await page.getByLabel("Vertical ramps").check();
+    await expect(
+      page.getByRole("region", { name: /Page of/ }).getByRole("button", { name: "Legend" }),
+    ).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+    await check(page, "legend entries");
+    await page.screenshot({ path: `${server.work}/styles-window.png` });
+    const format = dark ? "png" : "pdf";
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    if (dark) await dialog.getByRole("radio", { name: /PNG/ }).check();
+    await dialog.getByRole("combobox").selectOption("150");
+    await dialog.getByRole("button", { name: "Export", exact: true }).click();
+    const file = dialog.getByRole("link", { name: "Save the file" });
+    await expect(file).toBeVisible();
+    const download = page.waitForEvent("download");
+    await file.click();
+    await (await download).saveAs(`${server.work}/styles.${format}`);
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await page.locator(".layer-name").filter({ hasText: "Parcels" }).click();
+    await expect(page.getByRole("combobox", { name: "Colour by", exact: true })).toHaveValue(
+      "categories",
+    );
+    await page.getByRole("combobox", { name: "Colour by", exact: true }).selectOption("steps");
+    await expect(page.getByRole("combobox", { name: "Method", exact: true })).toHaveValue(
+      "natural",
+    );
+    await page.getByRole("combobox", { name: "Method", exact: true }).selectOption("quantiles");
+    await expect(page.getByRole("combobox", { name: "Method", exact: true })).toHaveValue(
+      "quantiles",
+    );
+  });
+}
