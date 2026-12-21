@@ -1,6 +1,7 @@
 """New maps that look right from the first moment: layers in a sensible order, the map fitted
 to them at a round scale, title, scale bar and north arrow in their places."""
 
+import json
 import math
 import sqlite3
 from collections.abc import Callable
@@ -30,8 +31,9 @@ MAP = {"anchor": "top-left", "dx": 0.0, "dy": 12.0, "width": 277.0, "height": 16
 WORLD = ((0.0, 20.0), 100_000_000.0)
 
 ROWS = """SELECT d.id, d.uid, coalesce(nullif(e.title, ''), d.name) AS name, d.kind, d.format,
-                 d.geometry_type
-          FROM dataset d LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.id = ?"""
+                 d.geometry_type, s.style AS remembered
+          FROM dataset d LEFT JOIN layer_style s ON s.dataset_id=d.id
+          LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.id = ?"""
 
 
 def lighter(colour: str, share: float = 0.72) -> str:
@@ -76,7 +78,7 @@ def layers_for(
     for row in sorted(rows, key=suggest.order):
         kind, name = row["kind"], row["name"]
         if kind == "raster":
-            style = first(row["uid"], name) if first else None
+            style = first(row["uid"], name) if first and not row.get("remembered") else None
             made.append(RasterLayer(id=new_id(), dataset=row["uid"], name=name, style=style))
         elif kind == "vector" or (kind == "cad" and row["format"] in DRAWN_DRAWINGS):
             colour = next((c for c in suggest.COLOURS if c not in used), suggest.COLOURS[0])
@@ -95,6 +97,11 @@ def layers_for(
     for layer in made[:-1]:
         if isinstance(layer, RasterLayer) and layer.style and layer.style.mode == "relief":
             layer.blend = "multiply"
+    defaults = {r["uid"]: json.loads(r["remembered"]) for r in rows if r.get("remembered")}
+    for i, layer in enumerate(made):
+        kept = defaults.get(str(layer.dataset))
+        if kept and kept["kind"] == layer.kind:
+            made[i] = type(layer).model_validate({**layer.model_dump(), **kept})
     if others:
         made.insert(0, FootprintLayer(id=new_id(), datasets=others, name="Footprints"))
     return made
@@ -166,8 +173,11 @@ def added(
     taken = {part.id for part in (*document.layers, *document.frames, *document.elements)}
     used = {layer.style.line.colour for layer in document.layers if isinstance(layer, VectorLayer)}
     new = layers_for(rows, taken, used, first)
+    kept = {r["uid"] for r in rows if r.get("remembered")}
     if any(isinstance(old, RasterLayer) for old in document.layers):
         for layer in new:
+            if isinstance(layer, RasterLayer) and str(layer.dataset) in kept:
+                continue
             if isinstance(layer, RasterLayer) and layer.style and layer.style.mode == "relief":
                 layer.blend = "multiply"
     layers = [*new, *document.layers]

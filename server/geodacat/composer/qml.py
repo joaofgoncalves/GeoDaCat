@@ -166,6 +166,11 @@ def raster(node: ET.Element) -> Imported:
         style.ranges = [limits(k + "ContrastEnhancement") for k in ("red", "green", "blue")]
     elif mode == "hillshade":
         style.mode = "relief"
+        style.sun = m.Sun(
+            azimuth=float(node.get("azimuth", "315")),
+            angle=float(node.get("angle", "45")),
+            factor=float(node.get("zfactor", "1")),
+        )
     elif mode in ("singlebandpseudocolor", "paletted"):
         items = (
             node.findall(".//paletteEntry")
@@ -203,7 +208,9 @@ def raster(node: ET.Element) -> Imported:
     return Imported(
         style=m.RasterStyle.model_validate(style.model_dump()),
         opacity=float(node.get("opacity", "1")),
-        skipped=max(0, len(items) - 256) if mode in ("singlebandpseudocolor", "paletted") else 0,
+        skipped=max(0, len(items) - 256)
+        if mode in ("singlebandpseudocolor", "paletted")
+        else int(node.get("multidirection") == "1"),
     )
 
 

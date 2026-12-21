@@ -125,6 +125,12 @@ try {
     $heightLayer = $opened.document.layers | Where-Object kind -eq 'raster'
     Assert ($heightLayer.style.mode -eq 'relief' -and $heightLayer.style.ramp -eq 'land') 'terrain style'
     $opened.document.font = 'IBM Plex Serif'
+    Step 'Draw a geographic note and save a personal template'
+    $centre = $opened.document.frames[0].centre
+    $opened.document.frames[0].notes = @(@{kind='text';text='Field';start=@(($centre[0] + 0.001),($centre[1] + 0.001));end=$centre})
+    $layout = @{name='Survey';document=$opened.document} | ConvertTo-Json -Depth 30
+    $kept = Invoke-RestMethod "$url/api/maps/layouts" -Method Post -ContentType 'application/json' -Body $layout
+    Assert ($kept.changed -eq 1) 'template saved'
     $opened.document.frames[0].grid = @{units='degrees';style='crosses'}
     $opened.document.frames += @{id='locator';role='locator';parent=$opened.document.frames[0].id;centre=@(0,0);scale=10000;box=@{anchor='top-left';dy=16;width=42;height=35}}
     $opened.document.elements += @{id='legend';kind='legend';box=@{anchor='top-right';dy=16}}

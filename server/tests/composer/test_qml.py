@@ -95,3 +95,17 @@ def test_images(kind: str, mode: str) -> None:
 </qgis>"""
     style = qml.parse(xml.encode()).style
     assert isinstance(style, m.RasterStyle) and style.mode == mode
+
+
+def test_shade_uses_slope_not_elevation() -> None:
+    import numpy as np
+
+    from geodacat.composer.rasters import rgba
+
+    style = qml.parse(b'<qgis><rasterrenderer type="hillshade" angle="30"/></qgis>').style
+    assert isinstance(style, m.RasterStyle)
+    data = np.ones((2, 4, 4))
+    data[0] *= -200
+    assert rgba(style, data, 1)[0, 0, 0] == 127
+    data[0] += 500
+    assert rgba(style, data, 1)[0, 0, 0] == 127

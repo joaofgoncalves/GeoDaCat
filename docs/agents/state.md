@@ -6,14 +6,14 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M18, version 0.18.0. The [map composer](map-composer.md) has optional online basemaps, offline outlines, automatic credits, print checks, five file formats and PNG clipboard output. Saved maps keep document version 1.
-- **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.18.0-setup.exe` and tested an isolated copy. See the [M18 handover](../plan/M18.md#handover-notes) for the visual checks, QGIS coordinate verification, large-page memory measurements and outstanding trials. Check basemap terms before each release.
-- **Next:** M19-04 on `milestone/M19`. Save reusable layouts and per-dataset styles, verify installer.
+- **Done:** M0 to M19, version 0.19.0. The [map composer](map-composer.md) imports simple QGIS styles, exports map series, anchors notes to geographic coordinates, and saves layouts and per-dataset styles. Saved maps keep document version 1. Migration 0012 records the reusable settings with catalogue undo.
+- **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.19.0-setup.exe` and tested an isolated copy. See the [M19 handover](../plan/M19.md#handover-notes) for the visual and QGIS comparisons and outstanding trials. Check basemap terms before each release.
+- **Next:** M20, polish. Start `milestone/M20` from `milestone/M19` and raise the app version first.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M19:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M20:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

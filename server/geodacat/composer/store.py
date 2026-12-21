@@ -261,3 +261,86 @@ def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details
                 credits[str(credit or row["name"])] = None
         found.sources = " · ".join(credits)[:5000]
     return found
+
+
+class LayoutName(BaseModel):
+    id: int
+    name: str
+
+
+def layouts(db: sqlite3.Connection) -> list[LayoutName]:
+    return [
+        LayoutName(**dict(row))
+        for row in db.execute("SELECT id,name FROM map_template ORDER BY name")
+    ]
+
+
+def keep_layout(db: sqlite3.Connection, name: str, doc: MapDocument) -> None:
+    if not any(f.role == "map" for f in doc.frames):
+        raise Refused("Add a main map first.")
+    template = doc.model_copy(deep=True)
+    template.layers = []
+    for frame in template.frames:
+        frame.hidden_layers = []
+        frame.notes = []
+    for item in template.elements:
+        if isinstance(item, model.Logo):
+            item.picture = None
+        if isinstance(item, model.Legend):
+            item.entries = []
+    try:
+        db.execute(
+            "INSERT INTO map_template(name,document) VALUES (?,?)", (name, model.write(template))
+        )
+    except sqlite3.IntegrityError as exc:
+        raise Refused("Choose another template name.") from exc
+
+
+def layout_row(db: sqlite3.Connection, number: int) -> sqlite3.Row:
+    row: sqlite3.Row | None = db.execute(
+        "SELECT * FROM map_template WHERE id=?", (number,)
+    ).fetchone()
+    if not row:
+        raise NotThere("That template has been removed.")
+    return row
+
+
+def apply_layout(db: sqlite3.Connection, number: int, doc: MapDocument) -> MapDocument:
+    page = model.read(layout_row(db, number)["document"])
+    taken = {x.id for x in [*page.frames, *page.elements]}
+    page.layers = [x.model_copy(deep=True) for x in doc.layers]
+    for layer in page.layers:
+        if layer.id in taken:
+            layer.id = "layer" + new_uid().replace("-", "")[:12]
+    originals = [f for f in doc.frames if f.role == "map"]
+    for i, frame in enumerate(f for f in page.frames if f.role == "map"):
+        if originals:
+            source = originals[i] if i < len(originals) else originals[0]
+            frame.centre, frame.scale, frame.crs = source.centre, source.scale, source.crs
+            frame.notes = source.notes
+    logos = iter(x.picture for x in doc.elements if isinstance(x, model.Logo))
+    for item in page.elements:
+        if isinstance(item, model.Logo):
+            item.picture = next(logos, None)
+    return MapDocument.model_validate(page.model_dump())
+
+
+def data_row(db: sqlite3.Connection, uid: str) -> sqlite3.Row:
+    row: sqlite3.Row | None = db.execute(
+        "SELECT id,name,kind FROM dataset WHERE uid=?", (uid,)
+    ).fetchone()
+    if not row:
+        raise NotThere("The dataset cannot be found.")
+    return row
+
+
+def remember(
+    db: sqlite3.Connection, row: sqlite3.Row, layer: model.VectorLayer | model.RasterLayer
+) -> None:
+    if layer.kind != row["kind"] and not (layer.kind == "vector" and row["kind"] == "cad"):
+        raise Refused("Choose a matching dataset.")
+    db.execute(
+        """INSERT INTO layer_style(dataset_id,style) VALUES (?,?)
+        ON CONFLICT(dataset_id) DO UPDATE SET style=excluded.style""",
+        (row["id"], layer.model_dump_json(include={"kind", "style", "opacity", "blend"})),
+    )

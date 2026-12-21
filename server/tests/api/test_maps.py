@@ -358,3 +358,49 @@ def test_logo_upload_copy_delete_and_undo(table: Table) -> None:
         assert (logo["width"], logo["height"]) == (24, 12)
         assert "image/png" in logo["svg"]
     assert ids[0] != ids[1]
+
+
+def test_personal_layout_and_style_undo(table: Table) -> None:
+    uid = table.datasets()["a"]
+    body = {"what": {"uids": [uid]}}
+
+    def make() -> Any:
+        made = table.send("POST", "maps/from-datasets", 201, body)
+        return table.send("GET", "maps/" + made["uid"])["document"]
+
+    doc = make()
+    layer = doc["layers"][0]
+    layer["opacity"] = 0.37
+    path = "maps/styles/" + uid
+    saved = table.send("PUT", path, 200, layer)
+    assert table.send("GET", path)
+    assert make()["layers"][0]["opacity"] == 0.37
+    deleted = table.send("DELETE", path)
+    assert not table.send("GET", path)
+    table.undo(deleted)
+    assert table.send("GET", path)
+    table.undo(saved)
+    assert make()["layers"][0]["opacity"] == 1
+    doc["page"]["height"] = 270
+    doc["frames"][0]["centre"] = [5, 4]
+    doc["frames"][0]["hidden_layers"] = [layer["id"]]
+    kept = table.send("POST", "maps/layouts", 200, {"name": "Field", "document": doc})
+    layouts = table.send("GET", "maps/layouts")
+    assert len(layouts) == 1
+    address = "maps/layouts/" + str(layouts[0]["id"])
+    other = make()
+    result = table.send("POST", address, 200, {"document": other})
+    assert result["layers"] == other["layers"]
+    assert result["page"]["height"] == 270 and not result["frames"][0]["hidden_layers"]
+    assert result["frames"][0]["centre"] == other["frames"][0]["centre"]
+    removed = table.send("DELETE", address)
+    assert not table.send("GET", "maps/layouts")
+    table.undo(removed)
+    assert table.send("GET", "maps/layouts") == layouts
+    table.undo(kept)
+    assert not table.send("GET", "maps/layouts")
+
+
+def test_invalid_style_upload(table: Table) -> None:
+    for payload, status in [(b" " * 2000001, 413), (b"<!DOCTYPE qgis><qgis/>", 422)]:
+        assert table.client.post("/api/maps/qml", content=payload).status_code == status

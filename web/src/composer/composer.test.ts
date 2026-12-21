@@ -306,6 +306,7 @@ describe("map styles", () => {
   });
   it("keeps a middle only while inside the chosen range", () => {
     const style: RasterStyle = {
+      sun: null,
       mode: "stretched",
       ramp: "vik",
       bands: [1],

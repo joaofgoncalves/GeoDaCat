@@ -69,7 +69,7 @@ def entries(layers: Sequence[m.Layer], legend: m.Legend) -> list[Row]:
                         )
                 if not children:
                     continue
-            elif style.mode != "rgb":
+            elif style.mode != "rgb" and not style.sun:
                 ramp = style
         result.append(
             adjusted(Row(base, layer.name or base, layer, header=bool(children or ramp), ramp=ramp))

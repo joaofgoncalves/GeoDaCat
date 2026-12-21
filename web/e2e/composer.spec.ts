@@ -176,11 +176,11 @@ for (const dark of [false, true]) {
     await page.getByRole("button", { name: "Export", exact: true }).click();
     const dialog = page.getByRole("dialog");
     if (dark) await dialog.getByRole("radio", { name: /PNG/ }).check();
-    await dialog.getByRole("combobox").selectOption("custom");
+    await dialog.getByRole("combobox", { name: /^Resolution/ }).selectOption("custom");
     await dialog.getByRole("spinbutton").fill("135");
     await expect(dialog.getByText(/pixels at this resolution/)).toBeVisible();
     await check(page, "export settings");
-    await dialog.getByRole("combobox").selectOption("150");
+    await dialog.getByRole("combobox", { name: /^Resolution/ }).selectOption("150");
     await dialog.getByRole("button", { name: "Export", exact: true }).click();
     const file = dialog.getByRole("link", { name: "Save the file" });
     await expect(file).toBeVisible();
@@ -293,38 +293,66 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await expect(view.locator(".coordinate-grid")).toHaveCount(2);
 });
 
-test("a chosen QGIS style is applied to parcels", async ({ page, server }) => {
-  await openWithData(page, server);
-  await page
-    .getByRole("option", { name: /Parcels/ })
-    .first()
-    .click();
-  await page.getByRole("button", { name: "Make a map" }).click();
-  await page.locator(".layer-row .layer-name").first().click();
-  await page.getByLabel("Choose a QGIS style").setInputFiles({
-    name: "style.qml",
-    mimeType: "application/xml",
-    buffer: Buffer.from(
-      '<qgis><renderer-v2 type="singleSymbol"><symbols><symbol><layer class="SimpleFill"/></symbol></symbols></renderer-v2></qgis>',
-    ),
-  });
-  await expect(page.getByText("QGIS style applied.")).toBeVisible();
-  const map = page.locator(".page-frame").first();
-  await map.click();
-  await page.getByText("Notes on the map", { exact: true }).first().click();
-  await page.getByLabel("Shape to add").selectOption("text");
-  await page.getByRole("button", { name: "Add note" }).click();
-  await page.getByLabel("Note text").fill("Test note");
-  const lon = page.getByLabel("Longitude", { exact: true }).first();
-  const before = await lon.inputValue();
-  await page.getByRole("button", { name: "Pick start on map" }).click();
-  await map.click({ position: { x: 50, y: 50 } });
-  await expect(lon).not.toHaveValue(before);
+for (const dark of [false, true]) {
+  test(`QGIS style, templates, notes and series in the ${dark ? "dark" : "light"} look`, async ({
+    page,
+    server,
+  }) => {
+    await openWithData(page, server);
+    if (dark) {
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+    }
+    await page
+      .getByRole("option", { name: /Parcels/ })
+      .first()
+      .click();
+    await page.getByRole("button", { name: "Make a map" }).click();
+    await page.locator(".layer-row .layer-name").first().click();
+    await page.getByLabel("Choose a QGIS style").setInputFiles({
+      name: "style.qml",
+      mimeType: "application/xml",
+      buffer: Buffer.from(
+        '<qgis><renderer-v2 type="singleSymbol"><symbols><symbol><layer class="SimpleFill"/></symbol></symbols></renderer-v2></qgis>',
+      ),
+    });
+    await expect(page.getByText("QGIS style applied.")).toBeVisible();
+    await page.getByRole("button", { name: "Remember style for this dataset" }).click();
+    await page.getByRole("button", { name: "Forget remembered style" }).click();
+    await expect(
+      page.getByRole("button", { name: "Remember style for this dataset" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Page", exact: true }).click();
+    await page.getByText("My templates", { exact: true }).first().click();
+    await page.getByLabel("New template name").fill("Field work");
+    await page.getByRole("button", { name: "Save template", exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Saved template", exact: true })
+      .selectOption({ label: "Field work" });
+    await page.getByRole("button", { name: "Apply saved template" }).click();
+    await expect(page.getByText("Template applied.")).toBeVisible();
+    await check(page, "personal layouts");
+    await page.getByRole("button", { name: "Delete template" }).click();
+    await expect(page.getByText("Template deleted.")).toBeVisible();
+    const map = page.locator(".page-frame").first();
+    await map.click();
+    await page.getByText("Notes on the map", { exact: true }).first().click();
+    await page.getByLabel("Shape to add").selectOption("text");
+    await page.getByRole("button", { name: "Add note" }).click();
+    await page.getByLabel("Note text").fill("Test note");
+    const lon = page.getByLabel("Longitude", { exact: true }).first();
+    const before = await lon.inputValue();
+    await page.getByRole("button", { name: "Pick start on map" }).click();
+    await map.click({ position: { x: 50, y: 50 } });
+    await expect(lon).not.toHaveValue(before);
+    await check(page, "map notes");
 
-  await page.getByRole("button", { name: "Export", exact: true }).click();
-  const dialog = page.getByRole("dialog").last();
-  await dialog.getByLabel("One page per shape in").selectOption({ index: 1 });
-  await dialog.getByLabel("Keep the current scale").check();
-  await dialog.getByLabel("Fade other shapes").check();
-  await expect(dialog.getByLabel("Value for {series}")).toBeVisible();
-});
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const dialog = page.getByRole("dialog").last();
+    await dialog.getByLabel("One page per shape in").selectOption({ index: 1 });
+    await dialog.getByLabel("Keep the current scale").check();
+    await dialog.getByLabel("Fade other shapes").check();
+    await expect(dialog.getByLabel("Value for {series}")).toBeVisible();
+    await check(page, "map series");
+  });
+}

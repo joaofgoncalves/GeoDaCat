@@ -208,6 +208,68 @@ class Fitted(BaseModel):
     crs: str  # the one it was fitted in, chosen or automatic
 
 
+@router.get("/layouts", operation_id="savedLayouts")
+def saved_layouts(catalogue: OpenCatalogue) -> list[store.LayoutName]:
+    with catalogue.read() as db:
+        return store.layouts(db)
+
+
+@router.post("/layouts", operation_id="keepLayout")
+def keep_layout(wanted: PageRequest, catalogue: OpenCatalogue) -> Change:
+    name = store.checked_name(wanted.name)
+    with catalogue.write() as db, changes.recorded(db, "layout-saved", name=name) as batch:
+        store.keep_layout(db, name, wanted.document)
+    return outcome(1, batch)
+
+
+@router.post("/layouts/{number}", operation_id="applyLayout")
+def apply_layout(number: int, wanted: PageRequest, catalogue: OpenCatalogue) -> MapDocument:
+    with catalogue.read() as db:
+        return store.apply_layout(db, number, wanted.document)
+
+
+@router.delete("/layouts/{number}", operation_id="removeLayout")
+def remove_layout(number: int, catalogue: OpenCatalogue) -> Change:
+    with catalogue.write() as db:
+        row = store.layout_row(db, number)
+        with changes.recorded(db, "layout-removed", name=row["name"]) as batch:
+            db.execute("DELETE FROM map_template WHERE id=?", (number,))
+    return outcome(1, batch)
+
+
+@router.get("/styles/{uid}", operation_id="styleKept")
+def style_kept(uid: UUID, catalogue: OpenCatalogue) -> bool:
+    with catalogue.read() as db:
+        return bool(
+            db.execute(
+                "SELECT 1 FROM layer_style WHERE dataset_id=?",
+                (store.data_row(db, str(uid))["id"],),
+            ).fetchone()
+        )
+
+
+@router.put("/styles/{uid}", operation_id="rememberStyle")
+def remember_style(
+    uid: UUID, layer: model.VectorLayer | model.RasterLayer, catalogue: OpenCatalogue
+) -> Change:
+    if uid != layer.dataset:
+        raise Refused("Choose a matching dataset.")
+    with catalogue.write() as db:
+        row = store.data_row(db, str(uid))
+        with changes.recorded(db, "style-saved", name=row["name"]) as batch:
+            store.remember(db, row, layer)
+    return outcome(1, batch)
+
+
+@router.delete("/styles/{uid}", operation_id="forgetStyle")
+def forget_style(uid: UUID, catalogue: OpenCatalogue) -> Change:
+    with catalogue.write() as db:
+        row = store.data_row(db, str(uid))
+        with changes.recorded(db, "style-removed", name=row["name"]) as batch:
+            db.execute("DELETE FROM layer_style WHERE dataset_id=?", (row["id"],))
+    return outcome(0 if batch.is_empty else 1, batch)
+
+
 @router.get("/qml/{uid}", operation_id="nearbyStyle")
 def nearby_style(
     uid: UUID, kind: Literal["vector", "raster"], layers: RunningLayers
@@ -225,7 +287,10 @@ async def read_style(request: Request) -> qml.Imported:
         if len(data) + len(chunk) > qml.LIMIT:
             raise HTTPException(413, "Choose a style of at most 2 MB.")
         data += chunk
-    return await run_in_threadpool(qml.upload, bytes(data))
+    try:
+        return await run_in_threadpool(qml.upload, bytes(data))
+    except Refused as error:
+        raise HTTPException(422, str(error)) from error
 
 
 class AddedPicture(BaseModel):

@@ -29,6 +29,8 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "collection": (("id",), ("id", "uid", "parent_id", "name", "description", "created_at")),
     "collection_item": (("collection_id", "dataset_id"), ("collection_id", "dataset_id")),
     "saved_search": (("id",), ("id", "name", "query", "place", "view", "created_at")),
+    "map_template":(("id",),("id","name","document")),
+    "layer_style":(("dataset_id",),("dataset_id","style")),
     "map": (("id",), ("id", "uid", "name", "created_at")),
     "map_picture": (("id",), ("id", "map_id", "width", "height", "pixels")),
     "map_content": (("map_id",), ("map_id", "document", "revision", "changed_at")),

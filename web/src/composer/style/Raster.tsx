@@ -88,6 +88,7 @@ export function Raster({
           style.middle < ranges[0][1]
             ? style.middle
             : null,
+        sun: mode === "relief" ? (style?.sun ?? null) : null,
         classes: [],
       };
     },
@@ -117,7 +118,11 @@ export function Raster({
               ["stretched", "relief", "steps"].includes(style.mode) &&
               ["stretched", "relief", "steps"].includes(mode)
             ) {
-              set({ mode });
+              if (!style.sun) {
+                set({ mode });
+                return;
+              }
+              load.mutate({ mode, bands: style.bands });
               return;
             }
             const look = combinations.find((l) =>
@@ -176,7 +181,13 @@ export function Raster({
                 );
               })}
             {current === "index" && <small>{t.indexHint}</small>}
-            {current !== "rgb" &&
+            {style.sun && (
+              <button type="button" onClick={() => change({ ...style, sun: null })}>
+                {en.composer.tint}
+              </button>
+            )}
+            {!style.sun &&
+              current !== "rgb" &&
               (current === "classes" ? (
                 <>
                   {style.classes.length <= 12 && (
@@ -222,7 +233,7 @@ export function Raster({
                   )}
                 </>
               ))}
-            {current !== "classes" && (
+            {!style.sun && current !== "classes" && (
               <details className="style-section">
                 <summary>{t.range}</summary>
                 <div className="style-actions">

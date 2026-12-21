@@ -69,6 +69,22 @@ def rgba(style: RasterStyle, data: Array, metres: float) -> Array:
             seen &= np.isfinite(value)
         rgb = colour(style, np.where(seen, value, 0))
         if style.mode == "relief":
+            if style.sun:
+                sun = style.sun
+                azimuth, angle = np.deg2rad([sun.azimuth % 360, sun.angle])
+                heights = np.where(seen, value, np.nan)
+                down, across = (
+                    np.gradient(heights, metres)
+                    if min(value.shape) > 1
+                    else (np.zeros_like(value), np.zeros_like(value))
+                )
+                east = across * sun.factor
+                south = down * sun.factor
+                light = np.sin(angle) + np.cos(angle) * (
+                    south * np.cos(azimuth) - east * np.sin(azimuth)
+                )
+                grey = 255 * np.nan_to_num(np.clip(light / np.sqrt(1 + east**2 + south**2), 0, 1))
+                return np.dstack((grey, grey, grey, seen * 255)).astype(np.uint8)
             # Use the same exaggeration on both sides of every strip boundary.
             shade = hillshade(np.where(seen, value, np.nan), metres, factor=6)
             rgb = (rgb * shade[..., None]).clip(0, 255)

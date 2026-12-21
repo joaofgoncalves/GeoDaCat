@@ -32,6 +32,7 @@ import {
 } from "./document";
 import type { Chosen } from "./MapEditor";
 import { Notes } from "./notes/Notes";
+import { Personal, Remember } from "./Personal";
 import { type FramePicture, useFit } from "./queries";
 import { Choice, Select } from "./style/Controls";
 import { LegendSettings } from "./style/Legend";
@@ -221,6 +222,7 @@ function PageSettings({
       </Field>
       {makeTemplate.error && <p role="alert">{makeTemplate.error.message}</p>}
       <p className="quiet">{t.templateHint}</p>
+      <Personal doc={doc} change={onChange} />
       <Field label={t.size}>
         {(id) => (
           <select
@@ -362,6 +364,7 @@ function LayerSettings({
             />
           )}
         </Field>
+        {"dataset" in layer && <Remember key={layer.id} layer={layer} />}
         {"dataset" in layer && <Qgis key={layer.id} layer={layer} set={set} />}
         {layer.kind === "vector" ? (
           <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />

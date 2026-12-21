@@ -48,6 +48,12 @@ Put {series} in a title or text. In Export, choose a visible vector layer under 
 
 Select a main map or detail inset and open Notes on the map. Add a shape, then pick its start and end on the map or enter longitude and latitude in degrees. Press Escape to cancel picking. A circle starts at its centre. A box uses opposite corners. A pointer starts at the text and ends at the place it names. These marks follow the ground as you pan, zoom or change coordinate systems.
 
+### Reusing a layout or style
+
+Under Page, open My templates. Give the layout a name and choose Save template. On another map, select the saved template and apply it. Page size, fonts, text and element positions come from the template. Check the titles and credits before exporting. Your current layers stay in place. Main frames take their views and notes from the current main maps in order. Extra frames use the first view. Logo slots use the current map's pictures. Layer visibility and legend entries start afresh. Undo in the editor reverses the layout change.
+
+Select a vector or raster layer and choose Remember style for this dataset. New maps and newly added layers use its style, opacity and blending. Existing maps keep their own settings. Update or forget the remembered style from the same panel. Use the catalogue's change history to undo saving or removing a template or style.
+
 ### Keeping a map in place
 
 Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.

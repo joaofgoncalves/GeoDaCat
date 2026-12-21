@@ -205,7 +205,14 @@ class Swatch(Part):
 Band = Annotated[int, Field(ge=1, le=65535)]
 
 
+class Sun(Part):
+    azimuth: FiniteFloat = 315
+    angle: Annotated[FiniteFloat, Field(ge=0, le=90)] = 45
+    factor: Annotated[FiniteFloat, Field(ge=0, le=1000000)] = 1
+
+
 class RasterStyle(Part):
+    sun: Sun | None = None
     mode: Literal["stretched", "steps", "classes", "rgb", "index", "relief"] = "stretched"
     bands: list[Band] = Field(default=[1], min_length=1, max_length=3)
     ranges: list[tuple[FiniteFloat, FiniteFloat]] = Field(
@@ -219,6 +226,8 @@ class RasterStyle(Part):
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
+        if self.sun and self.mode != "relief":
+            raise ValueError("Sun position is only used for relief.")
         if self.ramp not in PALETTES:
             raise ValueError("Unknown colours.")
         if len(self.bands) != {"rgb": 3, "index": 2}.get(self.mode, 1):
