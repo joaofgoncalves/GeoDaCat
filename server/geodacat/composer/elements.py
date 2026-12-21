@@ -5,19 +5,22 @@ interface gets the same drawing as SVG, so screen and file cannot differ.
 """
 
 import math
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from itertools import pairwise
 
 import numpy as np
 
-from geodacat.composer import draw, legend
+from geodacat.composer import draw, legend, store
 from geodacat.composer.draw import POINT, Lettering, Line, Sheet
-from geodacat.composer.frames import Frame
+from geodacat.composer.frames import Frame, name_of
 from geodacat.composer.model import (
     Element,
     Layer,
     Legend,
+    Logo,
     NorthArrow,
     ScaleBar,
     ScaleText,
@@ -51,12 +54,22 @@ def drawn(
     frames: dict[str, Frame],
     sheet: Sheet,
     layers: Sequence[Layer] = (),
+    details: store.Details | None = None,
 ) -> Drawn | None:
     """None for what is hidden or empty. `sheet` is only used for measuring."""
     if not element.visible:
         return None
+    if isinstance(element, Logo):
+        pixels = details.logos.get(element.picture) if details and element.picture else None
+        if pixels is None:
+            return None
+        rows, cols = pixels.shape[:2]
+        width = element.box.width or 24
+        height = width * rows / cols
+        return Drawn(width, height, lambda target: target.picture(pixels, (0, 0, width, height)))
     if isinstance(element, TextElement):
-        return text(element, font, sheet)
+        content = expanded(element, frames, details or store.Details())
+        return text(element.model_copy(update={"text": content}), font, sheet)
     if isinstance(element, Legend):
         found = legend.layout(element, layers, font, sheet)
         return Drawn(*found) if found else None
@@ -71,6 +84,23 @@ def drawn(
     if isinstance(element, NorthArrow):
         return north_arrow(element, font, frame)
     return None
+
+
+def expanded(item: TextElement, frames: dict[str, Frame], details: store.Details) -> str:
+    frame = frames.get(item.frame) if item.frame else next(iter(frames.values()), None)
+    values = {
+        "scale": f"1 : {grouped(frame.scale)}" if frame else "",
+        "crs": name_of(frame.crs) if frame else "",
+        "name": details.name,
+        "date": date.today().isoformat(),
+        "sources": details.sources,
+    }
+    template = item.text or (
+        "{" + item.kind + "}" if item.kind in ("sources", "date", "crs") else ""
+    )
+    return re.sub(r"{(name|scale|crs|date|sources)}", lambda match: values[match[1]], template)[
+        :5000
+    ]
 
 
 def grouped(scale: float) -> str:

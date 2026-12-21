@@ -252,38 +252,71 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
   const frame = doc.frames[0]?.id ?? "";
   const common = { id, locked: false, panel: false, visible: true, colour: INK };
   const made: Element | null =
-    kind === "title" || kind === "text"
+    kind === "logo"
       ? {
-          ...common,
+          id,
           kind,
-          text: kind === "title" ? "Title" : "Text",
-          size: kind === "title" ? 16 : 9,
-          bold: kind === "title",
-          italic: false,
-          align: "left",
-          box: corner(kind === "title" ? "top-left" : "bottom"),
+          locked: false,
+          visible: true,
+          panel: false,
+          picture: null,
+          box: { ...corner("top-right"), width: 24 },
         }
-      : kind === "legend"
+      : kind === "title" ||
+          kind === "text" ||
+          kind === "sources" ||
+          kind === "crs" ||
+          kind === "date"
         ? {
             ...common,
             kind,
-            size: 8,
-            columns: 1,
-            vertical: false,
-            entries: [],
-            box: { ...corner("top-right"), dx: 4, dy: 16 },
+            frame: null,
+            text:
+              kind === "title"
+                ? en.composer.elementKinds.title
+                : kind === "text"
+                  ? en.composer.elementKinds.text
+                  : `{${kind}}`,
+            size: kind === "title" ? 16 : 9,
+            bold: kind === "title",
+            italic: false,
+            align: "left",
+            box: {
+              ...corner(
+                kind === "title"
+                  ? "top-left"
+                  : kind === "date"
+                    ? "bottom-right"
+                    : kind === "crs"
+                      ? "bottom-left"
+                      : "bottom",
+              ),
+              dy: kind === "title" ? 0 : 14,
+              width:
+                kind === "sources" ? Math.min(115, doc.page.width - 2 * doc.page.margin) : null,
+            },
           }
-        : !frame
-          ? null
-          : kind === "north_arrow"
-            ? { ...common, kind, frame, box: corner("bottom-right", 12) }
-            : {
-                ...common,
-                kind,
-                frame,
-                size: 8,
-                box: corner(kind === "scale" ? "bottom" : "bottom-left"),
-              };
+        : kind === "legend"
+          ? {
+              ...common,
+              kind,
+              size: 8,
+              columns: 1,
+              vertical: false,
+              entries: [],
+              box: { ...corner("top-right"), dx: 4, dy: 16 },
+            }
+          : !frame
+            ? null
+            : kind === "north_arrow"
+              ? { ...common, kind, frame, box: corner("bottom-right", 12) }
+              : {
+                  ...common,
+                  kind,
+                  frame,
+                  size: 8,
+                  box: corner(kind === "scale" ? "bottom" : "bottom-left"),
+                };
   return made ? { ...doc, elements: [...doc.elements, made] } : doc;
 }
 

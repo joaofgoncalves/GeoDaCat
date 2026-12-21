@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Crosshair, Minus, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { api, unwrap } from "../api/client";
+import { api, explain, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import {
@@ -34,9 +34,19 @@ import { Raster } from "./style/Raster";
 import { Shape, Vector } from "./style/Vector";
 
 const t = en.composer;
-const FONTS = ["Segoe UI", "Arial", "Calibri", "Times New Roman", "Georgia"] as const;
+const FONTS = [
+  "Segoe UI",
+  "Arial",
+  "Calibri",
+  "Times New Roman",
+  "Georgia",
+  "IBM Plex Sans Condensed",
+  "IBM Plex Serif",
+  "IBM Plex Mono",
+] as const;
 
 interface Props {
+  uid: string;
   doc: MapDocument;
   chosen: Chosen;
   pictures: Record<string, FramePicture>;
@@ -45,7 +55,7 @@ interface Props {
 }
 
 /** The settings of whatever is chosen on the page; of the page when nothing is. */
-export function Settings({ doc, chosen, pictures, onChange, onChoose }: Props) {
+export function Settings({ uid, doc, chosen, pictures, onChange, onChoose }: Props) {
   const layer = chosen?.kind === "layer" ? doc.layers.find((l) => l.id === chosen.id) : undefined;
   const frame = chosen?.kind === "frame" ? doc.frames.find((f) => f.id === chosen.id) : undefined;
   const element =
@@ -78,6 +88,8 @@ export function Settings({ doc, chosen, pictures, onChange, onChoose }: Props) {
         <FrameSettings doc={doc} frame={frame} picture={pictures[frame.id]} onChange={onChange} />
       ) : element ? (
         <ElementSettings
+          key={element.id}
+          uid={uid}
           doc={doc}
           element={element}
           onChange={onChange}
@@ -539,30 +551,91 @@ function FrameSettings({
 }
 
 function ElementSettings({
+  uid,
   doc,
   element,
   onChange,
   onRemove,
 }: {
   doc: MapDocument;
+  uid: string;
   element: Element;
   onChange: (doc: MapDocument) => void;
   onRemove: () => void;
 }) {
   const set = (change: Partial<Element>) => onChange(changeElement(doc, element.id, change));
   const box = element.box;
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      if (file.size > 5000000) throw new Error(t.tooLarge);
+      const response = await fetch(`/api/maps/${uid}/pictures`, {
+        method: "POST",
+        body: file,
+        headers: { "Content-Type": "application/octet-stream" },
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(explain(body));
+      return body.picture as number;
+    },
+    onSuccess: (picture) => set({ picture }),
+  });
   return (
     <div className="settings-fields">
-      {(element.kind === "title" || element.kind === "text") && (
+      {element.kind === "logo" && (
+        <>
+          <Field label={t.pickLogo}>
+            {(id) => (
+              <input
+                id={id}
+                type="file"
+                accept="image/png,image/jpeg"
+                disabled={upload.isPending}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) upload.mutate(file);
+                }}
+              />
+            )}
+          </Field>
+          {upload.error && <p role="alert">{upload.error.message}</p>}
+          {upload.isPending && <p role="status">{t.drawing}</p>}
+        </>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={element.panel}
+          onChange={(e) => set({ panel: e.target.checked })}
+        />
+        {t.whiteBox}
+      </label>
+      {"text" in element && (
         <>
           <Field label={t.text}>
             {(id) => (
               <textarea
                 id={id}
                 rows={2}
+                maxLength={5000}
                 value={element.text}
                 onChange={(event) => set({ text: event.target.value })}
               />
+            )}
+          </Field>
+          <p className="quiet">{t.placeholders}</p>
+          <Field label={t.alignText}>
+            {(id) => (
+              <select
+                id={id}
+                value={element.align}
+                onChange={(e) => set({ align: e.target.value as typeof element.align })}
+              >
+                {(["left", "middle", "right"] as const).map((v) => (
+                  <option key={v} value={v}>
+                    {t.anchors[v]}
+                  </option>
+                ))}
+              </select>
             )}
           </Field>
           <label className="check">

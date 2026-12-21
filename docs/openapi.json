@@ -3896,6 +3896,49 @@
         }
       }
     },
+    "/api/maps/{uid}/pictures": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Upload Picture",
+        "operationId": "upload_picture_api_maps__uid__pictures_post",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedPicture"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/draw/frame": {
       "post": {
         "tags": [
@@ -4603,6 +4646,19 @@
         ],
         "title": "Access",
         "description": "What the interface may offer to the person in front of it."
+      },
+      "AddedPicture": {
+        "properties": {
+          "picture": {
+            "type": "integer",
+            "title": "Picture"
+          }
+        },
+        "type": "object",
+        "required": [
+          "picture"
+        ],
+        "title": "AddedPicture"
       },
       "AreaLook": {
         "properties": {
@@ -8064,6 +8120,62 @@
         ],
         "title": "Location"
       },
+      "Logo": {
+        "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "logo",
+            "title": "Kind",
+            "default": "logo"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Logo"
+      },
       "Look": {
         "properties": {
           "id": {
@@ -8353,7 +8465,10 @@
               "Arial",
               "Calibri",
               "Times New Roman",
-              "Georgia"
+              "Georgia",
+              "IBM Plex Sans Condensed",
+              "IBM Plex Serif",
+              "IBM Plex Mono"
             ],
             "title": "Font",
             "default": "Segoe UI"
@@ -8401,6 +8516,9 @@
                   "$ref": "#/components/schemas/TextElement"
                 },
                 {
+                  "$ref": "#/components/schemas/Logo"
+                },
+                {
                   "$ref": "#/components/schemas/ScaleBar"
                 },
                 {
@@ -8416,10 +8534,14 @@
               "discriminator": {
                 "propertyName": "kind",
                 "mapping": {
+                  "crs": "#/components/schemas/TextElement",
+                  "date": "#/components/schemas/TextElement",
                   "legend": "#/components/schemas/Legend",
+                  "logo": "#/components/schemas/Logo",
                   "north_arrow": "#/components/schemas/NorthArrow",
                   "scale": "#/components/schemas/ScaleText",
                   "scale_bar": "#/components/schemas/ScaleBar",
+                  "sources": "#/components/schemas/TextElement",
                   "text": "#/components/schemas/TextElement",
                   "title": "#/components/schemas/TextElement"
                 }
@@ -9427,6 +9549,12 @@
       },
       "PageRequest": {
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
           "document": {
             "$ref": "#/components/schemas/MapDocument"
           }
@@ -11705,6 +11833,12 @@
       },
       "TemplateRequest": {
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
           "document": {
             "$ref": "#/components/schemas/MapDocument"
           },
@@ -11758,11 +11892,26 @@
             "title": "Visible",
             "default": true
           },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
           "kind": {
             "type": "string",
             "enum": [
               "title",
-              "text"
+              "text",
+              "sources",
+              "crs",
+              "date"
             ],
             "title": "Kind",
             "default": "text"

@@ -608,7 +608,18 @@ export const en = {
     },
     onPage: "On the page",
     addElement: "Add",
+    pickLogo: "PNG or JPEG, up to 5 MB",
+    tooLarge: "Choose a picture of at most 5 MB.",
+    whiteBox: "White background",
+    alignText: "Text alignment",
+    placeholders:
+      "Insert {name}, {date}, {scale}, {crs} or {sources} for text that updates with the map.",
+    addedLogo: (name: string) => `A picture was added to “${name}”.`,
     elementKinds: {
+      sources: "Sources",
+      crs: "Coordinate system",
+      date: "Date",
+      logo: "Logo",
       legend: "Legend",
       title: "Title",
       text: "Text",

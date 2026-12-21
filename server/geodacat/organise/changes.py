@@ -30,6 +30,7 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "collection_item": (("collection_id", "dataset_id"), ("collection_id", "dataset_id")),
     "saved_search": (("id",), ("id", "name", "query", "place", "view", "created_at")),
     "map": (("id",), ("id", "uid", "name", "created_at")),
+    "map_picture": (("id",), ("id", "map_id", "width", "height", "pixels")),
     "map_content": (("map_id",), ("map_id", "document", "revision", "changed_at")),
 }  # fmt: skip
 IN_TEXT = ("edit", "dataset_tag")  # tables that the search text of a dataset is made from
@@ -107,7 +108,7 @@ def close_batch(db: sqlite3.Connection, batch_id: int) -> None:
 
 def undo(db: sqlite3.Connection, batch_id: int) -> None:
     """Puts every row that the batch changed back as it was before. Call it inside `write()`."""
-    open_batch(db, batch_id)
+    batch = open_batch(db, batch_id)
     db.execute("PRAGMA defer_foreign_keys = ON")  # rows may come back before those they refer to
     rows = db.execute(
         """SELECT place, row_key, dataset_id, before FROM change_row
@@ -119,6 +120,16 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
     for place, row_key, dataset_id, before in rows:
         keys, columns = TABLES[place]
         if before is None:
+            if (
+                place == "map_picture"
+                and batch["what"] == "map-picture"
+                and db.execute(
+                    """SELECT 1 FROM map_content c, json_each(c.document, '$.elements') e
+                   WHERE e.value ->> '$.picture' = ?""",
+                    (int(row_key),),
+                ).fetchone()
+            ):
+                raise CannotUndo("Remove the logo from its map first.")
             if is_used(db, place, row_key):
                 continue
             here = " AND ".join(f"{key} = ?" for key in keys)

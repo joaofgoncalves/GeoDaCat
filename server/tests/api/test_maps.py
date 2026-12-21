@@ -325,3 +325,28 @@ def test_palette_catalogue(table: Table) -> None:
     assert len(rows) >= 35
     assert sum(r["family"] == "categorical" for r in rows) == 5
     assert {"land", "health", "values", "viridis"} <= {r["name"] for r in rows}
+
+
+def test_logo_upload_copy_delete_and_undo(table: Table) -> None:
+    uid = table.make()["uid"]
+    url = f"/api/maps/{uid}/pictures"
+    assert table.client.post(url, content=b"<svg><script/></svg>").status_code == 400
+    assert table.client.post(url, content=b"x" * 5000001).status_code == 413
+    for fmt in ["PNG", "JPEG"]:
+        data = io.BytesIO()
+        Image.new("RGB", (30, 15), "red").save(data, format=fmt)
+        response = table.client.post(url, content=data.getvalue())
+        assert response.status_code == 201, response.text
+    key = response.json()["picture"]
+    table.save(uid, 1, elements=[{"kind": "logo", "id": "brand", "picture": key}])
+    copy = table.send("POST", f"maps/{uid}/copy", 201)
+    removed = table.send("DELETE", f"maps/{uid}")
+    table.undo(removed)
+    ids = []
+    for one in [uid, copy["uid"]]:
+        doc = table.send("GET", f"maps/{one}")["document"]
+        ids.append(doc["elements"][0]["picture"])
+        logo = table.send("POST", "maps/draw/page", body={"document": doc})["elements"][0]
+        assert (logo["width"], logo["height"]) == (24, 12)
+        assert "image/png" in logo["svg"]
+    assert ids[0] != ids[1]

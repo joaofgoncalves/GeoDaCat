@@ -38,7 +38,7 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
     observer.observe(current);
     return () => observer.disconnect();
   }, []);
-  const layout = usePageLayout(doc);
+  const layout = usePageLayout(doc, name);
   const selected = chosen?.group ?? (chosen ? [chosen.id] : []);
   const { width, height, margin, background } = doc.page;
   const zoom = Math.max(

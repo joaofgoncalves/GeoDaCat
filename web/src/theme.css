@@ -4337,3 +4337,9 @@ a.button:hover {
   line-height: 1;
   font-size: 14px;
 }
+
+.settings-fields input[type="file"] {
+  min-width: 0;
+  width: 100%;
+  font-size: 12px;
+}

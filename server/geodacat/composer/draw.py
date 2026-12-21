@@ -5,14 +5,17 @@ PNG, PDF and SVG. Lengths are millimetres from the top left corner, sizes of tex
 colours are `#rrggbb`. Nothing here opens a file of the user.
 """
 
+import ctypes
 import io
 import math
 import struct
+import sys
 import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
+from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
 import cairo
@@ -84,15 +87,67 @@ def options() -> cairo.FontOptions:
     return found
 
 
+@lru_cache(maxsize=3)
+def private_font(font: str) -> None:
+    if sys.platform == "win32":
+        load = ctypes.WinDLL("gdi32").AddFontResourceExW
+        load.argtypes = (ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_void_p)
+        for file in Path(__file__).with_name("fonts").glob(font.replace(" ", "") + "-*.ttf"):
+            load(str(file), 0x10, None)  # FR_PRIVATE, available only to this process
+
+
+@lru_cache(maxsize=12)
+def windows_face(font: str, bold: bool, italic: bool) -> cairo.FontFace:
+    """DirectWrite's system collection omits private fonts. Ask Cairo for a GDI face.
+    The first five slots of pycairo's public C API are defined in py3cairo.h.
+    FontFace_FromFontFace takes ownership of the new cairo_font_face_t.
+    """
+
+    class LogFont(ctypes.Structure):
+        _fields_ = [
+            ("height", ctypes.c_long),
+            ("width", ctypes.c_long),
+            ("escapement", ctypes.c_long),
+            ("orientation", ctypes.c_long),
+            ("weight", ctypes.c_long),
+            ("italic", ctypes.c_ubyte),
+            ("underline", ctypes.c_ubyte),
+            ("strike", ctypes.c_ubyte),
+            ("charset", ctypes.c_ubyte),
+            ("precision", ctypes.c_ubyte * 4),
+            ("name", ctypes.c_wchar * 32),
+        ]
+
+    private_font(font)
+    request = LogFont(weight=700 if bold else 400, italic=int(italic), charset=1, name=font)
+    make = ctypes.CDLL("cairo.dll").cairo_win32_font_face_create_for_logfontw
+    make.argtypes = [ctypes.POINTER(LogFont)]
+    make.restype = ctypes.c_void_p
+    capsule = ctypes.pythonapi.PyCapsule_Import
+    capsule.argtypes = [ctypes.c_char_p, ctypes.c_int]
+    capsule.restype = ctypes.POINTER(ctypes.c_void_p)
+    api = capsule(b"cairo.CAPI", 0)
+    wrap = ctypes.PYFUNCTYPE(ctypes.py_object, ctypes.c_void_p)(api[4])
+    result: cairo.FontFace = wrap(make(ctypes.byref(request)))
+    return result
+
+
 @lru_cache(maxsize=256)
-def face_of(font: str, bold: bool, italic: bool, letters: str) -> cairo.ToyFontFace:
+def face_of(font: str, bold: bool, italic: bool, letters: str) -> cairo.FontFace:
     """The chosen font, or the first other one that has all of these letters."""
+
     slant = cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL
     weight = cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL
     size, plain = cairo.Matrix(10, 0, 0, 10), cairo.Matrix()
-    chosen = cairo.ToyFontFace(font, slant, weight)
+    chosen: cairo.FontFace = cairo.ToyFontFace(font, slant, weight)
+    if sys.platform == "win32" and font in (
+        "IBM Plex Sans Condensed",
+        "IBM Plex Serif",
+        "IBM Plex Mono",
+    ):
+        chosen = windows_face(font, bold, italic)
     for name in (font, *OTHER_FONTS):
-        face = cairo.ToyFontFace(name, slant, weight)
+        face = chosen if name == font else cairo.ToyFontFace(name, slant, weight)
         scaled = cairo.ScaledFont(face, size, plain, options())
         glyphs: Any = scaled.text_to_glyphs(0, 0, letters, False)
         if all(glyph.index for glyph in glyphs):  # 0 is the empty box

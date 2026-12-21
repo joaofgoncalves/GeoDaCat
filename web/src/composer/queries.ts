@@ -89,8 +89,8 @@ export const saveMap = (uid: string, revision: number, document: MapDocument) =>
   unwrap(api.PUT("/api/maps/{uid}", { params: { path: { uid } }, body: { revision, document } }));
 
 /** Where everything lies on the page, with a drawing of each element. */
-export function usePageLayout(document: MapDocument) {
-  const body = useMemo(() => ({ document }), [document]);
+export function usePageLayout(document: MapDocument, name = "") {
+  const body = useMemo(() => ({ document, name }), [document, name]);
   return useQuery({
     queryKey: ["map-page", body],
     queryFn: () => unwrap(api.POST("/api/maps/draw/page", { body })),

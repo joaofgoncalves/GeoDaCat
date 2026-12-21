@@ -110,6 +110,13 @@ def data_parts() -> list[Part]:
     folder = ROOT / "packaging/palettes"
     return [
         Part(
+            "IBM Plex Mono, Sans Condensed and Serif",
+            "",
+            "OFL-1.1",
+            tuple(sorted((ROOT / "server/geodacat/composer/fonts").glob("*.txt"))),
+            "https://github.com/google/fonts/tree/main/ofl/ibmplexmono",
+        ),
+        Part(
             "Copernicus Land Monitoring Service CORINE classes",
             "2018",
             "Copernicus open access",

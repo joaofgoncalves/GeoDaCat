@@ -252,6 +252,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
         />
         <aside className="composer-side settings" aria-label={t.settings}>
           <Settings
+            uid={uid}
             doc={doc}
             chosen={chosen}
             pictures={pictures}
@@ -450,7 +451,14 @@ function ElementList({
           >
             <option value="">{t.addElement}…</option>
             {(Object.keys(t.elementKinds) as Element["kind"][]).map((kind) => (
-              <option key={kind} value={kind}>
+              <option
+                key={kind}
+                value={kind}
+                disabled={
+                  doc.elements.length >= 60 ||
+                  (kind === "logo" && doc.elements.filter((e) => e.kind === "logo").length >= 8)
+                }
+              >
                 {t.elementKinds[kind]}
               </option>
             ))}

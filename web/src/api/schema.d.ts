@@ -1395,6 +1395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/{uid}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Picture */
+        post: operations["upload_picture_api_maps__uid__pictures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/draw/frame": {
         parameters: {
             query?: never;
@@ -1630,6 +1647,11 @@ export interface components {
             shared: boolean;
             /** Has Client */
             has_client: boolean;
+        };
+        /** AddedPicture */
+        AddedPicture: {
+            /** Picture */
+            picture: number;
         };
         /** AreaLook */
         AreaLook: {
@@ -2877,6 +2899,41 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** Logo */
+        Logo: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "logo";
+            /** Picture */
+            picture?: number | null;
+        };
         /**
          * Look
          * @description A sensible way to look at a raster. Three bands, one, or two for an index.
@@ -2999,7 +3056,7 @@ export interface components {
              * @default Segoe UI
              * @enum {string}
              */
-            font?: "Segoe UI" | "Arial" | "Calibri" | "Times New Roman" | "Georgia";
+            font?: "Segoe UI" | "Arial" | "Calibri" | "Times New Roman" | "Georgia" | "IBM Plex Sans Condensed" | "IBM Plex Serif" | "IBM Plex Mono";
             /**
              * Layers
              * @default []
@@ -3014,7 +3071,7 @@ export interface components {
              * Elements
              * @default []
              */
-            elements?: (components["schemas"]["TextElement"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"] | components["schemas"]["Legend"])[];
+            elements?: (components["schemas"]["TextElement"] | components["schemas"]["Logo"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"] | components["schemas"]["Legend"])[];
         };
         /** MapEntry */
         MapEntry: {
@@ -3448,6 +3505,11 @@ export interface components {
         };
         /** PageRequest */
         PageRequest: {
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
             document: components["schemas"]["MapDocument"];
         };
         /**
@@ -4373,6 +4435,11 @@ export interface components {
         };
         /** TemplateRequest */
         TemplateRequest: {
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
             document: components["schemas"]["MapDocument"];
             /**
              * Preset
@@ -4407,11 +4474,13 @@ export interface components {
              * @default true
              */
             visible?: boolean;
+            /** Frame */
+            frame?: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "text" | "title";
+            kind: "crs" | "date" | "sources" | "text" | "title";
             /**
              * Text
              * @default
@@ -7408,6 +7477,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapDocument"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_picture_api_maps__uid__pictures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedPicture"];
                 };
             };
             /** @description Validation Error */

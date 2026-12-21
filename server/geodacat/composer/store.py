@@ -1,12 +1,16 @@
 """Keeps maps in the catalogue (ADR 15)."""
 
+import base64
+import json
 import re
 import sqlite3
+from dataclasses import dataclass, field
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel
 
-from geodacat.composer import model
+from geodacat.composer import draw, model
 from geodacat.composer.model import FootprintLayer, MapDocument
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
@@ -145,6 +149,15 @@ def save(db: sqlite3.Connection, uid: str, document: MapDocument, revision: int)
     row = find(db, uid)
     if row["revision"] != revision:
         raise Outdated("This map was changed in another window since.")
+    for item in document.elements:
+        if (
+            isinstance(item, model.Logo)
+            and item.picture
+            and not db.execute(
+                "SELECT 1 FROM map_picture WHERE map_id=? AND id=?", (row["id"], item.picture)
+            ).fetchone()
+        ):
+            raise Refused("This logo is no longer available. Choose the picture again.")
     saved = Saved(revision=revision + 1, changed_at=now())
     db.execute(
         "UPDATE map_content SET document = ?, revision = ?, changed_at = ? WHERE map_id = ?",
@@ -166,8 +179,83 @@ def copy(db: sqlite3.Connection, uid: str) -> tuple[str, str]:
     while f"{plain} ({number})".casefold() in names:
         number += 1
     name = f"{plain} ({number})"
-    return add(db, name, model.read(row["document"])), name
+    document = model.read(row["document"])
+    made = add(db, name, document)
+    target = find(db, made)["id"]
+    copied: dict[int, int] = {}
+    for item in document.elements:
+        if isinstance(item, model.Logo) and item.picture:
+            if item.picture not in copied:
+                saved = db.execute(
+                    """INSERT INTO map_picture(map_id,width,height,pixels)
+                      SELECT ?,width,height,pixels FROM map_picture
+                      WHERE map_id=? AND id=? RETURNING id""",
+                    (target, row["id"], item.picture),
+                ).fetchone()
+                if saved is None:
+                    raise Refused("This logo is no longer available.")
+                copied[item.picture] = saved[0]
+            item.picture = copied[item.picture]
+    if copied:
+        db.execute(
+            "UPDATE map_content SET document=? WHERE map_id=?", (model.write(document), target)
+        )
+    return made, name
 
 
 def remove(db: sqlite3.Connection, uid: str) -> None:
     db.execute("DELETE FROM map WHERE id = ?", (find(db, uid)["id"],))
+
+
+@dataclass
+class Details:
+    name: str = ""
+    sources: str = ""
+    logos: dict[int, draw.Array] = field(default_factory=dict)
+
+
+def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details:
+    found = Details(name)
+    for item in document.elements:
+        if (
+            isinstance(item, model.Logo)
+            and item.visible
+            and item.picture
+            and item.picture not in found.logos
+        ):
+            row = db.execute(
+                "SELECT width,height,pixels FROM map_picture WHERE id=?", (item.picture,)
+            ).fetchone()
+            if row:
+                found.logos[item.picture] = np.frombuffer(
+                    base64.b64decode(row["pixels"]), np.uint8
+                ).reshape(row["height"], row["width"], 4)
+    if any(
+        isinstance(item, model.TextElement) and (item.kind == "sources" or "{sources}" in item.text)
+        for item in document.elements
+    ):
+        credits: dict[str, None] = {}
+        for layer in document.layers:
+            if not layer.visible:
+                continue
+            uids = layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset]
+            for uid in uids:
+                row = db.execute(
+                    """SELECT e.credit,d.facts,d.asset_id,d.name FROM dataset d
+                       LEFT JOIN edit e ON d.id=e.dataset_id WHERE d.uid=?""",
+                    (str(uid),),
+                ).fetchone()
+                if not row:
+                    continue
+                credit = row["credit"] or json.loads(row["facts"]).get("copyright")
+                if not credit:
+                    credit = ", ".join(
+                        v
+                        for (data,) in db.execute(
+                            "SELECT content FROM document WHERE asset_id=?", (row["asset_id"],)
+                        )
+                        for v in json.loads(data).get("organisations", [])
+                    )
+                credits[str(credit or row["name"])] = None
+        found.sources = " · ".join(credits)[:5000]
+    return found

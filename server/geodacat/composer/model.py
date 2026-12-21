@@ -47,7 +47,16 @@ Offset = Annotated[FiniteFloat, Field(ge=-2000, le=2000)]
 Width = Annotated[FiniteFloat, Field(gt=0, le=20)]  # of a line
 TextSize = Annotated[FiniteFloat, Field(ge=2, le=300)]
 Share = Annotated[FiniteFloat, Field(ge=0, le=1)]
-Font = Literal["Segoe UI", "Arial", "Calibri", "Times New Roman", "Georgia"]
+Font = Literal[
+    "Segoe UI",
+    "Arial",
+    "Calibri",
+    "Times New Roman",
+    "Georgia",
+    "IBM Plex Sans Condensed",
+    "IBM Plex Serif",
+    "IBM Plex Mono",
+]
 Anchor = Literal[
     "top-left", "top", "top-right", "left", "middle", "right", "bottom-left", "bottom",
     "bottom-right",
@@ -271,13 +280,19 @@ class AnyElement(Part):
 
 
 class TextElement(AnyElement):
-    kind: Literal["title", "text"] = "text"
+    frame: Id | None = None
+    kind: Literal["title", "text", "sources", "crs", "date"] = "text"
     text: Annotated[str, StringConstraints(max_length=5000)] = ""
     size: TextSize = 9
     colour: Colour = INK
     bold: bool = False
     italic: bool = False
     align: Literal["left", "middle", "right"] = "left"
+
+
+class Logo(AnyElement):
+    kind: Literal["logo"] = "logo"
+    picture: int | None = Field(default=None, ge=1)
 
 
 class ScaleBar(AnyElement):
@@ -318,7 +333,7 @@ class Legend(AnyElement):
 
 
 Element = Annotated[
-    TextElement | ScaleBar | ScaleText | NorthArrow | Legend, Field(discriminator="kind")
+    TextElement | Logo | ScaleBar | ScaleText | NorthArrow | Legend, Field(discriminator="kind")
 ]  # fmt: skip
 
 
@@ -339,6 +354,8 @@ class MapDocument(Part):
         if len(set(everything)) < len(everything):
             raise ValueError("Two parts of the map have the same id.")
         frames = {frame.id for frame in self.frames}
+        if sum(isinstance(e, Logo) for e in self.elements) > 8:
+            raise ValueError("A page can hold up to eight logos.")
         for element in self.elements:
             frame = getattr(element, "frame", None)
             if frame is not None and frame not in frames:

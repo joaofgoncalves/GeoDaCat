@@ -192,3 +192,23 @@ def test_maps_choose_their_system_from_the_layers() -> None:
 def test_a_frame_of_known_size(tmp_path: Path) -> None:
     frame = Frame("EPSG:3763", (-8.4, 41.5), 25_000, 50, 30)
     assert frame.width == 50
+
+
+def test_private_fonts_are_embedded_and_placeholders_update() -> None:
+    from datetime import date
+
+    from geodacat.composer import model, store
+
+    info = store.Details("Valley", "Survey")
+    item = model.TextElement(id="caption", text="{name} {date} {scale} {crs} {sources}")
+    frame = Frame("EPSG:4326", (0, 0), 25000, 40, 40)
+    caption = elements.expanded(item, {"main": frame}, info)
+    assert caption == f"Valley {date.today().isoformat()} 1 : 25\u2009000 WGS 84 Survey"
+
+    def page(sheet: draw.Sheet) -> None:
+        for i, font in enumerate(["IBM Plex Serif", "IBM Plex Mono", "IBM Plex Sans Condensed"]):
+            sheet.text(2, 10 + i * 10, caption, draw.Lettering(font=font))
+
+    made = draw.pdf(page, 140, 60)
+    for name in (b"IBMPlexSerif", b"IBMPlexMono", b"IBMPlexSansCond"):
+        assert name in made

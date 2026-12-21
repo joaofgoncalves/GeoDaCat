@@ -200,6 +200,10 @@ def prepared(task: Task) -> dict[str, Any]:
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "logo":
+            from geodacat.composer.pictures import decoded
+
+            return decoded(task["image"])
         if task["do"] == "classify":
             by = classify(tabled(task), task["field"], task["method"], task["steps"])
             return {"status": "read", "by": by.model_dump()}

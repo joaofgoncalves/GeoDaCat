@@ -11,14 +11,25 @@ from uuid import UUID
 
 import numpy as np
 import shapely
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from PIL import Image
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from geodacat.api.organise import Change, outcome
 from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers, SearchEngine
-from geodacat.composer import colours, draw, frames, legend, model, pages, store, templates
+from geodacat.composer import (
+    colours,
+    draw,
+    frames,
+    legend,
+    model,
+    pages,
+    pictures,
+    store,
+    templates,
+)
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
@@ -142,6 +153,7 @@ class FramePicture(BaseModel):
 
 
 class PageRequest(BaseModel):
+    name: str = Field(default="", max_length=200)
     document: MapDocument
 
 
@@ -186,6 +198,29 @@ class Fitted(BaseModel):
     centre: tuple[float, float]
     scale: float
     crs: str  # the one it was fitted in, chosen or automatic
+
+
+class AddedPicture(BaseModel):
+    picture: int
+
+
+@router.post("/{uid}/pictures", status_code=201)
+async def upload_picture(uid: UUID, request: Request, catalogue: OpenCatalogue) -> AddedPicture:
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > pictures.MAX_BYTES:
+            raise HTTPException(413, "Choose a picture of at most 5 MB.")
+        data += chunk
+    answer = await run_in_threadpool(pictures.prepare, bytes(data))
+    with catalogue.write() as db:
+        row = store.find(db, str(uid))
+        with changes.recorded(db, "map-picture", name=row["name"]):
+            key = db.execute(
+                "INSERT INTO map_picture(map_id,width,height,pixels) VALUES(?,?,?,?)",
+                (row["id"], answer["width"], answer["height"], answer["pixels"]),
+            ).lastrowid
+    assert key
+    return AddedPicture(picture=key)
 
 
 class Newest:
@@ -271,8 +306,9 @@ def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
     """Where maps and elements lie, with a drawing of each element."""
     with catalogue.read() as db:
         systems = store.systems(db, wanted.document)
+        info = store.details(db, wanted.document, wanted.name)
     try:
-        found = pages.layout(wanted.document, systems)
+        found = pages.layout(wanted.document, systems, info)
     except ValueError as error:
         raise Refused(str(error)) from error
 
@@ -398,6 +434,8 @@ def list_maps(catalogue: OpenCatalogue) -> list[MapEntry]:
 @router.post("", operation_id="addMap", status_code=201)
 def add_map(new: NewMap, catalogue: OpenCatalogue) -> MadeMap:
     name = store.checked_name(new.name)
+    if any(isinstance(item, model.Logo) and item.picture for item in new.document.elements):
+        raise Refused("Add a logo after making the map.")
     with catalogue.write() as db, changes.recorded(db, "map-made", name=name) as batch:
         uid = store.add(db, name, new.document)
     return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)

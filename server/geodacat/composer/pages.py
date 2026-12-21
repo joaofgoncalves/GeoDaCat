@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodacat.composer import draw, frames, labels, paint
+from geodacat.composer import draw, frames, labels, paint, store
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
@@ -107,14 +107,16 @@ def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
     return Drawn(wide, high, paint_box)
 
 
-def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
+def layout(
+    document: MapDocument, systems: Sequence[str], details: store.Details | None = None
+) -> Layout:
     found = {one.id: frame_of(one, systems) for one in document.frames}
     placed = {one.id: place(one.box, one.box.width, one.box.height, document.page)
               for one in document.frames}  # fmt: skip
     pictures: dict[str, Drawn] = {}
     sheet = draw.measuring()
     for element in document.elements:
-        picture = drawn(element, document.font, found, sheet, document.layers)
+        picture = drawn(element, document.font, found, sheet, document.layers, details)
         if picture is not None:
             picture = bounded(picture, element, document.page)
             pictures[element.id] = picture

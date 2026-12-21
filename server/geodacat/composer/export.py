@@ -134,12 +134,13 @@ class Exports:
                 with self.catalogue.read() as db:
                     opened = store.opened(db, uid)
                     systems = store.systems(db, opened.document)
+                    info = store.details(db, opened.document, opened.name)
                 layers = Layers(self.catalogue, self.command, self.limit, readers=1)
                 with self.lock:
                     self.layers = layers
                 try:
                     out = folder / f"{safe(opened.name)}.{wishes.format}"
-                    write(progress, opened.document, systems, wishes, layers, out)
+                    write(progress, opened.document, systems, wishes, layers, out, info)
                 finally:
                     with self.lock:
                         self.layers = None
@@ -167,9 +168,9 @@ class Exports:
 
 def write(
     progress: Progress, document: MapDocument, systems: list[str], wishes: Wishes,
-    layers: Layers, out: Path,
+    layers: Layers, out: Path,info:store.Details|None=None,
 ) -> None:  # fmt: skip
-    found = pages.layout(document, systems)
+    found = pages.layout(document, systems, info)
     width, height = document.page.width, document.page.height
     shown = [layer for layer in document.layers if layer.visible]
     rasters = [layer for layer in shown if isinstance(layer, RasterLayer)]
