@@ -2,18 +2,18 @@
 
 Read this first when you take over. Keep it short and true: change it at the end of every card.
 
-**Last change:** 2026-12-21, by Claude.
+**Last change:** 2026-12-21, by Codex.
 
 ## Where things stand
 
 - **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M15. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
 - **Done also:** M15, the first milestone of the [map composer](map-composer.md), version 0.15.0. Users can make a map from datasets, change it and export it as PDF or PNG. The maintainer has not tried it yet.
-- **Next:** M16, styles and legend ([M16](../plan/M16.md)), on a new branch `milestone/M16` from `milestone/M15`. Read the handover notes at the end of [M15](../plan/M15.md) first.
+- **Next:** M16-02 on `milestone/M16` (0.16.0). Colour catalogue complete.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M15:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M16:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

@@ -309,3 +309,10 @@ def test_datasets_are_added_on_top_once(table: Table) -> None:
     assert len({layer["id"] for layer in layers}) == 2
     old = {"what": {"uids": [uids["b"]]}, "revision": 1}
     table.send("POST", f"maps/{made['uid']}/layers", 409, old)
+
+
+def test_palette_catalogue(table: Table) -> None:
+    rows = table.send("GET", "maps/colours")
+    assert len(rows) >= 35
+    assert sum(r["family"] == "categorical" for r in rows) == 5
+    assert {"land", "health", "values", "viridis"} <= {r["name"] for r in rows}

@@ -107,7 +107,39 @@ def web_parts() -> list[Part]:
 
 def data_parts() -> list[Part]:
     """Data that is copied into GeoDaCat and not installed as a package."""
+    folder = ROOT / "packaging/palettes"
     return [
+        Part(
+            "ColorBrewer",
+            "2",
+            "Apache-style",
+            (folder / "ColorBrewer.txt", ROOT / "LICENSE"),
+            "https://github.com/axismaps/colorbrewer",
+        ),
+        Part(
+            "Scientific colour maps",
+            "8",
+            "MIT",
+            (folder / "scientific.txt",),
+            "https://zenodo.org/records/8409685",
+        ),
+        Part(
+            "BIDS colour maps", "", "CC0", (folder / "CC0.txt",), "https://github.com/BIDS/colormap"
+        ),
+        Part(
+            "cividis",
+            "2017",
+            "LicenseRef-Battelle",
+            (folder / "cividis.txt",),
+            "https://github.com/pnnl/cmaputil",
+        ),
+        Part(
+            "Okabe-Ito",
+            "3.11.0",
+            "Matplotlib",
+            (folder / "Okabe-Ito.txt",),
+            "https://github.com/matplotlib/matplotlib/blob/v3.11.0/lib/matplotlib/_cm.py",
+        ),
         Part("GeoNames place names", "2022", "CC BY 4.0", (), "https://www.geonames.org"),
         Part(
             "Natural Earth countries",

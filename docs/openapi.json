@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "paths": {
     "/api/health": {
@@ -3652,6 +3652,31 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/colours": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Palettes",
+        "operationId": "palettes_api_maps_colours_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Palette"
+                  },
+                  "type": "array",
+                  "title": "Response Palettes Api Maps Colours Get"
                 }
               }
             }
@@ -8902,6 +8927,53 @@
         "type": "object",
         "title": "PageSetup",
         "description": "The name of a size, such as A4, follows from its sides."
+      },
+      "Palette": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "sequential",
+              "diverging",
+              "cyclic",
+              "categorical"
+            ],
+            "title": "Family"
+          },
+          "colours": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Colours"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "licence": {
+            "type": "string",
+            "title": "Licence"
+          },
+          "safe": {
+            "type": "boolean",
+            "title": "Safe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "family",
+          "colours",
+          "source",
+          "licence",
+          "safe"
+        ],
+        "title": "Palette"
       },
       "Place": {
         "properties": {

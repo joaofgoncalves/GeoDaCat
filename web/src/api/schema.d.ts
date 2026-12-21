@@ -1310,6 +1310,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/colours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Palettes */
+        get: operations["palettes_api_maps_colours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/draw/frame": {
         parameters: {
             query?: never;
@@ -3199,6 +3216,24 @@ export interface components {
              * @default #ffffff
              */
             background?: string | null;
+        };
+        /** Palette */
+        Palette: {
+            /** Name */
+            name: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "sequential" | "diverging" | "cyclic" | "categorical";
+            /** Colours */
+            colours: string[];
+            /** Source */
+            source: string;
+            /** Licence */
+            licence: string;
+            /** Safe */
+            safe: boolean;
         };
         /** Place */
         Place: {
@@ -6835,6 +6870,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    palettes_api_maps_colours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Palette"][];
                 };
             };
         };

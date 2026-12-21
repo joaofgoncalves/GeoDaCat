@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from geodacat.api.organise import Change, outcome
 from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers, SearchEngine
-from geodacat.composer import draw, frames, model, pages, store, templates
+from geodacat.composer import colours, draw, frames, model, pages, store, templates
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
@@ -31,6 +31,11 @@ from geodacat.organise.selection import Selection
 router = APIRouter(prefix="/api/maps", tags=["maps"])
 Name = Field(min_length=1, max_length=store.LONGEST)
 PREPARING = 3  # layers at the same time, as many as there are readers
+
+
+@router.get("/colours")
+def palettes() -> list[colours.Palette]:
+    return list(colours.PALETTES.values())
 
 
 class NewMap(BaseModel):
