@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from geodacat.api.organise import Change, outcome
 from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers, SearchEngine
 from geodacat.composer import (
+    check,
     colours,
     draw,
     frames,
@@ -408,6 +409,13 @@ def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
 class ExportRequest(BaseModel):
     map: UUID
     wishes: Wishes = Wishes()
+
+
+@router.post("/check", operation_id="checkMap")
+def check_map(wanted: ExportRequest, catalogue: OpenCatalogue) -> list[check.Finding]:
+    with catalogue.read() as db:
+        opened = store.opened(db, str(wanted.map))
+        return check.findings(db, opened.document, wanted.wishes.dpi, opened.name)
 
 
 class ExportProblem(BaseModel):

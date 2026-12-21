@@ -279,6 +279,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
       )}
       {exporting && (
         <ExportMapDialog
+          onChoose={setChosen}
           doc={doc}
           uid={uid}
           name={opened.name}

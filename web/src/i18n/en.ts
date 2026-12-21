@@ -754,6 +754,19 @@ export const en = {
     addToMap: "Add to the map",
     added: "The layers were put on the map.",
     exporting: {
+      check: "Check before export",
+      findings: {
+        missing: "Data missing",
+        offline: "Source offline",
+        small: "Text smaller than 6 pt",
+        coarse: "Pixels may show at this resolution",
+        outside: "Part lies outside the page",
+        overlap: "Items overlap",
+        credits: "The automatic credit will be restored",
+        colour: "Some colours look alike with colour blindness",
+        grey: "Some colours look alike in grey",
+        coordinates: "Check the coordinate system",
+      },
       title: (name: string) => `Export ${name}`,
       format: "Format",
       formats: {

@@ -4065,6 +4065,51 @@
         }
       }
     },
+    "/api/maps/check": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Check Map",
+        "operationId": "checkMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Finding"
+                  },
+                  "type": "array",
+                  "title": "Response Checkmap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/export": {
       "post": {
         "tags": [
@@ -6897,6 +6942,51 @@
           "unfound_count"
         ],
         "title": "FilesOutcome"
+      },
+      "Finding": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "layer",
+              "frame",
+              "element"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "offline",
+              "small",
+              "coarse",
+              "outside",
+              "overlap",
+              "credits",
+              "colour",
+              "grey",
+              "coordinates"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "reason"
+        ],
+        "title": "Finding"
       },
       "FitRequest": {
         "properties": {

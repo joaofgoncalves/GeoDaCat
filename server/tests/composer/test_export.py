@@ -213,3 +213,22 @@ def test_extra_formats_and_position(desk: Desk, tmp_path: Path) -> None:
     result.write_bytes(file("tiff"))
     with gdal.Open(str(result)) as ds:
         assert ds.GetSpatialRef() is None and ds.GetGeoTransform(can_return_null=True) is None
+
+
+def test_print_findings(desk: Desk) -> None:
+    uid = desk.map_of("gone", "relevo")
+    opened = desk.send("GET", f"maps/{uid}")
+    doc = opened["document"]
+    doc["frames"][0].update(basemap="outline", scale=100)
+    doc["elements"][0]["size"] = 5
+    doc["elements"].extend(
+        [
+            dict(id="extra", kind="text", text="Second"),
+            dict(id="off", kind="text", text="Off", box={"dx": -42}),
+        ]
+    )
+    desk.send("PUT", f"maps/{uid}", body={"revision": opened["revision"], "document": doc})
+    issues = desk.send("POST", "maps/check", body={"map": uid})
+    assert {"credits", "outside", "overlap", "missing", "small", "coarse"} <= {
+        i["reason"] for i in issues
+    }

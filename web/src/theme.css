@@ -4355,3 +4355,17 @@ a.button:hover {
 .map-output p {
   margin: 0;
 }
+
+.print-check {
+  display: grid;
+  gap: 3px;
+  max-height: 9rem;
+  overflow: auto;
+  padding: 5px;
+  border-left: 3px solid currentColor;
+}
+.print-check button {
+  white-space: normal;
+  text-align: left;
+  justify-content: start;
+}

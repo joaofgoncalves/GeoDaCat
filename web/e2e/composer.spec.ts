@@ -83,6 +83,22 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await page.getByLabel("Lock position and size").check();
   await expect(page.getByRole("button", { name: "Resize selection" })).toHaveCount(0);
   await check(page, "locked map");
+  await page.getByRole("combobox", { name: "Background" }).selectOption("streets");
+  await expect(page.getByText(/Basemap unavailable here/)).toBeVisible();
+  await expect(view.getByRole("button", { name: "Basemap credits" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Background" }).selectOption("outline");
+  await view.getByRole("button", { name: "Title", exact: true }).click();
+  await page.getByLabel("Size (pt)", { exact: true }).fill("5");
+  await page.getByLabel("Size (pt)", { exact: true }).blur();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Text smaller than 6 pt/ })
+    .first()
+    .click();
+  await expect(page.getByLabel("Text", { exact: true })).toHaveValue("Relief and parcels");
+  await page.getByLabel("Size (pt)", { exact: true }).fill("14");
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
 
   await page.getByRole("button", { name: "Export", exact: true }).click();

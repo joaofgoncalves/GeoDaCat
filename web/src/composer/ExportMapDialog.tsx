@@ -1,9 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
+import { api, unwrap } from "../api/client";
 import { fileSize } from "../format";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
 import { useOnline } from "./Basemap";
 import type { MapDocument } from "./document";
+import type { Chosen } from "./MapEditor";
 import { cancelExport, useExport, useStartExport, type Wishes } from "./queries";
 
 const t = en.composer.exporting;
@@ -29,11 +32,13 @@ export function ExportMapDialog({
   doc,
   name,
   onClose,
+  onChoose,
 }: {
   uid: string;
   doc: MapDocument;
   name: string;
   onClose: () => void;
+  onChoose: (target: Chosen) => void;
 }) {
   const id = useId();
   const online = useOnline();
@@ -60,6 +65,13 @@ export function ExportMapDialog({
       setCopied(t.noCopy);
     }
   }
+  const dpi = wishes.dpi;
+  const findings = useQuery({
+    queryKey: ["map-check", uid, doc, dpi],
+    queryFn: () => unwrap(api.POST("/api/maps/check", { body: { map: uid, wishes: { dpi } } })),
+    enabled: dpi >= 50 && dpi <= 1200,
+    retry: false,
+  });
   const start = useStartExport();
   const [running, setRunning] = useState<string | null>(null);
   const progress = useExport(running).data;
@@ -84,6 +96,29 @@ export function ExportMapDialog({
           disabled={progress?.state === "running" || start.isPending}
           className="map-output"
         >
+          {findings.error && <p role="alert">{findings.error.message}</p>}
+          {findings.data && findings.data.length > 0 && (
+            <div className="print-check">
+              <strong>{t.check}</strong>
+              {findings.data.map((f) => {
+                const item = doc.elements.find((e) => e.id === f.id);
+                const title = f.name || (item ? en.composer.elementKinds[item.kind] : f.id);
+                return (
+                  <button
+                    key={f.id + f.reason}
+                    type="button"
+                    className="plain"
+                    onClick={() => {
+                      onClose();
+                      onChoose({ id: f.id, kind: f.kind });
+                    }}
+                  >
+                    {title} · {t.findings[f.reason]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <fieldset className="choices">
             <legend>{t.format}</legend>
             {(["pdf", "png", "tiff", "jpeg", "svg"] as const).map((format) => (
@@ -216,7 +251,9 @@ export function ExportMapDialog({
           )}
           <button
             type="submit"
-            disabled={size.tooBig || start.isPending || progress?.state === "running"}
+            disabled={
+              findings.isFetching || size.tooBig || start.isPending || progress?.state === "running"
+            }
           >
             {t.start}
           </button>
