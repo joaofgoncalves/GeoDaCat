@@ -529,7 +529,7 @@ export interface paths {
         post?: never;
         /**
          * Remove Project
-         * @description Removes a project and those below it. The datasets stay in the catalogue.
+         * @description Removes a project and those below it. Datasets and maps stay in the catalogue.
          */
         delete: operations["removeProject"];
         options?: never;
@@ -1795,6 +1795,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Maps */
+        post: operations["removeMaps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Maps
+         * @description Puts maps into a project, or takes them out.
+         */
+        post: operations["moveMaps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{uid}/copy": {
         parameters: {
             query?: never;
@@ -2927,6 +2964,8 @@ export interface components {
         /** FromDatasets */
         FromDatasets: {
             what?: components["schemas"]["Selection"] | null;
+            /** Project */
+            project?: number | null;
         };
         /** FullRow */
         FullRow: {
@@ -3462,6 +3501,8 @@ export interface components {
             width: number;
             /** Height */
             height: number;
+            /** Project */
+            project: number | null;
         };
         /** MapFrame */
         MapFrame: {
@@ -3544,6 +3585,13 @@ export interface components {
              *     }
              */
             border?: components["schemas"]["LineLook"] | null;
+        };
+        /** MapMove */
+        MapMove: {
+            /** Maps */
+            maps: string[];
+            /** Project */
+            project: number | null;
         };
         /** MapName */
         "MapName-Input": {
@@ -3696,6 +3744,8 @@ export interface components {
         NewMap: {
             /** Name */
             name: string;
+            /** Project */
+            project?: number | null;
             /**
              * @default {
              *       "version": 1,
@@ -3869,6 +3919,8 @@ export interface components {
             document: components["schemas"]["MapDocument"];
             /** Datasets */
             datasets: components["schemas"]["UsedDataset"][];
+            /** Project */
+            project: number | null;
         };
         /** OrderRequest */
         OrderRequest: {
@@ -4164,6 +4216,8 @@ export interface components {
             description: string;
             /** Datasets */
             datasets: number;
+            /** Maps */
+            maps: number;
         };
         /** ProjectFromFolders */
         ProjectFromFolders: {
@@ -4798,6 +4852,11 @@ export interface components {
             point?: components["schemas"]["PointLook"] | null;
             area?: components["schemas"]["AreaLook"] | null;
             line?: components["schemas"]["LineLook"] | null;
+        };
+        /** SomeMaps */
+        SomeMaps: {
+            /** Maps */
+            maps: string[];
         };
         /** Source */
         Source: {
@@ -9059,6 +9118,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeMaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SomeMaps"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moveMaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
             };
             /** @description Validation Error */
             422: {

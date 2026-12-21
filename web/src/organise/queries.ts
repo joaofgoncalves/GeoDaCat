@@ -10,10 +10,13 @@ import {
 import { en } from "../i18n/en";
 import { queryOf, type State, useAppState } from "../state/state";
 
-const OTHERS = 20_000; // how often to look for changes that were made on other computers
+export const OTHERS = 20_000; // how often to look for changes that were made on other computers
 
 /** Everything on the page that may look different after such a change. */
-const AFFECTED = ["search", "map", "dataset", "tags", "projects", "searches", "changes", "themes"];
+const AFFECTED = [
+  ...["search", "map", "dataset", "tags", "projects", "searches", "changes", "themes"],
+  "maps", // those of the composer
+];
 
 export const useTags = () =>
   useQuery({
@@ -182,6 +185,24 @@ export const useProjectItems = () =>
       ),
     ({ name, action }, { changed }) =>
       action === "add" ? en.projects.added(name, changed) : en.projects.tookOut(name, changed),
+  );
+
+interface MapsMove {
+  maps: string[];
+  project: { id: number; name: string } | null;
+}
+
+export const useMoveMaps = () =>
+  useOrganise(
+    ({ maps, project }: MapsMove) =>
+      unwrap(api.POST("/api/maps/move", { body: { maps, project: project?.id ?? null } })),
+    ({ project }, { changed }) => en.maps.moved(changed, project?.name ?? null),
+  );
+
+export const useRemoveMaps = () =>
+  useOrganise(
+    (body: { maps: string[] }) => unwrap(api.POST("/api/maps/remove", { body })),
+    (_, { changed }) => en.maps.removedSome(changed),
   );
 
 interface FromFolders {

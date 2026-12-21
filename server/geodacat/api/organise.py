@@ -53,6 +53,7 @@ class Project(BaseModel):
     name: str
     description: str
     datasets: int  # each once, with those in the projects below
+    maps: int  # also with those below
 
 
 class NewProject(BaseModel):
@@ -286,7 +287,7 @@ def change_project(project_id: int, new: NewProject, catalogue: OpenCatalogue) -
 
 @router.delete("/projects/{project_id}", operation_id="removeProject")
 def remove_project(project_id: int, catalogue: OpenCatalogue) -> Change:
-    """Removes a project and those below it. The datasets stay in the catalogue."""
+    """Removes a project and those below it. Datasets and maps stay in the catalogue."""
     with catalogue.write() as db:
         projects.check(db, project_id)
         name = projects.trail(db, project_id)[-1]

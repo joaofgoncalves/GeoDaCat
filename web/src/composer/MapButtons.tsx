@@ -8,7 +8,7 @@ const t = en.composer;
 
 /** "Make a map" of some datasets, and "Add to the map" when one was open before. */
 export function MapButtons({ what }: { what: Selection }) {
-  const [{ map }, dispatch] = useAppState();
+  const [{ map, place }, dispatch] = useAppState();
   const make = useMakeMap();
   const add = useAddToMap();
   return (
@@ -18,7 +18,7 @@ export function MapButtons({ what }: { what: Selection }) {
         className="plain"
         title={t.makeMapHint}
         disabled={make.isPending}
-        onClick={() => make.mutate(what)}
+        onClick={() => make.mutate({ what, project: place?.project })}
       >
         <MapIcon size={15} /> {t.makeMap}
       </button>

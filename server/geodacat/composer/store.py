@@ -14,6 +14,7 @@ from geodacat.composer import draw, model
 from geodacat.composer.model import FootprintLayer, MapDocument, ReliefLayer
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
+from geodacat.organise import projects
 
 LONGEST = 200  # letters of a name
 ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -31,6 +32,7 @@ class MapEntry(BaseModel):
     layers: int
     width: float  # of the page
     height: float
+    project: int | None
 
 
 class UsedDataset(BaseModel):
@@ -50,6 +52,7 @@ class OpenedMap(BaseModel):
     changed_at: str
     document: MapDocument
     datasets: list[UsedDataset]
+    project: int | None
 
 
 class Saved(BaseModel):
@@ -60,7 +63,7 @@ class Saved(BaseModel):
 def listed(db: sqlite3.Connection) -> list[MapEntry]:
     """The one that was worked on last comes first."""
     rows = db.execute(
-        """SELECT m.uid, m.name, m.created_at, c.changed_at,
+        """SELECT m.uid, m.name, m.created_at, m.project_id AS project, c.changed_at,
                   json_array_length(c.document, '$.layers') AS layers,
                   c.document ->> '$.page.width' AS width, c.document ->> '$.page.height' AS height
            FROM map m JOIN map_content c ON c.map_id = m.id ORDER BY c.changed_at DESC, m.id DESC"""
@@ -70,7 +73,8 @@ def listed(db: sqlite3.Connection) -> list[MapEntry]:
 
 def find(db: sqlite3.Connection, uid: str) -> sqlite3.Row:
     row: sqlite3.Row | None = db.execute(
-        """SELECT m.id, m.uid, m.name, m.created_at, c.changed_at, c.revision, c.document
+        """SELECT m.id, m.uid, m.name, m.created_at, m.project_id, c.changed_at, c.revision,
+                  c.document
            FROM map m JOIN map_content c ON c.map_id = m.id WHERE m.uid = ?""",
         (uid,),
     ).fetchone()
@@ -85,6 +89,7 @@ def opened(db: sqlite3.Connection, uid: str) -> OpenedMap:
     return OpenedMap(
         uid=uid, name=row["name"], revision=row["revision"], created_at=row["created_at"],
         changed_at=row["changed_at"], document=document, datasets=used(db, document),
+        project=row["project_id"],
     )  # fmt: skip
 
 
@@ -132,11 +137,14 @@ def checked_name(name: str) -> str:
     return name
 
 
-def add(db: sqlite3.Connection, name: str, document: MapDocument) -> str:
+def add(
+    db: sqlite3.Connection, name: str, document: MapDocument, project: int | None = None
+) -> str:
+    projects.check(db, project)
     uid, moment, text = new_uid(), now(), model.write(document)
     number = db.execute(
-        "INSERT INTO map (uid, name, created_at) VALUES (?, ?, ?)",
-        (uid, checked_name(name), moment),
+        "INSERT INTO map (uid, name, created_at, project_id) VALUES (?, ?, ?, ?)",
+        (uid, checked_name(name), moment, project),
     ).lastrowid
     db.execute(
         "INSERT INTO map_content (map_id, document, changed_at) VALUES (?, ?, ?)",
@@ -217,7 +225,7 @@ def copy(db: sqlite3.Connection, uid: str) -> tuple[str, str]:
         number += 1
     name = f"{plain} ({number})"
     document = model.read(row["document"])
-    made = add(db, name, document)
+    made = add(db, name, document, row["project_id"])
     target = find(db, made)["id"]
     copied: dict[int, int] = {}
     for item in document.elements:
@@ -240,8 +248,27 @@ def copy(db: sqlite3.Connection, uid: str) -> tuple[str, str]:
     return made, name
 
 
-def remove(db: sqlite3.Connection, uid: str) -> None:
-    db.execute("DELETE FROM map WHERE id = ?", (find(db, uid)["id"],))
+def names(db: sqlite3.Connection, uids: list[str]) -> list[str]:
+    """Of maps that are meant together. One that is gone stops the step."""
+    return [str(find(db, uid)["name"]) for uid in uids]
+
+
+def remove(db: sqlite3.Connection, uids: list[str]) -> int:
+    done = db.execute(
+        "DELETE FROM map WHERE uid IN (SELECT value FROM json_each(?))", (json.dumps(uids),)
+    )
+    return done.rowcount
+
+
+def move(db: sqlite3.Connection, uids: list[str], project: int | None) -> int:
+    """Puts maps into a project, or out of theirs. Returns how many were elsewhere before."""
+    projects.check(db, project)
+    done = db.execute(
+        """UPDATE map SET project_id = ?1
+           WHERE uid IN (SELECT value FROM json_each(?2)) AND project_id IS NOT ?1""",
+        (project, json.dumps(uids)),
+    )
+    return done.rowcount
 
 
 @dataclass

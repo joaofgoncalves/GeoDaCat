@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FolderInput,
   LockKeyhole,
   Plus,
   Redo2,
@@ -17,6 +18,8 @@ import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panel
 import { api, type Selection, unwrap } from "../api/client";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { ChooseProject } from "../organise/ChooseProject";
+import { useMoveMaps, useProjects } from "../organise/queries";
 import { useNarrow } from "../shell/useNarrow";
 import { useAppState } from "../state/state";
 import { AddLayerDialog } from "./AddLayerDialog";
@@ -212,6 +215,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
           <ArrowLeft size={15} /> {t.back}
         </button>
         <MapName uid={uid} name={opened.name} mayChange={may_change} />
+        <InProject uid={uid} project={opened.project} mayChange={may_change} />
         <span className="spacer" />
         <button
           type="button"
@@ -349,6 +353,34 @@ function MapName({ uid, name, mayChange }: { uid: string; name: string; mayChang
       onBlur={done}
       onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
     />
+  );
+}
+
+/** The project that the map lies in, and the way to put it into one. */
+function InProject({
+  uid,
+  project,
+  mayChange,
+}: {
+  uid: string;
+  project: number | null;
+  mayChange: boolean;
+}) {
+  const projects = useProjects().data;
+  const move = useMoveMaps();
+  const name = projects?.find((one) => one.id === project)?.name;
+  if (!mayChange) return name ? <span className="quiet in-project">{name}</span> : null;
+  return (
+    <ChooseProject
+      className="plain in-project"
+      count="maps"
+      side="bottom"
+      current={project}
+      onChoose={(wanted) => move.mutate({ maps: [uid], project: wanted })}
+    >
+      <FolderInput size={15} aria-hidden="true" />
+      <span className="name">{name ?? en.maps.addToProject}</span>
+    </ChooseProject>
   );
 }
 

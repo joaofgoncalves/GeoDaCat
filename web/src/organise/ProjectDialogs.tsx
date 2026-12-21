@@ -106,6 +106,8 @@ export function RemoveProjectDialog({ project, onClose }: RemoveProps) {
     remove.mutate(project, {
       onSuccess: () => {
         if (state.place?.project) dispatch({ do: "go", place: null });
+        if (state.workspace === "maps")
+          dispatch({ do: "workspace", workspace: "maps", mapsIn: null });
         onClose();
       },
     });

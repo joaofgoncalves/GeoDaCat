@@ -13,6 +13,7 @@ from geodacat.catalog import database, footprints, indexing
 from geodacat.catalog.backup import KEEP, backup
 from geodacat.catalog.database import Catalogue, CatalogueError, migrate, migration_files
 from geodacat.ids import new_uid
+from geodacat.organise import changes
 
 
 def add_dataset(db: sqlite3.Connection, name: str) -> int:
@@ -70,6 +71,23 @@ def test_a_catalogue_of_version_2_keeps_its_data(tmp_path: Path) -> None:
         row = writer.execute("SELECT theme, year, sort_name FROM dataset WHERE id = 1").fetchone()
         assert tuple(row) == ("Imagery", 2018, "orto_evora_000000002018")
         assert writer.execute("SELECT area FROM footprint_part").fetchone()[0] == 6
+
+
+def test_a_step_from_before_maps_had_projects_can_still_be_undone(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=13)
+    db.execute("INSERT INTO map (id, uid, name, created_at) VALUES (1, 'u', 'Floods', '')")
+    db.execute("INSERT INTO map_content (map_id, document, changed_at) VALUES (1, '{}', '')")
+    db.execute("BEGIN")
+    with changes.recorded(db, "map-removed", name="Floods") as batch:
+        db.execute("DELETE FROM map")
+    db.execute("COMMIT")
+    db.close()
+    with Catalogue(tmp_path) as catalogue, catalogue.write() as writer:
+        changes.undo(writer, batch.id)
+        assert [tuple(row) for row in writer.execute("SELECT name, project_id FROM map")] == [
+            ("Floods", None)
+        ]
 
 
 def test_the_catalogue_is_copied_before_an_upgrade(tmp_path: Path) -> None:

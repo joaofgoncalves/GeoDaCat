@@ -5,7 +5,7 @@ import { useAppState } from "./state";
 /** Keeps the address of the page in step with the search, in both directions. */
 export function useAddress() {
   const [state, dispatch] = useAppState();
-  const written = writeWorkspace(state.workspace, state.map) ?? writeAddress(state);
+  const written = writeWorkspace(state) ?? writeAddress(state);
   const typing = useRef(state.text);
   useEffect(() => {
     if (window.location.hash.replace(/^#/, "") === written) return;

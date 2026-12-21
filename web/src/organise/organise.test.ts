@@ -12,6 +12,7 @@ const project = (id: number, name: string, parent_id: number | null = null): Pro
   parent_id,
   description: "",
   datasets: 0,
+  maps: 0,
 });
 const tree = treeOf([project(1, "A"), project(2, "B", 1), project(3, "C", 2), project(4, "D")]);
 
@@ -112,6 +113,9 @@ describe("recent changes", () => {
     ["repair", { count: 1000 }, "1,000 files were repaired."],
     ["map-renamed", { old: "A", new: "B" }, "The map “A” was renamed to “B”."],
     ["map-removed", { name: "A" }, "The map “A” was deleted."],
+    ["map-removed", { name: "A", count: 3 }, "3 maps were deleted."],
+    ["map-moved", { name: "A", count: 1, project: "P" }, "The map “A” is in “P” now."],
+    ["map-moved", { name: "A", count: 2, project: null }, "2 maps taken out of the project."],
     ["source-moved", { name: "GIS", to: "E:\\GIS" }, "GIS is at E:\\GIS now."],
   ])("are told in words: %s", (what, detail, text) => {
     expect(sayStep({ what, detail })).toBe(text);

@@ -363,7 +363,8 @@ export const en = {
   },
   projects: {
     title: "Projects",
-    empty: "Group data here without moving a file. Select datasets, then choose “Add to project”.",
+    empty:
+      "Group data and maps here without moving a file. Select datasets, then choose “Add to project”.",
     emptyOne:
       "This project is still empty. Drag datasets here, or select some and choose “Add to project”.",
     new: "New project",
@@ -379,7 +380,10 @@ export const en = {
     changed: (name: string) => `The project “${name}” was changed.`,
     removed: (name: string) => `The project “${name}” was removed.`,
     removeTitle: (name: string) => `Remove the project ${name}?`,
-    removeText: "The projects inside it go too. The datasets stay in the catalogue and on disk.",
+    removeText:
+      "The projects inside it go too. Datasets and maps stay in the catalogue, and nothing changes on disk.",
+    showMaps: (n: number) => `Show its maps (${number(n)})`,
+    showData: (n: number) => `Show its data (${number(n)})`,
     added: (name: string, n: number) =>
       n === 0 ? `They are in “${name}” already.` : `${datasets(n)} added to “${name}”.`,
     tookOut: (name: string, n: number) => `${datasets(n)} taken out of “${name}”.`,
@@ -535,6 +539,33 @@ export const en = {
     copied: (name: string) => `The map “${name}” was copied.`,
     renamed: (old: string, name: string) => `The map “${old}” was renamed to “${name}”.`,
     removed: (name: string) => `The map “${name}” was deleted.`,
+    removedSome: (n: number) => (n === 1 ? "The map was deleted." : `${mapsOf(n)} were deleted.`),
+    movedOne: (name: string, project: string | null) =>
+      project ? `The map “${name}” is in “${project}” now.` : `The map “${name}” is in no project.`,
+    moved: (n: number, project: string | null) =>
+      n === 0
+        ? "Nothing had to be moved."
+        : project
+          ? `${mapsOf(n)} moved to “${project}”.`
+          : `${mapsOf(n)} taken out of the project.`,
+    count: (n: number) => mapsOf(n),
+    all: "All maps",
+    loose: "In no project",
+    noProjects:
+      "Projects keep maps and data that belong together. Make one with the plus sign, then drag maps onto it.",
+    emptyProject:
+      "No maps in this project yet. Drag maps onto it, or choose “New map” to begin one here.",
+    allInProjects: "Every map is in a project.",
+    noMatch: "No map with this name.",
+    find: "Find a map",
+    byChange: "Last changed",
+    byName: "Name",
+    pick: (name: string) => `Pick ${name}`,
+    withPicked: "Actions for the picked maps",
+    move: "Move to project",
+    addToProject: "Add to project",
+    takeOut: "Take out of its project",
+    ofProject: "Show the maps of this project",
   },
   composer: {
     help: {
@@ -834,7 +865,7 @@ export const en = {
     removed: "The map was deleted.",
     changed: (moment: string) => `Changed ${moment}`,
     layersCount: (n: number) => (n === 1 ? "1 layer" : `${n} layers`),
-    back: "All maps",
+    back: "Back to the maps",
     name: "Name of the map",
     undo: "Undo",
     redo: "Redo",
@@ -1816,6 +1847,7 @@ export const en = {
 };
 
 const datasets = (n: number) => (n === 1 ? "1 dataset" : `${number(n)} datasets`);
+const mapsOf = (n: number) => (n === 1 ? "1 map" : `${number(n)} maps`);
 const list = (names: string[]) =>
   names.length > 8
     ? `${names.slice(0, 8).join(", ")} and ${number(names.length - 8)} more`

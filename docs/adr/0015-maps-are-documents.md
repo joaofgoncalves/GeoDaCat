@@ -17,6 +17,8 @@ A map of the composer is one JSON document in the table `map_content`. Its name 
 - Every save names the revision it is based on. If the map has changed since, the answer is 409 and the composer asks whether to load the other version or to keep this one as a copy.
 - `version` in the document rises only when older documents need changing, not for new fields with a default. They are changed when they are loaded, never in a migration of the database, so that a map in an old backup works too.
 
+**In projects (since 1.0):** a map lies in one project at most (`map.project_id`), like a document in a folder, while data can be used in many. The project stands beside the name and not in the document, so that moving a map can be undone without touching its content. Removing a project leaves its maps.
+
 **Who may do what:** as for the rest of the catalogue (ADR 12). Others on the network may make and export maps. With "Allow changes only from this computer" they may look at saved maps and export them. The questions that only draw something are `POST` because they carry a document; they belong into `QUESTIONS` in `api/security.py`.
 
 **Not chosen:** files of their own beside the data (GeoDaCat never writes there) and QGIS projects as the format (they hold far more than the composer can keep, and would be damaged by saving).

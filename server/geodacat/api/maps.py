@@ -43,7 +43,7 @@ from geodacat.composer.rasters import colour
 from geodacat.composer.service import Layers, Prepared
 from geodacat.composer.store import MapEntry, OpenedMap, Saved
 from geodacat.errors import NotThere, Refused
-from geodacat.organise import changes
+from geodacat.organise import changes, projects
 from geodacat.organise.selection import Selection
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
@@ -104,6 +104,7 @@ def classify_layer(
 
 class NewMap(BaseModel):
     name: str = Name
+    project: int | None = None
     document: MapDocument = MapDocument()
 
 
@@ -123,6 +124,18 @@ class MadeMap(Change):
 
 class FromDatasets(BaseModel):
     what: Selection | None = None  # None: an empty map
+    project: int | None = None  # that it goes into
+
+
+class SomeMaps(BaseModel):
+    maps: list[UUID] = Field(min_length=1, max_length=1000)
+
+    def uids(self) -> list[str]:
+        return [str(uid) for uid in self.maps]
+
+
+class MapMove(SomeMaps):
+    project: int | None  # None: out of the one they are in
 
 
 class MoreLayers(BaseModel):
@@ -619,7 +632,7 @@ def add_map(new: NewMap, catalogue: OpenCatalogue) -> MadeMap:
     if any(isinstance(item, model.Logo) and item.picture for item in new.document.elements):
         raise Refused("Add a logo after making the map.")
     with catalogue.write() as db, changes.recorded(db, "map-made", name=name) as batch:
-        uid = store.add(db, name, new.document)
+        uid = store.add(db, name, new.document, new.project)
     return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)
 
 
@@ -634,7 +647,7 @@ def make_map(
         name, document = templates.starting(db, ids, [], layers.first)
         document = templates.fitted(db, document, store.systems(db, document))
     with catalogue.write() as db, changes.recorded(db, "map-made", name=name) as batch:
-        uid = store.add(db, name, document)
+        uid = store.add(db, name, document, wanted.project)
     return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)
 
 
@@ -710,11 +723,33 @@ def rename_map(uid: UUID, new: MapName, catalogue: OpenCatalogue) -> Change:
 
 @router.delete("/{uid}", operation_id="removeMap")
 def remove_map(uid: UUID, catalogue: OpenCatalogue) -> Change:
+    return remove_maps(SomeMaps(maps=[uid]), catalogue)
+
+
+def described(names: list[str], **more: str | None) -> dict[str, str | int | None]:
+    """How the list of changes names one map or several."""
+    return {"name": names[0], "count": len(names), **more}
+
+
+@router.post("/remove", operation_id="removeMaps")
+def remove_maps(wanted: SomeMaps, catalogue: OpenCatalogue) -> Change:
     with catalogue.write() as db:
-        name = store.find(db, str(uid))["name"]
-        with changes.recorded(db, "map-removed", name=name) as batch:
-            store.remove(db, str(uid))
-    return outcome(1, batch)
+        about = described(store.names(db, wanted.uids()))
+        with changes.recorded(db, "map-removed", **about) as batch:
+            done = store.remove(db, wanted.uids())
+    return outcome(done, batch)
+
+
+@router.post("/move", operation_id="moveMaps")
+def move_maps(wanted: MapMove, catalogue: OpenCatalogue) -> Change:
+    """Puts maps into a project, or takes them out."""
+    with catalogue.write() as db:
+        projects.check(db, wanted.project)
+        project = None if wanted.project is None else projects.trail(db, wanted.project)[-1]
+        about = described(store.names(db, wanted.uids()), project=project)
+        with changes.recorded(db, "map-moved", **about) as batch:
+            done = store.move(db, wanted.uids(), wanted.project)
+    return outcome(done, batch)
 
 
 @router.post("/{uid}/copy", operation_id="copyMap", status_code=201)

@@ -111,7 +111,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await check(page, "the export");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("button", { name: "All maps" }).click();
+  await page.getByRole("button", { name: "Back to the maps" }).click();
   await expect(page.getByRole("button", { name: /^DTM_25m_2021/ })).toBeVisible();
   await check(page, "the list of maps");
 });
@@ -445,7 +445,7 @@ for (const dark of [false, true]) {
     await right.press("ArrowLeft");
     const saved = await widths();
     await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
-    await button("All maps").click();
+    await button("Back to the maps").click();
     await page.locator(".map-card-open").first().click();
     await expect.poll(widths).toEqual(saved);
     await button("Map help").click();

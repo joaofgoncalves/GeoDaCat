@@ -113,7 +113,7 @@ def test_maps_and_searches_are_news_for_a_backup(backups: Backups) -> None:
     assert is_news(lambda db: uids.append(store.add(db, "M", MapDocument())))
     assert is_news(lambda db: store.save(db, uids[0], MapDocument(), 1))
     assert is_news(lambda db: store.rename(db, uids[0], "N"))
-    assert is_news(lambda db: store.remove(db, uids[0]))
+    assert is_news(lambda db: store.remove(db, uids))
     assert is_news(lambda db: searches.add(db, "S", Query(), searches.View()))
 
 

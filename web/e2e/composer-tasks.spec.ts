@@ -178,7 +178,7 @@ test("a dataset names its maps, and a removal warns about them", async ({ page, 
   await name.fill("Cover for the report");
   await name.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
-  await page.getByRole("button", { name: "All maps" }).click();
+  await page.getByRole("button", { name: "Back to the maps" }).click();
   const card = page.getByRole("button", { name: /^Cover for the report/ });
   await expect(card.locator("img")).toHaveJSProperty("complete", true);
   await expect

@@ -121,6 +121,65 @@ def test_undoing_a_new_name_keeps_the_content(table: Table) -> None:
     table.send("PATCH", f"maps/{uid}", 400, {"name": "  "})
 
 
+def places(table: Table) -> dict[str, str | None]:
+    """Which project each map is in, by names."""
+    names = {p["id"]: p["name"] for p in table.send("GET", "projects")}
+    return {m["name"]: names.get(m["project"]) for m in table.send("GET", "maps")}
+
+
+def test_maps_lie_in_projects_and_outlive_them(table: Table) -> None:
+    study = table.send("POST", "projects", 201, {"name": "Flood study"})
+    report = table.send("POST", "projects", 201, {"name": "Report", "parent_id": study["id"]})
+    one, two = table.make("Depth"), table.make("Extent")
+    both = {"maps": [one["uid"], two["uid"]]}
+    moved = table.send("POST", "maps/move", body={**both, "project": report["id"]})
+    assert moved["changed"] == 2
+    assert places(table) == {"Depth": "Report", "Extent": "Report"}
+    assert {p["name"]: p["maps"] for p in table.send("GET", "projects")} == {
+        "Flood study": 2, "Report": 2,
+    }  # fmt: skip
+    again = table.send("POST", "maps/move", body={**both, "project": report["id"]})
+    assert again == {"changed": 0, "undo": None}
+
+    # A copy lies beside its original, and a new map goes where it is made.
+    copy = table.send("POST", f"maps/{one['uid']}/copy", 201)
+    made = table.send("POST", "maps/from-datasets", 201, {"project": study["id"]})
+    assert places(table)[copy["name"]] == "Report"
+    assert table.send("GET", f"maps/{made['uid']}")["project"] == study["id"]
+
+    # Neither the project nor its undoing may take the work in the maps along.
+    table.save(one["uid"], 1, page={"margin": 5})
+    before = places(table)
+    removed = table.send("DELETE", f"projects/{study['id']}")
+    assert set(places(table).values()) == {None}
+    table.undo(removed)
+    assert places(table) == before
+    assert "uses this project" in table.undo(study, 409)["detail"]
+
+    out = table.send("POST", "maps/move", body={"maps": [one["uid"]], "project": None})
+    assert places(table)["Depth"] is None
+    table.undo(out)
+    assert places(table) == before
+    table.undo(moved)  # the copy stands for itself and stays where it is
+    assert (places(table)["Depth"], places(table)[copy["name"]]) == (None, "Report")
+
+    table.send("POST", "maps/move", 404, {**both, "project": 999})
+    table.send("POST", "maps/from-datasets", 404, {"project": 999})
+    table.send("POST", "maps/move", 404, {"maps": [str(uuid4())], "project": None})
+
+
+def test_several_maps_are_deleted_in_one_step(table: Table) -> None:
+    study = table.send("POST", "projects", 201, {"name": "Study"})
+    made = [table.make(name) for name in ("A", "B", "C")]
+    body = {"maps": [one["uid"] for one in made], "project": study["id"]}
+    table.send("POST", "maps/move", body=body)
+    removed = table.send("POST", "maps/remove", body={"maps": body["maps"][:2]})
+    assert removed["changed"] == 2
+    assert table.names() == ["C"]
+    table.undo(removed)
+    assert places(table) == {"A": "Study", "B": "Study", "C": "Study"}
+
+
 def test_a_new_map_can_be_undone_only_while_it_is_empty(table: Table) -> None:
     table.undo(table.make())
     assert table.names() == []

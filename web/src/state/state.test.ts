@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fullPane } from "../shell/layout";
-import { readAddress, writeAddress } from "./address";
+import { readAddress, readWorkspace, writeAddress, writeWorkspace } from "./address";
 import { filterCount, initial, nothing, queryOf, reduce, type Search, sortOf } from "./state";
 
 describe("reduce", () => {
@@ -67,6 +67,27 @@ describe("attribute table", () => {
   it("gives the space back when closed", () => {
     const closed = reduce(open, { do: "closeTable" });
     expect([closed.pane, closed.table, closed.selected]).toEqual(["results", null, "a"]);
+  });
+});
+
+describe("the address of maps", () => {
+  it.each([
+    ["maps", { workspace: "maps", map: null, mapsIn: null }],
+    ["maps=3", { workspace: "maps", map: null, mapsIn: 3 }],
+    ["maps=none", { workspace: "maps", map: null, mapsIn: "none" }],
+  ] as const)("keeps the place: %s", (address, state) => {
+    expect(writeWorkspace(state)).toBe(address);
+    expect(readWorkspace(`#${address}`)).toEqual(state);
+  });
+
+  it("leads back to the same project after a map", () => {
+    const list = reduce(initial, { do: "workspace", workspace: "maps", mapsIn: 3 });
+    const open = reduce(list, { do: "workspace", ...readWorkspace("#map=u") });
+    expect([open.map, open.mapsIn]).toEqual(["u", 3]);
+    expect(reduce(open, { do: "workspace", workspace: "maps" })).toMatchObject({
+      map: null,
+      mapsIn: 3,
+    });
   });
 });
 

@@ -1,5 +1,5 @@
 import type { Area, Relation, SortKey } from "../api/client";
-import { type Facet, nothing, type Search } from "./state";
+import { type Facet, nothing, type Search, type State } from "./state";
 
 /** The search as part of the address, so that Back, Reload and bookmarks work. */
 
@@ -76,16 +76,21 @@ export function writeAddress(search: Search): string {
   return parts.toString();
 }
 
-/** `#maps` is the list of maps, `#map=UID` one of them. Everything else is a search. */
-export function readWorkspace(hash: string): { workspace: "data" | "maps"; map: string | null } {
+type Workspace = Pick<State, "workspace" | "map"> & Partial<Pick<State, "mapsIn">>;
+
+/** `#maps` is the list of maps, `#maps=3` that of a project, `#map=UID` one of them. Everything
+ *  else is a search. */
+export function readWorkspace(hash: string): Workspace {
   const parts = new URLSearchParams(hash.replace(/^#/, ""));
   if (parts.has("map")) return { workspace: "maps", map: parts.get("map") };
-  return { workspace: parts.has("maps") ? "maps" : "data", map: null };
+  const place = parts.get("maps");
+  if (place === null) return { workspace: "data", map: null };
+  return { workspace: "maps", map: null, mapsIn: place === "none" ? place : Number(place) || null };
 }
 
-export function writeWorkspace(workspace: "data" | "maps", map: string | null): string | null {
+export function writeWorkspace({ workspace, map, mapsIn }: Required<Workspace>): string | null {
   if (workspace === "data") return null;
-  return map ? `map=${map}` : "maps";
+  return map ? `map=${map}` : mapsIn ? `maps=${mapsIn}` : "maps";
 }
 
 export function readAddress(hash: string): Search {

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.21.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/api/health": {
@@ -1339,7 +1339,7 @@
           "organise"
         ],
         "summary": "Remove Project",
-        "description": "Removes a project and those below it. The datasets stay in the catalogue.",
+        "description": "Removes a project and those below it. Datasets and maps stay in the catalogue.",
         "operationId": "removeProject",
         "parameters": [
           {
@@ -5240,6 +5240,89 @@
         }
       }
     },
+    "/api/maps/remove": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Remove Maps",
+        "operationId": "removeMaps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SomeMaps"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/move": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Move Maps",
+        "description": "Puts maps into a project, or takes them out.",
+        "operationId": "moveMaps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{uid}/copy": {
       "post": {
         "tags": [
@@ -8275,6 +8358,17 @@
                 "type": "null"
               }
             ]
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           }
         },
         "type": "object",
@@ -9687,6 +9781,17 @@
           "height": {
             "type": "number",
             "title": "Height"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           }
         },
         "type": "object",
@@ -9697,7 +9802,8 @@
           "changed_at",
           "layers",
           "width",
-          "height"
+          "height",
+          "project"
         ],
         "title": "MapEntry"
       },
@@ -9886,6 +9992,37 @@
           "scale"
         ],
         "title": "MapFrame"
+      },
+      "MapMove": {
+        "properties": {
+          "maps": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Maps"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps",
+          "project"
+        ],
+        "title": "MapMove"
       },
       "MapName-Input": {
         "properties": {
@@ -10232,6 +10369,17 @@
             "maxLength": 200,
             "minLength": 1,
             "title": "Name"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           },
           "document": {
             "$ref": "#/components/schemas/MapDocument",
@@ -10586,6 +10734,17 @@
             },
             "type": "array",
             "title": "Datasets"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
           }
         },
         "type": "object",
@@ -10596,7 +10755,8 @@
           "created_at",
           "changed_at",
           "document",
-          "datasets"
+          "datasets",
+          "project"
         ],
         "title": "OpenedMap"
       },
@@ -11364,6 +11524,10 @@
           "datasets": {
             "type": "integer",
             "title": "Datasets"
+          },
+          "maps": {
+            "type": "integer",
+            "title": "Maps"
           }
         },
         "type": "object",
@@ -11372,7 +11536,8 @@
           "parent_id",
           "name",
           "description",
-          "datasets"
+          "datasets",
+          "maps"
         ],
         "title": "Project"
       },
@@ -12766,6 +12931,25 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Simple"
+      },
+      "SomeMaps": {
+        "properties": {
+          "maps": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Maps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "maps"
+        ],
+        "title": "SomeMaps"
       },
       "Source": {
         "properties": {

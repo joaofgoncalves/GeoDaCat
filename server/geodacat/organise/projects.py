@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections import Counter
 from typing import Any
 
 from geodacat.errors import NotThere, Refused
@@ -13,7 +14,7 @@ BELOW = """WITH RECURSIVE below (id) AS (
 
 
 def listed(db: sqlite3.Connection) -> list[dict[str, Any]]:
-    """All projects. `datasets` counts each dataset once, with those in the projects below."""
+    """All projects. `datasets` and `maps` count each one once, with those in the projects below."""
     rows = db.execute(
         """SELECT id, uid, parent_id, name, description FROM collection
            ORDER BY name COLLATE NOCASE, id"""
@@ -28,16 +29,22 @@ def listed(db: sqlite3.Connection) -> list[dict[str, Any]]:
     ):
         members[project].add(dataset)
 
+    maps = Counter(row[0] for row in db.execute("SELECT project_id FROM map"))
+
     everything: dict[int, set[int]] = {}
 
     def gather(project: int) -> set[int]:
         found = members[project].union(*(gather(child) for child in children.get(project, [])))
         everything[project] = found
+        maps[project] += sum(maps[child] for child in children.get(project, []))
         return found
 
     for top in children.get(None, []):
         gather(top)
-    return [{**dict(row), "datasets": len(everything[row["id"]])} for row in rows]
+    return [
+        {**dict(row), "datasets": len(everything[row["id"]]), "maps": maps[row["id"]]}
+        for row in rows
+    ]
 
 
 def checked_name(
@@ -91,7 +98,7 @@ def change(
 
 
 def remove(db: sqlite3.Connection, project: int) -> None:
-    """The project and those below it. The datasets stay in the catalogue."""
+    """The project and those below it. Datasets and maps stay in the catalogue."""
     check(db, project)
     db.execute("DELETE FROM collection WHERE id = ?", (project,))
 

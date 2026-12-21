@@ -30,6 +30,7 @@ interface Detail {
   add?: string[];
   remove?: string[];
   to?: string;
+  project?: string | null;
 }
 
 export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string {
@@ -81,7 +82,11 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
     case "map-renamed":
       return en.maps.renamed(d.old ?? "", d.new ?? "");
     case "map-removed":
-      return en.maps.removed(name);
+      return count > 1 ? en.maps.removedSome(count) : en.maps.removed(name);
+    case "map-moved":
+      return count > 1
+        ? en.maps.moved(count, d.project ?? null)
+        : en.maps.movedOne(name, d.project ?? null);
     case "repair":
       return en.repair.done(count);
     case "theme-words":

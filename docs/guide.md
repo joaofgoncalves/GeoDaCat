@@ -75,6 +75,17 @@ Put {series} in a title or text. In Export, choose a visible vector layer under 
 
 Select a main map or detail inset and open Notes on the map. Add a shape, then pick its start and end on the map or enter longitude and latitude in degrees. Press Escape to cancel picking. A circle starts at its centre. A box uses opposite corners. A pointer starts at the text and ends at the place it names. These marks follow the ground as you pan, zoom or change coordinate systems.
 
+### Keeping maps together
+
+The list of maps shows your **projects** on the left. They are the same as in Data, so a project can hold the data and the maps of one piece of work.
+
+- **Make a project** with the plus sign beside **Projects**. A project can lie inside another.
+- **Move a map** by dragging it onto a project, or with the folder sign on the map. To move or delete several at once, tick their boxes first.
+- **New map** in an open project puts the map into it. So does **Make a map** in Data while a project is open.
+- **From maps to data and back:** the menu **…** of a project has **Show its data** and **Show its maps**.
+
+A map is in one project at most. Duplicate it if you need it in two. When you remove a project, its maps stay and are found under **All maps**.
+
 ### Reusing a layout or style
 
 Under Page, open My templates. Give the layout a name and choose Save template. On another map, select the saved template and apply it. Page size, fonts, text and element positions come from the template. Check the titles and credits before exporting. Your current layers stay in place. Main frames take their views and notes from the current main maps in order. Extra frames use the first view. Logo slots use the current map's pictures. Layer visibility and legend entries start afresh. Undo in the editor reverses the layout change.
@@ -229,7 +240,7 @@ The ruler on the map measures a length or an area: click along the way, double-c
 Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the list, or all with `Ctrl+A`. A bar appears with everything that can be done with them.
 
 - **Tags** are your own words for data.
-- **Projects** group datasets without moving any file. A dataset can be in several projects, and projects can lie inside others. Drag datasets onto a project to add them.
+- **Projects** group data and maps without moving any file. A dataset can be in several projects, and projects can lie inside others. Drag datasets onto a project to add them. For maps, see [Keeping maps together](#keeping-maps-together).
 - **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link.
 
 Every change can be undone: right away, or later under **⋮ → Recent changes**.

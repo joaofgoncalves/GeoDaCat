@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { api, type Selection, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
+import { OTHERS } from "../organise/queries";
 import { useAppState } from "../state/state";
 import { useOnline } from "./Basemap";
 import type { MapDocument, MapFrame } from "./document";
@@ -18,7 +19,11 @@ export type Wishes = NonNullable<Schemas["ExportRequest"]["wishes"]>;
 const t = en.composer;
 
 export const useMaps = () =>
-  useQuery({ queryKey: ["maps"], queryFn: () => unwrap(api.GET("/api/maps")) });
+  useQuery({
+    queryKey: ["maps"],
+    queryFn: () => unwrap(api.GET("/api/maps")),
+    refetchInterval: OTHERS,
+  });
 
 export const useOpenedMap = (uid: string) =>
   useQuery({
@@ -31,15 +36,18 @@ export const useOpenedMap = (uid: string) =>
 /** After these, the list and the open map may look different. */
 function useChanged() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: ["maps"] });
+  return () => {
+    client.invalidateQueries({ queryKey: ["maps"] });
+    client.invalidateQueries({ queryKey: ["projects"] }); // they count their maps
+  };
 }
 
 export function useMakeMap() {
   const changed = useChanged();
   const [, dispatch] = useAppState();
   return useMutation({
-    mutationFn: (what: Selection | null) =>
-      unwrap(api.POST("/api/maps/from-datasets", { body: { what } })),
+    mutationFn: ({ what, project = null }: { what: Selection | null; project?: number | null }) =>
+      unwrap(api.POST("/api/maps/from-datasets", { body: { what, project } })),
     onSuccess: (made) => {
       dispatch({ do: "workspace", workspace: "maps", map: made.uid });
       dispatch({ do: "notify", text: en.maps.made(made.name), undo: made.undo, minor: true });

@@ -1,14 +1,13 @@
 import * as Popover from "@radix-ui/react-popover";
 import { FolderInput, FolderMinus, MapPin, Pencil, Plus, Tag, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { en, number } from "../i18n/en";
+import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { selectionOf, useAppState } from "../state/state";
+import { ChooseProject } from "./ChooseProject";
 import { EditDialog } from "./EditDialog";
 import { PlaceDialog } from "./PlaceDialog";
-import { ProjectDialog } from "./ProjectDialogs";
-import { flat, treeOf } from "./projectTree";
-import { useChangeTags, useProjectItems, useProjects, useTagsAmong } from "./queries";
+import { useChangeTags, useProjectItems, useTagsAmong } from "./queries";
 import { TagInput } from "./TagInput";
 
 const t = en.selection;
@@ -138,47 +137,16 @@ function TagsOfSelection({ count }: { count: number }) {
 
 function ProjectsButton() {
   const [state] = useAppState();
-  const [open, setOpen] = useState(false);
-  const [making, setMaking] = useState(false);
   const items = useProjectItems();
-  const projects = flat(treeOf(useProjects().data ?? []));
-  const add = (id: number, name: string) => {
-    items.mutate({ id, name, what: selectionOf(state), action: "add" });
-    setOpen(false);
-  };
   return (
-    <>
-      <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger className="plain">
-          <FolderInput size={15} /> {t.project}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content className="popover choosing" side="top" sideOffset={8}>
-            {projects.map(({ project, depth }) => (
-              <button
-                key={project.id}
-                type="button"
-                style={{ paddingLeft: 8 + depth * 14 }}
-                onClick={() => add(project.id, project.name)}
-              >
-                <span className="name">{project.name}</span>
-                <span className="count">{number(project.datasets)}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              className="new"
-              onClick={() => {
-                setOpen(false);
-                setMaking(true);
-              }}
-            >
-              <Plus size={14} /> {t.newProject}
-            </button>
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
-      {making && <ProjectDialog onMade={add} onClose={() => setMaking(false)} />}
-    </>
+    <ChooseProject
+      className="plain"
+      count="datasets"
+      onChoose={(project) =>
+        project && items.mutate({ ...project, what: selectionOf(state), action: "add" })
+      }
+    >
+      <FolderInput size={15} /> {t.project}
+    </ChooseProject>
   );
 }

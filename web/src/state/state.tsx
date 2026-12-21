@@ -65,6 +65,8 @@ export interface State extends Search {
   /** Finding data, or making maps; and the map that is open. */
   workspace: "data" | "maps";
   map: string | null;
+  /** Which maps the list shows: those of a project, those in none, or all. */
+  mapsIn: number | "none" | null;
 }
 
 export type Action =
@@ -98,7 +100,13 @@ export type Action =
   | { do: "image"; image: Picked | null }
   | { do: "compare"; compare: Picked | null }
   | { do: "dismiss" }
-  | { do: "workspace"; workspace: State["workspace"]; map?: string | null };
+  /** Without `mapsIn`, the list stays where it was. */
+  | {
+      do: "workspace";
+      workspace: State["workspace"];
+      map?: string | null;
+      mapsIn?: State["mapsIn"];
+    };
 
 export const nothing: Search = {
   place: null,
@@ -130,6 +138,7 @@ export const initial: State = {
   notice: null,
   workspace: "data",
   map: null,
+  mapsIn: null,
 };
 
 /** After these, other datasets are in the results, and what was picked may be out of sight. */
@@ -238,7 +247,12 @@ function step(state: State, action: Action): State {
     case "dismiss":
       return { ...state, notice: null };
     case "workspace":
-      return { ...state, workspace: action.workspace, map: action.map ?? null };
+      return {
+        ...state,
+        workspace: action.workspace,
+        map: action.map ?? null,
+        mapsIn: action.mapsIn === undefined ? state.mapsIn : action.mapsIn,
+      };
   }
 }
 

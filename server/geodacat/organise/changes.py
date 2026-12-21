@@ -31,7 +31,7 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "saved_search": (("id",), ("id", "name", "query", "place", "view", "created_at")),
     "map_template":(("id",),("id","name","document")),
     "layer_style":(("dataset_id",),("dataset_id","style")),
-    "map": (("id",), ("id", "uid", "name", "created_at")),
+    "map": (("id",), ("id", "uid", "name", "created_at", "project_id")),
     "map_picture": (("id",), ("id", "map_id", "width", "height", "pixels")),
     "map_content": (("map_id",), ("map_id", "document", "revision", "changed_at")),
     "theme_word": (("word",), ("word", "shown", "theme")),
@@ -145,7 +145,7 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
                 f"""INSERT INTO {place} ({", ".join(columns)})
                     VALUES ({", ".join("?" * len(columns))})
                     ON CONFLICT ({", ".join(keys)}) DO {otherwise}""",
-                [values[c] for c in columns],
+                [values.get(c) for c in columns],  # an old step does not know newer columns
             )
         if place == "own_place":
             places.add(dataset_id)
@@ -180,7 +180,8 @@ def is_used(db: sqlite3.Connection, place: str, row_key: str) -> bool:
         place == "collection"
         and db.execute(
             """SELECT 1 FROM collection WHERE parent_id = ?1
-           UNION ALL SELECT 1 FROM collection_item WHERE collection_id = ?1 LIMIT 1""",
+           UNION ALL SELECT 1 FROM collection_item WHERE collection_id = ?1
+           UNION ALL SELECT 1 FROM map WHERE project_id = ?1 LIMIT 1""",
             (int(row_key),),
         ).fetchone()
     )

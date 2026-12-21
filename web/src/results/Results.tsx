@@ -8,6 +8,7 @@ import { ExportMenu } from "../export/ExportMenu";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { useProjects } from "../organise/queries";
 import { SelectionBar } from "../organise/SelectionBar";
 import { PaneButtons } from "../shell/PaneButtons";
 import {
@@ -81,6 +82,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
         <p className="quiet" aria-live="polite">
           {results.loaded && t.count(results.total)}
         </p>
+        {place?.project && <MapsOfProject id={place.project} />}
         <Pictures hidden={results.hiddenPictures} />
         <span className="spacer" />
         {results.total > 0 && (
@@ -178,6 +180,23 @@ export function Results({ isClosed }: { isClosed: boolean }) {
         />
       </SelectionBar>
     </section>
+  );
+}
+
+/** The way from the data of a project to its maps. */
+function MapsOfProject({ id }: { id: number }) {
+  const [, dispatch] = useAppState();
+  const maps = useProjects().data?.find((one) => one.id === id)?.maps;
+  if (!maps) return null;
+  return (
+    <button
+      type="button"
+      className="text-button"
+      title={en.maps.ofProject}
+      onClick={() => dispatch({ do: "workspace", workspace: "maps", mapsIn: id })}
+    >
+      {en.maps.count(maps)}
+    </button>
   );
 }
 
