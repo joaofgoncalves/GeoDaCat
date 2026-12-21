@@ -111,5 +111,10 @@ def vector(folder: Path, frame: Frame, out: str) -> None:
 def read(task: dict[str, Any]) -> dict[str, Any]:
     folder = Path(task["path"])
     frame = prepare.Order.from_task(task).frame
-    vector(folder, frame, task["out"])
+    if task["which"] in ("satellite", "relief"):
+        from geodacat.composer.basemaps.pictures import raster
+
+        raster(folder, prepare.Order.from_task(task), task["out"], task["which"] == "relief")
+    else:
+        vector(folder, frame, task["out"])
     return {"status": "read"}

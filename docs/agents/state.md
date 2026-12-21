@@ -8,7 +8,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 - **Done:** M0 to M17, version 0.17.0. The [map composer](map-composer.md) has page templates, linked comparisons, insets, grids, text, logos, private fonts and separate locks for navigation, layout and layers. Mixed vector and raster layers share one drawing order. Saved maps keep document version 1.
 - **Checked:** All 12 checks passed, including 40 Edge tests. Built `dist\GeoDaCat-0.17.0-setup.exe` and tested an isolated copy. See the [M17 handover](../plan/M17.md#handover-notes) for the visual checks and remaining limits.
-- **Next:** M18-03 on `milestone/M18`. Draw satellite and relief.
+- **Next:** M18-04 on `milestone/M18`. Add automatic source credits.
 
 ## How the maintainer likes to work
 

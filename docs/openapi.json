@@ -8551,6 +8551,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/FootprintLayer"
+                },
+                {
+                  "$ref": "#/components/schemas/ReliefLayer"
                 }
               ],
               "discriminator": {
@@ -8558,6 +8561,7 @@
                 "mapping": {
                   "footprints": "#/components/schemas/FootprintLayer",
                   "raster": "#/components/schemas/RasterLayer",
+                  "relief": "#/components/schemas/ReliefLayer",
                   "vector": "#/components/schemas/VectorLayer"
                 }
               }
@@ -8676,7 +8680,9 @@
               "outline",
               "streets",
               "grey",
-              "dark"
+              "dark",
+              "satellite",
+              "relief"
             ],
             "title": "Basemap",
             "default": "none"
@@ -10563,6 +10569,64 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RasterStyle"
+      },
+      "ReliefLayer": {
+        "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "opacity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Opacity",
+            "default": 1
+          },
+          "blend": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "multiply"
+            ],
+            "title": "Blend",
+            "default": "multiply"
+          },
+          "in_legend": {
+            "type": "boolean",
+            "title": "In Legend",
+            "default": false
+          },
+          "kind": {
+            "type": "string",
+            "const": "relief",
+            "title": "Kind",
+            "default": "relief"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ReliefLayer"
       },
       "Results": {
         "properties": {

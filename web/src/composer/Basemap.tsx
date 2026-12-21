@@ -16,9 +16,11 @@ export function useOnline() {
 }
 export function Basemap({
   frame,
+  shade,
   set,
 }: {
   frame: MapFrame;
+  shade: (() => void) | undefined;
   set: (change: Partial<MapFrame>) => void;
 }) {
   const online = useOnline();
@@ -60,6 +62,11 @@ export function Basemap({
         {t.onlineMaps}
       </label>
       <small>{t.mapPrivacy}</small>
+      {shade && (
+        <button type="button" onClick={shade}>
+          {t.shade}
+        </button>
+      )}
     </fieldset>
   );
 }

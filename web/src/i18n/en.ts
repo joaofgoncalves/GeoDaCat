@@ -673,11 +673,16 @@ export const en = {
     backgrounds: {
       none: "None",
       outline: "Outline (offline)",
+      satellite: "Satellite (2017)",
+      relief: "Relief",
       streets: "Streets",
       grey: "Light grey",
       dark: "Dark",
     },
     placeNames: "Show place names",
+    shade: "Add relief layer",
+    shadeHelp:
+      "Move this layer above an image to shade it. Turn on online basemaps in map settings to fetch terrain.",
     onlineMaps: "Allow online basemaps in this tab",
     mapPrivacy:
       "Online services learn which area you view. With this off, maps use only saved tiles or local outlines.",

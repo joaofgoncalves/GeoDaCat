@@ -75,7 +75,8 @@ class Layers:
         if not tiles:
             return missing
         digest = hashlib.blake2b(digest_size=16)
-        digest.update(repr((source, order.frame)).encode())
+        image = source != fetch.STREETS
+        digest.update(repr((source, order.frame, order.dpi if image else None)).encode())
         for tile, data in tiles.items():
             digest.update(repr(tile).encode())
             digest.update(data)
@@ -83,7 +84,7 @@ class Layers:
         with self.preparing[int(key[:2], 16) % len(self.preparing)]:
             if known := self.known.get(key):
                 return known
-            out = self.home / f"{key}.npz"
+            out = self.home / (key + (".npy" if image else ".npz"))
             with TemporaryDirectory(dir=self.home) as directory:
                 for (z, x, y), data in tiles.items():
                     (Path(directory) / f"{z}_{x}_{y}.tile").write_bytes(data)
@@ -109,7 +110,7 @@ class Layers:
             if answer["status"] != "read":
                 out.unlink(missing_ok=True)
                 return missing
-            found = Prepared("vector", out)
+            found = Prepared("raster" if image else "vector", out)
             self.keep(key, found)
             return found
 

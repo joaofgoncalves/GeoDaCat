@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addElement,
   addInset,
+  addRelief,
   changeFrame,
   changeLayer,
   colourLayer,
@@ -125,6 +126,14 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("adds one movable shading layer", () => {
+    const shaded = addRelief(doc);
+    expect(addRelief(shaded)).toBe(shaded);
+    expect(moveLayer(shaded, "relief1", 1).layers[1]).toMatchObject({
+      kind: "relief",
+      blend: "multiply",
+    });
+  });
   it("navigates linked maps from either map without changing their layer choices", () => {
     const main = doc.frames[0];
     if (!main) throw Error();
@@ -281,7 +290,8 @@ describe("map styles", () => {
     };
     const result = copyStyle(start, source, "c");
     expect(result.layers[2]).toEqual({ ...source, id: "c", dataset: "different" });
-    expect(result.layers[2]?.style).not.toBe(source.style);
+    if (result.layers[2]?.kind !== "vector") throw Error();
+    expect(result.layers[2].style).not.toBe(source.style);
     expect(start.layers[2]?.opacity).toBe(0.2);
     expect(copyStyle(doc, source, "b")).toBe(doc);
   });

@@ -11,7 +11,7 @@ import numpy as np
 from pydantic import BaseModel
 
 from geodacat.composer import draw, model
-from geodacat.composer.model import FootprintLayer, MapDocument
+from geodacat.composer.model import FootprintLayer, MapDocument, ReliefLayer
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
 
@@ -113,7 +113,7 @@ def systems(db: sqlite3.Connection, document: MapDocument) -> list[str]:
     """The coordinate systems of the layers, top first, for a map that chooses its own."""
     found = []
     for layer in document.layers:
-        if layer.visible and not isinstance(layer, FootprintLayer):
+        if layer.visible and not isinstance(layer, (FootprintLayer, ReliefLayer)):
             row = db.execute(
                 "SELECT crs_code FROM dataset WHERE uid = ? AND position = 'located'",
                 (str(layer.dataset),),
@@ -237,6 +237,8 @@ def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details
         credits: dict[str, None] = {}
         for layer in document.legend_layers():
             if not layer.visible:
+                continue
+            if isinstance(layer, ReliefLayer):
                 continue
             uids = layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset]
             for uid in uids:

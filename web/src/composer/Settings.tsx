@@ -9,6 +9,7 @@ import {
   ANCHORS,
   type Anchor,
   addInset,
+  addRelief,
   changeElement,
   changeFrame,
   changeLayer,
@@ -363,6 +364,8 @@ function LayerSettings({
           <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
         ) : layer.kind === "raster" ? (
           <Raster uid={layer.dataset} style={layer.style} change={(style) => set({ style })} />
+        ) : layer.kind === "relief" ? (
+          <small>{t.shadeHelp}</small>
         ) : (
           <Shape look={layer.style} change={(style) => set({ style })} />
         )}
@@ -439,7 +442,17 @@ function FrameSettings({
   return (
     <div className="settings-fields">
       {picture?.background_problem && <small role="status">{picture.background_problem}</small>}
-      {frame.role !== "locator" && <Basemap frame={frame} set={set} />}
+      {frame.role !== "locator" && (
+        <Basemap
+          frame={frame}
+          set={set}
+          shade={
+            doc.layers.length < 30 && !doc.layers.some((l) => l.kind === "relief")
+              ? () => onChange(addRelief(doc))
+              : undefined
+          }
+        />
+      )}
       {frame.role === "map" && (
         <>
           <Field label={t.panelLetter}>

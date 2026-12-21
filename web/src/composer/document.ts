@@ -151,6 +151,29 @@ export function turn(doc: MapDocument): MapDocument {
 // ---------- layers ----------
 
 /** Up is towards the top of the list, which is drawn last. */
+export function addRelief(doc: MapDocument): MapDocument {
+  if (doc.layers.length >= 30 || doc.layers.some((l) => l.kind === "relief")) return doc;
+  const taken = new Set([...doc.layers, ...doc.frames, ...doc.elements].map((l) => l.id));
+  let index = 1;
+  while (taken.has(`relief${index}`)) index++;
+  return {
+    ...doc,
+    layers: [
+      {
+        id: `relief${index}`,
+        kind: "relief",
+        name: en.composer.backgrounds.relief,
+        visible: true,
+        opacity: 0.65,
+        locked: false,
+        blend: "multiply",
+        in_legend: false,
+      },
+      ...doc.layers,
+    ],
+  };
+}
+
 export function moveLayer(doc: MapDocument, id: string, by: -1 | 1): MapDocument {
   const at = doc.layers.findIndex((layer) => layer.id === id);
   const to = at + by;
@@ -192,7 +215,7 @@ export function removeLayer(doc: MapDocument, id: string): MapDocument {
 /** One colour for lines and points, a lighter one for areas. */
 export function colourLayer(doc: MapDocument, id: string, colour: string): MapDocument {
   const layer = doc.layers.find((one) => one.id === id);
-  if (!layer || layer.kind === "raster") return doc;
+  if (!layer || layer.kind === "relief" || layer.kind === "raster") return doc;
   if (layer.kind === "footprints") {
     const outline = { ...(layer.style.outline ?? defaultLine), colour };
     return changeLayer(doc, id, { style: { ...layer.style, outline } });
@@ -517,6 +540,7 @@ export function copyStyle(doc: MapDocument, source: Layer, target: string): MapD
     )
   )
     return doc;
+  if (source.kind === "relief") return doc;
   return changeLayer(doc, target, {
     style: structuredClone(source.style),
     opacity: source.opacity,

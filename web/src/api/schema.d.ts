@@ -3096,7 +3096,7 @@ export interface components {
              * Layers
              * @default []
              */
-            layers?: (components["schemas"]["RasterLayer"] | components["schemas"]["VectorLayer"] | components["schemas"]["FootprintLayer"])[];
+            layers?: (components["schemas"]["RasterLayer"] | components["schemas"]["VectorLayer"] | components["schemas"]["FootprintLayer"] | components["schemas"]["ReliefLayer"])[];
             /**
              * Frames
              * @default []
@@ -3132,7 +3132,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            basemap?: "none" | "outline" | "streets" | "grey" | "dark";
+            basemap?: "none" | "outline" | "streets" | "grey" | "dark" | "satellite" | "relief";
             /**
              * Place Names
              * @default true
@@ -3958,6 +3958,47 @@ export interface components {
              * @default []
              */
             classes?: components["schemas"]["Swatch"][];
+        };
+        /** ReliefLayer */
+        ReliefLayer: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity?: number;
+            /**
+             * Blend
+             * @default multiply
+             * @enum {string}
+             */
+            blend?: "normal" | "multiply";
+            /**
+             * In Legend
+             * @default false
+             */
+            in_legend?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "relief";
         };
         /** Results */
         Results: {

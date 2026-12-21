@@ -17,6 +17,7 @@ from geodacat.composer.model import (
     MapDocument,
     MapFrame,
     PageSetup,
+    ReliefLayer,
     ScaleBar,
     VectorLayer,
 )
@@ -170,7 +171,9 @@ def draw_frame(
             layers = []
         if map_frame.role == "detail":
             sheet.fill(box, "#ffffff")
-        if base and base.file:
+        if base and base.file and base.kind == "raster":
+            paint.raster(sheet, base.file, box)
+        elif base and base.file:
             streets.streets(sheet, frame, base.file, map_frame.basemap)
         elif map_frame.basemap != "none" and map_frame.role != "locator":
             outline.background(sheet, frame)
@@ -198,7 +201,7 @@ def draw_frame(
                 with sheet.layer(layer.opacity, layer.blend):
                     for label in placed:
                         sheet.label(label.x, label.y, label.angle, label.text, look)
-        if base and base.file and map_frame.place_names:
+        if base and base.file and base.kind == "vector" and map_frame.place_names:
             streets.names(sheet, base.file, placement, map_frame.basemap, font)
         for other in marks:
             outline.extent(sheet, frame, other)
@@ -221,6 +224,8 @@ def draw_layer(
         paint.vector(sheet, paint.Shapes.load(file), layer.style)
     elif isinstance(layer, FootprintLayer):
         paint.outlines(sheet, paint.Shapes.load(file), layer.style)
+    elif isinstance(layer, ReliefLayer):
+        paint.raster(sheet, file, (box[0], box[1], box[2], box[3]))
     else:
         left, top, width, height = box
         paint.raster(sheet, file, (left, top, width, height), layer.style, scale)

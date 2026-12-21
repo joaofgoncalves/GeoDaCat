@@ -1,11 +1,14 @@
+import io
 from pathlib import Path
 
+import numpy as np
 import pytest
 from osgeo import ogr, osr
+from PIL import Image
 
 from geodacat.catalog.database import Catalogue
 from geodacat.composer import draw, frames, model, pages, paint, prepare
-from geodacat.composer.basemaps import fetch
+from geodacat.composer.basemaps import fetch, relief
 from geodacat.composer.service import Layers
 
 FRAME = frames.Frame("EPSG:3857", (-8, 41), 25000, 90, 65)
@@ -130,6 +133,43 @@ def test_streets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert len(images) == 3
         part.place_names = False
         assert picture() not in images
+    finally:
+        layers.stop()
+        layers.catalogue.close()
+
+
+def image_tile(url: str, limit: int) -> tuple[bytes, int]:
+    y, x = np.mgrid[:256, :256]
+    x = x * (2 * np.pi / 256)
+    y = y * (2 * np.pi / 256)
+    values = 1200 + 1100 * np.sin(x * 3 + np.cos(y * 2)) * np.cos(y * 3)
+    if "terrarium" in url:
+        height = (32768 + values).astype(int)
+        pixels = np.dstack((height // 256, height % 256, 0 * x))
+        kind = "PNG"
+    else:
+        pixels = np.dstack((90 + 28 * np.sin(x), 80 + values / 22, 68 + 26 * np.sin(y)))
+        kind = "JPEG"
+    out = io.BytesIO()
+    Image.fromarray(pixels.astype(np.uint8)).save(out, kind)
+    return out.getvalue(), 0
+
+
+def test_pictures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert relief.heights(np.array([128, 5, 128])) == 5.5
+    monkeypatch.setattr(fetch, "request", image_tile)
+    layers = Layers(Catalogue(tmp_path))
+    try:
+        order = prepare.Order(frames.Frame("EPSG:32629", (-8, 41), 100000, 85, 80), 96)
+        run = fetch.Download(tmp_path, True)
+        image = layers.basemap("satellite", order, run)
+        shade = layers.basemap("relief", order, run)
+        assert image.file and shade.file
+        first, second = np.load(image.file), np.load(shade.file)
+        assert first.shape == second.shape and first[:, :, 3].min() == 255
+        assert np.any(first[:, :, 0] != first[:, :, 1])
+        assert second[:, :, 0].min() < 200 and np.all(second[:, :, 0] == second[:, :, 1])
+        assert layers.basemap("relief", order, fetch.Download(tmp_path)) == shade
     finally:
         layers.stop()
         layers.catalogue.close()

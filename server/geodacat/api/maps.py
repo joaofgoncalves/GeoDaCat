@@ -256,6 +256,8 @@ def frame_in(document: MapDocument, frame: str) -> MapFrame:
 def prepared(
     layers: Layers, layer: Layer, order: Order, still_wanted: Callable[[], bool]
 ) -> Prepared:
+    if isinstance(layer, model.ReliefLayer):
+        return Prepared("none")
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
     return layers.prepare(str(layer.dataset), order, still_wanted, layer=layer)
@@ -287,6 +289,13 @@ def draw_frame(
         ready = list(pool.map(lambda one: prepared(layers, one, order, still_wanted), shown))
     if not still_wanted():
         return answer
+    download = fetch.Download(catalogue.path.parent, wanted.online, still_wanted)
+    for i, layer in enumerate(shown):
+        if isinstance(layer, model.ReliefLayer):
+            shade = layers.basemap("relief", order, download)
+            ready[i] = (
+                shade if shade.file else Prepared("none", problem="Terrain tiles unavailable here.")
+            )
     for layer, done in zip(shown, ready, strict=True):
         if done.problem:
             answer.problems.append(LayerProblem(layer=layer.id, problem=done.problem))
@@ -298,7 +307,7 @@ def draw_frame(
         base = layers.basemap(
             map_frame.basemap,
             order,
-            fetch.Download(catalogue.path.parent, wanted.online, still_wanted),
+            download,
         )
         answer.background_problem = base.problem
 
@@ -372,7 +381,7 @@ def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
         if wanted.layers is None
         else [layer for layer in wanted.document.layers if layer.id in wanted.layers]
     )
-    uids = [str(uid) for layer in chosen for uid in (
+    uids = [str(uid) for layer in chosen if not isinstance(layer,model.ReliefLayer) for uid in (
         layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset])]  # fmt: skip
     with catalogue.read() as db:
         rows = db.execute(

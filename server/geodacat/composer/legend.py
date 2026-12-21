@@ -82,7 +82,7 @@ def sample(sheet: draw.Sheet, row: Row) -> None:
     layer = row.layer
     with sheet.layer(layer.opacity, layer.blend):
         square = np.array([[0, -2], [10, -2], [10, 2], [0, 2]])
-        if isinstance(layer, m.RasterLayer):
+        if isinstance(layer, (m.RasterLayer, m.ReliefLayer)):
             if row.colour:
                 sheet.fill((0, -2, 10, 4), row.colour)
         elif isinstance(layer, m.FootprintLayer):

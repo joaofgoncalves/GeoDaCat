@@ -248,7 +248,15 @@ class FootprintLayer(AnyLayer):
     style: AreaLook = AreaLook(fill=None)
 
 
-Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminator="kind")]
+class ReliefLayer(AnyLayer):
+    kind: Literal["relief"] = "relief"
+    blend: Literal["normal", "multiply"] = "multiply"
+    in_legend: bool = False
+
+
+Layer = Annotated[
+    RasterLayer | VectorLayer | FootprintLayer | ReliefLayer, Field(discriminator="kind")
+]
 
 
 # ---------- maps on the page ----------
@@ -263,7 +271,7 @@ class Grid(Part):
 
 
 class MapFrame(Part):
-    basemap: Literal["none", "outline", "streets", "grey", "dark"] = "none"
+    basemap: Literal["none", "outline", "streets", "grey", "dark", "satellite", "relief"] = "none"
     place_names: bool = True
     grid: Grid | None = None
     linked_to: Id | None = None
@@ -408,6 +416,8 @@ class MapDocument(Part):
         """The permanent ids of all datasets in it, each once."""
         found: dict[str, None] = {}
         for layer in self.layers:
+            if isinstance(layer, ReliefLayer):
+                continue
             ids = layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset]
             found.update(dict.fromkeys(map(str, ids)))
         return list(found)

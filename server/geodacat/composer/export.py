@@ -18,7 +18,14 @@ from geodacat.catalog.database import Catalogue
 from geodacat.composer import draw, pages, store
 from geodacat.composer.basemaps import fetch
 from geodacat.composer.frames import Frame
-from geodacat.composer.model import FootprintLayer, Layer, MapDocument, MapFrame, RasterLayer
+from geodacat.composer.model import (
+    FootprintLayer,
+    Layer,
+    MapDocument,
+    MapFrame,
+    RasterLayer,
+    ReliefLayer,
+)
 from geodacat.composer.prepare import Order
 from geodacat.composer.service import Layers, Prepared
 from geodacat.crawl.protection import remove_old_folders, temporary_folder
@@ -222,8 +229,12 @@ def write(
         for layer in visible[map_frame.id]:
             if isinstance(layer, RasterLayer):
                 continue
+            if isinstance(layer, ReliefLayer) and download is None:
+                download = fetch.Download(
+                    layers.catalogue.path.parent, wishes.online, lambda: progress.state == "running"
+                )
             whole[map_frame.id].append((layer, ready(layer, prepared(layers, layer, Order(
-                frame, wishes.dpi, draft=False)))))  # fmt: skip
+                frame, wishes.dpi, draft=False), download))))  # fmt: skip
             step()
 
     def with_rasters(parts: Callable[[MapFrame, Frame], list[tuple[float, float, float, float]]],
@@ -298,7 +309,13 @@ def write(
         draw.write_png(file, pieces, columns, rows, wishes.dpi, paper is None, texts)
 
 
-def prepared(layers: Layers, layer: Layer, order: Order) -> Prepared:
+def prepared(
+    layers: Layers, layer: Layer, order: Order, download: fetch.Download | None = None
+) -> Prepared:
+    if isinstance(layer, ReliefLayer):
+        return layers.basemap(
+            "relief", order, download or fetch.Download(layers.catalogue.path.parent)
+        )
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
     return layers.prepare(str(layer.dataset), order, layer=layer)
