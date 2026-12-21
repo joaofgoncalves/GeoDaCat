@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
+from zipfile import ZipFile
 
 import fixtures
 import numpy as np
@@ -104,6 +105,16 @@ def desk(tmp_path: Path) -> Iterator[Desk]:
     data = tmp_path / "Dados"
     fixtures.write_raster(data / "relevo.tif")
     fixtures.write_raster(data / "hang.tif")
+    fixtures.write_vector(
+        data / "areas.shp",
+        "ESRI Shapefile",
+        {
+            "areas": [
+                "POLYGON ((0 0,200 0,200 100,0 100,0 0))",
+                "POLYGON ((300 200,400 200,400 500,300 200))",
+            ]
+        },
+    )
     settings = Settings(data_dir=tmp_path / "ours", web_dir=tmp_path)
     settings.create_folders()
     with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
@@ -265,3 +276,93 @@ def test_poster_limits() -> None:
     for w, h, dpi in [(1189, 841, 300), (297, 210, 600)]:
         x, y = draw.size_in_pixels(w, h, dpi)
         assert x * export.STRIP_ROWS < 6_000_000 and y > export.STRIP_ROWS
+
+
+def series_map(desk: Desk) -> str:
+    document = {
+        "layers": [{"id": "areas", "kind": "vector", "dataset": desk.uids["areas"]}],
+        "frames": [
+            {
+                "id": "main",
+                "box": {"width": 170, "height": 120, "dy": 18},
+                "centre": list(CENTRE),
+                "scale": 10000,
+            }
+        ],
+        "elements": [{"id": "t", "kind": "title", "text": "Area {series}"}],
+    }
+    return str(desk.send("POST", "maps", 201, {"name": "Series", "document": document})["uid"])
+
+
+def test_series(desk: Desk) -> None:
+    uid = series_map(desk)
+    for fmt in ("pdf", "png"):
+        state = desk.export(uid, format=fmt, dpi=72, series={"layer": "areas"})
+        assert state["state"] == "ready" and not state["problems"], state
+        file = desk.client.get(f"/api/maps/exports/{state['uid']}/file")
+        if fmt == "pdf":
+            streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", file.content, re.DOTALL)
+            raw = file.content + b"".join(zlib.decompress(s) for s in streams if s[:1] == b"x")
+            assert len(re.findall(rb"/Type /Page\b", raw)) == 2
+        else:
+            assert file.headers["content-type"] == "application/zip"
+            with ZipFile(io.BytesIO(file.content)) as bundle:
+                assert bundle.namelist() == ["001-0.png", "002-1.png"]
+                first, second = [
+                    np.asarray(Image.open(io.BytesIO(bundle.read(n)))) for n in bundle.namelist()
+                ]
+                assert (first != second).sum() > 5000
+    state = desk.export(
+        uid,
+        format="svg",
+        series={"layer": "areas", "field": "nome", "group": True, "fade": True, "fixed": True},
+    )
+    assert state["state"] == "ready", state
+    with ZipFile(
+        io.BytesIO(desk.client.get(f"/api/maps/exports/{state['uid']}/file").content)
+    ) as z:
+        assert len(z.namelist()) == 1
+    assert desk.send("GET", f"maps/{uid}")["document"]["elements"][0]["text"] == "Area {series}"
+
+
+def test_series_limit() -> None:
+    from osgeo import ogr
+
+    from geodacat.composer.series import Series, collect
+
+    ds = ogr.GetDriverByName("Memory").CreateDataSource("")
+    layer = ds.CreateLayer("areas", geom_type=ogr.wkbPoint)
+    feature = ogr.Feature(layer.GetLayerDefn())
+    feature.SetGeometry(ogr.CreateGeometryFromWkt("POINT (0 1)"))
+    for _ in range(501):
+        feature.SetFID(-1)
+        layer.CreateFeature(feature)
+    assert collect(layer, "EPSG:4326", Series(layer="areas"))["status"] == "overflow"
+
+
+def test_series_cancel_discards_partial_zip(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    from threading import Event
+
+    services = desk.client.app.state.services  # type: ignore[attr-defined]
+    exports = Exports(services.catalogue)
+    started, resume = Event(), Event()
+    original = export.write
+
+    def pause(*args: Any, **kwargs: Any) -> None:
+        original(*args, **kwargs)
+        started.set()
+        resume.wait(20)
+
+    monkeypatch.setattr(export, "write", pause)
+    progress = exports.begin(
+        series_map(desk),
+        Wishes.model_validate({"format": "png", "dpi": 72, "series": {"layer": "areas"}}),
+    )
+    try:
+        assert started.wait(20)
+        exports.cancel(progress.uid)
+    finally:
+        resume.set()
+    wait_for(lambda: progress.finished and not (exports.home / progress.uid).exists(), 20)
+    assert progress.state == "cancelled" and progress.file is None
+    exports.stop()

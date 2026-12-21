@@ -309,4 +309,10 @@ test("a chosen QGIS style is applied to parcels", async ({ page, server }) => {
     ),
   });
   await expect(page.getByText("QGIS style applied.")).toBeVisible();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.getByLabel("One page per shape in").selectOption({ index: 1 });
+  await dialog.getByLabel("Keep the current scale").check();
+  await dialog.getByLabel("Fade other shapes").check();
+  await expect(dialog.getByLabel("Value for {series}")).toBeVisible();
 });

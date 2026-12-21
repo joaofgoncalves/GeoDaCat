@@ -40,6 +40,21 @@ class Kind:
     def __len__(self) -> int:
         return len(self.shapes) - 1
 
+    def subset(self, ids: frozenset[int], keep: bool) -> "Kind":
+        chosen = np.array([i for i, fid in enumerate(self.fids) if (fid in ids) == keep], dtype=int)
+        counts = np.diff(self.shapes)[chosen]
+        parts = [p for i in chosen for p in range(self.shapes[i], self.shapes[i + 1])]
+        lengths = np.diff(self.starts)[parts]
+        chunks = [self.xy[self.starts[p] : self.starts[p + 1]] for p in parts]
+        return Kind(
+            np.concatenate(chunks) if parts else self.xy[:0],
+            np.r_[0, np.cumsum(lengths)],
+            np.r_[0, np.cumsum(counts)],
+            self.fids[chosen],
+            [self.values[i] for i in chosen] if self.values else [],
+            [self.labels[i] for i in chosen] if self.labels else [],
+        )
+
     def each(self) -> Iterator[list[Array]]:
         """The pieces of every shape: rings of an area, parts of a line, or places."""
         pieces = np.split(self.xy, self.starts[1:-1])
@@ -58,6 +73,9 @@ class Shapes:
     points: Kind
     lines: Kind
     areas: Kind
+
+    def subset(self, ids: frozenset[int], keep: bool = True) -> "Shapes":
+        return Shapes(*(k.subset(ids, keep) for k in (self.points, self.lines, self.areas)))
 
     @classmethod
     @lru_cache(maxsize=32)  # the files never change: their names come from what they hold

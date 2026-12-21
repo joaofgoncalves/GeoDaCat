@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { api, unwrap } from "../api/client";
+import { useRows } from "../api/queries";
 import { fileSize } from "../format";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
@@ -45,6 +46,7 @@ export function ExportMapDialog({
   const id = useId();
   const online = useOnline();
   const [wishes, setWishes] = useState<Required<Wishes>>({
+    series: null,
     format: "pdf",
     dpi: 300,
     online,
@@ -52,6 +54,13 @@ export function ExportMapDialog({
     title: "",
     author: "",
   });
+  const vectors = doc.layers.filter(
+    (l) =>
+      l.kind === "vector" &&
+      l.visible &&
+      doc.frames.some((f) => f.role === "map" && !f.hidden_layers.includes(l.id)),
+  );
+  const target = vectors.find((l) => l.id === wishes.series?.layer);
   const [custom, setCustom] = useState(false);
   const [copied, setCopied] = useState("");
   const size = estimate(doc, wishes.format, wishes.dpi);
@@ -120,6 +129,44 @@ export function ExportMapDialog({
                 );
               })}
             </div>
+          )}
+          {vectors.length > 0 && (
+            <fieldset className="choices">
+              <legend>{t.series}</legend>
+              <label>
+                {t.indexLayer}
+                <select
+                  value={wishes.series?.layer ?? ""}
+                  onChange={(e) =>
+                    change({
+                      series: e.target.value
+                        ? {
+                            layer: e.target.value,
+                            field: "",
+                            fixed: false,
+                            fade: false,
+                            group: false,
+                          }
+                        : null,
+                    })
+                  }
+                >
+                  <option value="">{t.single}</option>
+                  {vectors.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name || l.id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {wishes.series && target?.kind === "vector" && (
+                <SeriesSettings
+                  uid={target.dataset}
+                  series={wishes.series}
+                  set={(series) => change({ series })}
+                />
+              )}
+            </fieldset>
           )}
           <fieldset className="choices">
             <legend>{t.format}</legend>
@@ -217,7 +264,7 @@ export function ExportMapDialog({
               >
                 {t.download}
               </a>
-              {wishes.format === "png" && (
+              {!wishes.series && wishes.format === "png" && (
                 <button
                   type="button"
                   onClick={() => void copy(`/api/maps/exports/${progress.uid}/file`)}
@@ -262,5 +309,48 @@ export function ExportMapDialog({
         </footer>
       </form>
     </Dialog>
+  );
+}
+
+type Series = NonNullable<Wishes["series"]>;
+function SeriesSettings({
+  uid,
+  series,
+  set,
+}: {
+  uid: string;
+  series: Series;
+  set: (s: Series) => void;
+}) {
+  const rows = useRows(uid, { sort: null, text: "", descending: false }, 0, 0);
+  return (
+    <>
+      <p>{t.seriesHelp}</p>
+      <label>
+        {t.seriesTitle}
+        <select
+          value={series.field}
+          onChange={(e) => set({ ...series, field: e.target.value, group: false })}
+        >
+          <option value="">{t.featureId}</option>
+          {rows.head?.columns.map((c) => (
+            <option key={c.name} value={c.name}>
+              {c.alias || c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {(["group", "fixed", "fade"] as const).map((key) => (
+        <label className="check" key={key}>
+          <input
+            type="checkbox"
+            disabled={key === "group" && !series.field}
+            checked={series[key]}
+            onChange={(e) => set({ ...series, [key]: e.target.checked })}
+          />
+          {t[key]}
+        </label>
+      ))}
+    </>
   );
 }

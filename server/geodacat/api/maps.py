@@ -491,6 +491,7 @@ def fetch_export(uid: UUID, exports: RunningExports) -> FileResponse:
         raise Refused("The file is not ready yet.")
     name = quote(progress.file.name, safe="")
     kind = {
+        ".zip": "application/zip",
         ".pdf": "application/pdf",
         ".png": "image/png",
         ".jpeg": "image/jpeg",

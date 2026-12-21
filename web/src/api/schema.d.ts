@@ -4438,6 +4438,31 @@ export interface components {
             uids?: string[] | null;
             query?: components["schemas"]["Query"] | null;
         };
+        /** Series */
+        Series: {
+            /** Layer */
+            layer: string;
+            /**
+             * Field
+             * @default
+             */
+            field?: string;
+            /**
+             * Group
+             * @default false
+             */
+            group?: boolean;
+            /**
+             * Fixed
+             * @default false
+             */
+            fixed?: boolean;
+            /**
+             * Fade
+             * @default false
+             */
+            fade?: boolean;
+        };
         /** Share */
         Share: {
             /** Value */
@@ -5059,6 +5084,7 @@ export interface components {
         };
         /** Wishes */
         geodacat__composer__export__Wishes: {
+            series?: components["schemas"]["Series"] | null;
             /**
              * Online
              * @default false

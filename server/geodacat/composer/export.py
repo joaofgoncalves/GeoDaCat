@@ -8,14 +8,15 @@ import shutil
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Annotated, Literal
+from zipfile import ZipFile
 
 from pydantic import BaseModel, Field, StringConstraints
 
 from geodacat.catalog.database import Catalogue
-from geodacat.composer import draw, elements, files, pages, store
+from geodacat.composer import draw, elements, files, pages, series, store
 from geodacat.composer.basemaps import fetch
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import (
@@ -27,6 +28,7 @@ from geodacat.composer.model import (
     ReliefLayer,
 )
 from geodacat.composer.prepare import Order
+from geodacat.composer.series import Series
 from geodacat.composer.service import Layers, Prepared
 from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.crawl.readers import READER
@@ -47,6 +49,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 
 
 class Wishes(BaseModel):
+    series: Series | None = None
     online: bool = False
     format: Literal["png", "pdf", "svg", "jpeg", "tiff"] = "pdf"
     # PNG: the resolution of the file. PDF: of its pictures; lines and texts are always sharp.
@@ -150,7 +153,19 @@ class Exports:
                     self.layers = layers
                 try:
                     out = folder / f"{safe(opened.name)}.{wishes.format}"
-                    write(progress, opened.document, systems, wishes, layers, out, info)
+                    if wishes.series:
+                        out = book(
+                            progress,
+                            opened.document,
+                            systems,
+                            wishes,
+                            layers,
+                            out,
+                            info,
+                            wishes.series,
+                        )
+                    else:
+                        write(progress, opened.document, systems, wishes, layers, out, info)
                 finally:
                     with self.lock:
                         self.layers = None
@@ -176,9 +191,64 @@ class Exports:
                 shutil.rmtree(folder, ignore_errors=True)
 
 
+def book(
+    progress: Progress,
+    document: MapDocument,
+    systems: list[str],
+    wishes: Wishes,
+    layers: Layers,
+    out: Path,
+    info: store.Details,
+    options: series.Series,
+) -> Path:
+    areas = series.plan(document, layers, options)
+    download = fetch.Download(
+        layers.catalogue.path.parent, wishes.online, lambda: progress.state == "running"
+    )
+
+    def render(area: series.Area, path: Path, sheet: draw.Sheet | None = None) -> None:
+        if progress.state != "running":
+            raise Cancelled
+        if shutil.disk_usage(out.parent).free < SPARE:
+            raise Refused("The drive with the temporary files is nearly full.")
+        page = series.page(document, systems, options, area)
+        write(
+            progress, page, systems, wishes, layers, path, info, area, len(areas), sheet, download
+        )
+
+    if wishes.format == "pdf":
+
+        def all_pages(sheet: draw.Sheet) -> None:
+            for i, area in enumerate(areas):
+                if i:
+                    sheet.next_page()
+                render(area, out, sheet)
+
+        with out.open("wb") as file:
+            draw.pdf_into(
+                file,
+                all_pages,
+                document.page.width,
+                document.page.height,
+                wishes.title,
+                wishes.author,
+                elements.credits(document, full=True),
+            )
+        return out
+    archive = out.with_suffix(".zip")
+    with ZipFile(archive, "w") as bundle:
+        for i, area in enumerate(areas, 1):
+            render(area, out)
+            bundle.write(out, f"{i:03d}-{safe(area.title)[:80]}.{wishes.format}")
+            out.unlink()
+    return archive
+
+
 def write(
     progress: Progress, document: MapDocument, systems: list[str], wishes: Wishes,
     layers: Layers, out: Path,info:store.Details|None=None,
+    area:series.Area|None=None,count:int=1,sheet_for_page:draw.Sheet|None=None,
+    download:fetch.Download|None=None,
 ) -> None:  # fmt: skip
     found = pages.layout(document, systems, info)
     notes = elements.credits(document, full=True)
@@ -192,7 +262,7 @@ def write(
             "Choose a lower resolution. A page can have up to 200 million pixels."
         ) from exc
     strips = 1 if vector else math.ceil(rows / STRIP_ROWS)
-    progress.total = (
+    progress.total = count * (
         sum(
             strips if isinstance(layer, RasterLayer) else 1
             for shown in visible.values()
@@ -207,12 +277,15 @@ def write(
         progress.done += 1
 
     def ready(layer: Layer, made: Prepared) -> Prepared:
+        if area and wishes.series and layer.id == wishes.series.layer:
+            if made.problem:
+                raise Refused(made.problem)
+            made = replace(made, selected=frozenset(area.ids), fade=wishes.series.fade)
         if made.problem and all(name != (layer.name or layer.id) for name, _ in progress.problems):
             progress.problems.append((layer.name or layer.id, made.problem))
         return made
 
     bases: dict[str, Prepared] = {}
-    download = None
     for part in document.frames:
         if part.role == "locator" or part.basemap == "none":
             continue
@@ -285,6 +358,10 @@ def write(
             background(sheet)
             pages.draw_page(sheet, document, found, ready_all, bases)
 
+        if sheet_for_page:
+            page(sheet_for_page)
+            step()
+            return
         with out.open("wb") as file:
             writer = draw.pdf_into if wishes.format == "pdf" else draw.svg_into
             writer(file, page, width, height, wishes.title, wishes.author, notes)

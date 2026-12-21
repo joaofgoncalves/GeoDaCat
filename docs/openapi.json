@@ -11650,6 +11650,39 @@
         "type": "object",
         "title": "Selection"
       },
+      "Series": {
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "default": ""
+          },
+          "group": {
+            "type": "boolean",
+            "title": "Group",
+            "default": false
+          },
+          "fixed": {
+            "type": "boolean",
+            "title": "Fixed",
+            "default": false
+          },
+          "fade": {
+            "type": "boolean",
+            "title": "Fade",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer"
+        ],
+        "title": "Series"
+      },
       "Share": {
         "properties": {
           "value": {
@@ -13200,6 +13233,16 @@
       },
       "geodacat__composer__export__Wishes": {
         "properties": {
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Series"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "online": {
             "type": "boolean",
             "title": "Online",

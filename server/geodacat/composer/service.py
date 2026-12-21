@@ -45,6 +45,8 @@ class Prepared:
     partial: bool = False  # a draft that leaves out some shapes
     problem: str | None = None
     part: tuple[float, float, float, float] | None = None  # of the map, when not all of it
+    selected: frozenset[int] | None = None
+    fade: bool = False
 
 
 class Layers:

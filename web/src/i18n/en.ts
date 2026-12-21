@@ -759,6 +759,16 @@ export const en = {
     addToMap: "Add to the map",
     added: "The layers were put on the map.",
     exporting: {
+      series: "Map series",
+      indexLayer: "One page per shape in",
+      single: "Single page",
+      seriesTitle: "Value for {series}",
+      featureId: "Feature number",
+      group: "Group matching values on one page",
+      fixed: "Keep the current scale",
+      fade: "Fade other shapes instead of hiding them",
+      seriesHelp:
+        "Use {series} in titles or text. Up to 500 pages in one PDF or a ZIP of pictures. Estimates are per page.",
       check: "Check before export",
       findings: {
         missing: "Data missing",

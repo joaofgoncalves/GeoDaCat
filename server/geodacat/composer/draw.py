@@ -166,6 +166,9 @@ class Sheet:
         pen.set_font_options(options())
         pen.set_line_join(cairo.LINE_JOIN_ROUND)
 
+    def next_page(self) -> None:
+        self.pen.show_page()
+
     # ---------- where and how ----------
 
     @contextmanager

@@ -40,6 +40,10 @@ GeoDaCat converts layers with different coordinate systems to the map’s system
 
 Select a layer to choose a QGIS .qml file (up to 2 MB). If a supported style has the same base name beside the dataset, you can use it directly. The map keeps a copy of the translated settings. Check the fields, bands and legend before printing. Simple symbols, categories, graduated classes, single-field labels, grey, colour ramps, palettes, RGB and hillshade are supported. Expressions, effects and exact label placement may differ. Undo restores the previous look.
 
+### Exporting a series
+
+Put {series} in a title or text. In Export, choose a visible vector layer under Map series. Each page centres on one shape. Use a field for the title and optionally group equal values. Keep the current scale or let each main frame showing the layer fit its shape. Other shapes of that layer are hidden unless you choose to fade them. A point keeps the current scale. Up to 500 pages go into one PDF or a ZIP of numbered pictures. Cancel discards the whole export.
+
 ### Keeping a map in place
 
 Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.

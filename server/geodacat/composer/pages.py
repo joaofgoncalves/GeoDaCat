@@ -206,8 +206,18 @@ def draw_frame(
             streets.streets(sheet, frame, base.file, map_frame.basemap)
         elif map_frame.basemap != "none" and map_frame.role != "locator":
             outline.background(sheet, frame)
+        selected: dict[str, paint.Shapes] = {}
         for layer, prepared in reversed(layers):
             if not layer.visible or prepared.file is None:
+                continue
+            if prepared.selected is not None and isinstance(layer, VectorLayer):
+                shapes = paint.Shapes.load(prepared.file)
+                if prepared.fade:
+                    with sheet.layer(layer.opacity * 0.2, layer.blend):
+                        paint.vector(sheet, shapes.subset(prepared.selected, False), layer.style)
+                selected[layer.id] = shapes.subset(prepared.selected)
+                with sheet.layer(layer.opacity, layer.blend):
+                    paint.vector(sheet, selected[layer.id], layer.style)
                 continue
             with sheet.layer(layer.opacity, layer.blend):
                 draw_layer(sheet, layer, prepared.file, prepared.part or box, frame.scale)
@@ -225,7 +235,10 @@ def draw_frame(
             if settings:
                 look = draw.Lettering(settings.size, settings.colour, font=font, halo=settings.halo)
                 placed, omitted[layer.id] = placement.place(
-                    sheet, paint.Shapes.load(prepared.file), layer.style, look
+                    sheet,
+                    selected.get(layer.id, paint.Shapes.load(prepared.file)),
+                    layer.style,
+                    look,
                 )
                 with sheet.layer(layer.opacity, layer.blend):
                     for label in placed:
