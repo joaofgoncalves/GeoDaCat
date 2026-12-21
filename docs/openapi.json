@@ -12957,7 +12957,10 @@
             "type": "string",
             "enum": [
               "png",
-              "pdf"
+              "pdf",
+              "svg",
+              "jpeg",
+              "tiff"
             ],
             "title": "Format",
             "default": "pdf"

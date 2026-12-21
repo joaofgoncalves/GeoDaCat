@@ -278,7 +278,12 @@ function Editor({ opened }: { opened: OpenedMap }) {
         />
       )}
       {exporting && (
-        <ExportMapDialog uid={uid} name={opened.name} onClose={() => setExporting(false)} />
+        <ExportMapDialog
+          doc={doc}
+          uid={uid}
+          name={opened.name}
+          onClose={() => setExporting(false)}
+        />
       )}
     </main>
   );

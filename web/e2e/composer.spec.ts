@@ -160,6 +160,10 @@ for (const dark of [false, true]) {
     await page.getByRole("button", { name: "Export", exact: true }).click();
     const dialog = page.getByRole("dialog");
     if (dark) await dialog.getByRole("radio", { name: /PNG/ }).check();
+    await dialog.getByRole("combobox").selectOption("custom");
+    await dialog.getByRole("spinbutton").fill("135");
+    await expect(dialog.getByText(/pixels at this resolution/)).toBeVisible();
+    await check(page, "export settings");
     await dialog.getByRole("combobox").selectOption("150");
     await dialog.getByRole("button", { name: "Export", exact: true }).click();
     const file = dialog.getByRole("link", { name: "Save the file" });
@@ -167,6 +171,21 @@ for (const dark of [false, true]) {
     const download = page.waitForEvent("download");
     await file.click();
     await (await download).saveAs(`${server.work}/styles.${format}`);
+    if (dark) {
+      // Verify the exact data handed to the browser without changing the system clipboard.
+      await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+          value: {
+            write: async (items: ClipboardItem[]) => {
+              const png = await items[0]?.getType("image/png");
+              if (!png || png.size < 1000) throw Error();
+            },
+          },
+        }),
+      );
+      await dialog.getByRole("button", { name: "Copy image" }).click();
+      await expect(dialog.getByText("Copied.", { exact: true })).toBeVisible();
+    }
     await page.keyboard.press("Escape");
     await page.reload();
     await page.locator(".layer-name").filter({ hasText: "Parcels" }).click();

@@ -461,7 +461,13 @@ def fetch_export(uid: UUID, exports: RunningExports) -> FileResponse:
     if progress.state != "ready" or progress.file is None:
         raise Refused("The file is not ready yet.")
     name = quote(progress.file.name, safe="")
-    kind = "application/pdf" if progress.file.suffix == ".pdf" else "image/png"
+    kind = {
+        ".pdf": "application/pdf",
+        ".png": "image/png",
+        ".jpeg": "image/jpeg",
+        ".svg": "image/svg+xml",
+        ".tiff": "image/tiff",
+    }[progress.file.suffix]
     return FileResponse(
         progress.file,
         media_type=kind,

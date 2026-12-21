@@ -170,3 +170,46 @@ def test_others_may_export_and_fetch(desk: Desk) -> None:
     assert guest.get(f"/api/maps/exports/{state['uid']}/file").status_code == 200
     desk.send("POST", "maps/export", 404, {"map": str(uuid4())})
     desk.send("GET", f"maps/exports/{uuid4()}", 404)
+
+
+def test_extra_formats_and_position(desk: Desk, tmp_path: Path) -> None:
+    from xml.etree import ElementTree
+
+    from osgeo import gdal
+
+    uid = desk.map_of("relevo")
+
+    def update(crs: str) -> None:
+        opened = desk.send("GET", f"maps/{uid}")
+        doc = opened["document"]
+        doc["frames"][0].update(crs=crs, basemap="outline")
+        desk.send("PUT", f"maps/{uid}", body={"revision": opened["revision"], "document": doc})
+
+    update("EPSG:3763")
+
+    def file(kind: str) -> bytes:
+        state = desk.export(uid, format=kind, dpi=135, title="<hills> & rivers")
+        assert state["state"] == "ready", state
+        response = desk.client.get(f"/api/maps/exports/{state['uid']}/file")
+        assert response.headers["content-type"].startswith("image/" + kind)
+        return response.content
+
+    xml = ElementTree.fromstring(file("svg"))
+    assert any(e.tag.endswith("path") for e in xml.iter())
+    assert "Natural Earth" in "".join(xml.itertext())
+    image = Image.open(io.BytesIO(file("jpeg")))
+    assert image.size == draw.size_in_pixels(210, 148, 135)
+    assert image.info["dpi"] == (135, 135) and b"Natural Earth" in image.info["comment"]
+    result = tmp_path / "page.tiff"
+    result.write_bytes(file("tiff"))
+    with gdal.Open(str(result)) as ds:
+        assert ds.GetSpatialRef().GetAuthorityCode(None) == "3763"
+        assert "Natural Earth" in ds.GetMetadataItem("TIFFTAG_IMAGEDESCRIPTION")
+        centre = gdal.ApplyGeoTransform(ds.GetGeoTransform(), 105 * 135 / 25.4, 74 * 135 / 25.4)
+        assert centre == pytest.approx(
+            (fixtures.LISBON[0] + 500, fixtures.LISBON[1] - 250), abs=0.01
+        )
+    update("EPSG:4326")
+    result.write_bytes(file("tiff"))
+    with gdal.Open(str(result)) as ds:
+        assert ds.GetSpatialRef() is None and ds.GetGeoTransform(can_return_null=True) is None

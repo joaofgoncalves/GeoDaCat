@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 from geodacat.catalog.database import Catalogue
-from geodacat.composer import draw, elements, pages, store
+from geodacat.composer import draw, elements, files, pages, store
 from geodacat.composer.basemaps import fetch
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import (
@@ -47,7 +47,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 
 class Wishes(BaseModel):
     online: bool = False
-    format: Literal["png", "pdf"] = "pdf"
+    format: Literal["png", "pdf", "svg", "jpeg", "tiff"] = "pdf"
     # PNG: the resolution of the file. PDF: of its pictures; lines and texts are always sharp.
     dpi: Annotated[int, Field(ge=50, le=1200)] = 300
     transparent: bool = False  # PNG only, and only where the page has no colour of its own
@@ -183,9 +183,14 @@ def write(
     notes = elements.credits(document, full=True)
     width, height = document.page.width, document.page.height
     visible = {f.id: document.shown(f) for f in document.frames}
-    columns, rows = draw.size_in_pixels(width, height, wishes.dpi) if wishes.format == "png" else (
-        0, 0)  # fmt: skip
-    strips = math.ceil(rows / draw.ROWS) if wishes.format == "png" else 1
+    vector = wishes.format in ("pdf", "svg")
+    try:
+        columns, rows = (0, 0) if vector else draw.size_in_pixels(width, height, wishes.dpi)
+    except ValueError as exc:
+        raise Refused(
+            "Choose a lower resolution. A page can have up to 200 million pixels."
+        ) from exc
+    strips = 1 if vector else math.ceil(rows / draw.ROWS)
     progress.total = (
         sum(
             strips if isinstance(layer, RasterLayer) else 1
@@ -270,7 +275,7 @@ def write(
         if document.page.background:
             sheet.fill((0, 0, width, height), document.page.background)
 
-    if wishes.format == "pdf":
+    if vector:
         dpi = min(float(wishes.dpi), picture_dpi(document))
         progress.dpi = dpi
         ready_all = with_rasters(lambda map_frame, frame: pdf_parts(frame, dpi), dpi)
@@ -280,7 +285,8 @@ def write(
             pages.draw_page(sheet, document, found, ready_all, bases)
 
         with out.open("wb") as file:
-            draw.pdf_into(file, page, width, height, wishes.title, wishes.author, notes)
+            writer = draw.pdf_into if wishes.format == "pdf" else draw.svg_into
+            writer(file, page, width, height, wishes.title, wishes.author, notes)
         step()
         return
 
@@ -303,7 +309,11 @@ def write(
         step()
         return page
 
-    paper = None if wishes.transparent else (document.page.background or "#ffffff")
+    paper = (
+        None
+        if wishes.transparent and wishes.format != "jpeg"
+        else (document.page.background or "#ffffff")
+    )
     pieces = draw.strips_by(make, width, height, wishes.dpi, background=paper)
     texts = {
         "Title": wishes.title,
@@ -311,6 +321,12 @@ def write(
         "Software": "GeoDaCat",
         "Description": notes,
     }
+    if wishes.format == "tiff":
+        files.tiff(out, pieces, columns, rows, wishes.dpi, document, found, texts, paper is None)
+        return
+    if wishes.format == "jpeg":
+        files.jpeg(out, pieces, columns, rows, wishes.dpi, texts)
+        return
     with out.open("wb") as file:
         draw.write_png(file, pieces, columns, rows, wishes.dpi, paper is None, texts)
 

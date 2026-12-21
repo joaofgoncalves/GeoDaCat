@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
+from xml.sax.saxutils import escape
 
 import cairo
 import numpy as np
@@ -558,11 +559,46 @@ def pdf_into(
 
 def svg(page: Page, width: float, height: float) -> bytes:
     out = io.BytesIO()
-    with cairo.SVGSurface(out, width / POINT, height / POINT) as surface:
+    svg_into(out, page, width, height)
+    return out.getvalue()
+
+
+def svg_into(
+    out: BinaryIO,
+    page: Page,
+    width: float,
+    height: float,
+    title: str = "",
+    author: str = "",
+    notes: str = "",
+) -> None:
+    class Header(io.BytesIO):
+        pending = True
+        prefix = b""
+
+        def write(self, data: Any) -> int:
+            count = len(data)
+            if self.pending:
+                self.prefix += data
+                start = self.prefix.find(b"<svg ")
+                end = self.prefix.find(b">", start)
+                if start < 0 or end < 0:
+                    return count
+                data = self.prefix[: end + 1]
+                for tag, value in (("title", title), ("desc", author), ("metadata", notes)):
+                    if value:
+                        safe = escape("".join(c for c in value if c.isprintable()))
+                        data += f"<{tag}>{safe}</{tag}>".encode()
+                data += self.prefix[end + 1 :]
+                self.pending = False
+                self.prefix = b""
+            out.write(data)
+            return count
+
+    with cairo.SVGSurface(Header(), width / POINT, height / POINT) as surface:
         pen = cairo.Context(surface)
         pen.scale(1 / POINT, 1 / POINT)
         page(Sheet(pen, sharp=True))
-    return out.getvalue()
 
 
 def measuring() -> Sheet:

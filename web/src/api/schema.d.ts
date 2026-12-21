@@ -4979,7 +4979,7 @@ export interface components {
              * @default pdf
              * @enum {string}
              */
-            format?: "png" | "pdf";
+            format?: "png" | "pdf" | "svg" | "jpeg" | "tiff";
             /**
              * Dpi
              * @default 300

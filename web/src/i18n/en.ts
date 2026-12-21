@@ -758,9 +758,22 @@ export const en = {
       format: "Format",
       formats: {
         pdf: { name: "PDF", use: "sharp lines and texts, for print and reports" },
-        png: { name: "PNG", use: "a picture, for slides and documents" },
+        png: { name: "PNG", use: "slides, documents and the clipboard" },
+        tiff: { name: "TIFF", use: "georeferenced for GIS when the main map is projected" },
+        jpeg: { name: "JPEG", use: "a smaller photo or satellite image" },
+        svg: { name: "SVG", use: "vector artwork for illustration programs" },
       },
       dpi: "Resolution",
+      custom: "Own resolution",
+      customDpi: "Resolution in dpi (50 to 1200)",
+      sizeHint: (w: number, h: number, size: string) =>
+        `${w} × ${h} pixels at this resolution · about ${size}`,
+      tooBig: "Choose a lower resolution. A page can have up to 200 million pixels.",
+      georef:
+        "The first map sets coordinates for the whole page. A map in degrees has no TIFF coordinates.",
+      copy: "Copy image",
+      copied: "Copied.",
+      noCopy: "The clipboard is unavailable. Save the PNG instead.",
       dpiPdf: "Resolution of pictures in it",
       fileTitle: "Title in the file properties",
       author: "Author",
