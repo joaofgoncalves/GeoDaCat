@@ -330,3 +330,64 @@ def test_relief_agrees_across_strips() -> None:
     whole = rgba(style, a, 100)
     split = np.vstack([rgba(style, a[:, :6], 100)[:-1], rgba(style, a[:, 4:], 100)[1:]])
     assert np.array_equal(whole, split)
+
+
+def test_classification_is_for_the_whole_column(scanned: tuple[TestClient, Path, Any]) -> None:
+    from geodacat.composer.model import Classification, VectorLayer
+
+    client, _, uids = scanned
+    uid = uids["parcelas"]
+    answer = client.get(f"/api/maps/classify/{uid}?field=nome&method=categories")
+    assert answer.status_code == 200, answer.text
+    by = Classification.model_validate(answer.json())
+    layer = VectorLayer(id="parcels", dataset=uid, style=VectorStyle(by=by))
+    layers = services(client).layers
+    made = layers.prepare(uid, lisbon(), layer=layer)
+    assert made.file, made.problem
+    shapes = paint.Shapes.load(made.file)
+    assert shapes.areas.values == [by.classes[0].value] == ["Região de Évora"]
+    by.classes[0].colour = "#112233"
+    assert layers.prepare(uid, lisbon(), layer=layer, still_wanted=lambda: False) is made
+    draw.png(lambda sheet: paint.vector(sheet, shapes, layer.style), 80, 60, 96)
+
+
+def test_categories_stay_with_their_values() -> None:
+    from geodacat.composer.classify import classify
+    from geodacat.extract.table import Table
+
+    ds, layer = memory_layer(["POINT (0 0)"] * 18)
+    for i, feature in enumerate(list(layer)):
+        feature.SetField("name", str(i % 14))
+        layer.SetFeature(feature)
+    by = classify(Table(ds, layer), "name", "categories", 5)
+    assert len(by.classes) == 12
+    assert by.other and paint.class_of(by, "13") == by.other
+    first = by.classes[0]
+    saved = first.colour
+    by.classes[1].visible = False
+    by.classes.reverse()
+    assert paint.class_of(by, "0") == first and first.colour == saved
+
+
+def test_breaks() -> None:
+    from geodacat.composer.breaks import breaks
+
+    assert breaks([1, 1, 2, 3, 200, 201], "natural", 2) == [3, 201]
+    assert breaks([1, 1, 1, 2, 3, 4], "quantiles", 2) == [1, 4]
+    assert breaks([0, 5, 20], "equal", 2) == [10, 20]
+    assert breaks([1, 5, 12, 19], "round", 4) == [5, 10, 15, 19]
+    assert len(breaks(list(range(6000)), "natural", 15)) == 9
+
+
+def test_symbols_and_patterns() -> None:
+    def page(sheet: draw.Sheet) -> None:
+        for i, name in enumerate(
+            ("circle", "square", "diamond", "triangle", "star", "hexagon", "plus", "cross")
+        ):
+            sheet.marks(np.array([[5 + 10 * i, 5]]), name, 6, "#ff0000", draw.Line())
+        for i, pattern in enumerate(("dots", "diagonal", "crosshatch")):
+            ring = np.array([[0, 10], [20, 10], [20, 25], [0, 25]]) + np.array([25 * i, 0])
+            sheet.areas([[ring]], None, draw.Line(), pattern)
+
+    assert draw.png(page, 80, 30, 96)
+    assert draw.pdf(page, 80, 30, "Test")

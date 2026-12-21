@@ -110,6 +110,13 @@ def page(dpi: float = 300) -> draw.Page:
                 sheet.text(place[0, 0] + 1.8, place[0, 1] - 1.2, name, Lettering(9, halo="#ffffff"))
             sheet.pen.translate(-left, -top)
         sheet.frame(MAP, Line("#1b2530", 0.3))
+        for i, shape in enumerate(
+            ("circle", "square", "diamond", "triangle", "star", "hexagon", "plus", "cross")
+        ):
+            sheet.marks(np.array([[50 + 6 * i, 128]]), shape, 3.8, "#257de0", Line(width=0.2))
+        for i, pattern in enumerate(("diagonal", "dots", "crosshatch")):
+            ring = np.array([[0, 125], [8, 125], [8, 131], [0, 131]]) + np.array([102 + 11 * i, 0])
+            sheet.areas([[ring]], "#c9dcef", Line(width=0.2), pattern, "#1757ac")
         sheet.text(10, 128, f"1 : {SCALE:,}".replace(",", "\u2009"), Lettering(9))
         sheet.text(200, 128, "Invented data. ETRS89 / Portugal TM06", Lettering(
             7, "#5b6773", italic=True, align="right"))  # fmt: skip

@@ -81,8 +81,15 @@ def layers_for(
         elif kind == "vector" or (kind == "cad" and row["format"] in DRAWN_DRAWINGS):
             colour = next((c for c in suggest.COLOURS if c not in used), suggest.COLOURS[0])
             used.add(colour)
-            made.append(VectorLayer(id=new_id(), dataset=row["uid"], name=name,
-                                    style=vector_style(colour)))  # fmt: skip
+            made.append(
+                VectorLayer(
+                    id=new_id(),
+                    dataset=row["uid"],
+                    name=name,
+                    geometry=suggest.geometry(row.get("geometry_type")),
+                    style=vector_style(colour),
+                )
+            )
         elif kind != "table":
             others.append(UUID(row["uid"]))
     for layer in made[:-1]:

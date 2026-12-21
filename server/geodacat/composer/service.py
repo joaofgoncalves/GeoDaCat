@@ -20,7 +20,7 @@ from pyproj import Transformer
 
 from geodacat.catalog.database import Catalogue
 from geodacat.composer import prepare
-from geodacat.composer.model import Layer, RasterLayer, RasterStyle
+from geodacat.composer.model import Layer, RasterLayer, RasterStyle, VectorLayer
 from geodacat.composer.prepare import Order
 from geodacat.crawl import jobs
 from geodacat.crawl.protection import temporary_folder
@@ -69,7 +69,9 @@ class Layers:
 
     def describe(self, uid: str, kind: str, **question: Any) -> dict[str, Any]:
         job = jobs.find_drawing(self.catalogue, uid)
-        if job is None or job.kind != kind:
+        if job is None or (
+            job.kind != kind and not (kind == "vector" and job.kind in VECTOR_KINDS)
+        ):
             return {}
         try:
             worker = self.free.get(timeout=PATIENCE)
@@ -116,6 +118,8 @@ class Layers:
             "kind": kind, "crs": job.crs, "frame": asdict(order.frame), "dpi": order.dpi,
             "part": order.part, "draft": order.draft,
         }  # fmt: skip
+        if isinstance(layer, VectorLayer) and layer.style.by:
+            task["field"] = layer.style.by.field
         style = layer.style if isinstance(layer, RasterLayer) else None
         if style and kind == "raster":
             task["bands"] = style.bands

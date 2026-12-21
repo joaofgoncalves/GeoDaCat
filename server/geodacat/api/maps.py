@@ -38,6 +38,22 @@ def palettes() -> list[colours.Palette]:
     return list(colours.PALETTES.values())
 
 
+@router.get("/classify/{uid}")
+def classify_layer(
+    uid: UUID,
+    layers: RunningLayers,
+    field: model.Name,
+    method: Literal["categories", "equal", "natural", "round", "quantiles"] = "natural",
+    steps: Annotated[int, Field(ge=2, le=9)] = 5,
+) -> model.Classification:
+    answer = layers.describe(
+        str(uid), "vector", do="classify", field=field, method=method, steps=steps
+    )
+    if not answer.get("by"):
+        raise Refused(answer.get("problem") or "This column cannot be read.")
+    return model.Classification.model_validate(answer["by"])
+
+
 class NewMap(BaseModel):
     name: str = Name
     document: MapDocument = MapDocument()

@@ -105,6 +105,7 @@ class Sheet:
 
     def __init__(self, pen: "cairo.Context[Any]", sharp: bool) -> None:
         self.pen = pen
+        self.patterns: dict[tuple[str, str], cairo.SurfacePattern] = {}
         self.sharp = sharp  # PDF and SVG keep lines and texts as such
         pen.set_font_options(options())
         pen.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -181,7 +182,12 @@ class Sheet:
         self._stroke(line)
 
     def areas(
-        self, shapes: Iterable[Sequence[Array]], fill: str | None, outline: Line | None = None
+        self,
+        shapes: Iterable[Sequence[Array]],
+        fill: str | None,
+        outline: Line | None = None,
+        pattern: str = "solid",
+        pattern_colour: str = "#1b2530",
     ) -> None:
         """Every shape is a list of rings. Rings inside another one are holes."""
         pen = self.pen
@@ -194,9 +200,84 @@ class Sheet:
             if fill:
                 pen.set_source_rgb(*rgb(fill))
                 pen.fill_preserve()
+            if pattern != "solid":
+                self.hatch(pattern, pattern_colour)
             if outline:
                 self._stroke(outline)
         pen.new_path()
+
+    def marks(
+        self, places: Array, shape: str, across: float, fill: str | None, outline: Line | None
+    ) -> None:
+        if shape == "circle":
+            self.circles(places, across, fill, outline)
+            return
+        if shape == "square":
+            unit = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)])
+        elif shape in ("cross", "plus"):
+            unit = np.array(
+                [
+                    (-0.3, -1),
+                    (0.3, -1),
+                    (0.3, -0.3),
+                    (1, -0.3),
+                    (1, 0.3),
+                    (0.3, 0.3),
+                    (0.3, 1),
+                    (-0.3, 1),
+                    (-0.3, 0.3),
+                    (-1, 0.3),
+                    (-1, -0.3),
+                    (-0.3, -0.3),
+                ]
+            )
+            if shape == "cross":
+                unit = unit @ np.array([[0.75, 0.75], [-0.75, 0.75]])
+        else:
+            count = {"diamond": 4, "triangle": 3, "star": 10, "hexagon": 6}[shape]
+            angles = np.arange(count) * 2 * math.pi / count
+            unit = np.column_stack([np.sin(angles), -np.cos(angles)])
+            if shape == "star":
+                unit[1::2] *= 0.45
+        self.areas(([place + unit * across / 2] for place in places), fill, outline)
+
+    def hatch(self, pattern: str, colour: str) -> None:
+        """A repeating vector tile in page millimetres, clipped to the current path."""
+        key = pattern, colour
+        if key in self.patterns:
+            self.pen.set_source(self.patterns[key])
+            self.pen.fill_preserve()
+            return
+        # On pixel surfaces Cairo otherwise rasterises a recording at a slightly
+        # different origin in each strip. Anchor the repeat to a fixed-size tile.
+        tile: cairo.Surface
+        if self.sharp:
+            tile = cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, cairo.Rectangle(0, 0, 3, 3))
+        else:
+            tile = cairo.ImageSurface(cairo.FORMAT_ARGB32, 96, 96)
+        ctx = cairo.Context(tile)
+        if not self.sharp:
+            ctx.scale(32, 32)
+        ctx.set_source_rgb(*rgb(colour))
+        ctx.set_line_width(0.22)
+        if pattern == "dots":
+            ctx.arc(1.5, 1.5, 0.36, 0, 2 * math.pi)
+            ctx.fill()
+        else:
+            ctx.move_to(-1, 4)
+            ctx.line_to(4, -1)
+            if pattern == "crosshatch":
+                ctx.move_to(-1, -1)
+                ctx.line_to(4, 4)
+            ctx.stroke()
+        source = cairo.SurfacePattern(tile)
+        source.set_extend(cairo.EXTEND_REPEAT)
+        if not self.sharp:
+            source.set_matrix(cairo.Matrix(32, 0, 0, 32))
+            source.set_filter(cairo.FILTER_BEST)
+        self.patterns[key] = source
+        self.pen.set_source(source)
+        self.pen.fill_preserve()
 
     def circles(
         self, places: Array, across: float, fill: str | None, outline: Line | None = None

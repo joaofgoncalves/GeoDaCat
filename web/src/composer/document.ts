@@ -108,9 +108,14 @@ export function colourLayer(doc: MapDocument, id: string, colour: string): MapDo
   }
   const { style } = layer;
   const next: VectorStyle = {
+    ...style,
     point: { ...style.point, fill: colour },
     line: { ...style.line, colour },
-    area: { fill: lighter(colour), outline: { ...(style.area.outline ?? defaultLine), colour } },
+    area: {
+      ...style.area,
+      fill: lighter(colour),
+      outline: { ...(style.area.outline ?? defaultLine), colour },
+    },
   };
   return changeLayer(doc, id, { style: next });
 }

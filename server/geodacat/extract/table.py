@@ -208,6 +208,11 @@ class Table:
 
     # ---------- one column, one shape ----------
 
+    def values(self, column: int) -> Iterator[Any]:
+        """Whole column for classifying a map once, including features outside the frame."""
+        for feature in self._scan([column]):
+            yield feature.GetField(column)
+
     def summary(self, column: int) -> dict[str, Any]:
         if not 0 <= column < len(self.fields):
             raise NoTable("This column is no longer in the table.")

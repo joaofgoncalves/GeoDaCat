@@ -3684,6 +3684,88 @@
         }
       }
     },
+    "/api/maps/classify/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Classify Layer",
+        "operationId": "classify_layer_api_maps_classify__uid__get",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Field"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "categories",
+                "equal",
+                "natural",
+                "round",
+                "quantiles"
+              ],
+              "type": "string",
+              "default": "natural",
+              "title": "Method"
+            }
+          },
+          {
+            "name": "steps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 2,
+              "default": 5,
+              "title": "Steps"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Classification"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/draw/frame": {
       "post": {
         "tags": [
@@ -4394,6 +4476,23 @@
       },
       "AreaLook": {
         "properties": {
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "solid",
+              "diagonal",
+              "crosshatch",
+              "dots"
+            ],
+            "title": "Pattern",
+            "default": "solid"
+          },
+          "pattern_colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Pattern Colour",
+            "default": "#1b2530"
+          },
           "fill": {
             "anyOf": [
               {
@@ -4676,6 +4775,38 @@
           "north"
         ],
         "title": "BoxArea"
+      },
+      "Category": {
+        "properties": {
+          "value": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Value"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "colour"
+        ],
+        "title": "Category"
       },
       "Cell": {
         "properties": {
@@ -5081,6 +5212,62 @@
           "share"
         ],
         "title": "ClassShare"
+      },
+      "Classification": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Field"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "categories",
+              "equal",
+              "natural",
+              "round",
+              "quantiles"
+            ],
+            "title": "Method",
+            "default": "categories"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/Category"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Classes"
+          },
+          "edges": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "maxItems": 9,
+            "title": "Edges",
+            "default": []
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Category"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "classes"
+        ],
+        "title": "Classification"
       },
       "Column": {
         "properties": {
@@ -6695,6 +6882,8 @@
           "style": {
             "$ref": "#/components/schemas/AreaLook",
             "default": {
+              "pattern": "solid",
+              "pattern_colour": "#1b2530",
               "outline": {
                 "casing_width": 0.25,
                 "colour": "#2f66cf",
@@ -9143,6 +9332,21 @@
       },
       "PointLook": {
         "properties": {
+          "shape": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "square",
+              "diamond",
+              "triangle",
+              "star",
+              "hexagon",
+              "plus",
+              "cross"
+            ],
+            "title": "Shape",
+            "default": "circle"
+          },
           "size": {
             "type": "number",
             "maximum": 20.0,
@@ -11594,6 +11798,17 @@
             "title": "In Legend",
             "default": true
           },
+          "geometry": {
+            "type": "string",
+            "enum": [
+              "point",
+              "line",
+              "area",
+              "mixed"
+            ],
+            "title": "Geometry",
+            "default": "mixed"
+          },
           "kind": {
             "type": "string",
             "const": "vector",
@@ -11616,6 +11831,7 @@
                   "dash": "solid",
                   "width": 0.2
                 },
+                "shape": "circle",
                 "size": 2.0
               },
               "line": {
@@ -11631,7 +11847,9 @@
                   "colour": "#2f66cf",
                   "dash": "solid",
                   "width": 0.2
-                }
+                },
+                "pattern": "solid",
+                "pattern_colour": "#1b2530"
               }
             }
           }
@@ -11646,9 +11864,20 @@
       },
       "VectorStyle": {
         "properties": {
+          "by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Classification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "point": {
             "$ref": "#/components/schemas/PointLook",
             "default": {
+              "shape": "circle",
               "size": 2.0,
               "fill": "#2f66cf",
               "outline": {
@@ -11671,6 +11900,8 @@
           "area": {
             "$ref": "#/components/schemas/AreaLook",
             "default": {
+              "pattern": "solid",
+              "pattern_colour": "#1b2530",
               "fill": "#c9dcef",
               "outline": {
                 "casing_width": 0.25,

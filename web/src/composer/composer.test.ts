@@ -29,6 +29,7 @@ const doc: MapDocument = {
     {
       id: "a",
       kind: "vector",
+      geometry: "line",
       dataset: "u1",
       name: "Roads",
       visible: true,
@@ -36,9 +37,10 @@ const doc: MapDocument = {
       blend: "normal",
       in_legend: true,
       style: {
-        point: { size: 2, fill: "#2f66cf", outline: null },
+        by: null,
+        point: { shape: "circle", size: 2, fill: "#2f66cf", outline: null },
         line,
-        area: { fill: "#c9dcef", outline: line },
+        area: { pattern: "solid", pattern_colour: "#1b2530", fill: "#c9dcef", outline: line },
       },
     },
     {

@@ -113,19 +113,49 @@ class LineLook(Part):
 
 
 class PointLook(Part):
+    shape: Literal[
+        "circle", "square", "diamond", "triangle", "star", "hexagon", "plus", "cross"
+    ] = "circle"
     size: Width = 2  # across
     fill: Colour | None = "#2f66cf"
     outline: LineLook | None = LineLook(colour="#ffffff", width=0.2)
 
 
 class AreaLook(Part):
+    pattern: Literal["solid", "diagonal", "crosshatch", "dots"] = "solid"
+    pattern_colour: Colour = INK
     fill: Colour | None = "#c9dcef"
     outline: LineLook | None = LineLook(colour="#2f66cf", width=0.2)
+
+
+class Category(Part):
+    value: str = Field(max_length=1024)
+    name: Name = ""
+    colour: Colour
+    visible: bool = True
+
+
+class Classification(Part):
+    field: Name
+    method: Literal["categories", "equal", "natural", "round", "quantiles"] = "categories"
+    classes: list[Category] = Field(min_length=1, max_length=12)
+    edges: list[FiniteFloat] = Field(default=[], max_length=9)
+    other: Category | None = None
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        if self.method == "categories":
+            if self.edges or len({s.value for s in self.classes}) != len(self.classes):
+                raise ValueError("Choose distinct categories.")
+        elif len(self.edges) != len(self.classes) or self.edges != sorted(set(self.edges)):
+            raise ValueError("Choose increasing step limits.")
+        return self
 
 
 class VectorStyle(Part):
     """One look for each kind of shape, because a layer may hold several."""
 
+    by: Classification | None = None
     point: PointLook = PointLook()
     line: LineLook = LineLook(colour="#2f66cf", width=0.4)
     area: AreaLook = AreaLook()
@@ -186,6 +216,7 @@ class RasterLayer(AnyLayer):
 
 
 class VectorLayer(AnyLayer):
+    geometry: Literal["point", "line", "area", "mixed"] = "mixed"
     kind: Literal["vector"] = "vector"
     dataset: UUID
     style: VectorStyle = VectorStyle()

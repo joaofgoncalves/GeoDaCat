@@ -1,8 +1,11 @@
 """Draws prepared layers on a sheet, in the millimetres of their frame."""
 
-from collections.abc import Iterator
+import math
+from bisect import bisect_left
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +13,15 @@ import numpy as np
 from numpy.typing import NDArray
 
 from geodacat.composer import draw, rasters
-from geodacat.composer.model import AreaLook, LineLook, PointLook, RasterStyle, VectorStyle
+from geodacat.composer.model import (
+    AreaLook,
+    Category,
+    Classification,
+    LineLook,
+    PointLook,
+    RasterStyle,
+    VectorStyle,
+)
 
 Array = NDArray[Any]
 
@@ -23,6 +34,7 @@ class Kind:
     starts: Array
     shapes: Array
     fids: Array
+    values: list[str]
 
     def __len__(self) -> int:
         return len(self.shapes) - 1
@@ -32,6 +44,12 @@ class Kind:
         pieces = np.split(self.xy, self.starts[1:-1])
         for first, last in zip(self.shapes[:-1], self.shapes[1:], strict=True):
             yield pieces[first:last]
+
+
+def strings(data: Any, name: str) -> list[str]:
+    blob = data[f"{name}_values"].tobytes()
+    offsets = data[f"{name}_offsets"]
+    return [blob[a:b].decode("utf8") for a, b in pairwise(offsets)]
 
 
 @dataclass(frozen=True)
@@ -44,8 +62,16 @@ class Shapes:
     @lru_cache(maxsize=32)  # the files never change: their names come from what they hold
     def load(cls, file: Path) -> "Shapes":
         with np.load(file) as data:
-            kinds = [Kind(*(data[f"{name}_{part}"] for part in ("xy", "starts", "shapes", "fids")))
-                     for name in ("point", "line", "area")]  # fmt: skip
+            kinds = [
+                Kind(
+                    data[f"{name}_xy"],
+                    data[f"{name}_starts"],
+                    data[f"{name}_shapes"],
+                    data[f"{name}_fids"],
+                    strings(data, name),
+                )
+                for name in ("point", "line", "area")
+            ]
         return cls(*kinds)
 
     def __len__(self) -> int:
@@ -56,24 +82,76 @@ def line_of(look: LineLook) -> draw.Line:
     return draw.Line(look.colour, look.width, look.dash, look.casing, look.casing_width)
 
 
+def class_of(by: Classification, value: str) -> Category | None:
+    if by.method == "categories":
+        return next((s for s in by.classes if s.value == value), by.other)
+    try:
+        number = float(value)
+    except ValueError:
+        return by.other
+    if not math.isfinite(number):
+        return by.other
+    return by.classes[min(bisect_left(by.edges, number), len(by.edges) - 1)]
+
+
+def symbol(style: VectorStyle, colour: str) -> VectorStyle:
+    return style.model_copy(
+        update={
+            "area": style.area.model_copy(update={"fill": colour}),
+            "point": style.point.model_copy(update={"fill": colour}),
+            "line": style.line.model_copy(update={"colour": colour}),
+        }
+    )
+
+
 def vector(sheet: draw.Sheet, shapes: Shapes, style: VectorStyle) -> None:
+    by = style.by
+    if not by:
+        plain(sheet, shapes, style)
+        return
+    for name, kind in (("area", shapes.areas), ("line", shapes.lines), ("point", shapes.points)):
+        groups: dict[str, list[list[Array]]] = {}
+        for value, parts in zip(kind.values, kind.each(), strict=True):
+            entry = class_of(by, value)
+            if entry and entry.visible:
+                groups.setdefault(entry.colour, []).append(parts)
+        for colour, pieces in groups.items():
+            current = symbol(style, colour)
+            if name == "area":
+                areas(sheet, pieces, current.area)
+            elif name == "line":
+                sheet.lines((p for group in pieces for p in group), line_of(current.line))
+            else:
+                marks(sheet, np.vstack([p for group in pieces for p in group]), current.point)
+
+
+def areas(sheet: draw.Sheet, parts: Iterable[Sequence[Array]], look: AreaLook) -> None:
+    sheet.areas(
+        parts,
+        look.fill,
+        line_of(look.outline) if look.outline else None,
+        look.pattern,
+        look.pattern_colour,
+    )
+
+
+def marks(sheet: draw.Sheet, xy: Array, look: PointLook) -> None:
+    sheet.marks(
+        xy, look.shape, look.size, look.fill, line_of(look.outline) if look.outline else None
+    )
+
+
+def plain(sheet: draw.Sheet, shapes: Shapes, style: VectorStyle) -> None:
     """Areas below lines below points, as on every map."""
     area = style.area
-    sheet.areas(shapes.areas.each(), area.fill, line_of(area.outline) if area.outline else None)
+    areas(sheet, shapes.areas.each(), area)
     lines = (part for parts in shapes.lines.each() for part in parts)
     sheet.lines(lines, line_of(style.line))
-    points(sheet, shapes.points, style.point)
-
-
-def points(sheet: draw.Sheet, shapes: Kind, look: PointLook) -> None:
-    outline = line_of(look.outline) if look.outline else None
-    sheet.circles(shapes.xy, look.size, look.fill, outline)
+    marks(sheet, shapes.points.xy, style.point)
 
 
 def outlines(sheet: draw.Sheet, shapes: Shapes, look: AreaLook) -> None:
-    """Footprints: areas only."""
-    outline = line_of(look.outline) if look.outline else None
-    sheet.areas(shapes.areas.each(), look.fill, outline)
+    areas(sheet, shapes.areas.each(), look)
 
 
 def raster(

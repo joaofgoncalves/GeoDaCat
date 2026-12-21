@@ -136,7 +136,9 @@ def raster(view: View, order: Order, out: str) -> dict[str, Any]:
 # ---------- vectors ----------
 
 
-def vector(layer: Any, crs: str | None, order: Order, out: str) -> dict[str, Any]:
+def vector(
+    layer: Any, crs: str | None, order: Order, out: str, field: str | None = None
+) -> dict[str, Any]:
     """Writes the shapes in the frame as arrays of millimetres from its top left corner."""
     frame = order.frame
     srs = layer.GetSpatialRef()
@@ -156,10 +158,11 @@ def vector(layer: Any, crs: str | None, order: Order, out: str) -> dict[str, Any
     started, partial, total = time.monotonic(), False, 0
     found: list[Any] = []
     fids: list[Any] = []
+    values: list[Array] = []
     if all(map(math.isfinite, look)):
         layer.SetSpatialFilterRect(*look)
     try:
-        for numbers, shapes in batches(layer):
+        for numbers, shapes, batch in batches(layer, [field] if field else []):
             shapes = shapely.transform(shapes, lambda xy: np.column_stack(
                 to_map.transform(xy[:, 0], xy[:, 1])))  # fmt: skip
             shapes = shapely.clip_by_rect(shapes, *wide)
@@ -169,6 +172,8 @@ def vector(layer: Any, crs: str | None, order: Order, out: str) -> dict[str, Any
             keep = ~shapely.is_empty(shapes) & np.isfinite(shapely.bounds(shapes)).all(axis=1)
             found.append(shapes[keep])
             fids.append(numbers[keep])
+            if field:
+                values.append(batch[field][keep])
             total += int(keep.sum())
             # One more than the draft may hold shows that something is left out.
             if most and (total > most or time.monotonic() - started > DRAFT_SECONDS):
@@ -183,24 +188,42 @@ def vector(layer: Any, crs: str | None, order: Order, out: str) -> dict[str, Any
         shapes, numbers = shapes[:most], numbers[:most]
     # Millimetres from the top left corner, with y downwards as on paper.
     shapes = shapely.transform(shapes, lambda xy: (xy - (west, north)) / (across, -down))
-    save(out, shapes, numbers)
+    save(out, shapes, numbers, np.concatenate(values)[:most] if values else None)
     return {"status": "read", "count": len(shapes), "partial": partial}
 
 
-def save(out: str | Path, shapes: Array, numbers: Array) -> None:
-    np.savez(out, **arrays(shapes, numbers))  # type: ignore[arg-type]  # names, not options
+def save(out: str | Path, shapes: Array, numbers: Array, values: Array | None = None) -> None:
+    np.savez(out, **arrays(shapes, numbers, values))  # type: ignore[arg-type]  # names, not options
 
 
-def batches(layer: Any) -> Iterator[tuple[Array, Array]]:
+def text_of(value: Any) -> str:
+    if value is None or value is np.ma.masked:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf8", "replace")[:1024]
+    return str(value)[:1024]
+
+
+def batches(layer: Any, fields: list[str]) -> Iterator[tuple[Array, Array, dict[str, Array]]]:
     """Feature ids and shapes, flat and without curves. Fast where GDAL can hand over columns."""
     definition = layer.GetLayerDefn()
     names = [definition.GetFieldDefn(i).GetName() for i in range(definition.GetFieldCount())]
     try:
-        layer.SetIgnoredFields(names)
+        if not set(fields) <= set(names):
+            raise NotDrawable("A column used by this layer is missing.")
+        for field in fields:
+            item = definition.GetFieldDefn(names.index(field))
+            if (
+                item.GetType() not in (ogr.OFTString, ogr.OFTInteger, ogr.OFTInteger64, ogr.OFTReal)
+                or item.GetSubType()
+            ):
+                yield from one_by_one(layer, fields)
+                return
+        layer.SetIgnoredFields([n for n in names if n not in fields])
         stream = layer.GetArrowStreamAsNumPy(["INCLUDE_FID=YES", f"MAX_FEATURES_IN_BATCH={BATCH}"])
     except (RuntimeError, AttributeError):
         layer.SetIgnoredFields([])
-        yield from one_by_one(layer)
+        yield from one_by_one(layer, fields)
         return
     try:
         fid = layer.GetFIDColumn() or "OGC_FID"
@@ -211,24 +234,39 @@ def batches(layer: Any) -> Iterator[tuple[Array, Array]]:
             wkb = batch[column]
             if wkb.dtype.kind == "V":  # all of the same length
                 wkb = np.array([bytes(one) for one in wkb], dtype=object)
-            yield np.asarray(batch[fid], dtype=np.int64), from_wkb(wkb)
+            attrs = {
+                name: np.asarray([text_of(v) for v in batch[name]], dtype=object) for name in fields
+            }
+            yield np.asarray(batch[fid], dtype=np.int64), from_wkb(wkb), attrs
     finally:
         del stream
         layer.SetIgnoredFields([])
 
 
-def one_by_one(layer: Any) -> Iterator[tuple[Array, Array]]:
+def one_by_one(layer: Any, fields: list[str]) -> Iterator[tuple[Array, Array, dict[str, Array]]]:
     layer.ResetReading()
     numbers, wkb = [], []
+    attrs: dict[str, list[str]] = {name: [] for name in fields}
     for feature in iter(layer.GetNextFeature, None):
         shape = feature.GetGeometryRef()
         numbers.append(feature.GetFID())
+        for name in fields:
+            attrs[name].append(text_of(feature.GetField(name)))
         wkb.append(bytes(shape.ExportToIsoWkb()) if shape is not None else None)
         if len(wkb) == BATCH:
-            yield np.asarray(numbers, dtype=np.int64), from_wkb(np.array(wkb, dtype=object))
+            yield (
+                np.asarray(numbers, dtype=np.int64),
+                from_wkb(np.array(wkb, dtype=object)),
+                {k: np.asarray(v, dtype=object) for k, v in attrs.items()},
+            )
             numbers, wkb = [], []
+            attrs = {name: [] for name in fields}
     if wkb:
-        yield np.asarray(numbers, dtype=np.int64), from_wkb(np.array(wkb, dtype=object))
+        yield (
+            np.asarray(numbers, dtype=np.int64),
+            from_wkb(np.array(wkb, dtype=object)),
+            {k: np.asarray(v, dtype=object) for k, v in attrs.items()},
+        )
 
 
 def from_wkb(wkb: Array) -> Array:
@@ -250,7 +288,7 @@ def linear(wkb: bytes | None) -> Any:
         return shapely.from_wkb(bytes(shape.ExportToIsoWkb()), on_invalid="ignore")
 
 
-def arrays(shapes: Array, numbers: Array) -> dict[str, Array]:
+def arrays(shapes: Array, numbers: Array, values: Array | None = None) -> dict[str, Array]:
     """Points, lines and areas, each in four arrays, for example for areas:
 
     `area_xy`: all coordinates; `area_starts`: where each ring begins in them; `area_shapes`:
@@ -272,5 +310,9 @@ def arrays(shapes: Array, numbers: Array) -> dict[str, Array]:
         found[f"{name}_xy"] = xy.astype(np.float32)
         found[f"{name}_starts"] = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
         found[f"{name}_shapes"] = np.append(firsts, len(pieces)).astype(np.int64)
+        chosen_values = values[whose[firsts]] if values is not None else []
+        encoded = [v.encode("utf8") for v in chosen_values]
+        found[f"{name}_values"] = np.frombuffer(b"".join(encoded), dtype=np.uint8)
+        found[f"{name}_offsets"] = np.cumsum([0, *map(len, encoded)], dtype=np.int64)
         found[f"{name}_fids"] = numbers[whose[firsts]].astype(np.int64)
     return found

@@ -13,6 +13,7 @@ from typing import Any
 import shapely
 
 from geodacat.composer import prepare, suggest
+from geodacat.composer.classify import classify
 from geodacat.composer.model import RasterStyle
 from geodacat.crawl.protection import (
     crash_quietly,
@@ -192,11 +193,14 @@ def prepared(task: Task) -> dict[str, Any]:
                 viewed(task), order, task["out"], RasterStyle.model_validate(task["style"])
             )
         return prepare.raster(viewed(task), order, task["out"])
-    return prepare.vector(tabled(task).layer, task["crs"], order, task["out"])
+    return prepare.vector(tabled(task).layer, task["crs"], order, task["out"], task.get("field"))
 
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "classify":
+            by = classify(tabled(task), task["field"], task["method"], task["steps"])
+            return {"status": "read", "by": by.model_dump()}
         if task["do"] == "first_look":
             style = suggest.first(viewed(task), task["name"])
             return {"status": "read", "style": style.model_dump() if style else None}

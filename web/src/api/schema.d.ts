@@ -1327,6 +1327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/classify/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Classify Layer */
+        get: operations["classify_layer_api_maps_classify__uid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/draw/frame": {
         parameters: {
             query?: never;
@@ -1566,6 +1583,17 @@ export interface components {
         /** AreaLook */
         AreaLook: {
             /**
+             * Pattern
+             * @default solid
+             * @enum {string}
+             */
+            pattern?: "solid" | "diagonal" | "crosshatch" | "dots";
+            /**
+             * Pattern Colour
+             * @default #1b2530
+             */
+            pattern_colour?: string;
+            /**
              * Fill
              * @default #c9dcef
              */
@@ -1677,6 +1705,23 @@ export interface components {
             east: number;
             /** North */
             north: number;
+        };
+        /** Category */
+        Category: {
+            /** Value */
+            value: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /** Colour */
+            colour: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
         };
         /**
          * Cell
@@ -1844,6 +1889,25 @@ export interface components {
             colour: number[];
             /** Share */
             share: number;
+        };
+        /** Classification */
+        Classification: {
+            /** Field */
+            field: string;
+            /**
+             * Method
+             * @default categories
+             * @enum {string}
+             */
+            method?: "categories" | "equal" | "natural" | "round" | "quantiles";
+            /** Classes */
+            classes: components["schemas"]["Category"][];
+            /**
+             * Edges
+             * @default []
+             */
+            edges?: number[];
+            other?: components["schemas"]["Category"] | null;
         };
         /** Column */
         Column: {
@@ -2373,6 +2437,8 @@ export interface components {
             datasets: string[];
             /**
              * @default {
+             *       "pattern": "solid",
+             *       "pattern_colour": "#1b2530",
              *       "outline": {
              *         "casing_width": 0.25,
              *         "colour": "#2f66cf",
@@ -3288,6 +3354,12 @@ export interface components {
         };
         /** PointLook */
         PointLook: {
+            /**
+             * Shape
+             * @default circle
+             * @enum {string}
+             */
+            shape?: "circle" | "square" | "diamond" | "triangle" | "star" | "hexagon" | "plus" | "cross";
             /**
              * Size
              * @default 2
@@ -4280,6 +4352,12 @@ export interface components {
              */
             in_legend?: boolean;
             /**
+             * Geometry
+             * @default mixed
+             * @enum {string}
+             */
+            geometry?: "point" | "line" | "area" | "mixed";
+            /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
@@ -4299,6 +4377,7 @@ export interface components {
              *           "dash": "solid",
              *           "width": 0.2
              *         },
+             *         "shape": "circle",
              *         "size": 2
              *       },
              *       "line": {
@@ -4314,7 +4393,9 @@ export interface components {
              *           "colour": "#2f66cf",
              *           "dash": "solid",
              *           "width": 0.2
-             *         }
+             *         },
+             *         "pattern": "solid",
+             *         "pattern_colour": "#1b2530"
              *       }
              *     }
              */
@@ -4325,8 +4406,10 @@ export interface components {
          * @description One look for each kind of shape, because a layer may hold several.
          */
         VectorStyle: {
+            by?: components["schemas"]["Classification"] | null;
             /**
              * @default {
+             *       "shape": "circle",
              *       "size": 2,
              *       "fill": "#2f66cf",
              *       "outline": {
@@ -4349,6 +4432,8 @@ export interface components {
             line?: components["schemas"]["LineLook"];
             /**
              * @default {
+             *       "pattern": "solid",
+             *       "pattern_colour": "#1b2530",
              *       "fill": "#c9dcef",
              *       "outline": {
              *         "casing_width": 0.25,
@@ -6959,6 +7044,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Palette"][];
+                };
+            };
+        };
+    };
+    classify_layer_api_maps_classify__uid__get: {
+        parameters: {
+            query: {
+                field: string;
+                method?: "categories" | "equal" | "natural" | "round" | "quantiles";
+                steps?: number;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Classification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
