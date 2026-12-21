@@ -4,7 +4,7 @@ to them at a round scale, title, scale bar and north arrow in their places."""
 import math
 import sqlite3
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import shapely
@@ -174,3 +174,120 @@ def added(
     if len(layers) > MOST_LAYERS:
         raise Refused(f"A map can show at most {MOST_LAYERS} layers.")
     return document.model_copy(update={"layers": layers})
+
+
+Preset = Literal["map", "strip", "column", "boxes", "two", "four"]
+
+
+def arrange(document: MapDocument, preset: Preset) -> MapDocument:
+    """Replace the page furniture in one undoable step. Keep layer styles and the main view."""
+    from geodacat.composer import model as m
+
+    page = document.page
+    w, h = page.width - 2 * page.margin, page.height - 2 * page.margin
+    count = {"two": 2, "four": 4}.get(preset, 1)
+    cols, rows = min(2, count), 2 if count == 4 else 1
+    gap = min(4, w / 12, h / 12)
+    head = min(12, h * 0.14) if preset in ("strip", "column", "two", "four") else 0
+    foot = min(18, h * 0.19) if preset in ("strip", "column", "two", "four") else 0
+    side = min(60, w * 0.32) if preset == "column" else 0
+    width = (w - side - gap * (cols - 1)) / cols
+    height = (h - head - foot - gap * (rows - 1)) / rows
+    source = document.frames[0] if document.frames else None
+    ids = {layer.id for layer in document.layers}
+
+    def unique(key: str) -> str:
+        while key in ids:
+            key += "_"
+        ids.add(key)
+        return key
+
+    panels = []
+    for number in range(count):
+        bottom = number >= 2
+        box = m.MapBox(
+            anchor=("bottom-right" if number % 2 else "bottom-left")
+            if bottom
+            else ("top-right" if number % 2 else "top-left"),
+            dy=foot if bottom else head,
+            width=width,
+            height=height,
+        )
+        panels.append(
+            m.MapFrame(
+                id=unique("main" if not number else f"map{number + 1}"),
+                box=box,
+                centre=source.centre if source else WORLD[0],
+                scale=source.scale if source else WORLD[1],
+                crs=source.crs if source else None,
+            )
+        )
+    elements: list[m.Element] = []
+    key = panels[0].id
+    overlay = preset == "boxes"
+    pad = gap if overlay else 0
+    if preset != "map" and min(w, h) >= 30:
+        title = next(
+            (
+                e.text
+                for e in document.elements
+                if isinstance(e, m.TextElement) and e.kind == "title"
+            ),
+            document.layers[0].name if document.layers else "Map",
+        )
+        elements.append(
+            m.TextElement(
+                id=unique("title"),
+                kind="title",
+                text=title,
+                bold=True,
+                size=11 if w < 120 else 16,
+                panel=overlay,
+                box=m.Box(
+                    dx=pad, dy=pad, width=w - 2 * pad, height=(head or min(12, h * 0.2)) * 0.9
+                ),
+            )
+        )
+        elements.append(
+            m.NorthArrow(
+                id=unique("north"),
+                frame=key,
+                panel=overlay,
+                box=m.Box(
+                    anchor="bottom-right",
+                    dx=pad,
+                    dy=pad,
+                    height=min(12, foot * 0.85 if foot else h * 0.22),
+                ),
+            )
+        )
+        if w >= 60 and h >= 50:
+            elements.append(
+                m.ScaleBar(
+                    id=unique("scale_bar"),
+                    frame=key,
+                    panel=overlay,
+                    size=6 if w < 95 else 8,
+                    box=m.Box(anchor="bottom-left", dx=pad, dy=pad, width=min(40, w * 0.32)),
+                )
+            )
+        if preset == "strip" and w >= 130:
+            elements.append(m.ScaleText(id=unique("scale"), frame=key, box=m.Box(anchor="bottom")))
+        if preset in ("boxes", "column", "two", "four"):
+            top = (head or min(12, h * 0.2)) + pad + 1
+            elements.append(
+                m.Legend(
+                    id=unique("legend"),
+                    size=7 if w < 130 else 8,
+                    box=m.Box(
+                        anchor="top-right",
+                        dx=pad,
+                        dy=top,
+                        width=(side - gap if side else min(60, w * 0.36)),
+                        height=h - top - (foot or h * 0.25) - pad,
+                    ),
+                )
+            )
+    return m.MapDocument(
+        page=page, font=document.font, layers=document.layers, frames=panels, elements=elements
+    )

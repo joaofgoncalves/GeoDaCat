@@ -10,11 +10,13 @@ from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import (
     Box,
+    Element,
     FootprintLayer,
     Layer,
     MapDocument,
     MapFrame,
     PageSetup,
+    ScaleBar,
     VectorLayer,
 )
 from geodacat.composer.service import Prepared
@@ -72,6 +74,39 @@ class Layout:
     drawn: dict[str, Drawn]  # elements only
 
 
+def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
+    """Keep automatic text and legends within the available space. Never rescale a ruler."""
+    box = element.box
+    w = page.width - 2 * page.margin
+    h = page.height - 2 * page.margin
+    pad = 1.5 if element.panel else 0.0
+    if isinstance(element, ScaleBar):
+        factor = 1.0
+    else:
+        width = min(w, box.width or w)
+        height = min(h, box.height or h)
+        pad = min(pad, width / 5, height / 5)
+        factor = min(
+            1.0,
+            (width - 2 * pad) / max(0.001, picture.width),
+            (height - 2 * pad) / max(0.001, picture.height),
+        )
+    if factor == 1 and not pad:
+        return picture
+    wide, high = picture.width * factor + 2 * pad, picture.height * factor + 2 * pad
+
+    def paint_box(sheet: Sheet) -> None:
+        if pad:
+            sheet.fill((0, 0, wide, high), "#ffffff")
+        sheet.pen.save()
+        sheet.pen.translate(pad, pad)
+        sheet.pen.scale(factor, factor)
+        picture.paint(sheet)
+        sheet.pen.restore()
+
+    return Drawn(wide, high, paint_box)
+
+
 def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
     found = {one.id: frame_of(one, systems) for one in document.frames}
     placed = {one.id: place(one.box, one.box.width, one.box.height, document.page)
@@ -81,6 +116,7 @@ def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
     for element in document.elements:
         picture = drawn(element, document.font, found, sheet, document.layers)
         if picture is not None:
+            picture = bounded(picture, element, document.page)
             pictures[element.id] = picture
             placed[element.id] = place(element.box, picture.width, picture.height, document.page)
     return Layout(found, placed, pictures)

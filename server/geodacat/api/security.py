@@ -21,7 +21,7 @@ SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 QUESTIONS = frozenset({
     "/api/search", "/api/search/map", "/api/search/uids", "/api/search/overview", "/api/lists",
     "/api/areas", "/stac/search", "/api/maps/draw/frame", "/api/maps/draw/page", "/api/maps/fit",
-    "/api/maps/export",
+    "/api/maps/export", "/api/maps/template",
 })  # fmt: skip
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 

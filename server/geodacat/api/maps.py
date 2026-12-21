@@ -145,6 +145,15 @@ class PageRequest(BaseModel):
     document: MapDocument
 
 
+class TemplateRequest(PageRequest):
+    preset: templates.Preset
+
+
+@router.post("/template")
+def apply_template(wanted: TemplateRequest) -> MapDocument:
+    return templates.arrange(wanted.document, wanted.preset)
+
+
 class PlacedPart(BaseModel):
     id: str
     x: float

@@ -232,7 +232,7 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
   while (taken.has(`e${number}`)) number += 1;
   const id = `e${number}`;
   const frame = doc.frames[0]?.id ?? "";
-  const common = { id, visible: true, colour: INK };
+  const common = { id, panel: false, visible: true, colour: INK };
   const made: Element | null =
     kind === "title" || kind === "text"
       ? {

@@ -222,6 +222,11 @@ def page_of(*uids: str, **parts: Any) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def test_template(table: Table) -> None:
+    doc = table.send("POST", "maps/template", body={"document": page_of(), "preset": "two"})
+    assert len(doc["frames"]) == 2 and doc["frames"][0]["box"]["width"] == 88
+
+
 def test_a_page_is_laid_out_with_drawings_of_its_parts(table: Table) -> None:
     layout = table.send("POST", "maps/draw/page", body={"document": page_of()})
     (frame,) = layout["frames"]

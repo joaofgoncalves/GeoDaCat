@@ -76,6 +76,7 @@ const doc: MapDocument = {
     {
       id: "n",
       kind: "north_arrow",
+      panel: false,
       frame: "main",
       colour: "#1b2530",
       visible: true,

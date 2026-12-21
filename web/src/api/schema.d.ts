@@ -1378,6 +1378,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Template */
+        post: operations["apply_template_api_maps_template_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/draw/frame": {
         parameters: {
             query?: never;
@@ -2736,6 +2753,11 @@ export interface components {
         };
         /** Legend */
         Legend: {
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
             /** Id */
             id: string;
             /**
@@ -3233,6 +3255,11 @@ export interface components {
         };
         /** NorthArrow */
         NorthArrow: {
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
             /** Id */
             id: string;
             /**
@@ -3820,6 +3847,11 @@ export interface components {
         };
         /** ScaleBar */
         ScaleBar: {
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
             /** Id */
             id: string;
             /**
@@ -3858,6 +3890,11 @@ export interface components {
          * @description `1 : 25 000`
          */
         ScaleText: {
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
             /** Id */
             id: string;
             /**
@@ -4289,8 +4326,22 @@ export interface components {
              */
             remove?: string[];
         };
+        /** TemplateRequest */
+        TemplateRequest: {
+            document: components["schemas"]["MapDocument"];
+            /**
+             * Preset
+             * @enum {string}
+             */
+            preset: "map" | "strip" | "column" | "boxes" | "two" | "four";
+        };
         /** TextElement */
         TextElement: {
+            /**
+             * Panel
+             * @default false
+             */
+            panel?: boolean;
             /** Id */
             id: string;
             /**
@@ -7269,6 +7320,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Classification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_template_api_maps_template_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapDocument"];
                 };
             };
             /** @description Validation Error */

@@ -1,5 +1,8 @@
+import { useMutation } from "@tanstack/react-query";
 import { Crosshair, Minus, Plus, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
+import { api, unwrap } from "../api/client";
+import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import {
   ANCHORS,
@@ -149,11 +152,41 @@ function PageSettings({
 }) {
   const { width, height, margin } = doc.page;
   const name = sizeName(width, height);
+  const makeTemplate = useMutation({
+    mutationFn: async (preset: components["schemas"]["TemplateRequest"]["preset"]) =>
+      (await unwrap(
+        api.POST("/api/maps/template", { body: { document: doc, preset } }),
+      )) as MapDocument,
+    onSuccess: onChange,
+  });
   const lying = isLandscape(doc);
   const [custom, setCustom] = useState(false);
   const [enlarge, setEnlarge] = useState(false);
   return (
     <div className="settings-fields">
+      <Field label={t.template}>
+        {(id) => (
+          <select
+            id={id}
+            disabled={makeTemplate.isPending}
+            value=""
+            onChange={(event) =>
+              makeTemplate.mutate(event.target.value as keyof typeof t.templates)
+            }
+          >
+            <option value="" disabled>
+              {t.applyTemplate}
+            </option>
+            {Object.entries(t.templates).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {makeTemplate.error && <p role="alert">{makeTemplate.error.message}</p>}
+      <p className="quiet">{t.templateHint}</p>
       <Field label={t.size}>
         {(id) => (
           <select

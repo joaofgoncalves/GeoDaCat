@@ -259,6 +259,7 @@ class MapFrame(Part):
 
 
 class AnyElement(Part):
+    panel: bool = False
     id: Id
     box: Box = Box()
     visible: bool = True

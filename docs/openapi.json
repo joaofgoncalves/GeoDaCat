@@ -3855,6 +3855,47 @@
         }
       }
     },
+    "/api/maps/template": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Apply Template",
+        "operationId": "apply_template_api_maps_template_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/draw/frame": {
       "post": {
         "tags": [
@@ -7795,6 +7836,11 @@
       },
       "Legend": {
         "properties": {
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -8961,6 +9007,11 @@
       },
       "NorthArrow": {
         "properties": {
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -10402,6 +10453,11 @@
       },
       "ScaleBar": {
         "properties": {
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -10455,6 +10511,11 @@
       },
       "ScaleText": {
         "properties": {
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
@@ -11597,8 +11658,38 @@
         ],
         "title": "TagChange"
       },
+      "TemplateRequest": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "map",
+              "strip",
+              "column",
+              "boxes",
+              "two",
+              "four"
+            ],
+            "title": "Preset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "preset"
+        ],
+        "title": "TemplateRequest"
+      },
       "TextElement": {
         "properties": {
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": false
+          },
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,40}$",
