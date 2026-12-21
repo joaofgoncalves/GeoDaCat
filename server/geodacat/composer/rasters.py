@@ -26,6 +26,17 @@ def position(style: RasterStyle, values: Array) -> Array:
 
 
 def colour(style: RasterStyle, values: Array) -> Array:
+    if style.classes and style.mode in ("stretched", "steps"):
+        stops = sorted(style.classes, key=lambda s: s.value)
+        keys = np.array([s.value for s in stops])
+        table = np.array([list(bytes.fromhex(s.colour[1:])) for s in stops])
+        if style.reverse:
+            table = table[::-1]
+        if style.mode == "steps":
+            return np.asarray(
+                table[np.searchsorted(keys, values).clip(0, len(keys) - 1)], dtype=np.uint8
+            )
+        return np.stack([np.interp(values, keys, col) for col in table.T], axis=-1).astype(np.uint8)
     return ramp(position(style, values), stops_for(style.ramp)).astype(np.uint8)
 
 

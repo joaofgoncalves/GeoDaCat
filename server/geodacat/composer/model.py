@@ -137,7 +137,14 @@ class AreaLook(Part):
     outline: LineLook | None = LineLook(colour="#2f66cf", width=0.2)
 
 
+class Simple(Part):
+    point: PointLook | None = None
+    area: AreaLook | None = None
+    line: LineLook | None = None
+
+
 class Category(Part):
+    look: Simple | None = None
     value: str = Field(max_length=1024)
     name: Name = ""
     colour: Colour

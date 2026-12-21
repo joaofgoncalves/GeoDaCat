@@ -36,6 +36,10 @@ The scale is true at the centre of the map. The scale bar says so when the map c
 
 GeoDaCat converts layers with different coordinate systems to the map’s system as it draws. If a layer has no known system, a warning explains why it cannot be placed. Set its correct system in the catalogue before using it.
 
+### QGIS styles
+
+Select a layer to choose a QGIS .qml file (up to 2 MB). If a supported style has the same base name beside the dataset, you can use it directly. The map keeps a copy of the translated settings. Check the fields, bands and legend before printing. Simple symbols, categories, graduated classes, single-field labels, grey, colour ramps, palettes, RGB and hillshade are supported. Expressions, effects and exact label placement may differ. Undo restores the previous look.
+
 ### Keeping a map in place
 
 Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.

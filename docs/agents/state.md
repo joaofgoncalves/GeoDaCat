@@ -8,7 +8,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 - **Done:** M0 to M18, version 0.18.0. The [map composer](map-composer.md) has optional online basemaps, offline outlines, automatic credits, print checks, five file formats and PNG clipboard output. Saved maps keep document version 1.
 - **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.18.0-setup.exe` and tested an isolated copy. See the [M18 handover](../plan/M18.md#handover-notes) for the visual checks, QGIS coordinate verification, large-page memory measurements and outstanding trials. Check basemap terms before each release.
-- **Next:** M19, [Extras](../plan/M19.md). Branch from milestone/M18 and raise the application version to 0.19.0 first.
+- **Next:** M19-02 on `milestone/M19`. Build map series.
 
 ## How the maintainer likes to work
 

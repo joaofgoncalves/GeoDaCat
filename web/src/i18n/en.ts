@@ -481,6 +481,11 @@ export const en = {
     removed: (name: string) => `The map “${name}” was deleted.`,
   },
   composer: {
+    qml: "Choose a QGIS style (.qml)",
+    nearbyStyle: "Use the QGIS style beside the data",
+    appliedStyle: "QGIS style applied.",
+    badStyle: "Choose a supported QGIS style for this layer, up to 2 MB.",
+    skippedRules: (n: number) => (n === 1 ? "One rule was left out." : `${n} rules were left out.`),
     styles: {
       colourBy: "Colour by",
       single: "One symbol",

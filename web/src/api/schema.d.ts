@@ -1395,6 +1395,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/qml/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nearby Style */
+        get: operations["nearbyStyle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/qml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Style */
+        post: operations["readStyle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{uid}/pictures": {
         parameters: {
             query?: never;
@@ -1798,6 +1832,7 @@ export interface components {
         };
         /** Category */
         Category: {
+            look?: components["schemas"]["Simple"] | null;
             /** Value */
             value: string;
             /**
@@ -2758,6 +2793,21 @@ export interface components {
             min_zoom: number;
             /** Max Zoom */
             max_zoom: number;
+        };
+        /** Imported */
+        Imported: {
+            /** Style */
+            style: components["schemas"]["VectorStyle"] | components["schemas"]["RasterStyle"];
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped?: number;
+            /**
+             * Opacity
+             * @default 1
+             */
+            opacity?: number;
         };
         /**
          * Item
@@ -4408,6 +4458,12 @@ export interface components {
              * @enum {string}
              */
             kind: "vector" | "raster" | "table" | "pointcloud" | "mesh" | "cad" | "project";
+        };
+        /** Simple */
+        Simple: {
+            point?: components["schemas"]["PointLook"] | null;
+            area?: components["schemas"]["AreaLook"] | null;
+            line?: components["schemas"]["LineLook"] | null;
         };
         /** Source */
         Source: {
@@ -7681,6 +7737,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nearbyStyle: {
+        parameters: {
+            query: {
+                kind: "vector" | "raster";
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readStyle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imported"];
                 };
             };
         };

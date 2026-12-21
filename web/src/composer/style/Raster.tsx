@@ -196,7 +196,7 @@ export function Raster({
                   <PalettePicker
                     value={style.ramp}
                     choose={(p) => {
-                      const patch: Partial<RasterStyle> = { ramp: p.name };
+                      const patch: Partial<RasterStyle> = { ramp: p.name, classes: [] };
                       if (p.family === "diverging" && range && style.middle === null) {
                         const extent = Math.max(...range.map(Math.abs));
                         patch.ranges = [[-extent, extent]];

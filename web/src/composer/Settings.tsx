@@ -34,6 +34,7 @@ import type { Chosen } from "./MapEditor";
 import { type FramePicture, useFit } from "./queries";
 import { Choice, Select } from "./style/Controls";
 import { LegendSettings } from "./style/Legend";
+import { Qgis } from "./style/Qgis";
 import { Raster } from "./style/Raster";
 import { Shape, Vector } from "./style/Vector";
 
@@ -360,6 +361,7 @@ function LayerSettings({
             />
           )}
         </Field>
+        {"dataset" in layer && <Qgis key={layer.id} layer={layer} set={set} />}
         {layer.kind === "vector" ? (
           <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
         ) : layer.kind === "raster" ? (

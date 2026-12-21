@@ -29,6 +29,7 @@ from geodacat.composer import (
     model,
     pages,
     pictures,
+    qml,
     store,
     templates,
 )
@@ -204,6 +205,26 @@ class Fitted(BaseModel):
     centre: tuple[float, float]
     scale: float
     crs: str  # the one it was fitted in, chosen or automatic
+
+
+@router.get("/qml/{uid}", operation_id="nearbyStyle")
+def nearby_style(
+    uid: UUID, kind: Literal["vector", "raster"], layers: RunningLayers
+) -> qml.Imported | None:
+    answer = layers.describe(str(uid), kind, do="qml")
+    if not answer.get("qml"):
+        return None
+    return qml.Imported.model_validate(answer["qml"])
+
+
+@router.post("/qml", operation_id="readStyle")
+async def read_style(request: Request) -> qml.Imported:
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > qml.LIMIT:
+            raise HTTPException(413, "Choose a style of at most 2 MB.")
+        data += chunk
+    return await run_in_threadpool(qml.upload, bytes(data))
 
 
 class AddedPicture(BaseModel):

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "paths": {
     "/api/health": {
@@ -3896,6 +3896,91 @@
         }
       }
     },
+    "/api/maps/qml/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Nearby Style",
+        "operationId": "nearbyStyle",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "vector",
+                "raster"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Imported"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Nearbystyle"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/qml": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Read Style",
+        "operationId": "readStyle",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Imported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{uid}/pictures": {
       "post": {
         "tags": [
@@ -5009,6 +5094,16 @@
       },
       "Category": {
         "properties": {
+          "look": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Simple"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "value": {
             "type": "string",
             "maxLength": 1024,
@@ -7665,6 +7760,36 @@
           "max_zoom"
         ],
         "title": "ImageView"
+      },
+      "Imported": {
+        "properties": {
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VectorStyle"
+              },
+              {
+                "$ref": "#/components/schemas/RasterStyle"
+              }
+            ],
+            "title": "Style"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "opacity": {
+            "type": "number",
+            "title": "Opacity",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "style"
+        ],
+        "title": "Imported"
       },
       "Item": {
         "properties": {
@@ -11579,6 +11704,43 @@
           "kind"
         ],
         "title": "Sibling"
+      },
+      "Simple": {
+        "properties": {
+          "point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "area": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AreaLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LineLook"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Simple"
       },
       "Source": {
         "properties": {

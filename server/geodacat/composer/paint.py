@@ -96,7 +96,9 @@ def class_of(by: Classification, value: str) -> Category | None:
     return by.classes[min(bisect_left(by.edges, number), len(by.edges) - 1)]
 
 
-def symbol(style: VectorStyle, colour: str) -> VectorStyle:
+def symbol(style: VectorStyle, colour: str, category: Category | None = None) -> VectorStyle:
+    if category and category.look:
+        style = style.model_copy(update={k: v for k, v in category.look if v is not None})
     return style.model_copy(
         update={
             "area": style.area.model_copy(update={"fill": colour}),
@@ -112,13 +114,15 @@ def vector(sheet: draw.Sheet, shapes: Shapes, style: VectorStyle) -> None:
         plain(sheet, shapes, style)
         return
     for name, kind in (("area", shapes.areas), ("line", shapes.lines), ("point", shapes.points)):
-        groups: dict[str, list[list[Array]]] = {}
+        groups: dict[int, list[list[Array]]] = {}
+        entries: dict[int, Category] = {}
         for value, parts in zip(kind.values, kind.each(), strict=True):
             entry = class_of(by, value)
             if entry and entry.visible:
-                groups.setdefault(entry.colour, []).append(parts)
-        for colour, pieces in groups.items():
-            current = symbol(style, colour)
+                groups.setdefault(id(entry), []).append(parts)
+                entries[id(entry)] = entry
+        for key, pieces in groups.items():
+            current = symbol(style, entries[key].colour, entries[key])
             if name == "area":
                 areas(sheet, pieces, current.area)
             elif name == "line":

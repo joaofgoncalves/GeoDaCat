@@ -292,3 +292,21 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await expect(sizes).toHaveValue("A3");
   await expect(view.locator(".coordinate-grid")).toHaveCount(2);
 });
+
+test("a chosen QGIS style is applied to parcels", async ({ page, server }) => {
+  await openWithData(page, server);
+  await page
+    .getByRole("option", { name: /Parcels/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Make a map" }).click();
+  await page.locator(".layer-row .layer-name").first().click();
+  await page.getByLabel("Choose a QGIS style").setInputFiles({
+    name: "style.qml",
+    mimeType: "application/xml",
+    buffer: Buffer.from(
+      '<qgis><renderer-v2 type="singleSymbol"><symbols><symbol><layer class="SimpleFill"/></symbol></symbols></renderer-v2></qgis>',
+    ),
+  });
+  await expect(page.getByText("QGIS style applied.")).toBeVisible();
+});

@@ -18,6 +18,7 @@ class Row:
     header: bool = False
     ramp: m.RasterStyle | None = None
     visible: bool = True
+    category: m.Category | None = None
 
 
 def entries(layers: Sequence[m.Layer], legend: m.Legend) -> list[Row]:
@@ -48,6 +49,7 @@ def entries(layers: Sequence[m.Layer], legend: m.Legend) -> list[Row]:
                             category.name or category.value,
                             layer,
                             category.colour,
+                            category=category,
                         )
                     )
             if not children:
@@ -88,7 +90,9 @@ def sample(sheet: draw.Sheet, row: Row) -> None:
         elif isinstance(layer, m.FootprintLayer):
             paint.areas(sheet, [[square]], layer.style)
         else:
-            style = paint.symbol(layer.style, row.colour) if row.colour else layer.style
+            style = (
+                paint.symbol(layer.style, row.colour, row.category) if row.colour else layer.style
+            )
             if layer.geometry in ("area", "mixed"):
                 paint.areas(sheet, [[square]], style.area)
             if layer.geometry in ("line", "mixed"):

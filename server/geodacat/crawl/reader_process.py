@@ -238,6 +238,10 @@ def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
         if task["do"] in ("prepare", "first_look") and task.get("format") in borrowed.PLUGINS:
             return borrowed_map(task)
+        if task["do"] == "qml":
+            from geodacat.composer import qml
+
+            return qml.read(task)
         if task["do"] == "tiles":
             from geodacat.composer.basemaps import decode
 
