@@ -193,7 +193,9 @@ def prepared(task: Task) -> dict[str, Any]:
                 viewed(task), order, task["out"], RasterStyle.model_validate(task["style"])
             )
         return prepare.raster(viewed(task), order, task["out"])
-    return prepare.vector(tabled(task).layer, task["crs"], order, task["out"], task.get("field"))
+    return prepare.vector(
+        tabled(task).layer, task["crs"], order, task["out"], task.get("field"), task.get("label")
+    )
 
 
 def answer(task: Task, read: Read) -> dict[str, Any]:

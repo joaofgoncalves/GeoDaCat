@@ -106,6 +106,7 @@ class FramePicture(BaseModel):
     scale: float
     north: float | None  # degrees clockwise from the top of the page
     problems: list[LayerProblem]
+    omitted: dict[str, int] = {}
     partial: list[str]  # layers of which only a part is shown
 
 
@@ -204,7 +205,9 @@ def draw_frame(
             answer.partial.append(layer.id)
 
     def page(sheet: draw.Sheet) -> None:
-        pages.draw_frame(sheet, frame, map_frame, list(zip(shown, ready, strict=True)))
+        answer.omitted = pages.draw_frame(
+            sheet, frame, map_frame, list(zip(shown, ready, strict=True)), wanted.document.font
+        )
 
     pixels = np.vstack(
         list(draw.strips(page, frame.width, frame.height, order.dpi, background=None))

@@ -312,6 +312,22 @@ class Sheet:
         pen.new_path()
         return width
 
+    def label_size(self, text: str, look: Lettering) -> tuple[float, float]:
+        self.width(text, look)
+        ink = self.pen.text_extents(text)
+        pad = (look.halo_width if look.halo else 0) + 0.4
+        return float(ink.width + 2 * pad), float(ink.height + 2 * pad)
+
+    def label(self, x: float, y: float, angle: float, text: str, look: Lettering) -> None:
+        """Centre the ink, including rotated text, in its reserved space."""
+        self.pen.save()
+        self.pen.translate(x, y)
+        self.pen.rotate(angle)
+        self.width(text, look)
+        ink = self.pen.text_extents(text)
+        self.text(-ink.x_bearing - ink.width / 2, -ink.y_bearing - ink.height / 2, text, look)
+        self.pen.restore()
+
     def width(self, text: str, look: Lettering) -> float:
         letters = "".join(sorted({c for c in text if not c.isspace()}))
         self.pen.set_font_face(face_of(look.font, look.bold, look.italic, letters))

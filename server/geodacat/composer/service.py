@@ -118,6 +118,8 @@ class Layers:
             "kind": kind, "crs": job.crs, "frame": asdict(order.frame), "dpi": order.dpi,
             "part": order.part, "draft": order.draft,
         }  # fmt: skip
+        if isinstance(layer, VectorLayer) and layer.style.labels:
+            task["label"] = layer.style.labels.field
         if isinstance(layer, VectorLayer) and layer.style.by:
             task["field"] = layer.style.by.field
         style = layer.style if isinstance(layer, RasterLayer) else None

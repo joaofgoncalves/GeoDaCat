@@ -152,9 +152,17 @@ class Classification(Part):
         return self
 
 
+class Labels(Part):
+    field: Name
+    size: TextSize = 8
+    colour: Colour = INK
+    halo: Colour | None = "#ffffff"
+
+
 class VectorStyle(Part):
     """One look for each kind of shape, because a layer may hold several."""
 
+    labels: Labels | None = None
     by: Classification | None = None
     point: PointLook = PointLook()
     line: LineLook = LineLook(colour="#2f66cf", width=0.4)

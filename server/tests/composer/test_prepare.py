@@ -333,18 +333,21 @@ def test_relief_agrees_across_strips() -> None:
 
 
 def test_classification_is_for_the_whole_column(scanned: tuple[TestClient, Path, Any]) -> None:
-    from geodacat.composer.model import Classification, VectorLayer
+    from geodacat.composer.model import Classification, Labels, VectorLayer
 
     client, _, uids = scanned
     uid = uids["parcelas"]
     answer = client.get(f"/api/maps/classify/{uid}?field=nome&method=categories")
     assert answer.status_code == 200, answer.text
     by = Classification.model_validate(answer.json())
-    layer = VectorLayer(id="parcels", dataset=uid, style=VectorStyle(by=by))
+    layer = VectorLayer(
+        id="parcels", dataset=uid, style=VectorStyle(by=by, labels=Labels(field="nome"))
+    )
     layers = services(client).layers
     made = layers.prepare(uid, lisbon(), layer=layer)
     assert made.file, made.problem
     shapes = paint.Shapes.load(made.file)
+    assert shapes.areas.labels == shapes.areas.values
     assert shapes.areas.values == [by.classes[0].value] == ["Região de Évora"]
     by.classes[0].colour = "#112233"
     assert layers.prepare(uid, lisbon(), layer=layer, still_wanted=lambda: False) is made

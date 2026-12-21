@@ -137,7 +137,12 @@ def raster(view: View, order: Order, out: str) -> dict[str, Any]:
 
 
 def vector(
-    layer: Any, crs: str | None, order: Order, out: str, field: str | None = None
+    layer: Any,
+    crs: str | None,
+    order: Order,
+    out: str,
+    field: str | None = None,
+    label: str | None = None,
 ) -> dict[str, Any]:
     """Writes the shapes in the frame as arrays of millimetres from its top left corner."""
     frame = order.frame
@@ -159,10 +164,12 @@ def vector(
     found: list[Any] = []
     fids: list[Any] = []
     values: list[Array] = []
+    labels: list[Array] = []
+    fields = list(dict.fromkeys(f for f in (field, label) if f))
     if all(map(math.isfinite, look)):
         layer.SetSpatialFilterRect(*look)
     try:
-        for numbers, shapes, batch in batches(layer, [field] if field else []):
+        for numbers, shapes, batch in batches(layer, fields):
             shapes = shapely.transform(shapes, lambda xy: np.column_stack(
                 to_map.transform(xy[:, 0], xy[:, 1])))  # fmt: skip
             shapes = shapely.clip_by_rect(shapes, *wide)
@@ -174,6 +181,8 @@ def vector(
             fids.append(numbers[keep])
             if field:
                 values.append(batch[field][keep])
+            if label:
+                labels.append(batch[label][keep])
             total += int(keep.sum())
             # One more than the draft may hold shows that something is left out.
             if most and (total > most or time.monotonic() - started > DRAFT_SECONDS):
@@ -188,12 +197,25 @@ def vector(
         shapes, numbers = shapes[:most], numbers[:most]
     # Millimetres from the top left corner, with y downwards as on paper.
     shapes = shapely.transform(shapes, lambda xy: (xy - (west, north)) / (across, -down))
-    save(out, shapes, numbers, np.concatenate(values)[:most] if values else None)
+    save(
+        out,
+        shapes,
+        numbers,
+        np.concatenate(values)[:most] if values else None,
+        np.concatenate(labels)[:most] if labels else None,
+    )
     return {"status": "read", "count": len(shapes), "partial": partial}
 
 
-def save(out: str | Path, shapes: Array, numbers: Array, values: Array | None = None) -> None:
-    np.savez(out, **arrays(shapes, numbers, values))  # type: ignore[arg-type]  # names, not options
+def save(
+    out: str | Path,
+    shapes: Array,
+    numbers: Array,
+    values: Array | None = None,
+    labels: Array | None = None,
+) -> None:
+    data = arrays(shapes, numbers, values, labels)
+    np.savez(out, **data)  # type: ignore[arg-type]  # names, not options
 
 
 def text_of(value: Any) -> str:
@@ -288,7 +310,9 @@ def linear(wkb: bytes | None) -> Any:
         return shapely.from_wkb(bytes(shape.ExportToIsoWkb()), on_invalid="ignore")
 
 
-def arrays(shapes: Array, numbers: Array, values: Array | None = None) -> dict[str, Array]:
+def arrays(
+    shapes: Array, numbers: Array, values: Array | None = None, labels: Array | None = None
+) -> dict[str, Array]:
     """Points, lines and areas, each in four arrays, for example for areas:
 
     `area_xy`: all coordinates; `area_starts`: where each ring begins in them; `area_shapes`:
@@ -310,9 +334,10 @@ def arrays(shapes: Array, numbers: Array, values: Array | None = None) -> dict[s
         found[f"{name}_xy"] = xy.astype(np.float32)
         found[f"{name}_starts"] = np.concatenate([[0], np.cumsum(counts)]).astype(np.int64)
         found[f"{name}_shapes"] = np.append(firsts, len(pieces)).astype(np.int64)
-        chosen_values = values[whose[firsts]] if values is not None else []
-        encoded = [v.encode("utf8") for v in chosen_values]
-        found[f"{name}_values"] = np.frombuffer(b"".join(encoded), dtype=np.uint8)
-        found[f"{name}_offsets"] = np.cumsum([0, *map(len, encoded)], dtype=np.int64)
+        for key, column in (("values", values), ("labels", labels)):
+            chosen_values = column[whose[firsts]] if column is not None else []
+            encoded = [v.encode("utf8") for v in chosen_values]
+            found[f"{name}_{key}"] = np.frombuffer(b"".join(encoded), dtype=np.uint8)
+            found[f"{name}_{key}_offsets"] = np.cumsum([0, *map(len, encoded)], dtype=np.int64)
         found[f"{name}_fids"] = numbers[whose[firsts]].astype(np.int64)
     return found

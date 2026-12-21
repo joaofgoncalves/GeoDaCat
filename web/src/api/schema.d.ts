@@ -2496,6 +2496,13 @@ export interface components {
             north: number | null;
             /** Problems */
             problems: components["schemas"]["LayerProblem"][];
+            /**
+             * Omitted
+             * @default {}
+             */
+            omitted?: {
+                [key: string]: number;
+            };
             /** Partial */
             partial: string[];
         };
@@ -2654,6 +2661,26 @@ export interface components {
             preview: "none" | "waiting" | "ready" | "failed";
             /** Preview Version */
             preview_version: string | null;
+        };
+        /** Labels */
+        Labels: {
+            /** Field */
+            field: string;
+            /**
+             * Size
+             * @default 8
+             */
+            size?: number;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+            /**
+             * Halo
+             * @default #ffffff
+             */
+            halo?: string | null;
         };
         /** LastScan */
         LastScan: {
@@ -4406,6 +4433,7 @@ export interface components {
          * @description One look for each kind of shape, because a layer may hold several.
          */
         VectorStyle: {
+            labels?: components["schemas"]["Labels"] | null;
             by?: components["schemas"]["Classification"] | null;
             /**
              * @default {

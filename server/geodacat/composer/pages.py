@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodacat.composer import draw, frames, paint
+from geodacat.composer import draw, frames, labels, paint
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, drawn
 from geodacat.composer.frames import Frame
@@ -87,8 +87,12 @@ def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
 
 
 def draw_frame(
-    sheet: Sheet, frame: Frame, map_frame: MapFrame, layers: Sequence[tuple[Layer, Prepared]]
-) -> None:
+    sheet: Sheet,
+    frame: Frame,
+    map_frame: MapFrame,
+    layers: Sequence[tuple[Layer, Prepared]],
+    font: str = draw.FONT,
+) -> dict[str, int]:
     """The map with its top left corner at 0, 0. `layers` are top first, as in the document."""
     box = (0.0, 0.0, frame.width, frame.height)
     with sheet.inside(box):
@@ -97,10 +101,30 @@ def draw_frame(
                 continue
             with sheet.layer(layer.opacity, layer.blend):
                 draw_layer(sheet, layer, prepared.file, prepared.part or box, frame.scale)
+        placement = labels.Placement(frame.width, frame.height)
+        omitted: dict[str, int] = {}
+        for layer, prepared in layers:
+            if (
+                not isinstance(layer, VectorLayer)
+                or not layer.visible
+                or not prepared.file
+                or not layer.opacity
+            ):
+                continue
+            settings = layer.style.labels
+            if settings:
+                look = draw.Lettering(settings.size, settings.colour, font=font, halo=settings.halo)
+                placed, omitted[layer.id] = placement.place(
+                    sheet, paint.Shapes.load(prepared.file), layer.style, look
+                )
+                with sheet.layer(layer.opacity, layer.blend):
+                    for label in placed:
+                        sheet.label(label.x, label.y, label.angle, label.text, look)
     if map_frame.border:
         width = map_frame.border.width
         inside = (width / 2, width / 2, frame.width - width, frame.height - width)
         sheet.frame(inside, paint.line_of(map_frame.border))
+    return omitted
 
 
 def draw_layer(
@@ -124,7 +148,13 @@ def draw_page(
         where = found.placed[map_frame.id]
         sheet.pen.save()
         sheet.pen.translate(where.x, where.y)
-        draw_frame(sheet, found.frames[map_frame.id], map_frame, layers.get(map_frame.id, []))
+        draw_frame(
+            sheet,
+            found.frames[map_frame.id],
+            map_frame,
+            layers.get(map_frame.id, []),
+            document.font,
+        )
         sheet.pen.restore()
     for element in document.elements:
         picture = found.drawn.get(element.id)

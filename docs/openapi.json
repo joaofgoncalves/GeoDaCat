@@ -7033,6 +7033,14 @@
             "type": "array",
             "title": "Problems"
           },
+          "omitted": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Omitted",
+            "default": {}
+          },
           "partial": {
             "items": {
               "type": "string"
@@ -7594,6 +7602,47 @@
         ],
         "title": "Item",
         "description": "One line of the results."
+      },
+      "Labels": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Field"
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 8
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          },
+          "halo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Halo",
+            "default": "#ffffff"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "Labels"
       },
       "LastScan": {
         "properties": {
@@ -11864,6 +11913,16 @@
       },
       "VectorStyle": {
         "properties": {
+          "labels": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Labels"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "by": {
             "anyOf": [
               {

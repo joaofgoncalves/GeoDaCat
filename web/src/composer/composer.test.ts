@@ -38,6 +38,7 @@ const doc: MapDocument = {
       in_legend: true,
       style: {
         by: null,
+        labels: null,
         point: { shape: "circle", size: 2, fill: "#2f66cf", outline: null },
         line,
         area: { pattern: "solid", pattern_colour: "#1b2530", fill: "#c9dcef", outline: line },

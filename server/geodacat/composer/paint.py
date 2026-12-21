@@ -35,6 +35,7 @@ class Kind:
     shapes: Array
     fids: Array
     values: list[str]
+    labels: list[str]
 
     def __len__(self) -> int:
         return len(self.shapes) - 1
@@ -47,7 +48,7 @@ class Kind:
 
 
 def strings(data: Any, name: str) -> list[str]:
-    blob = data[f"{name}_values"].tobytes()
+    blob = data[name].tobytes()
     offsets = data[f"{name}_offsets"]
     return [blob[a:b].decode("utf8") for a, b in pairwise(offsets)]
 
@@ -68,7 +69,8 @@ class Shapes:
                     data[f"{name}_starts"],
                     data[f"{name}_shapes"],
                     data[f"{name}_fids"],
-                    strings(data, name),
+                    strings(data, name + "_values"),
+                    strings(data, name + "_labels"),
                 )
                 for name in ("point", "line", "area")
             ]
