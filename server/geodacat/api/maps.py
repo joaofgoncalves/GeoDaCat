@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from geodacat.api.organise import Change, outcome
 from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers, SearchEngine
-from geodacat.composer import colours, draw, frames, model, pages, store, templates
+from geodacat.composer import colours, draw, frames, legend, model, pages, store, templates
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
@@ -123,7 +123,15 @@ class PlacedPart(BaseModel):
     svg: str | None = None  # of elements; maps are drawn by /draw/frame
 
 
+class LegendItem(BaseModel):
+    key: str
+    layer: str
+    name: str
+    visible: bool
+
+
 class PageLayout(BaseModel):
+    legends: dict[str, list[LegendItem]]
     frames: list[PlacedPart]
     elements: list[PlacedPart]
 
@@ -234,6 +242,14 @@ def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
                           svg=svg)  # fmt: skip
 
     return PageLayout(
+        legends={
+            e.id: [
+                LegendItem(key=r.key, layer=r.layer.id, name=r.name, visible=r.visible)
+                for r in legend.entries(wanted.document.layers, e)
+            ]
+            for e in wanted.document.elements
+            if isinstance(e, model.Legend)
+        },
         frames=[part(one.id) for one in wanted.document.frames],
         elements=[part(key, picture.svg()) for key, picture in found.drawn.items()],
     )

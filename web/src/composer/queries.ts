@@ -108,8 +108,8 @@ export function useFramePicture(
 ) {
   const number = useRef(0);
   const key = useMemo(
-    () => JSON.stringify([document.layers, frame, pixels]),
-    [document.layers, frame, pixels],
+    () => JSON.stringify([document.font, document.layers, frame, pixels]),
+    [document.font, document.layers, frame, pixels],
   );
   return useQuery({
     queryKey: ["map-frame", uid, frame.id, key],

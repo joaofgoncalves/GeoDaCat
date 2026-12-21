@@ -2700,6 +2700,77 @@ export interface components {
             /** Problem */
             problem: string;
         };
+        /** Legend */
+        Legend: {
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "top-left",
+             *       "dx": 0,
+             *       "dy": 0
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "legend";
+            /**
+             * Columns
+             * @default 1
+             */
+            columns?: number;
+            /**
+             * Vertical
+             * @default false
+             */
+            vertical?: boolean;
+            /**
+             * Colour
+             * @default #1b2530
+             */
+            colour?: string;
+            /**
+             * Size
+             * @default 8
+             */
+            size?: number;
+            /**
+             * Entries
+             * @default []
+             */
+            entries?: components["schemas"]["LegendEntry"][];
+        };
+        /** LegendEntry */
+        LegendEntry: {
+            /** Key */
+            key: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+        };
+        /** LegendItem */
+        LegendItem: {
+            /** Key */
+            key: string;
+            /** Layer */
+            layer: string;
+            /** Name */
+            name: string;
+            /** Visible */
+            visible: boolean;
+        };
         /** LineLook */
         LineLook: {
             /**
@@ -2877,7 +2948,7 @@ export interface components {
              * Elements
              * @default []
              */
-            elements?: (components["schemas"]["TextElement"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"])[];
+            elements?: (components["schemas"]["TextElement"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"] | components["schemas"]["Legend"])[];
         };
         /** MapEntry */
         MapEntry: {
@@ -3275,6 +3346,10 @@ export interface components {
         };
         /** PageLayout */
         PageLayout: {
+            /** Legends */
+            legends: {
+                [key: string]: components["schemas"]["LegendItem"][];
+            };
             /** Frames */
             frames: components["schemas"]["PlacedPart"][];
             /** Elements */

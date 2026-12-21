@@ -519,6 +519,7 @@ export const en = {
     onPage: "On the page",
     addElement: "Add",
     elementKinds: {
+      legend: "Legend",
       title: "Title",
       text: "Text",
       scale_bar: "Scale bar",

@@ -5,16 +5,24 @@ interface gets the same drawing as SVG, so screen and file cannot differ.
 """
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
 
-from geodacat.composer import draw
+from geodacat.composer import draw, legend
 from geodacat.composer.draw import POINT, Lettering, Line, Sheet
 from geodacat.composer.frames import Frame
-from geodacat.composer.model import Element, NorthArrow, ScaleBar, ScaleText, TextElement
+from geodacat.composer.model import (
+    Element,
+    Layer,
+    Legend,
+    NorthArrow,
+    ScaleBar,
+    ScaleText,
+    TextElement,
+)
 from geodacat.preview.layout import choose_bar
 
 LINE = 1.25  # height of a line of text, in sizes of the text
@@ -37,12 +45,21 @@ class Drawn:
         return draw.svg(self.paint, self.width, self.height).decode("utf-8")
 
 
-def drawn(element: Element, font: str, frames: dict[str, Frame], sheet: Sheet) -> Drawn | None:
+def drawn(
+    element: Element,
+    font: str,
+    frames: dict[str, Frame],
+    sheet: Sheet,
+    layers: Sequence[Layer] = (),
+) -> Drawn | None:
     """None for what is hidden or empty. `sheet` is only used for measuring."""
     if not element.visible:
         return None
     if isinstance(element, TextElement):
         return text(element, font, sheet)
+    if isinstance(element, Legend):
+        found = legend.layout(element, layers, font, sheet)
+        return Drawn(*found) if found else None
     frame = frames.get(element.frame)
     if frame is None:
         return None

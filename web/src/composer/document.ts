@@ -194,17 +194,27 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
           align: "left",
           box: corner(kind === "title" ? "top-left" : "bottom"),
         }
-      : !frame
-        ? null
-        : kind === "north_arrow"
-          ? { ...common, kind, frame, box: corner("bottom-right", 12) }
-          : {
-              ...common,
-              kind,
-              frame,
-              size: 8,
-              box: corner(kind === "scale" ? "bottom" : "bottom-left"),
-            };
+      : kind === "legend"
+        ? {
+            ...common,
+            kind,
+            size: 8,
+            columns: 1,
+            vertical: false,
+            entries: [],
+            box: { ...corner("top-right"), dx: 4, dy: 16 },
+          }
+        : !frame
+          ? null
+          : kind === "north_arrow"
+            ? { ...common, kind, frame, box: corner("bottom-right", 12) }
+            : {
+                ...common,
+                kind,
+                frame,
+                size: 8,
+                box: corner(kind === "scale" ? "bottom" : "bottom-left"),
+              };
   return made ? { ...doc, elements: [...doc.elements, made] } : doc;
 }
 

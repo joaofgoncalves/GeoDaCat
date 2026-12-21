@@ -79,7 +79,7 @@ def layout(document: MapDocument, systems: Sequence[str]) -> Layout:
     pictures: dict[str, Drawn] = {}
     sheet = draw.measuring()
     for element in document.elements:
-        picture = drawn(element, document.font, found, sheet)
+        picture = drawn(element, document.font, found, sheet, document.layers)
         if picture is not None:
             pictures[element.id] = picture
             placed[element.id] = place(element.box, picture.width, picture.height, document.page)

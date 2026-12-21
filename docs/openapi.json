@@ -7704,6 +7704,134 @@
         ],
         "title": "LayerProblem"
       },
+      "Legend": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "top-left",
+              "dx": 0.0,
+              "dy": 0.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "legend",
+            "title": "Kind",
+            "default": "legend"
+          },
+          "columns": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Columns",
+            "default": 1
+          },
+          "vertical": {
+            "type": "boolean",
+            "title": "Vertical",
+            "default": false
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#1b2530"
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 8
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LegendEntry"
+            },
+            "type": "array",
+            "maxItems": 8000,
+            "title": "Entries",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Legend"
+      },
+      "LegendEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 1400,
+            "title": "Key"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "LegendEntry"
+      },
+      "LegendItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "layer",
+          "name",
+          "visible"
+        ],
+        "title": "LegendItem"
+      },
       "LineLook": {
         "properties": {
           "colour": {
@@ -8135,11 +8263,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/NorthArrow"
+                },
+                {
+                  "$ref": "#/components/schemas/Legend"
                 }
               ],
               "discriminator": {
                 "propertyName": "kind",
                 "mapping": {
+                  "legend": "#/components/schemas/Legend",
                   "north_arrow": "#/components/schemas/NorthArrow",
                   "scale": "#/components/schemas/ScaleText",
                   "scale_bar": "#/components/schemas/ScaleBar",
@@ -9090,6 +9222,16 @@
       },
       "PageLayout": {
         "properties": {
+          "legends": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/LegendItem"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Legends"
+          },
           "frames": {
             "items": {
               "$ref": "#/components/schemas/PlacedPart"
@@ -9107,6 +9249,7 @@
         },
         "type": "object",
         "required": [
+          "legends",
           "frames",
           "elements"
         ],

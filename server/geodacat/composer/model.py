@@ -296,8 +296,23 @@ class NorthArrow(AnyElement):
     colour: Colour = INK
 
 
+class LegendEntry(Part):
+    key: str = Field(max_length=1400)
+    name: Name | None = None
+    visible: bool = True
+
+
+class Legend(AnyElement):
+    kind: Literal["legend"] = "legend"
+    columns: Annotated[int, Field(ge=1, le=6)] = 1
+    vertical: bool = False
+    colour: Colour = INK
+    size: TextSize = 8
+    entries: list[LegendEntry] = Field(default=[], max_length=8000)
+
+
 Element = Annotated[
-    TextElement | ScaleBar | ScaleText | NorthArrow, Field(discriminator="kind")
+    TextElement | ScaleBar | ScaleText | NorthArrow | Legend, Field(discriminator="kind")
 ]  # fmt: skip
 
 
