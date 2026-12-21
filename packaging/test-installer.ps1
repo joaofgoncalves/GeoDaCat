@@ -116,6 +116,22 @@ try {
     $found = Invoke-RestMethod "$url/stac/search?limit=3"
     Assert ($found.numberMatched -eq 8 -and $found.features.Count -eq 3) "datasets over STAC: $($found.numberMatched)"
 
+    Step 'Make a map of two datasets and export it as PDF and PNG'
+    $made = Invoke-RestMethod "$url/api/maps/from-datasets" -ContentType 'application/json' -Method Post -Body "{""what"":{""uids"":[""$($terrain.uid)"",""$($parcels.uid)""]}}"
+    $opened = Invoke-RestMethod "$url/api/maps/$($made.uid)"
+    Assert ($opened.document.layers.Count -eq 2 -and $opened.document.frames[0].scale -lt 1000000) "a fitted map: $($opened.document.frames[0].scale)"
+    foreach ($format in 'pdf', 'png') {
+        $export = Invoke-RestMethod "$url/api/maps/export" -ContentType 'application/json' -Method Post -Body "{""map"":""$($made.uid)"",""wishes"":{""format"":""$format"",""dpi"":96}}"
+        foreach ($i in 1..120) {
+            $export = Invoke-RestMethod "$url/api/maps/exports/$($export.uid)"
+            if ($export.state -ne 'running') { break }
+            Start-Sleep -Milliseconds 500
+        }
+        Assert ($export.state -eq 'ready' -and $export.problems.Count -eq 0) "the map as $format`: $($export | ConvertTo-Json -Compress)"
+        $file = Invoke-WebRequest "$url/api/maps/exports/$($export.uid)/file"
+        Assert ($file.RawContentLength -gt 10000) "the $format file has content"
+    }
+
     Step 'Tag a dataset, back up, and restore'
     $json = @{ ContentType = 'application/json'; Method = 'Post' }
     $change = Invoke-RestMethod "$url/api/tags/change" @json -Body "{""what"":{""uids"":[""$($parcels.uid)""]},""add"":[""kept""]}"

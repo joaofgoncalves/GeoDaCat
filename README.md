@@ -26,6 +26,11 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Shows vector layers on the map, coloured by a field, with attributes at a click. Measures lengths and areas.
 - Opens attribute tables: sort, search, sum up a column, see a row on the map.
 
+**Makes maps**
+
+- Turns chosen datasets into a finished page: fitted at a round scale, in a coordinate system that suits the place, with title, scale bar, scale and north arrow. Layers, colours, page size and positions can be changed, and every change can be undone.
+- Exports the page as PDF with sharp lines and texts, or as PNG in any resolution.
+
 **Hands on**
 
 - Cuts and converts data into a new file. Saves maps as images with title, scale bar and north arrow.

@@ -1,0 +1,272 @@
+import type { components } from "../api/schema";
+
+/** The server always sends every field, so none is missing here (ADR 15). */
+type Whole<T> = T extends object ? { [K in keyof T]-?: Whole<T[K]> } : T;
+type Schemas = components["schemas"];
+
+export type MapDocument = Whole<Schemas["MapDocument"]>;
+export type Layer = MapDocument["layers"][number];
+export type MapFrame = MapDocument["frames"][number];
+export type Element = MapDocument["elements"][number];
+export type Box = Element["box"];
+export type Anchor = Box["anchor"];
+export type VectorStyle = Extract<Layer, { kind: "vector" }>["style"];
+
+/** Standard sizes, upright, in millimetres. */
+export const SIZES = [
+  { name: "A5", width: 148, height: 210 },
+  { name: "A4", width: 210, height: 297 },
+  { name: "A3", width: 297, height: 420 },
+  { name: "A2", width: 420, height: 594 },
+  { name: "A1", width: 594, height: 841 },
+  { name: "A0", width: 841, height: 1189 },
+  { name: "Letter", width: 215.9, height: 279.4 },
+  { name: "Tabloid", width: 279.4, height: 431.8 },
+] as const;
+
+export const ANCHORS: Anchor[] = [
+  "top-left",
+  "top",
+  "top-right",
+  "left",
+  "middle",
+  "right",
+  "bottom-left",
+  "bottom",
+  "bottom-right",
+];
+
+const near = (a: number, b: number) => Math.abs(a - b) < 0.5;
+
+/** The name of a page size, whichever way the page lies; null for an own size. */
+export function sizeName(width: number, height: number): string | null {
+  const found = SIZES.find(
+    (size) =>
+      (near(size.width, width) && near(size.height, height)) ||
+      (near(size.width, height) && near(size.height, width)),
+  );
+  return found?.name ?? null;
+}
+
+export const isLandscape = (doc: MapDocument) => doc.page.width > doc.page.height;
+
+/** A new page size. Maps grow and shrink with the room inside the margins; everything else keeps
+ *  its size and its distance to its corner. */
+export function resize(doc: MapDocument, width: number, height: number): MapDocument {
+  const grow = width - doc.page.width;
+  const higher = height - doc.page.height;
+  return {
+    ...doc,
+    page: { ...doc.page, width, height },
+    frames: doc.frames.map((frame) => ({
+      ...frame,
+      box: {
+        ...frame.box,
+        width: Math.max(20, frame.box.width + grow),
+        height: Math.max(20, frame.box.height + higher),
+      },
+    })),
+  };
+}
+
+export function turn(doc: MapDocument): MapDocument {
+  return resize(doc, doc.page.height, doc.page.width);
+}
+
+// ---------- layers ----------
+
+/** Up is towards the top of the list, which is drawn last. */
+export function moveLayer(doc: MapDocument, id: string, by: -1 | 1): MapDocument {
+  const at = doc.layers.findIndex((layer) => layer.id === id);
+  const to = at + by;
+  if (at < 0 || to < 0 || to >= doc.layers.length) return doc;
+  const layers = [...doc.layers];
+  [layers[at], layers[to]] = [layers[to] as Layer, layers[at] as Layer];
+  return { ...doc, layers };
+}
+
+export function changeLayer(doc: MapDocument, id: string, change: Partial<Layer>): MapDocument {
+  return {
+    ...doc,
+    layers: doc.layers.map((layer) =>
+      layer.id === id ? ({ ...layer, ...change } as Layer) : layer,
+    ),
+  };
+}
+
+export function removeLayer(doc: MapDocument, id: string): MapDocument {
+  return { ...doc, layers: doc.layers.filter((layer) => layer.id !== id) };
+}
+
+/** One colour for lines and points, a lighter one for areas. */
+export function colourLayer(doc: MapDocument, id: string, colour: string): MapDocument {
+  const layer = doc.layers.find((one) => one.id === id);
+  if (!layer || layer.kind === "raster") return doc;
+  if (layer.kind === "footprints") {
+    const outline = { ...(layer.style.outline ?? defaultLine), colour };
+    return changeLayer(doc, id, { style: { ...layer.style, outline } });
+  }
+  const { style } = layer;
+  const next: VectorStyle = {
+    point: { ...style.point, fill: colour },
+    line: { ...style.line, colour },
+    area: { fill: lighter(colour), outline: { ...(style.area.outline ?? defaultLine), colour } },
+  };
+  return changeLayer(doc, id, { style: next });
+}
+
+const defaultLine = {
+  colour: "#1b2530",
+  width: 0.25,
+  dash: "solid",
+  casing: null,
+  casing_width: 0.25,
+} as const;
+
+export function lighter(colour: string, share = 0.72): string {
+  const value = Number.parseInt(colour.slice(1), 16);
+  return `#${[16, 8, 0]
+    .map((shift) => (value >> shift) & 255)
+    .map((part) =>
+      Math.round(part + (255 - part) * share)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
+export const colourOf = (layer: Layer): string | null =>
+  layer.kind === "vector"
+    ? layer.style.line.colour
+    : layer.kind === "footprints"
+      ? (layer.style.outline?.colour ?? "#1b2530")
+      : null;
+
+// ---------- maps and elements ----------
+
+export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFrame>): MapDocument {
+  return {
+    ...doc,
+    frames: doc.frames.map((frame) => (frame.id === id ? { ...frame, ...change } : frame)),
+  };
+}
+
+export function changeElement(doc: MapDocument, id: string, change: Partial<Element>): MapDocument {
+  return {
+    ...doc,
+    elements: doc.elements.map((element) =>
+      element.id === id ? ({ ...element, ...change } as Element) : element,
+    ),
+  };
+}
+
+const INK = "#1b2530";
+const corner = (anchor: Anchor, height: number | null = null): Box => ({
+  anchor,
+  dx: 0,
+  dy: 0,
+  width: null,
+  height,
+});
+
+/** A new element of this kind, in its usual place. Those of a map belong to the first one. */
+export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument {
+  const taken = new Set([...doc.layers, ...doc.frames, ...doc.elements].map((part) => part.id));
+  let number = 1;
+  while (taken.has(`e${number}`)) number += 1;
+  const id = `e${number}`;
+  const frame = doc.frames[0]?.id ?? "";
+  const common = { id, visible: true, colour: INK };
+  const made: Element | null =
+    kind === "title" || kind === "text"
+      ? {
+          ...common,
+          kind,
+          text: kind === "title" ? "Title" : "Text",
+          size: kind === "title" ? 16 : 9,
+          bold: kind === "title",
+          italic: false,
+          align: "left",
+          box: corner(kind === "title" ? "top-left" : "bottom"),
+        }
+      : !frame
+        ? null
+        : kind === "north_arrow"
+          ? { ...common, kind, frame, box: corner("bottom-right", 12) }
+          : {
+              ...common,
+              kind,
+              frame,
+              size: 8,
+              box: corner(kind === "scale" ? "bottom" : "bottom-left"),
+            };
+  return made ? { ...doc, elements: [...doc.elements, made] } : doc;
+}
+
+export function removeElement(doc: MapDocument, id: string): MapDocument {
+  return { ...doc, elements: doc.elements.filter((element) => element.id !== id) };
+}
+
+/** Offsets lead towards the middle of the page, and from the middle right and down. */
+export function shifted(box: Box, right: number, down: number): Box {
+  const [first, second] = box.anchor.split("-");
+  const across = second ?? (first === "left" || first === "right" ? first : "");
+  const vertical = first === "top" || first === "bottom" ? first : "";
+  const round = (value: number) => Math.round(value * 10) / 10;
+  return {
+    ...box,
+    dx: round(box.dx + (across === "right" ? -right : right)),
+    dy: round(box.dy + (vertical === "bottom" ? -down : down)),
+  };
+}
+
+export function moveElement(
+  doc: MapDocument,
+  id: string,
+  right: number,
+  down: number,
+): MapDocument {
+  const element = doc.elements.find((one) => one.id === id);
+  if (!element) return doc;
+  return changeElement(doc, id, { box: shifted(element.box, right, down) });
+}
+
+const METRES_PER_DEGREE = 111_320;
+
+/** The map moved by a drag of some millimetres on paper. Exact enough for one movement; the
+ *  server draws what lies at the new centre. `north` turns the movement where the map is turned. */
+export function panned(frame: MapFrame, right: number, down: number, north: number): MapFrame {
+  const turn = (north * Math.PI) / 180;
+  const east = right * Math.cos(turn) + down * Math.sin(turn);
+  const south = -right * Math.sin(turn) + down * Math.cos(turn);
+  const metres = frame.scale / 1000;
+  const [lon, lat] = frame.centre;
+  const across = Math.max(0.05, Math.cos((lat * Math.PI) / 180)) * METRES_PER_DEGREE;
+  return {
+    ...frame,
+    centre: [
+      ((lon - (east * metres) / across + 540) % 360) - 180,
+      Math.max(-85, Math.min(85, lat + (south * metres) / METRES_PER_DEGREE)),
+    ],
+  };
+}
+
+/** Round scales to choose from. */
+export const SCALES = [
+  500, 1000, 2000, 2500, 5000, 10_000, 20_000, 25_000, 50_000, 100_000, 200_000, 250_000, 500_000,
+  1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000,
+];
+
+/** One step closer or farther, to the next round scale. */
+export function zoomed(scale: number, closer: boolean): number {
+  if (closer) return [...SCALES].reverse().find((one) => one < scale * 0.99) ?? scale / 2;
+  return SCALES.find((one) => one > scale * 1.01) ?? scale * 2;
+}
+
+export const groupedScale = (scale: number) =>
+  Math.round(scale).toLocaleString("en").replaceAll(",", "\u2009");
+
+export const readScale = (text: string): number | null => {
+  const value = Number(text.replace(/^1\s*:\s*/, "").replaceAll(/[\s\u2009,.]/g, ""));
+  return Number.isFinite(value) && value >= 1 ? value : null;
+};

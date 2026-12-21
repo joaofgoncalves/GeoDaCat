@@ -25,14 +25,15 @@ interface Props {
 
 export function CommandBar(props: Props) {
   const { is_host, may_change } = useAccess();
-  const [, dispatch] = useAppState();
+  const [state, dispatch] = useAppState();
   const theme = chosenTheme.use();
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
     <header className="command-bar">
       <img src="/icon.svg" alt="" width={20} height={20} />
       <h1>{en.app}</h1>
-      {hasSources && (
+      <Workspaces />
+      {hasSources && state.workspace === "data" && (
         <>
           <SearchBox />
           <Kinds />
@@ -85,6 +86,29 @@ export function CommandBar(props: Props) {
         </Menu.Portal>
       </Menu.Root>
     </header>
+  );
+}
+
+/** Finding data, or making maps with it. */
+function Workspaces() {
+  const [state, dispatch] = useAppState();
+  return (
+    <fieldset className="segments workspaces">
+      <legend className="hidden">{en.composer.workspaces}</legend>
+      {(["data", "maps"] as const).map((one) => (
+        <button
+          key={one}
+          type="button"
+          className="toggle"
+          aria-pressed={state.workspace === one}
+          onClick={() =>
+            dispatch({ do: "workspace", workspace: one, map: one === "maps" ? state.map : null })
+          }
+        >
+          {en.composer.workspace[one]}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 

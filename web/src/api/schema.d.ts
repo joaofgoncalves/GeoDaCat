@@ -1444,6 +1444,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/from-datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Map
+         * @description A new map that shows these datasets, fitted to them, with title, scale bar and north
+         *     arrow. Without datasets, an empty one.
+         */
+        post: operations["makeMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/{uid}/layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Map
+         * @description Puts datasets on a map, above what it shows. Not a step in the list of changes: the
+         *     composer undoes it like any other change of the content.
+         */
+        post: operations["addToMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/{uid}": {
         parameters: {
             query?: never;
@@ -2392,6 +2434,10 @@ export interface components {
              */
             number?: number;
         };
+        /** FromDatasets */
+        FromDatasets: {
+            what?: components["schemas"]["Selection"] | null;
+        };
         /** FullRow */
         FullRow: {
             /** Columns */
@@ -2823,6 +2869,12 @@ export interface components {
             id: number;
             /** Trail */
             trail: string[];
+        };
+        /** MoreLayers */
+        MoreLayers: {
+            what: components["schemas"]["Selection"];
+            /** Revision */
+            revision?: number | null;
         };
         /** Move */
         Move: {
@@ -7048,6 +7100,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MadeMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    makeMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromDatasets"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addToMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoreLayers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
                 };
             };
             /** @description Validation Error */

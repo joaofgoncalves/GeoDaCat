@@ -76,6 +76,18 @@ export function writeAddress(search: Search): string {
   return parts.toString();
 }
 
+/** `#maps` is the list of maps, `#map=UID` one of them. Everything else is a search. */
+export function readWorkspace(hash: string): { workspace: "data" | "maps"; map: string | null } {
+  const parts = new URLSearchParams(hash.replace(/^#/, ""));
+  if (parts.has("map")) return { workspace: "maps", map: parts.get("map") };
+  return { workspace: parts.has("maps") ? "maps" : "data", map: null };
+}
+
+export function writeWorkspace(workspace: "data" | "maps", map: string | null): string | null {
+  if (workspace === "data") return null;
+  return map ? `map=${map}` : "maps";
+}
+
 export function readAddress(hash: string): Search {
   const parts = new URLSearchParams(hash.replace(/^#/, ""));
   const [source, folder, ...trail] = (parts.get("in") ?? "").split("/");

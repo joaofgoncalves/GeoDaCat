@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
-import { readAddress, writeAddress } from "./address";
+import { readAddress, readWorkspace, writeAddress, writeWorkspace } from "./address";
 import { useAppState } from "./state";
 
 /** Keeps the address of the page in step with the search, in both directions. */
 export function useAddress() {
   const [state, dispatch] = useAppState();
-  const written = writeAddress(state);
+  const written = writeWorkspace(state.workspace, state.map) ?? writeAddress(state);
   const typing = useRef(state.text);
   useEffect(() => {
     if (window.location.hash.replace(/^#/, "") === written) return;
@@ -17,7 +17,10 @@ export function useAddress() {
     else window.history.pushState(null, "", address);
   }, [written, state.text, state.follow]);
   useEffect(() => {
-    const back = () => dispatch({ do: "restore", search: readAddress(window.location.hash) });
+    const back = () => {
+      dispatch({ do: "restore", search: readAddress(window.location.hash) });
+      dispatch({ do: "workspace", ...readWorkspace(window.location.hash) });
+    };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, [dispatch]);

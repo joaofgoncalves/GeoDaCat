@@ -32,7 +32,7 @@ Words in the interface: *map*, *layer*, *page*, *legend*, *inset*, *steps* (grad
 └─────────── 1 : 25 000 ▾ ── Fit ── 85 % ────────────────────────────┘
 ```
 
-- **It takes the place of the three columns** in the same window. The toolbar gets a switch "Data | Maps". The address `?map=UID` opens a map, so Back and Reload work (`state/address.ts`).
+- **It takes the place of the three columns** in the same window. The toolbar has a switch "Data | Maps". The address `#map=UID` opens a map and `#maps` the list, so Back and Reload work (`state/address.ts`). The code is in `web/src/composer/`: `Composer.tsx` (list), `MapEditor.tsx`, `PageView.tsx`, `Settings.tsx`, the pure `document.ts` and `history.ts`, and `queries.ts` for the server.
 - **Left:** layers, top first as they are drawn; below them what stands on the page; then the page itself. A click selects, and the settings on the right follow. Panels close as in the rest of the program (`shell/layout.tsx`).
 - **Middle:** the page at true proportions on grey, with its margin as a thin line. `Ctrl` and wheel zoom the page, the wheel over the map zooms the map.
 - **Right:** settings of what is selected. Nothing selected shows the page.

@@ -21,7 +21,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M12 → v0.12** ✓ | Handing on data: clip, convert, QGIS, STAC API, search areas from files | Data of a study area arrives in QGIS without searching for a file |
 | **M13 → v0.13** ✓ | Overview of the collection, dark interface, design | The overview shows where space is lost; both looks pass the accessibility check |
 | **M14 → v0.14** ✓ | Vector layers on the map, measuring | A parcel is clicked and tells its attributes |
-| **M15 First map → v0.15** | [Map composer](../agents/map-composer.md): drawing engine, document, window; order, scale, pages, title, scale bar, north arrow; PNG and PDF | Someone new makes an A4 map of three datasets without help; 10 km measure right on the PDF |
+| **M15 First map → v0.15** ✓ | [Map composer](../agents/map-composer.md): drawing engine, document, window; order, scale, pages, title, scale bar, north arrow; PNG and PDF | Someone new makes an A4 map of three datasets without help; 10 km measure right on the PDF |
 | **M16 Styles and legend → v0.16** | Colour ramps, raster and vector styles, labels, suggestions, legend | Elevation, land cover, NDVI and differences look right without any setting |
 | **M17 The page → v0.17** | Templates, positions, text, logo, sources, grid, insets, two to four maps, journal sizes | A before/after figure 175 mm wide; A4 to A3 needs no repair |
 | **M18 Basemaps and export → v0.18** | Streets, satellite, relief; TIFF, JPEG, SVG, clipboard; check before export; up to A0 | A4 at 600 dpi and A0 at 300 dpi within the memory target; credits always present |

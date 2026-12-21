@@ -33,6 +33,8 @@ import { useNarrow } from "./useNarrow";
 // The map library is larger than everything else together, so the rest appears first.
 const SearchMap = lazy(() => import("../map/SearchMap"));
 const GuideDialog = lazy(() => import("../help/GuideDialog"));
+// Only for those who make maps.
+const Composer = lazy(() => import("../composer/Composer"));
 
 export function App() {
   const [dialog, setDialog] = useState<
@@ -40,6 +42,7 @@ export function App() {
   >(null);
   const sources = useSources();
   const narrow = useNarrow();
+  const [{ workspace }] = useAppState();
   useTheme();
   useFreshResults();
   useAddress();
@@ -65,7 +68,11 @@ export function App() {
         onGuide={() => setDialog("guide")}
         onAbout={() => setDialog("about")}
       />
-      {sources.data === undefined ? (
+      {workspace === "maps" ? (
+        <Suspense fallback={<main className="composer" />}>
+          <Composer />
+        </Suspense>
+      ) : sources.data === undefined ? (
         <main className="welcome">
           {sources.error && (
             <p className="bad" role="alert">

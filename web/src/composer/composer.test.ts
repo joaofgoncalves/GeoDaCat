@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+import {
+  colourLayer,
+  type MapDocument,
+  moveElement,
+  moveLayer,
+  panned,
+  readScale,
+  resize,
+  shifted,
+  sizeName,
+  turn,
+  zoomed,
+} from "./document";
+import { begin, did, redo, STEPS, undo } from "./history";
+
+const line = {
+  colour: "#2f66cf",
+  width: 0.4,
+  dash: "solid",
+  casing: null,
+  casing_width: 0.25,
+} as const;
+const doc: MapDocument = {
+  version: 1,
+  page: { width: 297, height: 210, margin: 10, background: "#ffffff" },
+  font: "Segoe UI",
+  layers: [
+    {
+      id: "a",
+      kind: "vector",
+      dataset: "u1",
+      name: "Roads",
+      visible: true,
+      opacity: 1,
+      blend: "normal",
+      in_legend: true,
+      style: {
+        point: { size: 2, fill: "#2f66cf", outline: null },
+        line,
+        area: { fill: "#c9dcef", outline: line },
+      },
+    },
+    {
+      id: "b",
+      kind: "raster",
+      dataset: "u2",
+      name: "DTM",
+      visible: true,
+      opacity: 1,
+      blend: "normal",
+      in_legend: true,
+    },
+  ],
+  frames: [
+    {
+      id: "main",
+      box: { anchor: "top-left", dx: 0, dy: 12, width: 277, height: 160 },
+      centre: [-8.4, 41.5],
+      scale: 25_000,
+      crs: null,
+      border: line,
+    },
+  ],
+  elements: [
+    {
+      id: "n",
+      kind: "north_arrow",
+      frame: "main",
+      colour: "#1b2530",
+      visible: true,
+      box: { anchor: "bottom-right", dx: 0, dy: 0, width: null, height: 12 },
+    },
+  ],
+};
+
+describe("undo", () => {
+  it("goes back and forth, and a new step forgets what was undone", () => {
+    let history = begin(1);
+    history = did(did(history, 2), 3);
+    expect(undo(history).present).toBe(2);
+    expect(redo(undo(history)).present).toBe(3);
+    expect(did(undo(history), 9).future).toEqual([]);
+    expect(undo(begin(1))).toEqual(begin(1));
+    expect(did(history, history.present)).toBe(history);
+  });
+
+  it("keeps the last hundred steps", () => {
+    let history = begin(0);
+    for (let i = 1; i <= 150; i += 1) history = did(history, i);
+    expect(history.past).toHaveLength(STEPS);
+    expect(history.past[0]).toBe(50);
+  });
+});
+
+describe("the page", () => {
+  it("knows the names of sizes, whichever way it lies", () => {
+    expect(sizeName(297, 210)).toBe("A4");
+    expect(sizeName(841, 1189)).toBe("A0");
+    expect(sizeName(100, 100)).toBeNull();
+  });
+
+  it("stretches only the map when it grows, and turns", () => {
+    const a3 = resize(doc, 420, 297);
+    expect(a3.frames[0]?.box).toMatchObject({ width: 400, height: 247, dy: 12 });
+    expect(a3.elements[0]?.box).toEqual(doc.elements[0]?.box);
+    expect(turn(doc).page).toMatchObject({ width: 210, height: 297 });
+  });
+});
+
+describe("layers and elements", () => {
+  it("move up and down, but not beyond the ends", () => {
+    expect(moveLayer(doc, "b", -1).layers.map((l) => l.id)).toEqual(["b", "a"]);
+    expect(moveLayer(doc, "a", -1)).toBe(doc);
+  });
+
+  it("get one colour for lines and points and a lighter one for areas", () => {
+    const layer = colourLayer(doc, "a", "#c2410c").layers[0];
+    if (layer?.kind !== "vector") throw new Error("not a vector layer");
+    expect(layer.style.line.colour).toBe("#c2410c");
+    expect(layer.style.point.fill).toBe("#c2410c");
+    expect(layer.style.area.fill).toBe("#eecabb");
+    expect(colourLayer(doc, "b", "#000000")).toBe(doc);
+  });
+
+  it("move towards the middle from their corner", () => {
+    expect(
+      shifted({ anchor: "bottom-right", dx: 0, dy: 0, width: null, height: null }, 3, 2),
+    ).toMatchObject({ dx: -3, dy: -2 });
+    expect(shifted({ anchor: "top", dx: 0, dy: 0, width: null, height: null }, 3, 2)).toMatchObject(
+      { dx: 3, dy: 2 },
+    );
+    expect(moveElement(doc, "n", -1, -1).elements[0]?.box).toMatchObject({ dx: 1, dy: 1 });
+  });
+});
+
+describe("the map", () => {
+  it("moves the other way than the hand, by the scale", () => {
+    const frame = doc.frames[0];
+    if (!frame) throw new Error("no map");
+    const moved = panned(frame, 10, 0, 0); // 10 mm at 1 : 25,000 are 250 m
+    expect(moved.centre[0]).toBeCloseTo(
+      -8.4 - 250 / (111_320 * Math.cos((41.5 * Math.PI) / 180)),
+      6,
+    );
+    expect(moved.centre[1]).toBe(41.5);
+    expect(panned(frame, 0, 10, 0).centre[1]).toBeGreaterThan(41.5);
+  });
+
+  it("zooms by round scales", () => {
+    expect(zoomed(25_000, true)).toBe(20_000);
+    expect(zoomed(25_000, false)).toBe(50_000);
+    expect(zoomed(23_817, true)).toBe(20_000);
+    expect(readScale("1 : 25 000")).toBe(25_000);
+    expect(readScale("25,000")).toBe(25_000);
+    expect(readScale("nothing")).toBeNull();
+  });
+});

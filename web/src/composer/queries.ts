@@ -1,0 +1,161 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
+import { api, type Selection, unwrap } from "../api/client";
+import type { components } from "../api/schema";
+import { en } from "../i18n/en";
+import { useAppState } from "../state/state";
+import type { MapDocument, MapFrame } from "./document";
+
+type Schemas = components["schemas"];
+export type MapEntry = Schemas["MapEntry"];
+export type OpenedMap = Omit<Schemas["OpenedMap"], "document"> & { document: MapDocument };
+export type PageLayout = Schemas["PageLayout"];
+export type FramePicture = Schemas["FramePicture"];
+export type ExportState = Schemas["ExportState"];
+export type Wishes = NonNullable<Schemas["ExportRequest"]["wishes"]>;
+
+const t = en.composer;
+
+export const useMaps = () =>
+  useQuery({ queryKey: ["maps"], queryFn: () => unwrap(api.GET("/api/maps")) });
+
+export const useOpenedMap = (uid: string) =>
+  useQuery({
+    queryKey: ["maps", uid],
+    queryFn: async () =>
+      (await unwrap(api.GET("/api/maps/{uid}", { params: { path: { uid } } }))) as OpenedMap,
+    retry: false,
+  });
+
+/** After these, the list and the open map may look different. */
+function useChanged() {
+  const client = useQueryClient();
+  return () => client.invalidateQueries({ queryKey: ["maps"] });
+}
+
+export function useMakeMap() {
+  const changed = useChanged();
+  const [, dispatch] = useAppState();
+  return useMutation({
+    mutationFn: (what: Selection | null) =>
+      unwrap(api.POST("/api/maps/from-datasets", { body: { what } })),
+    onSuccess: (made) => {
+      dispatch({ do: "workspace", workspace: "maps", map: made.uid });
+      dispatch({ do: "notify", text: en.maps.made(made.name), undo: made.undo, minor: true });
+    },
+    onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
+    onSettled: changed,
+  });
+}
+
+export function useAddToMap() {
+  const changed = useChanged();
+  const [, dispatch] = useAppState();
+  return useMutation({
+    mutationFn: ({ map, what }: { map: string; what: Selection }) =>
+      unwrap(
+        api.POST("/api/maps/{uid}/layers", { params: { path: { uid: map } }, body: { what } }),
+      ),
+    onSuccess: () => dispatch({ do: "notify", text: t.added }),
+    onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
+    onSettled: changed,
+  });
+}
+
+export function useMapChange() {
+  const changed = useChanged();
+  const [, dispatch] = useAppState();
+  return useMutation({
+    mutationFn: async (
+      change: { uid: string } & ({ rename: string } | { copy: true } | { remove: true }),
+    ) => {
+      const path = { params: { path: { uid: change.uid } } };
+      if ("rename" in change)
+        return unwrap(api.PATCH("/api/maps/{uid}", { ...path, body: { name: change.rename } }));
+      if ("copy" in change) return unwrap(api.POST("/api/maps/{uid}/copy", path));
+      return unwrap(api.DELETE("/api/maps/{uid}", path));
+    },
+    onSuccess: (done, change) => {
+      if ("remove" in change && done.undo) {
+        dispatch({ do: "notify", text: t.removed, undo: done.undo });
+      }
+    },
+    onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
+    onSettled: changed,
+  });
+}
+
+export const saveMap = (uid: string, revision: number, document: MapDocument) =>
+  unwrap(api.PUT("/api/maps/{uid}", { params: { path: { uid } }, body: { revision, document } }));
+
+/** Where everything lies on the page, with a drawing of each element. */
+export function usePageLayout(document: MapDocument) {
+  const body = useMemo(() => ({ document }), [document]);
+  return useQuery({
+    queryKey: ["map-page", body],
+    queryFn: () => unwrap(api.POST("/api/maps/draw/page", { body })),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+}
+
+/** One map of the page as a picture. Only what changes its drawing asks for a new one. */
+export function useFramePicture(
+  uid: string,
+  document: MapDocument,
+  frame: MapFrame,
+  pixels: number,
+) {
+  const number = useRef(0);
+  const key = useMemo(
+    () => JSON.stringify([document.layers, frame, pixels]),
+    [document.layers, frame, pixels],
+  );
+  return useQuery({
+    queryKey: ["map-frame", uid, frame.id, key],
+    queryFn: () => {
+      number.current += 1;
+      return unwrap(
+        api.POST("/api/maps/draw/frame", {
+          body: {
+            document,
+            frame: frame.id,
+            pixels: Math.round(pixels),
+            channel: `${uid}:${frame.id}`,
+            number: number.current,
+          },
+        }),
+      );
+    },
+    enabled: pixels >= 16,
+    placeholderData: keepPreviousData,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+}
+
+export function useFit() {
+  return useMutation({
+    mutationFn: (body: { document: MapDocument; frame: string; layers?: string[] | null }) =>
+      unwrap(api.POST("/api/maps/fit", { body })),
+  });
+}
+
+export function useStartExport() {
+  return useMutation({
+    mutationFn: (body: { map: string; wishes: Wishes }) =>
+      unwrap(api.POST("/api/maps/export", { body })),
+  });
+}
+
+export const useExport = (uid: string | null) =>
+  useQuery({
+    queryKey: ["map-export", uid],
+    queryFn: () =>
+      unwrap(api.GET("/api/maps/exports/{uid}", { params: { path: { uid: uid ?? "" } } })),
+    enabled: uid !== null,
+    refetchInterval: (query) => (query.state.data?.state === "running" ? 500 : false),
+  });
+
+export const cancelExport = (uid: string) =>
+  unwrap(api.DELETE("/api/maps/exports/{uid}", { params: { path: { uid } } }));

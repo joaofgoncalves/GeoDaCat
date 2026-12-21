@@ -1,6 +1,6 @@
 import { createContext, type Dispatch, type ReactNode, useContext, useReducer } from "react";
 import type { Area, Choices, Query, Relation, Selection, SortKey } from "../api/client";
-import { readAddress } from "./address";
+import { readAddress, readWorkspace } from "./address";
 
 /** A source, one of its folders or a project, with the names to show above the results. */
 export interface Place {
@@ -62,6 +62,9 @@ export interface State extends Search {
   image: Picked | null;
   compare: Picked | null;
   notice: { text: string; bad: boolean; undo: number | null } | null;
+  /** Finding data, or making maps; and the map that is open. */
+  workspace: "data" | "maps";
+  map: string | null;
 }
 
 export type Action =
@@ -94,7 +97,8 @@ export type Action =
   | { do: "placing"; target: State["placing"] }
   | { do: "image"; image: Picked | null }
   | { do: "compare"; compare: Picked | null }
-  | { do: "dismiss" };
+  | { do: "dismiss" }
+  | { do: "workspace"; workspace: State["workspace"]; map?: string | null };
 
 export const nothing: Search = {
   place: null,
@@ -124,6 +128,8 @@ export const initial: State = {
   image: null,
   compare: null,
   notice: null,
+  workspace: "data",
+  map: null,
 };
 
 /** After these, other datasets are in the results, and what was picked may be out of sight. */
@@ -231,6 +237,8 @@ function step(state: State, action: Action): State {
       return { ...state, compare: action.compare };
     case "dismiss":
       return { ...state, notice: null };
+    case "workspace":
+      return { ...state, workspace: action.workspace, map: action.map ?? null };
   }
 }
 
@@ -300,6 +308,7 @@ export const rememberPictures = (show: boolean) => localStorage.setItem(PICTURES
 const start = (): State => ({
   ...initial,
   ...readAddress(window.location.hash),
+  ...readWorkspace(window.location.hash),
   pictures: localStorage.getItem(PICTURES) === "true",
 });
 

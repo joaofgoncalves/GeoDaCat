@@ -2,10 +2,12 @@ import { ChartColumn, LayoutGrid, Rows3, Rows4 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
+import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
 import { ExportMenu } from "../export/ExportMenu";
 import { ActiveFilters } from "../filters/ActiveFilters";
 import { en } from "../i18n/en";
+import { useAccess } from "../network/access";
 import { SelectionBar } from "../organise/SelectionBar";
 import { PaneButtons } from "../shell/PaneButtons";
 import {
@@ -43,6 +45,7 @@ const SORTS: SortKey[] = [
 
 export function Results({ isClosed }: { isClosed: boolean }) {
   const [state, dispatch] = useAppState();
+  const { may_change } = useAccess();
   const compact = compactRows.use();
   const [range, setRange] = useState({ first: 0, last: 60 });
   const results = useResults(range.first, range.last);
@@ -164,6 +167,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
         <Gallery {...shared} />
       )}
       <SelectionBar total={results.total}>
+        {may_change && <MapButtons what={selectionOf(state)} />}
         <ExportMenu
           className="plain"
           label={en.selection.export}

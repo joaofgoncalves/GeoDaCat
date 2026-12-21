@@ -2,13 +2,13 @@
 
 Read this first when you take over. Keep it short and true: change it at the end of every card.
 
-**Last change:** 2026-12-20, by Claude.
+**Last change:** 2026-12-21, by Claude.
 
 ## Where things stand
 
-- **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M14. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
-- **In progress:** M15, the first milestone of the [map composer](map-composer.md), on the branch `milestone/M15`. M15-01 to M15-05 are done: drawing engine ([ADR 14](../adr/0014-one-drawing-engine.md)), document and saving ([ADR 15](../adr/0015-maps-are-documents.md)), preparing layers, frames with scale bar, north arrow and texts, and export as PNG and PDF. The server can draw and export a page; users see nothing of it yet.
-- **Next card:** M15-06, the composer window, in [M15](../plan/M15.md). Then M15-07.
+- **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M15. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
+- **Done also:** M15, the first milestone of the [map composer](map-composer.md), version 0.15.0. Users can make a map from datasets, change it and export it as PDF or PNG. The maintainer has not tried it yet.
+- **Next:** M16, styles and legend ([M16](../plan/M16.md)), on a new branch `milestone/M16` from `milestone/M15`. Read the handover notes at the end of [M15](../plan/M15.md) first.
 
 ## How the maintainer likes to work
 

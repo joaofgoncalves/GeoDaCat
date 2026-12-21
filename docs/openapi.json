@@ -4004,6 +4004,102 @@
         }
       }
     },
+    "/api/maps/from-datasets": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Make Map",
+        "description": "A new map that shows these datasets, fitted to them, with title, scale bar and north\narrow. Without datasets, an empty one.",
+        "operationId": "makeMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromDatasets"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{uid}/layers": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Add To Map",
+        "description": "Puts datasets on a map, above what it shows. Not a step in the list of changes: the\ncomposer undoes it like any other change of the content.",
+        "operationId": "addToMap",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoreLayers"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saved"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/{uid}": {
       "get": {
         "tags": [
@@ -6779,6 +6875,22 @@
         ],
         "title": "FrameRequest"
       },
+      "FromDatasets": {
+        "properties": {
+          "what": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Selection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "FromDatasets"
+      },
       "FullRow": {
         "properties": {
           "columns": {
@@ -8007,6 +8119,29 @@
         ],
         "title": "Membership",
         "description": "A project the dataset is in."
+      },
+      "MoreLayers": {
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/Selection"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "title": "MoreLayers"
       },
       "Move": {
         "properties": {

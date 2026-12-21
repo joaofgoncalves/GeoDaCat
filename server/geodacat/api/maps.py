@@ -17,8 +17,8 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from geodacat.api.organise import Change, outcome
-from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers
-from geodacat.composer import draw, frames, pages, store
+from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers, SearchEngine
+from geodacat.composer import draw, frames, model, pages, store, templates
 from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
@@ -26,6 +26,7 @@ from geodacat.composer.service import Layers, Prepared
 from geodacat.composer.store import MapEntry, OpenedMap, Saved
 from geodacat.errors import NotThere, Refused
 from geodacat.organise import changes
+from geodacat.organise.selection import Selection
 
 router = APIRouter(prefix="/api/maps", tags=["maps"])
 Name = Field(min_length=1, max_length=store.LONGEST)
@@ -49,6 +50,15 @@ class MapChanges(BaseModel):
 class MadeMap(Change):
     uid: str
     name: str
+
+
+class FromDatasets(BaseModel):
+    what: Selection | None = None  # None: an empty map
+
+
+class MoreLayers(BaseModel):
+    what: Selection
+    revision: int | None = None  # None: whatever is saved now
 
 
 # ---------- drawing for the screen ----------
@@ -311,6 +321,31 @@ def add_map(new: NewMap, catalogue: OpenCatalogue) -> MadeMap:
     with catalogue.write() as db, changes.recorded(db, "map-made", name=name) as batch:
         uid = store.add(db, name, new.document)
     return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)
+
+
+@router.post("/from-datasets", operation_id="makeMap", status_code=201)
+def make_map(wanted: FromDatasets, catalogue: OpenCatalogue, engine: SearchEngine) -> MadeMap:
+    """A new map that shows these datasets, fitted to them, with title, scale bar and north
+    arrow. Without datasets, an empty one."""
+    with catalogue.write() as db:
+        ids = wanted.what.resolve(db, engine) if wanted.what else []
+        name, document = templates.starting(db, ids, [])
+        document = templates.fitted(db, document, store.systems(db, document))
+        with changes.recorded(db, "map-made", name=name) as batch:
+            uid = store.add(db, name, document)
+    return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)
+
+
+@router.post("/{uid}/layers", operation_id="addToMap")
+def add_to_map(
+    uid: UUID, wanted: MoreLayers, catalogue: OpenCatalogue, engine: SearchEngine
+) -> Saved:
+    """Puts datasets on a map, above what it shows. Not a step in the list of changes: the
+    composer undoes it like any other change of the content."""
+    with catalogue.write() as db:
+        row = store.find(db, str(uid))
+        document = templates.added(db, model.read(row["document"]), wanted.what.resolve(db, engine))
+        return store.save(db, str(uid), document, wanted.revision or row["revision"])
 
 
 @router.get("/{uid}", operation_id="getMap")

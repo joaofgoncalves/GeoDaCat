@@ -13,6 +13,19 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 GeoDaCat runs in the background. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit.
 
+## Making a map
+
+GeoDaCat makes simple, finished maps from your data, for reports, papers and slides.
+
+1. Choose one dataset, or tick several in the list, and click **Make a map**. GeoDaCat puts them on an A4 page, fits the map to them at a round scale such as 1 : 25 000, and adds a title, a scale bar, the scale and a north arrow. **Maps** in the toolbar lists all your maps; **New map** starts an empty one.
+2. **Layers** on the left are drawn from the bottom up. The eye shows or hides a layer, the arrows move it up or down (also Alt and the arrow keys), and **Add layer** finds more data in the catalogue. Data that cannot be drawn, such as point clouds, is shown by its footprint. A note under a layer says when its file cannot be reached.
+3. **On the page** the map moves when you drag it, and the mouse wheel zooms. With the map chosen, the arrow keys move it and + and − zoom. Title, scale bar and north arrow move when you drag them, or by 1 mm with the arrow keys (10 mm with Shift).
+4. Click anything to change it on the right: the text and size of the title, the colour and opacity of a layer, the scale of the map, its coordinate system, or, with nothing chosen, the size of the page. GeoDaCat chooses a coordinate system that fits the place, unless you enter an EPSG code.
+5. Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
+6. **Export** writes a PDF, with sharp lines and texts, or a PNG in the resolution you choose. Layers that cannot be read are named and left out; the rest of the page is there.
+
+The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
+
 ## Sources and scans
 
 A *source* is a folder that you added. The menu beside its name has everything that can be done with it.

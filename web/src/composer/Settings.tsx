@@ -1,0 +1,529 @@
+import { Crosshair, Minus, Plus, Trash2 } from "lucide-react";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { en } from "../i18n/en";
+import {
+  ANCHORS,
+  type Anchor,
+  changeElement,
+  changeFrame,
+  changeLayer,
+  colourLayer,
+  colourOf,
+  type Element,
+  groupedScale,
+  isLandscape,
+  type Layer,
+  type MapDocument,
+  type MapFrame,
+  readScale,
+  removeElement,
+  resize,
+  SCALES,
+  SIZES,
+  sizeName,
+  turn,
+  zoomed,
+} from "./document";
+import type { Chosen } from "./MapEditor";
+import { type FramePicture, useFit } from "./queries";
+
+const t = en.composer;
+const FONTS = ["Segoe UI", "Arial", "Calibri", "Times New Roman", "Georgia"] as const;
+
+interface Props {
+  doc: MapDocument;
+  chosen: Chosen;
+  pictures: Record<string, FramePicture>;
+  onChange: (doc: MapDocument) => void;
+  onChoose: (chosen: Chosen) => void;
+}
+
+/** The settings of whatever is chosen on the page; of the page when nothing is. */
+export function Settings({ doc, chosen, pictures, onChange, onChoose }: Props) {
+  const layer = chosen?.kind === "layer" ? doc.layers.find((l) => l.id === chosen.id) : undefined;
+  const frame = chosen?.kind === "frame" ? doc.frames.find((f) => f.id === chosen.id) : undefined;
+  const element =
+    chosen?.kind === "element" ? doc.elements.find((e) => e.id === chosen.id) : undefined;
+  return (
+    <section className="composer-section">
+      <header>
+        <h2>
+          {layer
+            ? layer.name || t.layers
+            : frame
+              ? t.mapOnPage.split(".")[0]
+              : element
+                ? t.elementKinds[element.kind]
+                : t.page}
+        </h2>
+      </header>
+      {layer ? (
+        <LayerSettings doc={doc} layer={layer} onChange={onChange} />
+      ) : frame ? (
+        <FrameSettings doc={doc} frame={frame} picture={pictures[frame.id]} onChange={onChange} />
+      ) : element ? (
+        <ElementSettings
+          doc={doc}
+          element={element}
+          onChange={onChange}
+          onRemove={() => {
+            onChange(removeElement(doc, element.id));
+            onChoose(null);
+          }}
+        />
+      ) : (
+        <PageSettings doc={doc} onChange={onChange} />
+      )}
+      {!chosen && <p className="quiet">{t.nothingChosen}</p>}
+    </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children(id)}
+    </div>
+  );
+}
+
+/** A number that is only taken when it makes sense, so typing "1" on the way to "12" is fine. */
+function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(Math.round(value * 100) / 100)), [value]);
+  return (
+    <Field label={label}>
+      {(id) => (
+        <input
+          id={id}
+          type="number"
+          min={min}
+          max={max}
+          step={step}
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            const number = Number(event.target.value);
+            if (event.target.value !== "" && number >= min && number <= max) onChange(number);
+          }}
+        />
+      )}
+    </Field>
+  );
+}
+
+function PageSettings({
+  doc,
+  onChange,
+}: {
+  doc: MapDocument;
+  onChange: (doc: MapDocument) => void;
+}) {
+  const { width, height, margin } = doc.page;
+  const name = sizeName(width, height);
+  const lying = isLandscape(doc);
+  return (
+    <div className="settings-fields">
+      <Field label={t.size}>
+        {(id) => (
+          <select
+            id={id}
+            value={name ?? ""}
+            onChange={(event) => {
+              const size = SIZES.find((one) => one.name === event.target.value);
+              if (!size) return;
+              const [w, h] = lying ? [size.height, size.width] : [size.width, size.height];
+              onChange(resize(doc, w, h));
+            }}
+          >
+            {SIZES.map((size) => (
+              <option key={size.name} value={size.name}>
+                {size.name} ({size.width} × {size.height} mm)
+              </option>
+            ))}
+            <option value="">{t.ownSize}</option>
+          </select>
+        )}
+      </Field>
+      <fieldset className="segments">
+        <legend className="hidden">{t.size}</legend>
+        {[false, true].map((wanted) => (
+          <button
+            key={String(wanted)}
+            type="button"
+            className="toggle"
+            aria-pressed={lying === wanted}
+            onClick={() => lying !== wanted && onChange(turn(doc))}
+          >
+            {wanted ? t.lying : t.upright}
+          </button>
+        ))}
+      </fieldset>
+      {name === null && (
+        <>
+          <NumberField
+            label={t.width}
+            value={width}
+            min={10}
+            max={2000}
+            onChange={(value) => onChange(resize(doc, value, height))}
+          />
+          <NumberField
+            label={t.height}
+            value={height}
+            min={10}
+            max={2000}
+            onChange={(value) => onChange(resize(doc, width, value))}
+          />
+        </>
+      )}
+      <NumberField
+        label={t.margin}
+        value={margin}
+        min={0}
+        max={Math.min(width, height) / 2 - 1}
+        onChange={(value) => onChange({ ...doc, page: { ...doc.page, margin: value } })}
+      />
+      <Field label={t.font}>
+        {(id) => (
+          <select
+            id={id}
+            value={doc.font}
+            onChange={(event) =>
+              onChange({ ...doc, font: event.target.value as MapDocument["font"] })
+            }
+          >
+            {FONTS.map((font) => (
+              <option key={font}>{font}</option>
+            ))}
+          </select>
+        )}
+      </Field>
+    </div>
+  );
+}
+
+function LayerSettings({
+  doc,
+  layer,
+  onChange,
+}: {
+  doc: MapDocument;
+  layer: Layer;
+  onChange: (doc: MapDocument) => void;
+}) {
+  const colour = colourOf(layer);
+  return (
+    <div className="settings-fields">
+      <Field label={t.layerName}>
+        {(id) => (
+          <input
+            id={id}
+            value={layer.name}
+            onChange={(event) => onChange(changeLayer(doc, layer.id, { name: event.target.value }))}
+          />
+        )}
+      </Field>
+      <Field label={`${t.opacity}: ${Math.round(layer.opacity * 100)} %`}>
+        {(id) => (
+          <input
+            id={id}
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(layer.opacity * 100)}
+            onChange={(event) =>
+              onChange(changeLayer(doc, layer.id, { opacity: Number(event.target.value) / 100 }))
+            }
+          />
+        )}
+      </Field>
+      {colour && (
+        <Field label={t.colour}>
+          {(id) => (
+            <input
+              id={id}
+              type="color"
+              value={colour}
+              onChange={(event) => onChange(colourLayer(doc, layer.id, event.target.value))}
+            />
+          )}
+        </Field>
+      )}
+      {layer.kind === "vector" && (
+        <NumberField
+          label={t.lineWidth}
+          value={layer.style.line.width}
+          min={0.05}
+          max={5}
+          step={0.05}
+          onChange={(width) =>
+            onChange(
+              changeLayer(doc, layer.id, {
+                style: { ...layer.style, line: { ...layer.style.line, width } },
+              }),
+            )
+          }
+        />
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={layer.blend === "multiply"}
+          onChange={(event) =>
+            onChange(
+              changeLayer(doc, layer.id, {
+                blend: event.target.checked ? "multiply" : "normal",
+              }),
+            )
+          }
+        />
+        {t.blend}
+      </label>
+    </div>
+  );
+}
+
+function FrameSettings({
+  doc,
+  frame,
+  picture,
+  onChange,
+}: {
+  doc: MapDocument;
+  frame: MapFrame;
+  picture: FramePicture | undefined;
+  onChange: (doc: MapDocument) => void;
+}) {
+  const fit = useFit();
+  const [scaleText, setScaleText] = useState(groupedScale(frame.scale));
+  const [code, setCode] = useState(frame.crs ?? "");
+  useEffect(() => setScaleText(groupedScale(frame.scale)), [frame.scale]);
+  useEffect(() => setCode(frame.crs ?? ""), [frame.crs]);
+  const set = (change: Partial<MapFrame>) => onChange(changeFrame(doc, frame.id, change));
+  return (
+    <div className="settings-fields">
+      <Field label={t.scale}>
+        {(id) => (
+          <span className="scale-field">
+            <span aria-hidden="true">1 :</span>
+            <input
+              id={id}
+              list={`${id}-round`}
+              value={scaleText}
+              placeholder={t.scaleHint}
+              onChange={(event) => setScaleText(event.target.value)}
+              onBlur={() => {
+                const scale = readScale(scaleText);
+                if (scale) set({ scale });
+                else setScaleText(groupedScale(frame.scale));
+              }}
+              onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+            />
+            <datalist id={`${id}-round`}>
+              {SCALES.map((scale) => (
+                <option key={scale} value={groupedScale(scale)} />
+              ))}
+            </datalist>
+          </span>
+        )}
+      </Field>
+      <span className="actions">
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t.closer}
+          title={t.closer}
+          onClick={() => set({ scale: zoomed(frame.scale, true) })}
+        >
+          <Plus size={15} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t.farther}
+          title={t.farther}
+          onClick={() => set({ scale: zoomed(frame.scale, false) })}
+        >
+          <Minus size={15} />
+        </button>
+        <button
+          type="button"
+          className="plain"
+          disabled={fit.isPending || doc.layers.length === 0}
+          onClick={() =>
+            fit.mutate(
+              { document: doc, frame: frame.id },
+              {
+                onSuccess: (found) =>
+                  set({ centre: found.centre as [number, number], scale: found.scale }),
+              },
+            )
+          }
+        >
+          <Crosshair size={14} /> {t.fit}
+        </button>
+      </span>
+      {fit.error && <p className="bad">{fit.error.message}</p>}
+      <Field label={t.system}>
+        {(id) => (
+          <input
+            id={id}
+            value={code}
+            placeholder={t.ownSystem}
+            onChange={(event) => setCode(event.target.value)}
+            onBlur={() => {
+              const clean = code.trim().toUpperCase();
+              if (clean === "") set({ crs: null });
+              else if (/^[A-Z]+:\d+$/.test(clean)) set({ crs: clean });
+              else setCode(frame.crs ?? "");
+            }}
+          />
+        )}
+      </Field>
+      <p className="quiet">
+        {frame.crs ? picture?.crs_name : `${t.automatic}: ${picture?.crs_name ?? "…"}`}
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={frame.border !== null}
+          onChange={(event) =>
+            set({
+              border: event.target.checked
+                ? {
+                    colour: "#1b2530",
+                    width: 0.3,
+                    dash: "solid",
+                    casing: null,
+                    casing_width: 0.25,
+                  }
+                : null,
+            })
+          }
+        />
+        {t.border}
+      </label>
+    </div>
+  );
+}
+
+function ElementSettings({
+  doc,
+  element,
+  onChange,
+  onRemove,
+}: {
+  doc: MapDocument;
+  element: Element;
+  onChange: (doc: MapDocument) => void;
+  onRemove: () => void;
+}) {
+  const set = (change: Partial<Element>) => onChange(changeElement(doc, element.id, change));
+  const box = element.box;
+  return (
+    <div className="settings-fields">
+      {(element.kind === "title" || element.kind === "text") && (
+        <>
+          <Field label={t.text}>
+            {(id) => (
+              <textarea
+                id={id}
+                rows={2}
+                value={element.text}
+                onChange={(event) => set({ text: event.target.value })}
+              />
+            )}
+          </Field>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={element.bold}
+              onChange={(event) => set({ bold: event.target.checked })}
+            />
+            {t.bold}
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={element.italic}
+              onChange={(event) => set({ italic: event.target.checked })}
+            />
+            {t.italic}
+          </label>
+        </>
+      )}
+      {"size" in element && (
+        <NumberField
+          label={t.textSize}
+          value={element.size}
+          min={4}
+          max={72}
+          onChange={(size) => set({ size })}
+        />
+      )}
+      {element.kind === "north_arrow" && (
+        <NumberField
+          label={t.arrowSize}
+          value={box.height ?? 12}
+          min={5}
+          max={60}
+          onChange={(height) => set({ box: { ...box, height } })}
+        />
+      )}
+      <Field label={t.position}>
+        {(id) => (
+          <select
+            id={id}
+            value={box.anchor}
+            onChange={(event) =>
+              set({ box: { ...box, anchor: event.target.value as Anchor, dx: 0, dy: 0 } })
+            }
+          >
+            {ANCHORS.map((anchor) => (
+              <option key={anchor} value={anchor}>
+                {t.anchors[anchor]}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <NumberField
+        label={t.across}
+        value={box.dx}
+        min={-2000}
+        max={2000}
+        step={0.5}
+        onChange={(dx) => set({ box: { ...box, dx } })}
+      />
+      <NumberField
+        label={t.downwards}
+        value={box.dy}
+        min={-2000}
+        max={2000}
+        step={0.5}
+        onChange={(dy) => set({ box: { ...box, dy } })}
+      />
+      <p className="quiet">{t.moveHint}</p>
+      <button type="button" className="plain" onClick={onRemove}>
+        <Trash2 size={14} /> {t.removeElement}
+      </button>
+    </div>
+  );
+}

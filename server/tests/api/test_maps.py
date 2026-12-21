@@ -272,3 +272,40 @@ def test_others_may_draw_when_changes_are_limited(table: Table) -> None:
     assert guest.post("/api/maps/draw/page", json={"document": page_of()}).status_code == 200
     fit = {"document": page_of(table.datasets()["a"]), "frame": "main"}
     assert guest.post("/api/maps/fit", json=fit).status_code == 200
+
+
+def test_a_map_is_made_from_datasets_and_fitted_to_them(table: Table) -> None:
+    uids = table.datasets()
+    made = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": [uids["a"]]}})
+    assert made["name"] == "a"
+    document = table.send("GET", f"maps/{made['uid']}")["document"]
+    (layer,) = document["layers"]
+    assert (layer["kind"], layer["dataset"]) == ("raster", uids["a"])
+    (frame,) = document["frames"]
+    assert 3_000 <= frame["scale"] <= 5_000 and frame["crs"] is None  # 1 km on 277 mm
+    lon, lat = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
+        fixtures.LISBON[0] + 500, fixtures.LISBON[1] - 250
+    )
+    assert frame["centre"] == pytest.approx([lon, lat], abs=1e-4)
+    kinds = [element["kind"] for element in document["elements"]]
+    assert kinds == ["title", "scale_bar", "scale", "north_arrow"]
+    assert document["elements"][0]["text"] == "a"
+
+    both = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": list(uids.values())}})
+    assert both["name"] == "New map"
+    empty = table.send("POST", "maps/from-datasets", 201, {})
+    assert table.send("GET", f"maps/{empty['uid']}")["document"]["layers"] == []
+    assert table.send("GET", "changes")[0]["what"] == "map-made"
+
+
+def test_datasets_are_added_on_top_once(table: Table) -> None:
+    uids = table.datasets()
+    made = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": [uids["a"]]}})
+    saved = table.send("POST", f"maps/{made['uid']}/layers", body={
+        "what": {"uids": [uids["b"], uids["a"]]}})  # fmt: skip
+    assert saved["revision"] == 2
+    layers = table.send("GET", f"maps/{made['uid']}")["document"]["layers"]
+    assert [layer["dataset"] for layer in layers] == [uids["b"], uids["a"]]
+    assert len({layer["id"] for layer in layers}) == 2
+    old = {"what": {"uids": [uids["b"]]}, "revision": 1}
+    table.send("POST", f"maps/{made['uid']}/layers", 409, old)

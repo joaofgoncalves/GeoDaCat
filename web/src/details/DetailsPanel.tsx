@@ -14,6 +14,7 @@ import {
 import { type ReactNode, useState } from "react";
 import type { Details } from "../api/client";
 import { useDataset } from "../api/queries";
+import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
 import { ExportMenu } from "../export/ExportMenu";
 import {
@@ -124,6 +125,7 @@ function Content({ dataset }: { dataset: Details }) {
         <button type="button" className="plain" onClick={copy}>
           <Copy size={15} /> {t.copyPath}
         </button>
+        {may_change && <MapButtons what={{ uids: [dataset.uid] }} />}
         <ExportMenu
           className="plain"
           label={en.exportMenu.one}
