@@ -151,7 +151,10 @@ def vector(
     if source is None and crs:
         source = CRS.from_user_input(crs)
     if source is None:
-        raise NotDrawable("GeoDaCat does not know where these shapes lie.")
+        raise NotDrawable(
+            "GeoDaCat does not know where these shapes lie. "
+            "A coordinate system is needed to reproject them."
+        )
     to_map = Transformer.from_crs(source, frame.crs, always_xy=True)
     across, down = frame.unit
     west, south, east, north = frame.bounds

@@ -176,7 +176,7 @@ def added(
     return document.model_copy(update={"layers": layers})
 
 
-Preset = Literal["map", "strip", "column", "boxes", "two", "four"]
+Preset = Literal["map", "strip", "column", "boxes", "two", "three", "four"]
 
 
 def arrange(document: MapDocument, preset: Preset) -> MapDocument:
@@ -185,11 +185,13 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
 
     page = document.page
     w, h = page.width - 2 * page.margin, page.height - 2 * page.margin
-    count = {"two": 2, "four": 4}.get(preset, 1)
-    cols, rows = min(2, count), 2 if count == 4 else 1
+    count = {"two": 2, "three": 3, "four": 4}.get(preset, 1)
+    cols, rows = 2 if count == 4 else count, 2 if count == 4 else 1
     gap = min(4, w / 12, h / 12)
-    head = min(12, h * 0.14) if preset in ("strip", "column", "two", "four") else 0
-    foot = min(18, h * 0.19) if preset in ("strip", "column", "two", "four") else 0
+    head = min(12, h * 0.14) if preset in ("strip", "column", "two", "three", "four") else 0
+    foot = min(18, h * 0.19) if preset in ("strip", "column", "two", "three", "four") else 0
+    if count > 1:
+        foot = min(26, h * 0.245)
     side = min(60, w * 0.32) if preset == "column" else 0
     width = (w - side - gap * (cols - 1)) / cols
     height = (h - head - foot - gap * (rows - 1)) / rows
@@ -202,9 +204,12 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
         ids.add(key)
         return key
 
-    panels = []
+    panels: list[m.MapFrame] = []
+    rasters = [
+        layer.id for layer in document.layers if isinstance(layer, RasterLayer) and layer.visible
+    ]
     for number in range(count):
-        bottom = number >= 2
+        bottom = count == 4 and number >= 2
         box = m.MapBox(
             anchor=("bottom-right" if number % 2 else "bottom-left")
             if bottom
@@ -213,10 +218,22 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
             width=width,
             height=height,
         )
+        if count == 3:
+            box.anchor = "top-left" if number == 0 else "top" if number == 1 else "top-right"
+        hidden = (
+            [key for index, key in enumerate(rasters) if index != number]
+            if len(rasters) == count and count > 1
+            else []
+        )
         panels.append(
             m.MapFrame(
                 id=unique("main" if not number else f"map{number + 1}"),
                 box=box,
+                hidden_layers=hidden,
+                linked_to=panels[0].id if number else None,
+                letter="abcd"[number] if count > 1 else "",
+                lock_scale=source.lock_scale if source else False,
+                lock_centre=source.lock_centre if source else False,
                 centre=source.centre if source else WORLD[0],
                 scale=source.scale if source else WORLD[1],
                 crs=source.crs if source else None,
@@ -268,18 +285,26 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
                     frame=key,
                     panel=overlay,
                     size=6 if w < 95 else 8,
-                    box=m.Box(anchor="bottom-left", dx=pad, dy=pad, width=min(40, w * 0.32)),
+                    box=m.Box(
+                        anchor="bottom-left",
+                        dx=pad,
+                        dy=pad,
+                        width=min(40, w * (0.18 if count > 1 else 0.32)),
+                    ),
                 )
             )
         if preset == "strip" and w >= 130:
             elements.append(m.ScaleText(id=unique("scale"), frame=key, box=m.Box(anchor="bottom")))
-        if preset in ("boxes", "column", "two", "four"):
+        if preset in ("boxes", "column", "two", "three", "four"):
             top = (head or min(12, h * 0.2)) + pad + 1
             elements.append(
                 m.Legend(
                     id=unique("legend"),
                     size=7 if w < 130 else 8,
-                    box=m.Box(
+                    columns=2 if count > 1 else 1,
+                    box=m.Box(anchor="bottom", height=foot * 0.94, width=w * 0.48)
+                    if count > 1
+                    else m.Box(
                         anchor="top-right",
                         dx=pad,
                         dy=top,

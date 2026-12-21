@@ -235,7 +235,7 @@ def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details
         for item in document.elements
     ):
         credits: dict[str, None] = {}
-        for layer in document.layers:
+        for layer in document.legend_layers():
             if not layer.visible:
                 continue
             uids = layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset]

@@ -42,7 +42,7 @@ def test_all_templates_fit_both_ways() -> None:
                         preset,
                         placed,
                     )
-                assert len(doc.frames) == {"two": 2, "four": 4}.get(preset, 1)
+                assert len(doc.frames) == {"two": 2, "three": 3, "four": 4}.get(preset, 1)
 
 
 def test_insets_follow_the_parent_and_draw_without_opening_data() -> None:
@@ -75,3 +75,21 @@ def test_insets_follow_the_parent_and_draw_without_opening_data() -> None:
             pages.draw_page(sheet, page, layout, {})
 
         assert draw.pdf(render, 297, 210)
+
+
+def test_shared_navigation_with_independent_layers_in_user_order() -> None:
+    first = m.RasterLayer(id="first", dataset=uuid4(), name="Before")
+    second = m.RasterLayer(id="second", dataset=uuid4(), name="After")
+    roads = m.VectorLayer(id="roads", dataset=uuid4(), name="Roads")
+    doc = templates.arrange(m.MapDocument(layers=[first, roads, second]), "two")
+    a, b = doc.frames
+    a.centre = (-8, 41)
+    a.scale = 10000
+    found = pages.views(doc, ["EPSG:3763"])
+    assert found[a.id] == found[b.id]
+    assert doc.shown(a) == [first, roads]
+    assert doc.shown(b) == [roads, second]
+    assert doc.legend_layers() == [first, roads, second]
+    b.hidden_layers.append("second")
+    assert doc.legend_layers() == [first, roads]
+    assert [f.letter for f in doc.frames] == ["a", "b"]

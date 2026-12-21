@@ -172,14 +172,16 @@ def write(
 ) -> None:  # fmt: skip
     found = pages.layout(document, systems, info)
     width, height = document.page.width, document.page.height
-    shown = [layer for layer in document.layers if layer.visible]
-    rasters = [layer for layer in shown if isinstance(layer, RasterLayer)]
-    others = [layer for layer in shown if not isinstance(layer, RasterLayer)]
+    visible = {f.id: document.shown(f) for f in document.frames}
     columns, rows = draw.size_in_pixels(width, height, wishes.dpi) if wishes.format == "png" else (
         0, 0)  # fmt: skip
     strips = math.ceil(rows / draw.ROWS) if wishes.format == "png" else 1
     progress.total = (
-        sum(f.role != "locator" for f in document.frames) * (len(others) + len(rasters) * strips)
+        sum(
+            strips if isinstance(layer, RasterLayer) else 1
+            for shown in visible.values()
+            for layer in shown
+        )
         + strips
     )
 
@@ -199,7 +201,9 @@ def write(
         whole[map_frame.id] = []
         if map_frame.role == "locator":
             continue
-        for layer in others:
+        for layer in visible[map_frame.id]:
+            if isinstance(layer, RasterLayer):
+                continue
             whole[map_frame.id].append((layer, ready(layer, prepared(layers, layer, Order(
                 frame, wishes.dpi, draft=False)))))  # fmt: skip
             step()
@@ -216,7 +220,7 @@ def write(
                 found_now[map_frame.id] = []
                 continue
             boxes = parts(map_frame, frame)
-            for layer in shown:
+            for layer in visible[map_frame.id]:
                 if not isinstance(layer, RasterLayer):
                     listed.append((layer, mine[layer.id]))
                     continue

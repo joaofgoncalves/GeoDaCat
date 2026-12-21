@@ -251,7 +251,13 @@ function FrameView({
         ref={element}
         role="button"
         tabIndex={0}
-        aria-label={frame.role === "map" ? t.mapOnPage : t.mapRoles[frame.role]}
+        aria-label={
+          frame.role === "map"
+            ? frame.letter
+              ? t.panelLabel(frame.letter)
+              : t.mapOnPage
+            : t.mapRoles[frame.role]
+        }
         aria-pressed={isChosen}
         aria-busy={picture.isFetching}
         className={isChosen ? "page-frame chosen" : "page-frame"}

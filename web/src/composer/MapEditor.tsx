@@ -483,7 +483,9 @@ function ElementList({
               className="layer-name"
               onClick={(e) => onChoose(selectItem(chosen, "frame", frame.id, e.shiftKey))}
             >
-              <span className="name">{t.mapRoles[frame.role]}</span>
+              <span className="name">
+                {t.mapRoles[frame.role]} {frame.letter}
+              </span>
             </button>
           </li>
         ))}

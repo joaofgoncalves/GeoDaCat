@@ -277,9 +277,7 @@ def draw_frame(
     if not still_wanted():
         return answer
     order = Order(frame, wanted.pixels / (frame.width / draw.INCH))
-    shown = [
-        layer for layer in wanted.document.layers if layer.visible and map_frame.role != "locator"
-    ]
+    shown = wanted.document.shown(map_frame)
     with ThreadPoolExecutor(PREPARING) as pool:
         ready = list(pool.map(lambda one: prepared(layers, one, order, still_wanted), shown))
     if not still_wanted():
@@ -329,7 +327,7 @@ def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
         legends={
             e.id: [
                 LegendItem(key=r.key, layer=r.layer.id, name=r.name, visible=r.visible)
-                for r in legend.entries(wanted.document.layers, e)
+                for r in legend.entries(wanted.document.legend_layers(), e)
             ]
             for e in wanted.document.elements
             if isinstance(e, model.Legend)
@@ -343,8 +341,11 @@ def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
 def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
     """Centre and round scale that show the whole of some layers."""
     map_frame = frame_in(wanted.document, wanted.frame)
-    chosen = [layer for layer in wanted.document.layers if (
-        layer.id in wanted.layers if wanted.layers is not None else layer.visible)]  # fmt: skip
+    chosen = (
+        wanted.document.shown(map_frame)
+        if wanted.layers is None
+        else [layer for layer in wanted.document.layers if layer.id in wanted.layers]
+    )
     uids = [str(uid) for layer in chosen for uid in (
         layer.datasets if isinstance(layer, FootprintLayer) else [layer.dataset])]  # fmt: skip
     with catalogue.read() as db:

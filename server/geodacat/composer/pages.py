@@ -110,6 +110,12 @@ def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
 def views(document: MapDocument, systems: Sequence[str]) -> dict[str, Frame]:
     found = {one.id: frame_of(one, systems) for one in document.frames if one.role != "locator"}
     for item in document.frames:
+        if item.linked_to:
+            parent = found[item.linked_to]
+            found[item.id] = frame_of(
+                item.model_copy(update={"centre": parent.centre, "scale": parent.scale}), systems
+            )
+    for item in document.frames:
         if item.role == "locator" and item.parent:
             found[item.id] = outline.locator(
                 found[item.parent], item.scope, item.box.width, item.box.height
@@ -134,7 +140,7 @@ def layout(
     pictures: dict[str, Drawn] = {}
     sheet = draw.measuring()
     for element in document.elements:
-        picture = drawn(element, document.font, found, sheet, document.layers, details)
+        picture = drawn(element, document.font, found, sheet, document.legend_layers(), details)
         if picture is not None:
             picture = bounded(picture, element, document.page)
             pictures[element.id] = picture
@@ -184,6 +190,11 @@ def draw_frame(
                         sheet.label(label.x, label.y, label.angle, label.text, look)
         for other in marks:
             outline.extent(sheet, frame, other)
+        if map_frame.letter:
+            look = draw.Lettering(size=10, bold=True, font=font)
+            width = sheet.width(map_frame.letter, look) + 4
+            sheet.fill((1.5, 1.5, width, 6), "#ffffff")
+            sheet.text(3.5, 5.8, map_frame.letter, look)
     if map_frame.border:
         width = map_frame.border.width
         inside = (width / 2, width / 2, frame.width - width, frame.height - width)

@@ -61,6 +61,7 @@ class Layers:
         remove_old_folders(self.home, FOLDER)
         self.known: dict[str, Prepared] = {}
         self.lock = threading.Lock()
+        self.preparing = [threading.Lock() for _ in range(64)]
         self.timer: threading.Timer | None = None
         self.stopped = False
 
@@ -104,6 +105,12 @@ class Layers:
         job = jobs.find_drawing(self.catalogue, uid)
         if job is None:
             return Prepared("none", problem="The data cannot be reached at the moment.")
+        if job.kind in (*VECTOR_KINDS, "raster") and not job.crs:
+            return Prepared(
+                "none",
+                problem="No known coordinate system. Set the correct system in the catalogue "
+                "before this layer can be reprojected.",
+            )
         if job.kind == "raster":
             kind: Literal["raster", "vector"] = "raster"
         elif job.kind in VECTOR_KINDS:
@@ -130,32 +137,38 @@ class Layers:
         ).hexdigest()
         if final_pixels:
             key = uuid4().hex
-        with self.lock:
-            known = self.known.get(key)
-            if known and (known.file is None or known.file.is_file()):
-                return known
-        if style and kind == "raster":
-            task["style"] = style.model_dump()
-        if self.stopped or not still_wanted():
-            return Prepared(kind, problem="No longer needed.")
-        try:
-            worker = self.free.get(timeout=PATIENCE)
-        except Empty:
-            return Prepared(kind, problem="Reading takes too long at the moment.")
-        out = self.home / f"{key}.{'npy' if kind == 'raster' else 'npz'}"
-        try:
-            answer = worker.reader(job.root).ask({**task, "out": str(out)})
-        finally:
-            self.free.put(worker)
-            self.close_later()
-        if answer["status"] != "read":
-            out.unlink(missing_ok=True)
-            return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
-        found = Prepared(kind, None if answer.get("empty") else out, answer.get("partial", False),
-                         part=order.part)  # fmt: skip
-        if not final_pixels:
-            self.keep(key, found)
-        return found
+        # Linked maps can request the very same file concurrently.
+        with self.preparing[int(key[:2], 16) % len(self.preparing)]:
+            with self.lock:
+                known = self.known.get(key)
+                if known and (known.file is None or known.file.is_file()):
+                    return known
+            if style and kind == "raster":
+                task["style"] = style.model_dump()
+            if self.stopped or not still_wanted():
+                return Prepared(kind, problem="No longer needed.")
+            try:
+                worker = self.free.get(timeout=PATIENCE)
+            except Empty:
+                return Prepared(kind, problem="Reading takes too long at the moment.")
+            out = self.home / f"{key}.{'npy' if kind == 'raster' else 'npz'}"
+            try:
+                answer = worker.reader(job.root).ask({**task, "out": str(out)})
+            finally:
+                self.free.put(worker)
+                self.close_later()
+            if answer["status"] != "read":
+                out.unlink(missing_ok=True)
+                return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
+            found = Prepared(
+                kind,
+                None if answer.get("empty") else out,
+                answer.get("partial", False),
+                part=order.part,
+            )
+            if not final_pixels:
+                self.keep(key, found)
+            return found
 
     def footprints(self, uids: list[str], order: Order) -> Prepared:
         """Where datasets lie, from the catalogue itself. No file of the user is opened."""

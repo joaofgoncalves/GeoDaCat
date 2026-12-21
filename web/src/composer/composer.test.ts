@@ -73,6 +73,9 @@ const doc: MapDocument = {
     {
       id: "main",
       role: "map",
+      letter: "",
+      linked_to: null,
+      hidden_layers: [],
       parent: null,
       scope: "country",
       locked: false,
@@ -119,6 +122,22 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("navigates linked maps from either map without changing their layer choices", () => {
+    const main = doc.frames[0];
+    if (!main) throw Error();
+    const together = {
+      ...doc,
+      frames: [main, { ...main, id: "second", linked_to: "main", hidden_layers: ["a"] }],
+    };
+    const moved = changeFrame(together, "second", { centre: [5, 6], scale: 900 });
+    expect(moved.frames[0]).toMatchObject({ scale: 900, centre: [5, 6], hidden_layers: [] });
+    expect(changeFrame(moved, "main", { lock_scale: true }).frames[1]).toMatchObject({
+      lock_scale: true,
+      hidden_layers: ["a"],
+    });
+    const split = changeFrame(moved, "second", { linked_to: null });
+    expect(changeFrame(split, "second", { scale: 300 }).frames[0]?.scale).toBe(900);
+  });
   it("keeps inset sizes when the main map grows", () => {
     const main = doc.frames[0];
     if (!main) throw Error();

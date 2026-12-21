@@ -255,6 +255,9 @@ Layer = Annotated[RasterLayer | VectorLayer | FootprintLayer, Field(discriminato
 
 
 class MapFrame(Part):
+    linked_to: Id | None = None
+    hidden_layers: list[Id] = Field(default=[], max_length=MOST_LAYERS)
+    letter: Annotated[str, StringConstraints(max_length=8)] = ""
     role: Literal["map", "locator", "detail"] = "map"
     parent: Id | None = None
     scope: Literal["region", "country", "world"] = "country"
@@ -358,7 +361,10 @@ class MapDocument(Part):
             raise ValueError("Two parts of the map have the same id.")
         frames = {frame.id for frame in self.frames}
         main = {frame.id for frame in self.frames if frame.role == "map"}
+        roots = {f.id for f in self.frames if f.role == "map" and not f.linked_to}
         for part in self.frames:
+            if part.linked_to and (part.linked_to not in roots or part.role != "map"):
+                raise ValueError("Choose an independent map to link to.")
             if part.role != "map" and part.parent not in main:
                 raise ValueError("An inset needs a main map.")
         if sum(isinstance(e, Logo) for e in self.elements) > 8:
@@ -368,6 +374,24 @@ class MapDocument(Part):
             if frame is not None and frame not in frames:
                 raise ValueError(f"There is no map {frame} for this {element.kind}.")
         return self
+
+    def shown(self, frame: MapFrame) -> list[Layer]:
+        if frame.role == "locator":
+            return []
+        return [
+            layer for layer in self.layers if layer.visible and layer.id not in frame.hidden_layers
+        ]
+
+    def legend_layers(self) -> list[Layer]:
+        return [
+            layer
+            for layer in self.layers
+            if not self.frames
+            or any(
+                frame.role != "locator" and layer.id not in frame.hidden_layers
+                for frame in self.frames
+            )
+        ]
 
     def datasets(self) -> list[str]:
         """The permanent ids of all datasets in it, each once."""

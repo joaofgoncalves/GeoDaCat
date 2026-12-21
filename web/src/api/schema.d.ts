@@ -3092,6 +3092,18 @@ export interface components {
         };
         /** MapFrame */
         MapFrame: {
+            /** Linked To */
+            linked_to?: string | null;
+            /**
+             * Hidden Layers
+             * @default []
+             */
+            hidden_layers?: string[];
+            /**
+             * Letter
+             * @default
+             */
+            letter?: string;
             /**
              * Role
              * @default map
@@ -4459,7 +4471,7 @@ export interface components {
              * Preset
              * @enum {string}
              */
-            preset: "map" | "strip" | "column" | "boxes" | "two" | "four";
+            preset: "map" | "strip" | "column" | "boxes" | "two" | "three" | "four";
         };
         /** TextElement */
         TextElement: {

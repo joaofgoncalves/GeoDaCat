@@ -420,6 +420,7 @@ function FrameSettings({
   useEffect(() => setScaleText(groupedScale(frame.scale)), [frame.scale]);
   useEffect(() => setCode(frame.crs ?? ""), [frame.crs]);
   const set = (change: Partial<MapFrame>) => onChange(changeFrame(doc, frame.id, change));
+  const first = doc.frames.find((f) => f.role === "map");
   const inset = (role: "locator" | "detail") => {
     const next = addInset(doc, frame, role);
     onChange(next);
@@ -428,6 +429,52 @@ function FrameSettings({
   };
   return (
     <div className="settings-fields">
+      {frame.role === "map" && (
+        <>
+          <Field label={t.panelLetter}>
+            {(id) => (
+              <input
+                id={id}
+                value={frame.letter}
+                maxLength={8}
+                onChange={(e) => set({ letter: e.target.value })}
+              />
+            )}
+          </Field>
+          {first && frame.id !== first.id && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!frame.linked_to}
+                onChange={(e) => set({ linked_to: e.target.checked ? first.id : null })}
+              />
+              {t.linked}
+            </label>
+          )}
+        </>
+      )}
+      {frame.role !== "locator" && doc.frames.some((f) => f !== frame && f.role !== "locator") && (
+        <details open>
+          <summary>{t.inMap}</summary>
+          {doc.layers.map((layer) => (
+            <label key={layer.id} className="check">
+              <input
+                type="checkbox"
+                disabled={!layer.visible || layer.locked}
+                checked={layer.visible && !frame.hidden_layers.includes(layer.id)}
+                onChange={(e) =>
+                  set({
+                    hidden_layers: e.target.checked
+                      ? frame.hidden_layers.filter((id) => id !== layer.id)
+                      : [...frame.hidden_layers, layer.id],
+                  })
+                }
+              />
+              {layer.name}
+            </label>
+          ))}
+        </details>
+      )}
       {frame.role === "map" ? (
         <span className="actions">
           <button
@@ -678,6 +725,23 @@ function ElementSettings({
         />
         {t.whiteBox}
       </label>
+      {"frame" in element && doc.frames.length > 1 && (
+        <Field label={t.forMap}>
+          {(id) => (
+            <select
+              id={id}
+              value={element.frame ?? doc.frames[0]?.id}
+              onChange={(e) => set({ frame: e.target.value })}
+            >
+              {doc.frames.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {t.mapRoles[f.role]} {f.letter}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      )}
       {"text" in element && (
         <>
           <Field label={t.text}>

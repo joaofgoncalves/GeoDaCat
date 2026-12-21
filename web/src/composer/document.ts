@@ -79,8 +79,8 @@ export function resize(
   const result = structuredClone(doc);
   result.page = { ...doc.page, width, height, margin };
   const maps = result.frames.filter((f) => f.role === "map");
-  const columns = maps.length > 1 ? 2 : 1,
-    rows = maps.length > 2 ? 2 : 1;
+  const columns = maps.length === 3 ? 3 : maps.length > 1 ? 2 : 1,
+    rows = maps.length === 4 ? 2 : 1;
   const scaled = new Set<VectorStyle["line"]>();
   const line = (value: VectorStyle["line"] | null) => {
     if (value && !scaled.has(value)) {
@@ -163,7 +163,14 @@ export function changeLayer(doc: MapDocument, id: string, change: Partial<Layer>
 
 export function removeLayer(doc: MapDocument, id: string): MapDocument {
   if (doc.layers.find((l) => l.id === id)?.locked) return doc;
-  return { ...doc, layers: doc.layers.filter((layer) => layer.id !== id) };
+  return {
+    ...doc,
+    layers: doc.layers.filter((layer) => layer.id !== id),
+    frames: doc.frames.map((f) => ({
+      ...f,
+      hidden_layers: f.hidden_layers.filter((key) => key !== id),
+    })),
+  };
 }
 
 /** One colour for lines and points, a lighter one for areas. */
@@ -231,7 +238,39 @@ export function changeFrame(doc: MapDocument, id: string, change: Partial<MapFra
   next.scale = Math.max(1, Math.min(1e9, next.scale));
   if (Object.keys(change).every((k) => next[k as keyof MapFrame] === current[k as keyof MapFrame]))
     return doc;
-  return { ...doc, frames: doc.frames.map((f) => (f === current ? next : f)) };
+  if (change.linked_to) {
+    const lead = doc.frames.find((f) => f.id === change.linked_to);
+    if (!lead || lead.linked_to || lead === current) return doc;
+    return {
+      ...doc,
+      frames: doc.frames.map((f) =>
+        f === current
+          ? {
+              ...next,
+              scale: lead.scale,
+              centre: lead.centre,
+              lock_scale: lead.lock_scale,
+              lock_centre: lead.lock_centre,
+            }
+          : f,
+      ),
+    };
+  }
+  const root = next.linked_to ?? next.id;
+  return {
+    ...doc,
+    frames: doc.frames.map((f) => {
+      if (f === current) return next;
+      if ((f.linked_to ?? f.id) !== root) return f;
+      return {
+        ...f,
+        scale: next.scale,
+        centre: next.centre,
+        lock_scale: next.lock_scale,
+        lock_centre: next.lock_centre,
+      };
+    }),
+  };
 }
 
 export function addInset(
@@ -245,24 +284,30 @@ export function addInset(
   while (taken.has(`inset${index}`)) index++;
   const width = Math.min(48, (doc.page.width - 2 * doc.page.margin) * 0.29),
     height = Math.min(width * 0.8, (doc.page.height - 2 * doc.page.margin) * 0.34);
+  const comparison = role === "locator" && doc.frames.filter((f) => f.role === "map").length > 1;
+  const side = Math.min(21, width * 0.44, height * 0.62);
   const inset: MapFrame = {
     ...parent,
     id: `inset${index}`,
     role,
     parent: parent.id,
+    letter: "",
+    linked_to: null,
     locked: false,
     lock_scale: false,
     lock_centre: false,
     scope: "country",
     scale: Math.max(1, parent.scale / 3),
     border: defaultLine,
-    box: {
-      width,
-      height,
-      anchor: role === "detail" ? "bottom-right" : "top-left",
-      dx: 2,
-      dy: Math.min(16, Math.max(0, doc.page.height - 2 * doc.page.margin - height)),
-    },
+    box: comparison
+      ? { width: side, height: side, anchor: "bottom-right", dx: Math.min(14, width * 0.45), dy: 0 }
+      : {
+          width,
+          height,
+          anchor: role === "detail" ? "bottom-right" : "bottom-left",
+          dx: 2,
+          dy: Math.min(21, Math.max(0, doc.page.height - 2 * doc.page.margin - height)),
+        },
   };
   return { ...doc, frames: [...doc.frames, inset] };
 }

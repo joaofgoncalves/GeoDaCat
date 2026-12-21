@@ -413,3 +413,27 @@ def test_class_look_uses_official_values_and_preserves_a_file_table() -> None:
     band.SetColorTable(table)
     custom = first(view, "", 1)
     assert custom and custom.classes[0].colour == "#010203" and not custom.classes[1].visible
+
+
+def test_parallel_panels_share_the_prepared_file_and_unknown_crs_is_explained(
+    scanned: tuple[TestClient, Path, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
+
+    from geodacat.crawl import jobs
+
+    client, _, uids = scanned
+    layers = services(client).layers
+    with ThreadPoolExecutor(2) as pool:
+        a, b = pool.map(lambda uid: layers.prepare(uid, lisbon()), [uids["relevo"]] * 2)
+    assert a.file and a is b
+    find = jobs.find_drawing
+
+    def unknown(*args: Any) -> jobs.DrawJob | None:
+        job = find(*args)
+        return replace(job, crs=None) if job else None
+
+    monkeypatch.setattr(jobs, "find_drawing", unknown)
+    for name in ("relevo", "parcelas"):
+        assert "coordinate system" in layers.prepare(uids[name], lisbon()).problem

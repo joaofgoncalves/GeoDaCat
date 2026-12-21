@@ -8602,6 +8602,34 @@
       },
       "MapFrame": {
         "properties": {
+          "linked_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked To"
+          },
+          "hidden_layers": {
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,40}$"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Hidden Layers",
+            "default": []
+          },
+          "letter": {
+            "type": "string",
+            "maxLength": 8,
+            "title": "Letter",
+            "default": ""
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -11882,6 +11910,7 @@
               "column",
               "boxes",
               "two",
+              "three",
               "four"
             ],
             "title": "Preset"

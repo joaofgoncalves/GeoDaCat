@@ -107,13 +107,16 @@ export function useFramePicture(
   pixels: number,
 ) {
   const number = useRef(0);
+  const channel = useRef(Math.random().toString(36).slice(2, 12));
   const key = useMemo(
     () =>
       JSON.stringify([
         document.font,
         document.layers,
         frame,
-        document.frames.filter((f) => f.id === frame.parent || f.parent === frame.id),
+        document.frames.filter(
+          (f) => f.id === frame.parent || f.parent === frame.id || f.id === frame.linked_to,
+        ),
         pixels,
       ]),
     [document.font, document.layers, document.frames, frame, pixels],
@@ -128,7 +131,7 @@ export function useFramePicture(
             document,
             frame: frame.id,
             pixels: Math.round(pixels),
-            channel: `${uid}:${frame.id}`,
+            channel: `${uid}:${frame.id}:${channel.current}`,
             number: number.current,
           },
         }),
