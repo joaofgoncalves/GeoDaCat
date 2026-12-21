@@ -11,7 +11,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from queue import Empty, Queue
 from tempfile import mkdtemp
-from typing import Literal
+from typing import Any, Literal
+from uuid import uuid4
 
 import numpy as np
 import shapely
@@ -19,6 +20,7 @@ from pyproj import Transformer
 
 from geodacat.catalog.database import Catalogue
 from geodacat.composer import prepare
+from geodacat.composer.model import Layer, RasterLayer, RasterStyle
 from geodacat.composer.prepare import Order
 from geodacat.crawl import jobs
 from geodacat.crawl.protection import temporary_folder
@@ -65,8 +67,39 @@ class Layers:
         self.timer: threading.Timer | None = None
         self.stopped = False
 
+    def describe(self, uid: str, kind: str, **question: Any) -> dict[str, Any]:
+        job = jobs.find_drawing(self.catalogue, uid)
+        if job is None or job.kind != kind:
+            return {}
+        try:
+            worker = self.free.get(timeout=PATIENCE)
+        except Empty:
+            return {}
+        try:
+            return worker.reader(job.root).ask(
+                {
+                    "path": str(job.path),
+                    "format": job.format,
+                    "layer": job.layer,
+                    "crs": job.crs,
+                    **question,
+                }
+            )
+        finally:
+            self.free.put(worker)
+            self.close_later()
+
+    def first(self, uid: str, name: str) -> RasterStyle | None:
+        answer = self.describe(uid, "raster", do="first_look", name=name)
+        return RasterStyle.model_validate(answer["style"]) if answer.get("style") else None
+
     def prepare(
-        self, uid: str, order: Order, still_wanted: Callable[[], bool] = lambda: True
+        self,
+        uid: str,
+        order: Order,
+        still_wanted: Callable[[], bool] = lambda: True,
+        *,
+        layer: Layer | None = None,
     ) -> Prepared:
         """`still_wanted` is asked before reading starts, so that outdated questions are left."""
         job = jobs.find_drawing(self.catalogue, uid)
@@ -78,18 +111,28 @@ class Layers:
             kind = "vector"
         else:
             return Prepared("none", problem="This kind of data can only be shown as footprints.")
-        task = {
+        task: dict[str, Any] = {
             "do": "prepare", "path": str(job.path), "format": job.format, "layer": job.layer,
             "kind": kind, "crs": job.crs, "frame": asdict(order.frame), "dpi": order.dpi,
             "part": order.part, "draft": order.draft,
         }  # fmt: skip
+        style = layer.style if isinstance(layer, RasterLayer) else None
+        if style and kind == "raster":
+            task["bands"] = style.bands
+            task["classes"] = style.mode == "classes"
+        # Final export strips contain colours and belong to this export alone.
+        final_pixels = style is not None and not order.draft
         key = hashlib.blake2b(
             json.dumps([task, job.signature], sort_keys=True).encode(), digest_size=16
         ).hexdigest()
+        if final_pixels:
+            key = uuid4().hex
         with self.lock:
             known = self.known.get(key)
             if known and (known.file is None or known.file.is_file()):
                 return known
+        if style and kind == "raster":
+            task["style"] = style.model_dump()
         if self.stopped or not still_wanted():
             return Prepared(kind, problem="No longer needed.")
         try:
@@ -107,7 +150,8 @@ class Layers:
             return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
         found = Prepared(kind, None if answer.get("empty") else out, answer.get("partial", False),
                          part=order.part)  # fmt: skip
-        self.keep(key, found)
+        if not final_pixels:
+            self.keep(key, found)
         return found
 
     def footprints(self, uids: list[str], order: Order) -> Prepared:

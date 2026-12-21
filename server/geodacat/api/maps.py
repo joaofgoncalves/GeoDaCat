@@ -153,7 +153,7 @@ def prepared(
 ) -> Prepared:
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
-    return layers.prepare(str(layer.dataset), order, still_wanted)
+    return layers.prepare(str(layer.dataset), order, still_wanted, layer=layer)
 
 
 @router.post("/draw/frame", operation_id="drawFrame")
@@ -329,27 +329,36 @@ def add_map(new: NewMap, catalogue: OpenCatalogue) -> MadeMap:
 
 
 @router.post("/from-datasets", operation_id="makeMap", status_code=201)
-def make_map(wanted: FromDatasets, catalogue: OpenCatalogue, engine: SearchEngine) -> MadeMap:
+def make_map(
+    wanted: FromDatasets, catalogue: OpenCatalogue, engine: SearchEngine, layers: RunningLayers
+) -> MadeMap:
     """A new map that shows these datasets, fitted to them, with title, scale bar and north
     arrow. Without datasets, an empty one."""
-    with catalogue.write() as db:
+    with catalogue.read() as db:
         ids = wanted.what.resolve(db, engine) if wanted.what else []
-        name, document = templates.starting(db, ids, [])
+        name, document = templates.starting(db, ids, [], layers.first)
         document = templates.fitted(db, document, store.systems(db, document))
-        with changes.recorded(db, "map-made", name=name) as batch:
-            uid = store.add(db, name, document)
+    with catalogue.write() as db, changes.recorded(db, "map-made", name=name) as batch:
+        uid = store.add(db, name, document)
     return MadeMap(uid=uid, name=name, changed=1, undo=batch.id)
 
 
 @router.post("/{uid}/layers", operation_id="addToMap")
 def add_to_map(
-    uid: UUID, wanted: MoreLayers, catalogue: OpenCatalogue, engine: SearchEngine
+    uid: UUID,
+    wanted: MoreLayers,
+    catalogue: OpenCatalogue,
+    engine: SearchEngine,
+    layers: RunningLayers,
 ) -> Saved:
     """Puts datasets on a map, above what it shows. Not a step in the list of changes: the
     composer undoes it like any other change of the content."""
-    with catalogue.write() as db:
+    with catalogue.read() as db:
         row = store.find(db, str(uid))
-        document = templates.added(db, model.read(row["document"]), wanted.what.resolve(db, engine))
+        document = templates.added(
+            db, model.read(row["document"]), wanted.what.resolve(db, engine), layers.first
+        )
+    with catalogue.write() as db:
         return store.save(db, str(uid), document, wanted.revision or row["revision"])
 
 

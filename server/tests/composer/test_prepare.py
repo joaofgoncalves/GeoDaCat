@@ -18,7 +18,7 @@ from pyproj import Transformer
 from geodacat.api.app import create_app
 from geodacat.composer import draw, paint, prepare
 from geodacat.composer.frames import Frame
-from geodacat.composer.model import VectorStyle
+from geodacat.composer.model import RasterLayer, RasterStyle, Swatch, VectorStyle
 from geodacat.composer.prepare import Order
 from geodacat.composer.service import Layers
 from geodacat.config import Settings
@@ -265,6 +265,14 @@ def test_files_stay_as_they_are_and_answers_are_kept(scanned: tuple[TestClient, 
     assert layers.prepare(uids["relevo"], lisbon(dpi=150)) is not raster
     assert layers.prepare(uids["parcelas"], lisbon(), still_wanted=lambda: False) is vector
 
+    style = RasterStyle(ranges=[(0, 200)])
+    layer = RasterLayer(id="test", dataset=uids["relevo"], style=style)
+    raw = layers.prepare(uids["relevo"], lisbon(), layer=layer)
+    assert raw.file and np.load(raw.file).dtype == np.float32
+    style.ramp = "magma"
+    style.reverse = True
+    assert layers.prepare(uids["relevo"], lisbon(), layer=layer, still_wanted=lambda: False) is raw
+
     layers.close_idle()  # as after 20 seconds; Windows keeps open files from being replaced
     fixtures.write_raster(data / "relevo.tif", size=(40, 10))
     client.post(f"/api/sources/{client.get('/api/sources').json()[0]['id']}/scan")
@@ -290,3 +298,35 @@ def test_what_cannot_be_drawn_is_named(scanned: tuple[TestClient, Path, Any]) ->
     layers = services(client).layers
     answer = layers.prepare("0193e7a0-0000-7000-8000-000000000001", lisbon())
     assert answer.kind == "none" and answer.problem and "cannot be reached" in answer.problem
+
+
+def test_styling_pixels() -> None:
+    from geodacat.composer.rasters import rgba
+
+    a = np.array([[[0.0, 1.0, 2.0, 3.0]], [[1, 1, 1, 0]]])
+    style = RasterStyle(mode="steps", steps=2, ramp="grey", ranges=[(0, 2)])
+    assert rgba(style, a, 1)[0, :, 0].tolist() == [0, 255, 255, 0]
+    style.mode = "stretched"
+    style.middle = 1
+    style.reverse = True
+    assert rgba(style, a, 1)[0, :, 0].tolist() == [255, 127, 0, 255]
+    style.mode = "relief"
+    assert rgba(style, a, 1)[0, :, 3].tolist() == [255, 255, 255, 0]
+    style.mode = "classes"
+    style.classes = [Swatch(value=1, name="Rock", colour="#ff0000", visible=False)]
+    assert rgba(style, a, 1)[0, :, 3].tolist() == [255, 0, 255, 0]
+    rgb = RasterStyle(mode="rgb", bands=[1, 2, 3], ranges=[(0, 2)] * 3)
+    assert rgba(rgb, a[[0, 1, 0, 1]], 1)[0, 2].tolist() == [255, 127, 255, 255]
+    index = RasterStyle(mode="index", bands=[1, 2], ranges=[(-1, 1)], ramp="grey")
+    assert rgba(index, a[[0, 1, 1]], 1)[0, :, 0].tolist()[:2] == [0, 127]
+
+
+def test_relief_agrees_across_strips() -> None:
+    from geodacat.composer.rasters import rgba
+
+    style = RasterStyle(mode="relief", ranges=[(0, 100)], ramp="land")
+    heights = np.arange(100, dtype=np.float32).reshape(10, 10) ** 2 / 100
+    a = np.stack([heights, np.ones_like(heights)])
+    whole = rgba(style, a, 100)
+    split = np.vstack([rgba(style, a[:, :6], 100)[:-1], rgba(style, a[:, 4:], 100)[1:]])
+    assert np.array_equal(whole, split)

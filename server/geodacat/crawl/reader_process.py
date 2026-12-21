@@ -12,7 +12,8 @@ from typing import Any
 
 import shapely
 
-from geodacat.composer import prepare
+from geodacat.composer import prepare, suggest
+from geodacat.composer.model import RasterStyle
 from geodacat.crawl.protection import (
     crash_quietly,
     lower_own_rights,
@@ -186,12 +187,19 @@ def prepared(task: Task) -> dict[str, Any]:
     """A layer for a map, written into the file `out` (composer/prepare.py)."""
     order = prepare.Order.from_task(task)
     if task["kind"] == "raster":
+        if task.get("style"):
+            return prepare.styled(
+                viewed(task), order, task["out"], RasterStyle.model_validate(task["style"])
+            )
         return prepare.raster(viewed(task), order, task["out"])
     return prepare.vector(tabled(task).layer, task["crs"], order, task["out"])
 
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] == "first_look":
+            style = suggest.first(viewed(task), task["name"])
+            return {"status": "read", "style": style.model_dump() if style else None}
         if task["do"] == "prepare":
             return prepared(task)
         if task["do"] == "tables":

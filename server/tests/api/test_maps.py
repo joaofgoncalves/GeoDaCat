@@ -280,6 +280,7 @@ def test_a_map_is_made_from_datasets_and_fitted_to_them(table: Table) -> None:
     assert made["name"] == "a"
     document = table.send("GET", f"maps/{made['uid']}")["document"]
     (layer,) = document["layers"]
+    assert layer["style"] is not None
     assert (layer["kind"], layer["dataset"]) == ("raster", uids["a"])
     (frame,) = document["frames"]
     assert 3_000 <= frame["scale"] <= 5_000 and frame["crs"] is None  # 1 km on 277 mm

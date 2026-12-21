@@ -4,8 +4,13 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
+import numpy as np
+
 from geodacat.composer.colours import PALETTES
-from geodacat.preview.view import INDICES
+from geodacat.composer.legends import official
+from geodacat.composer.model import RasterStyle, Swatch
+from geodacat.preview.raster import is_elevation
+from geodacat.preview.view import INDICES, Style, View
 
 COLOURS = tuple(
     dict.fromkeys(
@@ -90,3 +95,62 @@ def raster(
     if few:
         return Choice("Paired", "classes")
     return Choice("viridis")
+
+
+def first(view: View, name: str) -> RasterStyle | None:
+    look = view.looks()[0]
+    bands = tuple(look["bands"])
+    if look.get("mode") == "log":
+        return None
+    number = bands[0]
+    band = view.ds.GetRasterBand(number)
+    table = band.GetColorTable()
+    (layer,), seen = view.sample((number,))
+    values = layer[seen]
+    if not values.size:
+        return None
+    keys = np.unique(values)
+    codes = [int(x) for x in keys] if len(keys) <= 256 and np.equal(keys % 1, 0).all() else []
+    legend = official(codes)
+    if table is not None and not codes:
+        return None
+    title = f"{name} {view.name} {band.GetDescription()} {band.GetUnitType()}"
+    choice = raster(
+        title,
+        float(values.min()),
+        float(values.max()),
+        table=table is not None,
+        rgb=len(bands) == 3,
+        few=bool(legend) or 2 <= len(codes) <= 40,
+        elevation=is_elevation(view.ds, band, name),
+    )
+    if choice.mode == "classes":
+        names = band.GetCategoryNames() or []
+        row = PALETTES[choice.ramp].colours
+        classes = []
+        for i, k in enumerate(codes):
+            colour, label = legend.get(k, (row[i % len(row)], str(k)))
+            visible = True
+            if table is not None and 0 <= k < table.GetCount():
+                entry = table.GetColorEntry(k)
+                colour = "#" + bytes(entry[:3]).hex()
+                visible = entry[3] > 0
+            if 0 <= k < len(names) and names[k]:
+                label = names[k]
+            classes.append(Swatch(value=k, name=label[:200], colour=colour, visible=visible))
+        return RasterStyle(mode="classes", bands=[number], classes=classes, ramp=choice.ramp)
+    limits = []
+    for channel in view.statistics(Style(bands))["channels"]:
+        low, high = channel["low"], channel["high"]
+        limits.append((low, high if high > low else low + max(abs(low), 1) * 1e-6))
+    return RasterStyle(
+        mode="rgb"
+        if choice.mode == "rgb"
+        else "relief"
+        if choice.mode == "relief"
+        else "stretched",
+        bands=list(bands),
+        ranges=[choice.limits] if choice.limits else limits,
+        middle=choice.middle,
+        ramp=choice.ramp,
+    )

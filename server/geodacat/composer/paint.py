@@ -9,8 +9,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from geodacat.composer import draw
-from geodacat.composer.model import AreaLook, LineLook, PointLook, VectorStyle
+from geodacat.composer import draw, rasters
+from geodacat.composer.model import AreaLook, LineLook, PointLook, RasterStyle, VectorStyle
 
 Array = NDArray[Any]
 
@@ -76,6 +76,21 @@ def outlines(sheet: draw.Sheet, shapes: Shapes, look: AreaLook) -> None:
     sheet.areas(shapes.areas.each(), look.fill, outline)
 
 
-def raster(sheet: draw.Sheet, file: Path, box: tuple[float, float, float, float]) -> None:
+def raster(
+    sheet: draw.Sheet,
+    file: Path,
+    box: tuple[float, float, float, float],
+    style: RasterStyle | None = None,
+    scale: float = 1,
+) -> None:
     pixels = np.load(file, mmap_mode="r")
+    if style is not None and pixels.dtype == np.float32:
+        _, rows, columns = pixels.shape
+        metres = scale / 1000 * box[2] / (columns - 2)
+        pixels = np.vstack(
+            [
+                rasters.rgba(style, pixels[:, i : min(i + 514, rows)], metres)[1:-1, 1:-1]
+                for i in range(0, rows - 2, 512)
+            ]
+        )
     sheet.picture(np.ascontiguousarray(pixels), box)

@@ -232,17 +232,18 @@ def pixel_in_metres(ds: Any, window: Window) -> float:
     return max(size * window.width / window.out_width, 1e-6)
 
 
-def hillshade(heights: Array, pixel: float) -> Array:
+def hillshade(heights: Array, pixel: float, factor: float | None = None) -> Array:
     """Light from the north-west. Flat areas stay at 1, so the colours keep their meaning."""
     if min(heights.shape) < 2:
         return np.ones_like(heights)
     down, across = np.gradient(heights, pixel)
-    # At small scale real slopes look flat. Exaggerate until the typical slope is visible.
-    steep = np.hypot(across, down)
-    typical = float(np.nanpercentile(steep, 90)) if np.isfinite(steep).any() else 0.0
-    if typical <= 0:
-        return np.ones_like(heights)
-    factor = min(0.7 / typical, 50.0)
+    if factor is None:
+        # At small scale real slopes look flat. Exaggerate until the typical slope is visible.
+        steep = np.hypot(across, down)
+        typical = float(np.nanpercentile(steep, 90)) if np.isfinite(steep).any() else 0.0
+        if typical <= 0:
+            return np.ones_like(heights)
+        factor = min(0.7 / typical, 50.0)
     light = 1 + (across * factor + down * factor) * 0.45
     return np.asarray(np.nan_to_num(light, nan=1.0).clip(0.45, 1.35))
 

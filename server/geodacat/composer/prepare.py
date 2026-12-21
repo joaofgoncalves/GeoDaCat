@@ -18,7 +18,9 @@ from osgeo import ogr
 from pyproj import CRS, Transformer
 from pyproj.enums import TransformDirection
 
+from geodacat.composer import rasters
 from geodacat.composer.frames import Frame
+from geodacat.composer.model import RasterStyle
 from geodacat.preview.view import View
 
 Array = NDArray[Any]
@@ -66,6 +68,45 @@ class Order:
 
 
 # ---------- rasters ----------
+
+
+def styled(view: View, order: Order, out: str, style: RasterStyle) -> dict[str, Any]:
+    """Drafts keep the bands and mask for recolouring. Exports keep only the final pixels."""
+    columns, rows = order.size()
+    bands = tuple(style.bands)
+    if max(bands) > view.ds.RasterCount:
+        raise NotDrawable("Choose bands that exist in this image.")
+    left, top, width, height = order.box
+    metres = order.frame.scale / 1000 * width / columns
+    draft = order.draft
+    pixels = None
+    for first in range(0, rows, ROWS):
+        count = min(ROWS, rows - first)
+        bounds = order.frame.bounds_of(
+            left, top + height * first / rows, width, height * count / rows
+        )
+        data = view.warp(bands, style.mode == "classes", order.frame.crs, bounds, columns, count, 1)
+        if not (data[-1, 1:-1, 1:-1] > 0).any():
+            continue
+        physical = np.stack(
+            [
+                *(
+                    view.physical(b, np.asarray(np.abs(v) if np.iscomplexobj(v) else v, np.float32))
+                    for b, v in zip(bands, data[:-1], strict=True)
+                ),
+                data[-1] > 0,
+            ]
+        ).astype(np.float32)
+        if pixels is None:
+            shape = (len(bands) + 1, rows + 2, columns + 2) if draft else (rows, columns, 4)
+            pixels = np.lib.format.open_memmap(out, "w+", np.float32 if draft else np.uint8, shape)
+        if draft:
+            pixels[:, first : first + count + 2] = physical
+        else:
+            pixels[first : first + count] = rasters.rgba(style, physical, metres)[1:-1, 1:-1]
+    if pixels is not None:
+        pixels.flush()
+    return {"status": "read", "empty": pixels is None}
 
 
 def raster(view: View, order: Order, out: str) -> dict[str, Any]:

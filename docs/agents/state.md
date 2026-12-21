@@ -8,7 +8,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 - **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M15. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
 - **Done also:** M15, the first milestone of the [map composer](map-composer.md), version 0.15.0. Users can make a map from datasets, change it and export it as PDF or PNG. The maintainer has not tried it yet.
-- **Next:** M16-03 on `milestone/M16`. First-look rules and vector defaults are ready. Connect raster choices to the reader and templates.
+- **Next:** M16-04 on `milestone/M16`. Raster styles and first looks work. Vector styles follow.
 
 ## How the maintainer likes to work
 

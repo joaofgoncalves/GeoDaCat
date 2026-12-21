@@ -3497,6 +3497,58 @@ export interface components {
              * Format: uuid
              */
             dataset: string;
+            style?: components["schemas"]["RasterStyle"] | null;
+        };
+        /** RasterStyle */
+        RasterStyle: {
+            /**
+             * Mode
+             * @default stretched
+             * @enum {string}
+             */
+            mode?: "stretched" | "steps" | "classes" | "rgb" | "index" | "relief";
+            /**
+             * Bands
+             * @default [
+             *       1
+             *     ]
+             */
+            bands?: number[];
+            /**
+             * Ranges
+             * @default [
+             *       [
+             *         0,
+             *         1
+             *       ]
+             *     ]
+             */
+            ranges?: [
+                number,
+                number
+            ][];
+            /**
+             * Ramp
+             * @default viridis
+             */
+            ramp?: string;
+            /**
+             * Reverse
+             * @default false
+             */
+            reverse?: boolean;
+            /** Middle */
+            middle?: number | null;
+            /**
+             * Steps
+             * @default 5
+             */
+            steps?: number;
+            /**
+             * Classes
+             * @default []
+             */
+            classes?: components["schemas"]["Swatch"][];
         };
         /** Results */
         Results: {
@@ -3958,6 +4010,23 @@ export interface components {
         Surroundings: {
             /** Public Networks */
             public_networks: string[];
+        };
+        /** Swatch */
+        Swatch: {
+            /** Value */
+            value: number;
+            /** Colour */
+            colour: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
         };
         /**
          * SystemReport

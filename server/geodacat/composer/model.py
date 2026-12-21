@@ -22,6 +22,7 @@ from pydantic import (
     model_validator,
 )
 
+from geodacat.composer.colours import PALETTES
 from geodacat.errors import Refused
 from geodacat.geometry import reference
 
@@ -139,9 +140,49 @@ class AnyLayer(Part):
     in_legend: bool = True
 
 
+class Swatch(Part):
+    value: FiniteFloat
+    colour: Colour
+    name: Name = ""
+    visible: bool = True
+
+
+Band = Annotated[int, Field(ge=1, le=65535)]
+
+
+class RasterStyle(Part):
+    mode: Literal["stretched", "steps", "classes", "rgb", "index", "relief"] = "stretched"
+    bands: list[Band] = Field(default=[1], min_length=1, max_length=3)
+    ranges: list[tuple[FiniteFloat, FiniteFloat]] = Field(
+        default=[(0, 1)], min_length=1, max_length=3
+    )
+    ramp: Name = "viridis"
+    reverse: bool = False
+    middle: FiniteFloat | None = None
+    steps: Annotated[int, Field(ge=2, le=9)] = 5
+    classes: list[Swatch] = Field(default=[], max_length=256)
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        if self.ramp not in PALETTES:
+            raise ValueError("Unknown colours.")
+        if len(self.bands) != {"rgb": 3, "index": 2}.get(self.mode, 1):
+            raise ValueError("Choose the bands for this look.")
+        if len(self.ranges) != (3 if self.mode == "rgb" else 1) or any(
+            high <= low for low, high in self.ranges
+        ):
+            raise ValueError("Choose a range for each channel.")
+        if self.middle is not None and not self.ranges[0][0] < self.middle < self.ranges[0][1]:
+            raise ValueError("The middle must be inside the range.")
+        if len({s.value for s in self.classes}) != len(self.classes):
+            raise ValueError("Two classes have the same value.")
+        return self
+
+
 class RasterLayer(AnyLayer):
     kind: Literal["raster"] = "raster"
     dataset: UUID
+    style: RasterStyle | None = None
 
 
 class VectorLayer(AnyLayer):

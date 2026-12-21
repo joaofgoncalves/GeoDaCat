@@ -96,21 +96,23 @@ def draw_frame(
             if not layer.visible or prepared.file is None:
                 continue
             with sheet.layer(layer.opacity, layer.blend):
-                draw_layer(sheet, layer, prepared.file, prepared.part or box)
+                draw_layer(sheet, layer, prepared.file, prepared.part or box, frame.scale)
     if map_frame.border:
         width = map_frame.border.width
         inside = (width / 2, width / 2, frame.width - width, frame.height - width)
         sheet.frame(inside, paint.line_of(map_frame.border))
 
 
-def draw_layer(sheet: Sheet, layer: Layer, file: Path, box: tuple[float, ...]) -> None:
+def draw_layer(
+    sheet: Sheet, layer: Layer, file: Path, box: tuple[float, ...], scale: float = 1
+) -> None:
     if isinstance(layer, VectorLayer):
         paint.vector(sheet, paint.Shapes.load(file), layer.style)
     elif isinstance(layer, FootprintLayer):
         paint.outlines(sheet, paint.Shapes.load(file), layer.style)
     else:
         left, top, width, height = box
-        paint.raster(sheet, file, (left, top, width, height))
+        paint.raster(sheet, file, (left, top, width, height), layer.style, scale)
 
 
 def draw_page(

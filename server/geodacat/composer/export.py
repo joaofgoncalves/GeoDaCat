@@ -216,7 +216,12 @@ def write(
                     continue
                 for box in boxes:
                     order = Order(frame, dpi, part=box, draft=False)
-                    listed.append((layer, ready(layer, layers.prepare(str(layer.dataset), order))))
+                    listed.append(
+                        (
+                            layer,
+                            ready(layer, layers.prepare(str(layer.dataset), order, layer=layer)),
+                        )
+                    )
                 step()
             found_now[map_frame.id] = listed
         return found_now
@@ -268,7 +273,7 @@ def write(
 def prepared(layers: Layers, layer: Layer, order: Order) -> Prepared:
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
-    return layers.prepare(str(layer.dataset), order)
+    return layers.prepare(str(layer.dataset), order, layer=layer)
 
 
 def picture_dpi(document: MapDocument) -> float:

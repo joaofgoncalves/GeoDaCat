@@ -9586,6 +9586,16 @@
             "type": "string",
             "format": "uuid",
             "title": "Dataset"
+          },
+          "style": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RasterStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -9595,6 +9605,103 @@
           "dataset"
         ],
         "title": "RasterLayer"
+      },
+      "RasterStyle": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "stretched",
+              "steps",
+              "classes",
+              "rgb",
+              "index",
+              "relief"
+            ],
+            "title": "Mode",
+            "default": "stretched"
+          },
+          "bands": {
+            "items": {
+              "type": "integer",
+              "maximum": 65535.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Bands",
+            "default": [
+              1
+            ]
+          },
+          "ranges": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Ranges",
+            "default": [
+              [
+                0,
+                1
+              ]
+            ]
+          },
+          "ramp": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Ramp",
+            "default": "viridis"
+          },
+          "reverse": {
+            "type": "boolean",
+            "title": "Reverse",
+            "default": false
+          },
+          "middle": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle"
+          },
+          "steps": {
+            "type": "integer",
+            "maximum": 9.0,
+            "minimum": 2.0,
+            "title": "Steps",
+            "default": 5
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/Swatch"
+            },
+            "type": "array",
+            "maxItems": 256,
+            "title": "Classes",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RasterStyle"
       },
       "Results": {
         "properties": {
@@ -10850,6 +10957,37 @@
           "public_networks"
         ],
         "title": "Surroundings"
+      },
+      "Swatch": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "colour"
+        ],
+        "title": "Swatch"
       },
       "SystemReport": {
         "properties": {

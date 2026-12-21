@@ -3,6 +3,7 @@ to them at a round scale, title, scale bar and north arrow in their places."""
 
 import math
 import sqlite3
+from collections.abc import Callable
 from typing import Any
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from geodacat.composer.model import (
     MapDocument,
     PointLook,
     RasterLayer,
+    RasterStyle,
     VectorLayer,
     VectorStyle,
 )
@@ -52,7 +54,12 @@ def rows_of(db: sqlite3.Connection, ids: list[int]) -> list[dict[str, Any]]:
     return [dict(row) for row in found if row is not None]
 
 
-def layers_for(rows: list[dict[str, Any]], taken: set[str], used: set[str]) -> list[Any]:
+First = Callable[[str, str], RasterStyle | None]
+
+
+def layers_for(
+    rows: list[dict[str, Any]], taken: set[str], used: set[str], first: First | None = None
+) -> list[Any]:
     """Layers for datasets, top first. `taken` holds ids, `used` colours already in the map."""
     made: list[Any] = []
     others: list[UUID] = []
@@ -64,10 +71,13 @@ def layers_for(rows: list[dict[str, Any]], taken: set[str], used: set[str]) -> l
         taken.add(f"l{number}")
         return f"l{number}"
 
+    if sum(row["kind"] in ("cad", "raster", "vector") for row in rows) > MOST_LAYERS:
+        raise Refused(f"A map can show at most {MOST_LAYERS} layers.")
     for row in sorted(rows, key=suggest.order):
         kind, name = row["kind"], row["name"]
         if kind == "raster":
-            made.append(RasterLayer(id=new_id(), dataset=row["uid"], name=name))
+            style = first(row["uid"], name) if first else None
+            made.append(RasterLayer(id=new_id(), dataset=row["uid"], name=name, style=style))
         elif kind == "vector" or (kind == "cad" and row["format"] in DRAWN_DRAWINGS):
             colour = next((c for c in suggest.COLOURS if c not in used), suggest.COLOURS[0])
             used.add(colour)
@@ -75,6 +85,9 @@ def layers_for(rows: list[dict[str, Any]], taken: set[str], used: set[str]) -> l
                                     style=vector_style(colour)))  # fmt: skip
         elif kind != "table":
             others.append(UUID(row["uid"]))
+    for layer in made[:-1]:
+        if isinstance(layer, RasterLayer) and layer.style and layer.style.mode == "relief":
+            layer.blend = "multiply"
     if others:
         made.insert(0, FootprintLayer(id=new_id(), datasets=others, name="Footprints"))
     return made
@@ -95,10 +108,12 @@ def area_of(db: sqlite3.Connection, uids: list[str]) -> tuple[float, float, floa
     return float(west), float(south), float(east), float(north)
 
 
-def starting(db: sqlite3.Connection, ids: list[int], systems: list[str]) -> tuple[str, MapDocument]:
+def starting(
+    db: sqlite3.Connection, ids: list[int], systems: list[str], first: First | None = None
+) -> tuple[str, MapDocument]:
     """A name and a first document for these datasets, which may be none."""
     rows = rows_of(db, ids)
-    layers = layers_for(rows, set(), set())
+    layers = layers_for(rows, set(), set(), first)
     if len(layers) > MOST_LAYERS:
         raise Refused(f"A map can show at most {MOST_LAYERS} layers.")
     name = rows[0]["name"] if len(rows) == 1 else "New map"
@@ -135,13 +150,20 @@ def fitted(db: sqlite3.Connection, document: MapDocument, systems: list[str]) ->
     return document.model_copy(update={"frames": [moved, *document.frames[1:]]})
 
 
-def added(db: sqlite3.Connection, document: MapDocument, ids: list[int]) -> MapDocument:
+def added(
+    db: sqlite3.Connection, document: MapDocument, ids: list[int], first: First | None = None
+) -> MapDocument:
     """The same map with layers for more datasets on top. Those it shows already are left out."""
     there = set(document.datasets())
     rows = [row for row in rows_of(db, ids) if row["uid"] not in there]
     taken = {part.id for part in (*document.layers, *document.frames, *document.elements)}
     used = {layer.style.line.colour for layer in document.layers if isinstance(layer, VectorLayer)}
-    layers = [*layers_for(rows, taken, used), *document.layers]
+    new = layers_for(rows, taken, used, first)
+    if any(isinstance(old, RasterLayer) for old in document.layers):
+        for layer in new:
+            if isinstance(layer, RasterLayer) and layer.style and layer.style.mode == "relief":
+                layer.blend = "multiply"
+    layers = [*new, *document.layers]
     if len(layers) > MOST_LAYERS:
         raise Refused(f"A map can show at most {MOST_LAYERS} layers.")
     return document.model_copy(update={"layers": layers})

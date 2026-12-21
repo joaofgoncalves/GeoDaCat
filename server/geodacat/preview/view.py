@@ -325,26 +325,38 @@ class View:
         raster does not reach. Warped straight from the file into these pixels, because a second
         resampling would move edges by parts of a pixel of the file.
         """
-        classes = style.mode == "classes"
+        margin = 1 if style.mode == "relief" else 0
+        data = self.warp(style.bands, style.mode == "classes", crs, bounds, columns, rows, margin)
+        rgba = self.colour(style, data, metres)
+        return None if rgba is None else rgba[margin : margin + rows, margin : margin + columns]
+
+    def warp(
+        self,
+        bands: tuple[int, ...],
+        classes: bool,
+        crs: str,
+        bounds: tuple[float, float, float, float],
+        columns: int,
+        rows: int,
+        margin: int,
+    ) -> Array:
         west, south, east, north = bounds
         step_x, step_y = (east - west) / columns, (north - south) / rows
-        margin = 1 if style.mode == "relief" else 0  # slopes need their neighbours
         # Pixels of the file that are smaller than those of the map are averaged, not skipped.
-        native = abs(self.on_map(style.bands, not classes, crs).GetGeoTransform()[1])
+        native = abs(self.on_map(bands, not classes, crs).GetGeoTransform()[1])
         coarser = step_x > 1.5 * native
         method = (
             ("mode" if coarser else "near") if classes else "average" if coarser else "bilinear"
         )
         made = gdal.Warp(
             "", self.ds, format="MEM", srcSRS=self.crs, dstSRS=crs, dstAlpha=True,
-            srcBands=list(style.bands), dstBands=list(range(1, len(style.bands) + 1)),
+            srcBands=list(bands), dstBands=list(range(1, len(bands) + 1)),
             outputBounds=(west - margin * step_x, south - margin * step_y,
                           east + margin * step_x, north + margin * step_y),
             width=columns + 2 * margin, height=rows + 2 * margin, resampleAlg=method,
         )  # fmt: skip
-        data = made.ReadAsArray().reshape(len(style.bands) + 1, rows + 2 * margin, -1)
-        rgba = self.colour(style, data, metres)
-        return None if rgba is None else rgba[margin : margin + rows, margin : margin + columns]
+        data = made.ReadAsArray().reshape(len(bands) + 1, rows + 2 * margin, -1)
+        return np.asarray(data)
 
     def colour(self, style: Style, data: Array, metres: float) -> Array | None:
         """Bands with the opacity last, as read, turned into red, green, blue, opacity."""
