@@ -83,7 +83,24 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
           ))}
           {layout.data?.elements.map((part) => {
             const element = doc.elements.find((one) => one.id === part.id);
-            if (!element || !part.svg) return null;
+            if (!part.svg) return null;
+            if (!element)
+              return (
+                <img
+                  key={part.id}
+                  alt={t.elementKinds.credits}
+                  draggable={false}
+                  src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(part.svg)}`}
+                  style={{
+                    position: "absolute",
+                    pointerEvents: "none",
+                    left: part.x * zoom,
+                    top: part.y * zoom,
+                    width: part.width * zoom,
+                    height: part.height * zoom,
+                  }}
+                />
+              );
             return (
               <ElementView
                 key={part.id}

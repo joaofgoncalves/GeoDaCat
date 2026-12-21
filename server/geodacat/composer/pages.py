@@ -7,10 +7,11 @@ from pathlib import Path
 from geodacat.composer import draw, frames, grid, labels, outline, paint, store
 from geodacat.composer.basemaps import streets
 from geodacat.composer.draw import Sheet
-from geodacat.composer.elements import Drawn, drawn
+from geodacat.composer.elements import Drawn, credit_box, credits, drawn
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import (
     Box,
+    Credits,
     Element,
     FootprintLayer,
     Layer,
@@ -148,6 +149,34 @@ def layout(
             picture = bounded(picture, element, document.page)
             pictures[element.id] = picture
             placed[element.id] = place(element.box, picture.width, picture.height, document.page)
+    if content := credits(document):
+        item = next((e for e in document.elements if isinstance(e, Credits) and e.visible), None)
+        if item is None:
+            key = "auto-credits"
+            while key in placed or any(e.id == key for e in document.elements):
+                key += "x"
+            item = Credits(id=key)
+        picture = credit_box(document, sheet, item, content)
+        pictures[item.id] = picture
+        where = place(item.box, picture.width, picture.height, document.page)
+        if item.box == Credits(id=item.id).box:
+            # Try the open strip below the panels before covering part of a map.
+            maps = [placed[f.id] for f in document.frames if f.role == "map"]
+            if maps:
+                bottom = max(p.y + p.height for p in maps)
+                start = bottom + (grid.PAD if any(f.grid for f in document.frames) else 0)
+                end = min(
+                    (p.y for p in placed.values() if p.y >= bottom),
+                    default=document.page.height - document.page.margin,
+                )
+                y = start if start + picture.height <= end else bottom - picture.height - 0.8
+                where = Placed(document.page.margin, y, picture.width, picture.height)
+        placed[item.id] = Placed(
+            max(0, min(document.page.width - picture.width, where.x)),
+            max(0, min(document.page.height - picture.height, where.y)),
+            picture.width,
+            picture.height,
+        )
     grids = {
         f.id: grid.overlay(found[f.id], f.grid, document.font) for f in document.frames if f.grid
     }
@@ -254,11 +283,8 @@ def draw_page(
             sheet.pen.translate(-grid.PAD, -grid.PAD)
             overlay.paint(sheet)
         sheet.pen.restore()
-    for element in document.elements:
-        picture = found.drawn.get(element.id)
-        if picture is None:
-            continue
-        where = found.placed[element.id]
+    for key, picture in found.drawn.items():
+        where = found.placed[key]
         sheet.pen.save()
         sheet.pen.translate(where.x, where.y)
         picture.paint(sheet)

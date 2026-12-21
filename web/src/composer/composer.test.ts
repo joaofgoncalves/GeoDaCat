@@ -21,6 +21,7 @@ import {
   shifted,
   sizeName,
   turn,
+  withCredits,
   zoomed,
 } from "./document";
 import { begin, did, redo, STEPS, undo } from "./history";
@@ -126,6 +127,13 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("adds credits once, including for a locator", () => {
+    const main = doc.frames[0];
+    if (!main) throw Error();
+    const next = withCredits(addInset(doc, main, "locator"), doc);
+    expect(next.elements.at(-1)?.kind).toBe("credits");
+    expect(withCredits(next, doc)).toBe(next);
+  });
   it("adds one movable shading layer", () => {
     const shaded = addRelief(doc);
     expect(addRelief(shaded)).toBe(shaded);

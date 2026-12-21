@@ -26,6 +26,7 @@ import {
   type MapDocument,
   moveLayer,
   removeLayer,
+  withCredits,
 } from "./document";
 import { ExportMapDialog } from "./ExportMapDialog";
 import { begin, did, type History, redo, undo } from "./history";
@@ -72,7 +73,10 @@ function Editor({ opened }: { opened: OpenedMap }) {
   const saved = useRef(opened.document);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const change = useCallback((next: MapDocument) => setHistory((old) => did(old, next)), []);
+  const change = useCallback(
+    (next: MapDocument) => setHistory((old) => did(old, withCredits(next, old.present))),
+    [],
+  );
 
   const saveNow = useCallback(
     async (wanted: MapDocument) => {
@@ -459,6 +463,7 @@ function ElementList({
                 value={kind}
                 disabled={
                   doc.elements.length >= 60 ||
+                  (kind === "credits" && doc.elements.some((e) => e.kind === "credits")) ||
                   (kind === "logo" && doc.elements.filter((e) => e.kind === "logo").length >= 8)
                 }
               >

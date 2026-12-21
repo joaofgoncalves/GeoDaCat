@@ -173,3 +173,26 @@ def test_pictures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     finally:
         layers.stop()
         layers.catalogue.close()
+
+
+def test_credits_follow_the_visible_backgrounds() -> None:
+    from geodacat.composer import elements, templates
+
+    doc = templates.arrange(model.MapDocument(), "two")
+    assert not elements.credits(doc)
+    doc.frames[0].basemap = "dark"
+    doc.frames[1].basemap = "streets"
+    doc.layers.append(model.ReliefLayer(id="terrain"))
+    assert elements.credits(doc).count("OpenFreeMap") == 1
+    assert "ArcticDEM" in elements.credits(doc, full=True)
+    doc.layers[0].visible = False
+    assert "Terrain Tiles" not in elements.credits(doc)
+    assert "auto-credits" in pages.layout(doc, []).drawn
+    doc.elements.append(model.Credits(id="mine", box=model.Box(dx=4)))
+    shown = pages.layout(doc, [])
+    assert shown.placed["mine"].x == doc.page.margin + 4
+    assert "auto-credits" not in shown.drawn
+    doc.frames[0].basemap = "satellite"
+    assert "2017" in elements.credits(doc)
+    doc.frames[1].basemap = "outline"
+    assert "Natural Earth" in elements.credits(doc)

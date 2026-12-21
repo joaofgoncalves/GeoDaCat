@@ -14,14 +14,18 @@ from itertools import pairwise
 import numpy as np
 
 from geodacat.composer import draw, legend, store
+from geodacat.composer.basemaps import fetch
 from geodacat.composer.draw import POINT, Lettering, Line, Sheet
 from geodacat.composer.frames import Frame, name_of
 from geodacat.composer.model import (
+    Credits,
     Element,
     Layer,
     Legend,
     Logo,
+    MapDocument,
     NorthArrow,
+    ReliefLayer,
     ScaleBar,
     ScaleText,
     TextElement,
@@ -48,6 +52,40 @@ class Drawn:
         return draw.svg(self.paint, self.width, self.height).decode("utf-8")
 
 
+def credits(document: MapDocument, full: bool = False) -> str:
+    sources = dict.fromkeys(
+        fetch.SOURCES["outline" if f.role == "locator" else f.basemap]
+        for f in document.frames
+        if f.role == "locator" or f.basemap != "none"
+    )
+    if any(isinstance(layer, ReliefLayer) for f in document.frames for layer in document.shown(f)):
+        sources[fetch.RELIEF] = None
+    return " · ".join(
+        fetch.TERRAIN_NOTES if source == fetch.RELIEF and full else source.credit
+        for source in sources
+    )
+
+
+def credit_box(document: MapDocument, sheet: Sheet, item: Credits, content: str) -> Drawn:
+    page = document.page
+    pad = 0.65
+    limit = max(1, page.width - 2 * page.margin - 2 * pad)
+    width = min(limit, item.box.width or limit)
+    look = Lettering(item.size, font=document.font)
+    width = max(width, min(limit, max(sheet.width(word, look) for word in content.split())))
+    label = lines(wrap(content, look, width, sheet), look, None, sheet)
+
+    def paint(target: Sheet) -> None:
+        if item.panel:
+            target.fill((0, 0, label.width + 2 * pad, label.height + 2 * pad), "#ffffff")
+        target.pen.save()
+        target.pen.translate(pad, pad)
+        label.paint(target)
+        target.pen.restore()
+
+    return Drawn(label.width + 2 * pad, label.height + 2 * pad, paint)
+
+
 def drawn(
     element: Element,
     font: str,
@@ -57,7 +95,7 @@ def drawn(
     details: store.Details | None = None,
 ) -> Drawn | None:
     """None for what is hidden or empty. `sheet` is only used for measuring."""
-    if not element.visible:
+    if not element.visible or isinstance(element, Credits):
         return None
     if isinstance(element, Logo):
         pixels = details.logos.get(element.picture) if details and element.picture else None

@@ -534,7 +534,13 @@ def pdf(page: Page, width: float, height: float, title: str = "") -> bytes:
 
 
 def pdf_into(
-    out: BinaryIO, page: Page, width: float, height: float, title: str = "", author: str = ""
+    out: BinaryIO,
+    page: Page,
+    width: float,
+    height: float,
+    title: str = "",
+    author: str = "",
+    notes: str = "",
 ) -> None:
     """Title and author go into the properties of the file only when they are given."""
     with cairo.PDFSurface(out, width / POINT, height / POINT) as surface:
@@ -542,6 +548,8 @@ def pdf_into(
             surface.set_metadata(cairo.PDF_METADATA_TITLE, title)
         if author:
             surface.set_metadata(cairo.PDF_METADATA_AUTHOR, author)
+        if notes:
+            surface.set_metadata(cairo.PDF_METADATA_SUBJECT, notes)
         surface.set_metadata(cairo.PDF_METADATA_CREATOR, "GeoDaCat")
         pen = cairo.Context(surface)
         pen.scale(1 / POINT, 1 / POINT)

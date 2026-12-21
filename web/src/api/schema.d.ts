@@ -2055,6 +2055,44 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** Credits */
+        Credits: {
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
+             * Panel
+             * @default true
+             */
+            panel?: boolean;
+            /** Id */
+            id: string;
+            /**
+             * @default {
+             *       "anchor": "bottom-left",
+             *       "dx": 2,
+             *       "dy": 28
+             *     }
+             */
+            box?: components["schemas"]["Box"];
+            /**
+             * Visible
+             * @default true
+             */
+            visible?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "credits";
+            /**
+             * Size
+             * @default 6
+             */
+            size?: number;
+        };
         /**
          * DatasetArea
          * @description The footprint of another dataset.
@@ -3106,7 +3144,7 @@ export interface components {
              * Elements
              * @default []
              */
-            elements?: (components["schemas"]["TextElement"] | components["schemas"]["Logo"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"] | components["schemas"]["Legend"])[];
+            elements?: (components["schemas"]["TextElement"] | components["schemas"]["Logo"] | components["schemas"]["ScaleBar"] | components["schemas"]["ScaleText"] | components["schemas"]["NorthArrow"] | components["schemas"]["Legend"] | components["schemas"]["Credits"])[];
         };
         /** MapEntry */
         MapEntry: {

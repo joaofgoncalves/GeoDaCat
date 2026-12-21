@@ -616,6 +616,7 @@ export const en = {
       "Insert {name}, {date}, {scale}, {crs} or {sources} for text that updates with the map.",
     addedLogo: (name: string) => `A picture was added to “${name}”.`,
     elementKinds: {
+      credits: "Basemap credits",
       sources: "Sources",
       crs: "Coordinate system",
       date: "Date",

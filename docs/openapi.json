@@ -5674,6 +5674,57 @@
         "title": "Copy",
         "description": "The same content in another place."
       },
+      "Credits": {
+        "properties": {
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
+          "panel": {
+            "type": "boolean",
+            "title": "Panel",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Id"
+          },
+          "box": {
+            "$ref": "#/components/schemas/Box",
+            "default": {
+              "anchor": "bottom-left",
+              "dx": 2.0,
+              "dy": 28.0
+            }
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "kind": {
+            "type": "string",
+            "const": "credits",
+            "title": "Kind",
+            "default": "credits"
+          },
+          "size": {
+            "type": "number",
+            "maximum": 72.0,
+            "minimum": 5.0,
+            "title": "Size",
+            "default": 6
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Credits"
+      },
       "DatasetArea": {
         "properties": {
           "type": {
@@ -8600,11 +8651,15 @@
                 },
                 {
                   "$ref": "#/components/schemas/Legend"
+                },
+                {
+                  "$ref": "#/components/schemas/Credits"
                 }
               ],
               "discriminator": {
                 "propertyName": "kind",
                 "mapping": {
+                  "credits": "#/components/schemas/Credits",
                   "crs": "#/components/schemas/TextElement",
                   "date": "#/components/schemas/TextElement",
                   "legend": "#/components/schemas/Legend",

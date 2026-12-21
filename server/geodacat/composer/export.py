@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 from geodacat.catalog.database import Catalogue
-from geodacat.composer import draw, pages, store
+from geodacat.composer import draw, elements, pages, store
 from geodacat.composer.basemaps import fetch
 from geodacat.composer.frames import Frame
 from geodacat.composer.model import (
@@ -180,6 +180,7 @@ def write(
     layers: Layers, out: Path,info:store.Details|None=None,
 ) -> None:  # fmt: skip
     found = pages.layout(document, systems, info)
+    notes = elements.credits(document, full=True)
     width, height = document.page.width, document.page.height
     visible = {f.id: document.shown(f) for f in document.frames}
     columns, rows = draw.size_in_pixels(width, height, wishes.dpi) if wishes.format == "png" else (
@@ -279,7 +280,7 @@ def write(
             pages.draw_page(sheet, document, found, ready_all, bases)
 
         with out.open("wb") as file:
-            draw.pdf_into(file, page, width, height, wishes.title, wishes.author)
+            draw.pdf_into(file, page, width, height, wishes.title, wishes.author, notes)
         step()
         return
 
@@ -304,7 +305,12 @@ def write(
 
     paper = None if wishes.transparent else (document.page.background or "#ffffff")
     pieces = draw.strips_by(make, width, height, wishes.dpi, background=paper)
-    texts = {"Title": wishes.title, "Author": wishes.author, "Software": "GeoDaCat"}
+    texts = {
+        "Title": wishes.title,
+        "Author": wishes.author,
+        "Software": "GeoDaCat",
+        "Description": notes,
+    }
     with out.open("wb") as file:
         draw.write_png(file, pieces, columns, rows, wishes.dpi, paper is None, texts)
 

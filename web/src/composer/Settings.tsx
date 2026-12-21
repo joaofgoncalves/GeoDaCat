@@ -839,7 +839,7 @@ function ElementSettings({
         <NumberField
           label={t.textSize}
           value={element.size}
-          min={4}
+          min={element.kind === "credits" ? 5 : 4}
           max={72}
           onChange={(size) => set({ size })}
         />

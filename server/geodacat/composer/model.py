@@ -357,8 +357,16 @@ class Legend(AnyElement):
     entries: list[LegendEntry] = Field(default=[], max_length=8000)
 
 
+class Credits(AnyElement):
+    kind: Literal["credits"] = "credits"
+    panel: bool = True
+    size: Annotated[FiniteFloat, Field(ge=5, le=72)] = 6
+    box: Box = Box(anchor="bottom-left", dx=2, dy=28)
+
+
 Element = Annotated[
-    TextElement | Logo | ScaleBar | ScaleText | NorthArrow | Legend, Field(discriminator="kind")
+    TextElement | Logo | ScaleBar | ScaleText | NorthArrow | Legend | Credits,
+    Field(discriminator="kind")
 ]  # fmt: skip
 
 

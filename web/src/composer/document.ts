@@ -122,7 +122,9 @@ export function resize(
   if (enlarge) {
     const font = (size: number) => Math.max(2, Math.min(300, size * factor));
     for (const item of result.elements) {
-      if ("size" in item) item.size = font(item.size);
+      if ("size" in item)
+        item.size =
+          item.kind === "credits" ? Math.max(5, Math.min(72, font(item.size))) : font(item.size);
       const box = item.box;
       box.dx = Math.max(-2000, Math.min(2000, box.dx * factor));
       box.dy = Math.max(-2000, Math.min(2000, box.dy * factor));
@@ -391,72 +393,97 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
   const frame = doc.frames[0]?.id ?? "";
   const common = { id, locked: false, panel: false, visible: true, colour: INK };
   const made: Element | null =
-    kind === "logo"
+    kind === "credits"
       ? {
           id,
           kind,
           locked: false,
           visible: true,
-          panel: false,
-          picture: null,
-          box: { ...corner("top-right"), width: 24 },
+          panel: true,
+          size: 6,
+          box: { ...corner("bottom-left"), dx: 2, dy: 28 },
         }
-      : kind === "title" ||
-          kind === "text" ||
-          kind === "sources" ||
-          kind === "crs" ||
-          kind === "date"
+      : kind === "logo"
         ? {
-            ...common,
+            id,
             kind,
-            frame: null,
-            text:
-              kind === "title"
-                ? en.composer.elementKinds.title
-                : kind === "text"
-                  ? en.composer.elementKinds.text
-                  : `{${kind}}`,
-            size: kind === "title" ? 16 : 9,
-            bold: kind === "title",
-            italic: false,
-            align: "left",
-            box: {
-              ...corner(
-                kind === "title"
-                  ? "top-left"
-                  : kind === "date"
-                    ? "bottom-right"
-                    : kind === "crs"
-                      ? "bottom-left"
-                      : "bottom",
-              ),
-              dy: kind === "title" ? 0 : 14,
-              width:
-                kind === "sources" ? Math.min(115, doc.page.width - 2 * doc.page.margin) : null,
-            },
+            locked: false,
+            visible: true,
+            panel: false,
+            picture: null,
+            box: { ...corner("top-right"), width: 24 },
           }
-        : kind === "legend"
+        : kind === "title" ||
+            kind === "text" ||
+            kind === "sources" ||
+            kind === "crs" ||
+            kind === "date"
           ? {
               ...common,
               kind,
-              size: 8,
-              columns: 1,
-              vertical: false,
-              entries: [],
-              box: { ...corner("top-right"), dx: 4, dy: 16 },
+              frame: null,
+              text:
+                kind === "title"
+                  ? en.composer.elementKinds.title
+                  : kind === "text"
+                    ? en.composer.elementKinds.text
+                    : `{${kind}}`,
+              size: kind === "title" ? 16 : 9,
+              bold: kind === "title",
+              italic: false,
+              align: "left",
+              box: {
+                ...corner(
+                  kind === "title"
+                    ? "top-left"
+                    : kind === "date"
+                      ? "bottom-right"
+                      : kind === "crs"
+                        ? "bottom-left"
+                        : "bottom",
+                ),
+                dy: kind === "title" ? 0 : 14,
+                width:
+                  kind === "sources" ? Math.min(115, doc.page.width - 2 * doc.page.margin) : null,
+              },
             }
-          : !frame
-            ? null
-            : kind === "north_arrow"
-              ? { ...common, kind, frame, box: corner("bottom-right", 12) }
-              : {
-                  ...common,
-                  kind,
-                  frame,
-                  size: 8,
-                  box: corner(kind === "scale" ? "bottom" : "bottom-left"),
-                };
+          : kind === "legend"
+            ? {
+                ...common,
+                kind,
+                size: 8,
+                columns: 1,
+                vertical: false,
+                entries: [],
+                box: { ...corner("top-right"), dx: 4, dy: 16 },
+              }
+            : !frame
+              ? null
+              : kind === "north_arrow"
+                ? { ...common, kind, frame, box: corner("bottom-right", 12) }
+                : {
+                    ...common,
+                    kind,
+                    frame,
+                    size: 8,
+                    box: corner(kind === "scale" ? "bottom" : "bottom-left"),
+                  };
   return made ? { ...doc, elements: [...doc.elements, made] } : doc;
+}
+
+export function withCredits(doc: MapDocument, old: MapDocument) {
+  const needed = (d: MapDocument) =>
+    d.frames.some((f) => f.role === "locator" || f.basemap !== "none") ||
+    d.layers.some((l) => l.kind === "relief");
+  if (doc.elements.length >= 60 || doc.elements.some((e) => e.kind === "credits") || !needed(doc))
+    return doc;
+  if (
+    needed(old) &&
+    old.elements.some((e) => e.kind === "credits" && !doc.elements.includes(e)) &&
+    old.frames === doc.frames
+  )
+    return doc;
+  return addElement(doc, "credits");
 }
 
 export function removeElement(doc: MapDocument, id: string): MapDocument {
