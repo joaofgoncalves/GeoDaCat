@@ -130,7 +130,7 @@ try {
     $opened.document.elements += @{id='legend';kind='legend';box=@{anchor='top-right';dy=16}}
     $body = @{document=$opened.document;revision=$opened.revision} | ConvertTo-Json -Depth 30
     $null = Invoke-RestMethod "$url/api/maps/$($made.uid)" -Method Put -ContentType 'application/json' -Body $body
-    foreach ($format in 'pdf', 'png') {
+    foreach ($format in 'pdf', 'png', 'jpeg', 'tiff', 'svg') {
         $export = Invoke-RestMethod "$url/api/maps/export" -ContentType 'application/json' -Method Post -Body "{""map"":""$($made.uid)"",""wishes"":{""format"":""$format"",""dpi"":96}}"
         foreach ($i in 1..120) {
             $export = Invoke-RestMethod "$url/api/maps/exports/$($export.uid)"

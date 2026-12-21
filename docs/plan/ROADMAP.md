@@ -24,7 +24,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M15 First map → v0.15** ✓ | [Map composer](../agents/map-composer.md): drawing engine, document, window; order, scale, pages, title, scale bar, north arrow; PNG and PDF | Someone new makes an A4 map of three datasets without help; 10 km measure right on the PDF |
 | **M16 Styles and legend → v0.16** ✓ | Colour ramps, raster and vector styles, labels, suggestions, legend | Elevation, land cover, NDVI and differences look right without any setting |
 | **M17 The page → v0.17** ✓ | Templates, positions, text, logo, sources, grid, insets, two to four maps, journal sizes | A before/after figure 175 mm wide; A4 to A3 needs no repair |
-| **M18 Basemaps and export → v0.18** | Streets, satellite, relief; TIFF, JPEG, SVG, clipboard; check before export; up to A0 | A4 at 600 dpi and A0 at 300 dpi within the memory target; credits always present |
+| **M18 Basemaps and export → v0.18** ✓ | Streets, satellite, relief; TIFF, JPEG, SVG, clipboard; check before export; up to A0 | A4 at 600 dpi and A0 at 300 dpi within the memory target; credits always present |
 | **M19 Extras → v0.19** | QGIS styles, map series, notes on the map, own templates | One PDF with a page per area |
 | **M20 Polish → v0.20** | Speed, accessibility, guide, trial with people new to GIS | Targets met, no blocking findings |
 

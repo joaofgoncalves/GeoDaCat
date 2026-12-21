@@ -21,7 +21,7 @@ from geodacat.crawl.protection import (
     use_own_temporary_folder,
 )
 from geodacat.databases import is_database
-from geodacat.extract import postgis
+from geodacat.extract import borrowed, postgis
 from geodacat.extract.areas import area_in
 from geodacat.extract.documents import read_documents
 from geodacat.extract.handing import NothingThere
@@ -184,6 +184,42 @@ def write(task: Task) -> dict[str, Any]:
 LOOKS = ("view", "values", "statistics", "tile")
 
 
+def borrowed_map(task: Task) -> dict[str, Any]:
+    path = Path(task["path"])
+    fmt = task["format"]
+    if task["do"] == "first_look":
+        ds, file = borrowed.reduced(path, fmt, Output(size=512))
+        try:
+            style = suggest.first(
+                View(ds, path.stem, task["crs"]), task["name"], task.get("classes_band")
+            )
+            return {"status": "read", "style": style.model_dump() if style else None}
+        finally:
+            ds = None
+            file.unlink(missing_ok=True)
+    order = prepare.Order.from_task(task)
+    style = RasterStyle.model_validate(task["style"]) if task.get("style") else None
+    ds, file = borrowed.window(
+        path,
+        fmt,
+        task["crs"],
+        order.frame.crs,
+        order.frame.bounds_of(*order.box),
+        order.size(),
+        bool(style and style.mode == "classes"),
+    )
+    view: View | None = None
+    try:
+        view = View(ds, path.stem, order.frame.crs)
+        if style:
+            return prepare.styled(view, order, task["out"], style)
+        return prepare.raster(view, order, task["out"])
+    finally:
+        ds = None
+        view = None
+        file.unlink(missing_ok=True)
+
+
 def prepared(task: Task) -> dict[str, Any]:
     """A layer for a map, written into the file `out` (composer/prepare.py)."""
     order = prepare.Order.from_task(task)
@@ -200,6 +236,8 @@ def prepared(task: Task) -> dict[str, Any]:
 
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
+        if task["do"] in ("prepare", "first_look") and task.get("format") in borrowed.PLUGINS:
+            return borrowed_map(task)
         if task["do"] == "tiles":
             from geodacat.composer.basemaps import decode
 

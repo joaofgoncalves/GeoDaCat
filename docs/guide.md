@@ -22,7 +22,7 @@ GeoDaCat makes simple, finished maps from your data, for reports, papers and sli
 3. **On the page** the map moves when you drag it, and the mouse wheel zooms. With the map chosen, the arrow keys move it and + and − zoom. Title, scale bar and north arrow move when you drag them, or by 1 mm with the arrow keys (10 mm with Shift).
 4. Click anything to change it on the right: the text and size of the title, the colour and opacity of a layer, the scale of the map, its coordinate system, or, with nothing chosen, the size of the page. GeoDaCat chooses a coordinate system that fits the place, unless you enter an EPSG code.
 5. Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
-6. **Export** writes a PDF, with sharp lines and texts, or a PNG in the resolution you choose. Layers that cannot be read are named and left out; the rest of the page is there.
+6. **Export** checks the page and offers five formats. If GeoDaCat cannot read a layer, it names the layer and leaves it out of the file.
 
 The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
 
@@ -49,6 +49,25 @@ Choose **Page** to switch between paper sizes, slides, square, 85, 120 or 175 mm
 Under **On the page**, choose **Add** to place text, the date, the coordinate system or source credits from the datasets. Insert `{name}`, `{date}`, `{scale}`, `{crs}` or `{sources}` in text to keep it up to date. The page fonts include IBM Plex Sans Condensed, Serif and Mono.
 
 For a **Logo**, choose a PNG or JPEG up to 5 MB and 24 million pixels. The map keeps a copy up to 1024 pixels on its longest side.
+
+### Choosing a background
+
+Click a map and choose **Background**. **Outline** uses Natural Earth without an internet connection. Streets, light grey and dark use the same OpenFreeMap features. Turn **Show place names** off if you prefer your own labels. Satellite uses the 2017 EOX mosaic. Relief uses Terrain Tiles. **Add relief layer** lets you shade your own image. Move the relief above the image and below the labels or boundaries you want to keep bright.
+
+**Allow online basemaps in this tab** lets the server ask these services for tiles. They learn the area covered by the map. A fresh tab starts with this off. Previously saved tiles still work offline. If the full set is unavailable, the map shows the offline outline and a notice. Check the preview and any export notices before publishing. The background may be coarser on large pages.
+
+GeoDaCat adds **Basemap credits** once per page. You can move them and change the type size down to 5 pt. Removing them restores a default credit. Keep the credits visible if you crop the file. The file properties include the longer terrain acknowledgements.
+
+### Checking and exporting a page
+
+Open **Export**. Choose a warning to return to the item concerned. Check small type, coarse pixels, colour differences, overlapping or misplaced items and unavailable layers. You can still export if the layout is intentional. The file size shown is an estimate.
+
+- **PDF** and **SVG** keep lines and lettering sharp. SVG lettering is drawn as outlines. Very large pages may use a lower resolution for pictures.
+- **PNG** supports transparency. After exporting, use **Copy image** to paste the map into another program if the browser allows clipboard access.
+- **JPEG** suits photographs and satellite imagery.
+- **TIFF** gives the whole page coordinates from the first main map, including the space around it. The main map must use a projected coordinate system. Insets and other maps on the page have no independent coordinates.
+
+Choose 96, 150, 300 or 600 dpi, or **Own resolution** for 50 to 1200 dpi. Image files can have up to 200 million pixels. For A0 use 300 dpi. ECW and MrSID need a local QGIS installation with the corresponding readers.
 
 ### Choosing colours and labels
 

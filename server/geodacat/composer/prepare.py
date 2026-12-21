@@ -25,7 +25,7 @@ from geodacat.preview.view import View
 
 Array = NDArray[Any]
 INCH = 25.4
-ROWS = 512  # of a raster, read and coloured at a time
+ROWS = 160  # of a raster, read and coloured at a time
 BATCH = 5000  # shapes read at a time
 MARGIN = 2.0  # millimetres around the frame, so that lines do not end at its edge
 THIN = {True: 0.1, False: 0.02}  # millimetres a shape may be thinned, for drafts and exports

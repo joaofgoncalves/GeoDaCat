@@ -180,7 +180,7 @@ class Layers:
             task["bands"] = style.bands
             task["classes"] = style.mode == "classes"
         # Final export strips contain colours and belong to this export alone.
-        final_pixels = style is not None and not order.draft
+        final_pixels = kind == "raster" and not order.draft
         key = hashlib.blake2b(
             json.dumps([task, job.signature], sort_keys=True).encode(), digest_size=16
         ).hexdigest()

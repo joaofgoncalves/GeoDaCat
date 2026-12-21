@@ -136,3 +136,53 @@ def reduced(path: Path, format_name: str, output: Output) -> tuple[Any, Path]:
         openable(path), name,
     )  # fmt: skip
     return gdal.OpenEx(name, gdal.OF_RASTER | gdal.OF_READONLY), Path(name)
+
+
+def window(
+    path: Path,
+    format_name: str,
+    source: str,
+    target: str,
+    bounds: tuple[float, float, float, float],
+    size: tuple[int, int],
+    nearest: bool,
+) -> tuple[Any, Path]:
+    """Only the requested window plus one pixel for relief, in the reader's temporary folder."""
+    left, bottom, right, top = bounds
+    width, height = size
+    dx, dy = (right - left) / width, (top - bottom) / height
+    handle, name = tempfile.mkstemp(suffix=".tif", prefix="map-window")
+    os.close(handle)
+    file = Path(name)
+    try:
+        run(
+            "gdalwarp",
+            PLUGINS[format_name],
+            "-q",
+            "-overwrite",
+            "-of",
+            "GTiff",
+            "-wm",
+            "32",
+            "-s_srs",
+            source,
+            "-t_srs",
+            target,
+            "-te",
+            str(left - dx),
+            str(bottom - dy),
+            str(right + dx),
+            str(top + dy),
+            "-ts",
+            str(width + 2),
+            str(height + 2),
+            "-dstalpha",
+            "-r",
+            "near" if nearest else "bilinear",
+            openable(path),
+            name,
+        )
+        return gdal.OpenEx(name, gdal.OF_RASTER | gdal.OF_READONLY), file
+    except Exception:
+        file.unlink(missing_ok=True)
+        raise

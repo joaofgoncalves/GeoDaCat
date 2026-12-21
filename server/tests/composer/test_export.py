@@ -123,7 +123,7 @@ def test_a_png_has_its_exact_size_and_strips_fit_together(desk: Desk) -> None:
     assert image.size == (2480, 2362) and image.mode == "RGB"  # 210 by 200 mm
     assert image.info["dpi"] == pytest.approx((300, 300), abs=0.1)
     pixels = np.asarray(image).astype(int)
-    seam = draw.ROWS  # where the first strip ends; the raster reaches over it
+    seam = round(len(pixels) / 2 / export.STRIP_ROWS) * export.STRIP_ROWS  # inside the raster
     assert (pixels[seam - 1, 600:1800] != 255).any() and (pixels[seam, 600:1800] != 255).any()
     assert np.abs(pixels[seam - 1, 600:1800] - pixels[seam, 600:1800]).mean() < 8
 
@@ -232,3 +232,36 @@ def test_print_findings(desk: Desk) -> None:
     assert {"credits", "outside", "overlap", "missing", "small", "coarse"} <= {
         i["reason"] for i in issues
     }
+
+
+@pytest.mark.parametrize("fmt", ["ECW", "MrSID"])
+def test_borrowed_window(tmp_path: Path, fmt: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from geodacat.extract import borrowed
+
+    def tool(command: str, driver: str, *args: str) -> bytes:
+        assert command == "gdalwarp" and driver == borrowed.PLUGINS[fmt]
+        assert args[args.index("-r") + 1] == "bilinear"
+        start = args.index("-ts") + 1
+        assert args[start : start + 2] == ("102", "52")
+        assert list(map(float, args[args.index("-te") + 1 : args.index("-ts")])) == [
+            -1,
+            -1,
+            101,
+            51,
+        ]
+        fixtures.write_raster(Path(args[-1]))
+        return b""
+
+    monkeypatch.setattr(borrowed, "run", tool)
+    ds, output = borrowed.window(
+        tmp_path / "invented", fmt, "EPSG:3763", "EPSG:32629", (0, 0, 100, 50), (100, 50), False
+    )
+    assert ds.RasterCount
+    ds = None
+    output.unlink()
+
+
+def test_poster_limits() -> None:
+    for w, h, dpi in [(1189, 841, 300), (297, 210, 600)]:
+        x, y = draw.size_in_pixels(w, h, dpi)
+        assert x * export.STRIP_ROWS < 6_000_000 and y > export.STRIP_ROWS

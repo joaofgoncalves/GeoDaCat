@@ -38,8 +38,9 @@ log = logging.getLogger(__name__)
 LIMIT = 3600.0  # seconds for one layer
 KEEP = 3600.0  # seconds that a finished file waits to be fetched
 FOLDER = "exports-"  # and the number of the process, because two GeoDaCats may run
-PDF_PIXELS = 100_000_000  # of all pictures in a PDF; more makes files that readers choke on
-PART = 20_000_000  # pixels of one picture in a PDF
+PDF_PIXELS = 64_000_000  # of all pictures in a PDF; more makes files that readers choke on
+STRIP_ROWS = 384  # bound simultaneous page, mask, and encoded buffers on A0
+PART = 6_000_000  # pixels of one picture in a PDF
 SPARE = 1_000_000_000  # bytes that stay free on the drive
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
@@ -190,7 +191,7 @@ def write(
         raise Refused(
             "Choose a lower resolution. A page can have up to 200 million pixels."
         ) from exc
-    strips = 1 if vector else math.ceil(rows / draw.ROWS)
+    strips = 1 if vector else math.ceil(rows / STRIP_ROWS)
     progress.total = (
         sum(
             strips if isinstance(layer, RasterLayer) else 1
@@ -305,6 +306,10 @@ def write(
 
         def page(sheet: draw.Sheet) -> None:
             pages.draw_page(sheet, document, found, ready_now, bases)
+            for items in ready_now.values():
+                for layer, made in items:
+                    if isinstance(layer, RasterLayer) and made.file:
+                        made.file.unlink(missing_ok=True)
 
         step()
         return page
@@ -314,7 +319,7 @@ def write(
         if wishes.transparent and wishes.format != "jpeg"
         else (document.page.background or "#ffffff")
     )
-    pieces = draw.strips_by(make, width, height, wishes.dpi, background=paper)
+    pieces = draw.strips_by(make, width, height, wishes.dpi, rows=STRIP_ROWS, background=paper)
     texts = {
         "Title": wishes.title,
         "Author": wishes.author,
