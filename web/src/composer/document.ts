@@ -176,6 +176,19 @@ export function addRelief(doc: MapDocument): MapDocument {
   };
 }
 
+/** A layer dropped at another place of the list. Locked layers keep theirs, so none may jump over
+ *  them. */
+export function moveLayerTo(doc: MapDocument, id: string, to: number): MapDocument {
+  const at = doc.layers.findIndex((layer) => layer.id === id);
+  const target = Math.max(0, Math.min(doc.layers.length - 1, to));
+  if (at < 0 || at === target) return doc;
+  const [first, last] = at < target ? [at, target] : [target, at];
+  if (doc.layers.slice(first, last + 1).some((layer) => layer.locked)) return doc;
+  const layers = [...doc.layers];
+  layers.splice(target, 0, ...layers.splice(at, 1));
+  return { ...doc, layers };
+}
+
 export function moveLayer(doc: MapDocument, id: string, by: -1 | 1): MapDocument {
   const at = doc.layers.findIndex((layer) => layer.id === id);
   const to = at + by;
@@ -254,6 +267,17 @@ export function lighter(colour: string, share = 0.72): string {
         .padStart(2, "0"),
     )
     .join("")}`;
+}
+
+/** The colours of a vector layer as a small picture for the list: one, or a stripe of several. */
+export function swatchOf(layer: Layer): string | undefined {
+  if (layer.kind === "footprints") return undefined;
+  if (layer.kind !== "vector") return undefined;
+  const classes = layer.style.by?.classes.filter((one) => one.visible).slice(0, 4) ?? [];
+  if (classes.length < 2) return classes[0]?.colour ?? layer.style.line.colour;
+  const share = 100 / classes.length;
+  const stops = classes.map((one, i) => `${one.colour} ${i * share}% ${(i + 1) * share}%`);
+  return `linear-gradient(90deg, ${stops.join(", ")})`;
 }
 
 export const colourOf = (layer: Layer): string | null =>

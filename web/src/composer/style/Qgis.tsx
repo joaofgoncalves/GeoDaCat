@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { FileUp } from "lucide-react";
 import { useState } from "react";
 import { api, unwrap } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -27,14 +28,19 @@ export function Qgis({ layer, set }: { layer: Data; set: (patch: Partial<Layer>)
   return (
     <>
       {data && (
-        <button type="button" onClick={() => apply(data as components["schemas"]["Imported"])}>
+        <button
+          type="button"
+          className="plain"
+          onClick={() => apply(data as components["schemas"]["Imported"])}
+        >
           {t.nearbyStyle}
         </button>
       )}
-      <label>
-        {t.qml}
+      <label className="file-button">
+        <FileUp size={14} /> {t.qml}
         <input
           type="file"
+          className="hidden"
           accept=".qml"
           onChange={async (e) => {
             const file = e.target.files?.[0];

@@ -31,6 +31,7 @@ export const en = {
     backups: "Backups…",
     network: "Use from other computers…",
     guide: "User guide",
+    skip: "Go to the results",
     look: "Appearance",
     themes: { light: "Light", dark: "Dark", system: "As Windows" },
     about: "About GeoDaCat",
@@ -494,7 +495,7 @@ export const en = {
               steps: [
                 "In Maps, choose New map. Or select a dataset in the catalogue and choose Make a map.",
                 "Under Layers, choose Add layer. Search for data, tick the layers you want and add them.",
-                "Select Map under “On the page”, then Fit to layers. Click the title on the page to edit it. Edits save automatically.",
+                "Choose a scale below the page, or Fit to layers. Click the title on the page to edit it. Edits save automatically.",
               ],
             },
             {
@@ -509,7 +510,7 @@ export const en = {
               title: "Put parcels above an image",
               steps: [
                 "Use Add layer to add the image and the parcel boundaries. The top layer draws last.",
-                "Move the parcels above the image with the arrows. Or focus the layer name and press Alt with Up or Down.",
+                "Drag the parcels above the image in the list. Or select them and press Alt with Up or Down.",
                 "Select the parcels. Reduce their opacity or turn off Use fill to see the image through the outlines.",
               ],
             },
@@ -522,10 +523,18 @@ export const en = {
               ],
             },
             {
+              title: "Put streets or satellite pictures behind my data",
+              steps: [
+                "Click the map and choose Streets, Light grey, Satellite or another Background on the right.",
+                "The first time, choose Allow online basemaps. Outline needs no internet.",
+                "If your own layer covers the background, select that layer and lower its Opacity.",
+              ],
+            },
+            {
               title: "Keep the map in place",
               steps: [
-                "Select Map under “On the page”. Drag the map to centre it and use the wheel to set the scale.",
-                "Turn on Lock zoom to prevent wheel changes and Lock centre to prevent panning.",
+                "Select Map under “On the page”. Drag the map to centre it and choose the scale below the page.",
+                "Open More in its settings. Lock zoom keeps the scale, and Lock centre prevents panning.",
                 "Turn on Lock position and size to keep the frame in place on the paper. Clear these locks to adjust it again.",
               ],
             },
@@ -537,7 +546,7 @@ export const en = {
             {
               title: "Add a locator inset",
               steps: [
-                "Select the main Map under “On the page”. In its settings choose Add locator.",
+                "Select the main Map under “On the page”. In its settings, open Small maps and label and choose Add locator.",
                 "Under Show in locator, choose Surrounding region, Country or World. The outline marks your map’s location.",
                 "Use the move and resize handles to place the inset. Select Locator inset in the list to adjust it later.",
               ],
@@ -545,7 +554,7 @@ export const en = {
             {
               title: "Add a detail inset",
               steps: [
-                "Select the main Map under “On the page” and choose Add detail. The inset starts at three times the magnification.",
+                "Select the main Map under “On the page”. Open Small maps and label and choose Add detail. It starts three times as large.",
                 "Drag inside the inset to centre it and use the wheel to zoom. A rectangle marks the area on the main map.",
                 "Use Layers in this map to choose what appears. Move the inset with its handle to keep the chosen view.",
               ],
@@ -578,8 +587,8 @@ export const en = {
               title: "Compare two maps",
               steps: [
                 "Select Page, then choose Two maps under Page template. This replaces the layout. Use Undo to restore it.",
-                "Select each map and choose Layers in this map. Use Panel label to distinguish the two views.",
-                "For independent views, select the second map and clear Link centre and zoom to first map.",
+                "Select each map and choose Layers in this map. Open Small maps and label to call them a and b under Panel label.",
+                "For independent views, clear Link centre and zoom to first map there in the settings of the second map.",
               ],
             },
             {
@@ -600,7 +609,7 @@ export const en = {
               steps: [
                 "Select Page and open My templates. Enter a name and choose Save template.",
                 "On another map, open My templates, choose the saved layout and apply it. Check the titles, notes and logos.",
-                "For a dataset’s colours and labels, select its layer and choose Remember style for this dataset. New layers will use it.",
+                "For a dataset’s colours and labels, select its layer, open More and choose Remember style for this dataset. New layers will use it.",
               ],
             },
             {
@@ -856,6 +865,17 @@ export const en = {
     panelLetter: "Panel label",
     forMap: "For map",
     inMap: "Layers in this map",
+    moreMaps: "Small maps and label",
+    zoomBar: "Zoom of the map",
+    mapScale: "Scale of the map",
+    lockedHint: "This layer is locked. Unlock it below to change it.",
+    skip: "Go to the page",
+    skipToMaps: "Go to the maps",
+    inMaps: "In these maps",
+    losing: (names: string[], n: number) =>
+      n === 1
+        ? `The map “${names[0]}” shows data of it and would lose layers.`
+        : `${n} maps show data of it and would lose layers: ${names.join(", ")}${n > names.length ? "…" : ""}.`,
     linked: "Link centre and zoom to first map",
     basemap: "Basemap",
     backgroundMap: "Background",
@@ -872,9 +892,10 @@ export const en = {
     shade: "Add relief layer",
     shadeHelp:
       "Move this layer above an image to shade it. Turn on online basemaps in map settings to fetch terrain.",
-    onlineMaps: "Allow online basemaps in this tab",
+    onlineMaps: "Use online basemaps",
+    allowOnline: "Allow online basemaps",
     mapPrivacy:
-      "Online services learn which area you view. With this off, maps use only saved tiles or local outlines.",
+      "This background comes from the internet. The service learns which area your map shows, and nothing else. Until you allow it, coastlines and borders are shown. You are asked only once.",
     grid: "Coordinate grid",
     gridUnits: "Grid units",
     gridUnitNames: { degrees: "Degrees", metres: "Metres" },

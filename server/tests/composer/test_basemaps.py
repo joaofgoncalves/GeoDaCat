@@ -1,5 +1,7 @@
 import io
+import time
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 import pytest
@@ -196,3 +198,51 @@ def test_credits_follow_the_visible_backgrounds() -> None:
     assert "2017" in elements.credits(doc)
     doc.frames[1].basemap = "outline"
     assert "Natural Earth" in elements.credits(doc)
+
+
+def test_tiles_come_four_at_a_time_and_a_full_cache_drops_the_oldest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    running, most, lock = 0, 0, Lock()
+
+    def slow(url: str, limit: int) -> tuple[bytes, int]:
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        time.sleep(0.02)
+        with lock:
+            running -= 1
+        return url.encode().ljust(20_000), 0
+
+    monkeypatch.setattr(fetch, "request", slow)
+    monkeypatch.setattr(fetch, "CACHE", 2_000_000)
+    run = fetch.Download(tmp_path, True)
+    wide = frames.Frame("EPSG:3857", (-8, 41), 25000, 400, 300)
+    first = run.tiles(fetch.STREETS, wide, 300)
+    assert len(first) > 8 and most == 4
+    for i in range(12):  # other places, until the cache is full
+        place = frames.Frame("EPSG:3857", (-7 + i, 41 - i), 25000, 400, 300)
+        assert fetch.Download(tmp_path, True).tiles(fetch.STREETS, place, 300)
+    assert (tmp_path / "map-tiles.sqlite").stat().st_size <= 2_000_000
+    offline = fetch.Download(tmp_path)
+    assert offline.tiles(fetch.STREETS, place, 300)  # the last place is still there
+    assert not offline.tiles(fetch.STREETS, wide, 300)  # the first had to go
+
+
+def test_one_missing_tile_leaves_no_holes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def breaks(url: str, limit: int) -> tuple[bytes, int]:
+        calls.append(url)
+        if len(calls) == 3:
+            raise OSError("gone")
+        return b"tile", 0
+
+    monkeypatch.setattr(fetch, "request", breaks)
+    run = fetch.Download(tmp_path, True)
+    assert run.tiles(fetch.STREETS, FRAME, 300) == {} and run.failed
+    monkeypatch.setattr(fetch, "request", lambda url, limit: (b"tile", 0))
+    before = len(calls)
+    assert fetch.Download(tmp_path, True).tiles(fetch.STREETS, FRAME, 300)
+    assert before < 8  # it stopped at once, and what had come is not asked for again

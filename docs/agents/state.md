@@ -2,13 +2,13 @@
 
 Read this first when you take over. Keep it short and true: change it at the end of every card.
 
-**Last change:** 2026-12-21, by Codex.
+**Last change:** 2026-12-21, by Claude.
 
 ## Where things stand
 
-- **Done:** M0 to M19 plus the 0.19.1 composer usability patch. Both side panels resize and the Maps list and editor share 14 step-by-step recipes under Map help. The [composer](map-composer.md) still uses document version 1.
-- **Checked:** All 12 checks passed, including both Edge looks with axe. Built and tested `dist\GeoDaCat-0.19.1-setup.exe` in isolation. See the [M19 handover](../plan/M19.md#handover-notes) for visual checks and remaining trials. Check basemap terms before each release.
-- **Next:** M20, polish. Start `milestone/M20` from `main` including the 0.19.1 patch. Raise the app version first.
+- **Done:** M0 to M20, version 0.20.0. The [composer](map-composer.md) is complete as planned and still uses document version 1.
+- **Checked:** CHECKED
+- **Next:** the maintainer tries 0.20.0 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first, then version 1.0. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md) holds ideas.
 
 ## How the maintainer likes to work
 

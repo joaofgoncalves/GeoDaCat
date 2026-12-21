@@ -30,6 +30,7 @@ export function CommandBar(props: Props) {
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
     <header className="command-bar">
+      <Skip />
       <img src="/icon.svg" alt="" width={20} height={20} />
       <h1>{en.app}</h1>
       <Workspaces />
@@ -86,6 +87,26 @@ export function CommandBar(props: Props) {
         </Menu.Portal>
       </Menu.Root>
     </header>
+  );
+}
+
+/** The first stop of the Tab key. The results are 90 stops away otherwise. */
+function Skip() {
+  const [state] = useAppState();
+  const editing = state.workspace === "maps" && state.map !== null;
+  const [name, target] = editing
+    ? [en.composer.skip, ".page-frame"]
+    : state.workspace === "maps"
+      ? [en.composer.skipToMaps, ".map-card-open"]
+      : [t.skip, "[role=listbox]"];
+  return (
+    <button
+      type="button"
+      className="skip"
+      onClick={() => document.querySelector<HTMLElement>(`main ${target}`)?.focus()}
+    >
+      {name}
+    </button>
   );
 }
 

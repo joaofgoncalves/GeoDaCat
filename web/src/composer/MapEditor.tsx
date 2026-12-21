@@ -28,13 +28,16 @@ import {
   type Layer,
   type MapDocument,
   moveLayer,
+  moveLayerTo,
   removeLayer,
+  swatchOf,
   withCredits,
 } from "./document";
 import { ExportMapDialog } from "./ExportMapDialog";
 import { begin, did, type History, redo, undo } from "./history";
 import { PageView } from "./PageView";
 import { type FramePicture, type OpenedMap, saveMap, useMapChange, useOpenedMap } from "./queries";
+import { rebase } from "./rebase";
 import { Settings } from "./Settings";
 
 const t = en.composer;
@@ -84,9 +87,11 @@ function Editor({ opened }: { opened: OpenedMap }) {
   const saved = useRef(opened.document);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Bound to the version it was made from, because some changes wait for an answer of the server.
   const change = useCallback(
-    (next: MapDocument) => setHistory((old) => did(old, withCredits(next, old.present))),
-    [],
+    (next: MapDocument) =>
+      setHistory((old) => did(old, withCredits(rebase(doc, next, old.present), old.present))),
+    [doc],
   );
 
   const saveNow = useCallback(
@@ -169,7 +174,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
       )) as OpenedMap;
       revision.current = done.revision;
       saved.current = fresh.document;
-      setHistory((old) => did(old, fresh.document));
+      change(fresh.document);
     } catch (error) {
       dispatch({ do: "notify", text: error instanceof Error ? error.message : "", bad: true });
     }
@@ -369,6 +374,14 @@ function LayerList({
   onChange: (doc: MapDocument) => void;
   onAdd?: () => void;
 }) {
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const from = doc.layers.findIndex((layer) => layer.id === dragged);
+  const drop = () => {
+    if (dragged !== null && over !== null) onChange(moveLayerTo(doc, dragged, over));
+    setDragged(null);
+    setOver(null);
+  };
   return (
     <section className="composer-section">
       <header>
@@ -385,7 +398,36 @@ function LayerList({
           const name = layerName(layer);
           const isChosen = chosen?.kind === "layer" && chosen.id === layer.id;
           return (
-            <li key={layer.id} className={isChosen ? "chosen" : undefined}>
+            <li
+              key={layer.id}
+              className={[
+                isChosen && "chosen",
+                dragged === layer.id && "dragged",
+                over === index && from !== index && (from < index ? "drop-below" : "drop-above"),
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              draggable={!layer.locked && doc.layers.length > 1}
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", name);
+                setDragged(layer.id);
+              }}
+              onDragOver={(event) => {
+                if (dragged === null) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                if (over !== index) setOver(index);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                drop();
+              }}
+              onDragEnd={() => {
+                setDragged(null);
+                setOver(null);
+              }}
+            >
               <span className="layer-row">
                 <button
                   type="button"
@@ -410,7 +452,11 @@ function LayerList({
                     onChange(moveLayer(doc, layer.id, event.key === "ArrowUp" ? -1 : 1));
                   }}
                 >
-                  <span className={`swatch ${layer.kind}`} aria-hidden="true" />
+                  <span
+                    className={`swatch ${layer.kind}`}
+                    aria-hidden="true"
+                    style={{ background: swatchOf(layer) }}
+                  />
                   <span className="name">{name}</span>
                   {layer.locked && <LockKeyhole size={13} aria-label={t.lockedLayer} />}
                 </button>
@@ -558,7 +604,12 @@ function ElementList({
               className="layer-name"
               onClick={(e) => onChoose(selectItem(chosen, "element", element.id, e.shiftKey))}
             >
-              <span className="name">{elementName(element)}</span>
+              <span className="name">
+                {t.elementKinds[element.kind]}
+                {(element.kind === "title" || element.kind === "text") && (
+                  <span className="quiet"> {elementName(element)}</span>
+                )}
+              </span>
             </button>
           </li>
         ))}

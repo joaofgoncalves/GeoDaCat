@@ -11,8 +11,10 @@ import {
 import { type Chosen, selectItem } from "./MapEditor";
 import { arrange } from "./page/position";
 import { type FramePicture, type PageLayout, useFramePicture, usePageLayout } from "./queries";
+import { ZoomBar } from "./ZoomBar";
 
 const t = en.composer;
+const BAR = 34; // pixels of the zoom bar below the page
 const ROOM = 24; // pixels around the page
 
 interface Props {
@@ -43,8 +45,11 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
   const { width, height, margin, background } = doc.page;
   const zoom = Math.max(
     0.2,
-    Math.min((room.width - 2 * ROOM) / width, (room.height - 2 * ROOM) / height),
+    Math.min((room.width - 2 * ROOM) / width, (room.height - 2 * ROOM - BAR) / height),
   ); // pixels for a millimetre
+  const zoomable =
+    doc.frames.find((one) => one.id === chosen?.id && one.role !== "locator") ??
+    doc.frames.find((one) => one.role === "map");
   return (
     <section className="page-view" ref={outer} aria-label={t.pageView(name)}>
       {room.width > 0 && (
@@ -158,6 +163,7 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               )}
         </div>
       )}
+      {zoomable && <ZoomBar doc={doc} frame={zoomable} onChange={onChange} />}
       {layout.error && (
         <p className="bad page-problem" role="alert">
           {layout.error.message}

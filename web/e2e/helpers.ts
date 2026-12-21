@@ -61,6 +61,16 @@ export async function openWithData(page: Page, server: Server) {
   await expect(page.getByText("8 datasets")).toBeVisible();
 }
 
+/** Opens a fold of the settings of a map, unless it is open. */
+export async function unfold(page: Page, name: string) {
+  const fold = page
+    .getByRole("complementary", { name: "Settings" })
+    .locator("details")
+    .filter({ has: page.locator("summary").getByText(name, { exact: true }) })
+    .last();
+  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
+}
+
 /** Contrast, names of controls, roles, headings: what a program can check by itself. */
 export async function check(page: Page, where: string) {
   const { violations } = await new AxeBuilder({ page })

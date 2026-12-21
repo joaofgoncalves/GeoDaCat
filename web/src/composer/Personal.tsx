@@ -29,11 +29,21 @@ export function Remember({ layer }: { layer: Extract<Layer, { dataset: string }>
   if (!may_change) return null;
   return (
     <>
-      <button type="button" disabled={save.isPending} onClick={() => save.mutate(false)}>
+      <button
+        type="button"
+        className="plain"
+        disabled={save.isPending}
+        onClick={() => save.mutate(false)}
+      >
         {kept.data ? t.update : t.remember}
       </button>
       {kept.data && (
-        <button type="button" disabled={save.isPending} onClick={() => save.mutate(true)}>
+        <button
+          type="button"
+          className="plain"
+          disabled={save.isPending}
+          onClick={() => save.mutate(true)}
+        >
           {t.forget}
         </button>
       )}

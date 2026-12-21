@@ -7,6 +7,7 @@ colours are `#rrggbb`. Nothing here opens a file of the user.
 
 import ctypes
 import io
+import itertools
 import math
 import struct
 import sys
@@ -224,13 +225,23 @@ class Sheet:
         pen.clip()
         pen.translate(left, top)
         pen.scale(width / columns, height / rows)
-        pattern = cairo.SurfacePattern(surface_of(pixels))
+        # A PDF or SVG takes a JPEG as it is, a fifth of the size of the plain pixels. Where there
+        # is nothing to see, a mask says so, because a JPEG has no opacity.
+        photo = photo_of(pixels) if self.sharp and smooth else None
+        holes = photo is not None and not (pixels[..., 3] == 255).all()
+        surface = surface_of(pixels if photo is None else photo[0])
+        if photo is not None:
+            attach_jpeg(surface, photo[1])
+        pattern = cairo.SurfacePattern(surface)
         pattern.set_filter(cairo.FILTER_GOOD if smooth else cairo.FILTER_NEAREST)
         if not self.sharp:
             # Or the outermost pixels would fade. A PDF stores the picture as it is.
             pattern.set_extend(cairo.EXTEND_PAD)
         pen.set_source(pattern)
-        pen.paint()
+        if holes:
+            pen.mask_surface(mask_of(pixels[..., 3]), 0, 0)
+        else:
+            pen.paint()
         pen.restore()
 
     def lines(self, parts: Iterable[Array], line: Line) -> None:
@@ -425,6 +436,69 @@ class Sheet:
         pen.set_line_width(line.width)
         pen.set_source_rgb(*rgb(line.colour))
         pen.stroke()
+
+
+JPEG_QUALITY = 92  # differences are not visible in print
+FEW_COLOURS = 256  # a picture with fewer is a drawing or classes, and stays exact
+WORTH = 40_000  # pixels; smaller pictures are not worth it
+
+
+def photo_of(pixels: Array) -> tuple[Array, bytes] | None:
+    """The picture without holes, and as JPEG, when that is right for it: a photo or shaded
+    terrain, where most neighbours differ. Classes and drawings keep their exact colours."""
+    seen = pixels[..., 3] > 0
+    if seen.sum() < WORTH or ((pixels[..., 3] > 0) & (pixels[..., 3] < 255)).any():
+        return None
+    some = pixels[:: max(1, pixels.shape[0] // 200), :: max(1, pixels.shape[1] // 200)]
+    some = some[some[..., 3] > 0][:, :3]
+    if len(np.unique(some, axis=0)) < FEW_COLOURS:
+        return None
+    whole = pixels.copy()
+    # An average colour in the holes, so that no edge of black shines through beside them.
+    whole[~seen, :3] = some.mean(axis=0).round().astype(np.uint8)
+    whole[..., 3] = 255
+    out = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(whole[..., :3])).save(
+        out, "JPEG", quality=JPEG_QUALITY, subsampling=0
+    )
+    return whole, out.getvalue()
+
+
+_attached: dict[int, bytes] = {}  # pictures that Cairo still looks at
+_numbers = itertools.count(1)
+
+
+def _forget(number: int) -> None:
+    _attached.pop(number, None)
+
+
+_let_go = ctypes.CFUNCTYPE(None, ctypes.c_void_p)(_forget)
+
+
+def attach_jpeg(surface: cairo.ImageSurface, data: bytes) -> None:
+    """Gives Cairo the JPEG of a picture, to put into a PDF or SVG as it is.
+
+    Not with `surface.set_mime_data`: pycairo then touches the surface once more when the file is
+    finished. By that time it is gone, and the whole program ended now and then with it."""
+    attach = ctypes.CDLL("cairo.dll").cairo_surface_set_mime_data
+    attach.argtypes = (ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulong,
+                       ctypes.c_void_p, ctypes.c_void_p)  # fmt: skip
+    # As PycairoSurface in py3cairo.h, the public interface: the surface follows the head.
+    address = ctypes.c_void_p.from_address(id(surface) + object.__basicsize__)
+    number = next(_numbers)
+    _attached[number] = data
+    if attach(address, cairo.MIME_TYPE_JPEG.encode(), data, len(data), _let_go, number):
+        _attached.pop(number, None)  # refused; the plain pixels are used
+
+
+def mask_of(opacity: Array) -> cairo.ImageSurface:
+    rows, columns = opacity.shape
+    stride = cairo.ImageSurface.format_stride_for_width(cairo.FORMAT_A8, columns)
+    data = np.zeros((rows, stride), np.uint8)
+    data[:, :columns] = opacity
+    return cairo.ImageSurface.create_for_data(
+        memoryview(data.reshape(-1)), cairo.FORMAT_A8, columns, rows, stride
+    )
 
 
 def surface_of(pixels: Array) -> cairo.ImageSurface:

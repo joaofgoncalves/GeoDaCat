@@ -1,10 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { Crosshair, Minus, Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { api, explain, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
-import { Basemap } from "./Basemap";
+import { Basemap, useOnline } from "./Basemap";
 import {
   ANCHORS,
   type Anchor,
@@ -28,12 +28,11 @@ import {
   SIZES,
   sizeName,
   turn,
-  zoomed,
 } from "./document";
 import type { Chosen } from "./MapEditor";
 import { Notes } from "./notes/Notes";
 import { Personal, Remember } from "./Personal";
-import { type FramePicture, useFit } from "./queries";
+import type { FramePicture } from "./queries";
 import { Choice, Select } from "./style/Controls";
 import { LegendSettings } from "./style/Legend";
 import { Qgis } from "./style/Qgis";
@@ -188,11 +187,13 @@ function PageSettings({
   const { width, height, margin } = doc.page;
   const name = sizeName(width, height);
   const makeTemplate = useMutation({
+    // Not in onSuccess, which would belong to a later version of the map than the answer.
     mutationFn: async (preset: components["schemas"]["TemplateRequest"]["preset"]) =>
-      (await unwrap(
-        api.POST("/api/maps/template", { body: { document: doc, preset } }),
-      )) as MapDocument,
-    onSuccess: onChange,
+      onChange(
+        (await unwrap(
+          api.POST("/api/maps/template", { body: { document: doc, preset } }),
+        )) as MapDocument,
+      ),
   });
   const lying = isLandscape(doc);
   const [custom, setCustom] = useState(false);
@@ -330,14 +331,7 @@ function LayerSettings({
   const set = (change: Partial<Layer>) => onChange(changeLayer(doc, layer.id, change));
   return (
     <div className="settings-fields">
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={layer.locked}
-          onChange={(e) => set({ locked: e.target.checked })}
-        />
-        {t.lockLayer}
-      </label>
+      {layer.locked && <p className="quiet">{t.lockedHint}</p>}
       <fieldset disabled={layer.locked} className="settings-fields item-settings">
         <Field label={t.layerName}>
           {(id) => (
@@ -364,8 +358,6 @@ function LayerSettings({
             />
           )}
         </Field>
-        {"dataset" in layer && <Remember key={layer.id} layer={layer} />}
-        {"dataset" in layer && <Qgis key={layer.id} layer={layer} set={set} />}
         {layer.kind === "vector" ? (
           <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
         ) : layer.kind === "raster" ? (
@@ -413,8 +405,18 @@ function LayerSettings({
             />
           )}
           {copied && <small role="status">{t.styles.copied}</small>}
+          {"dataset" in layer && <Remember key={`style-${layer.id}`} layer={layer} />}
+          {"dataset" in layer && <Qgis key={`qgis-${layer.id}`} layer={layer} set={set} />}
         </details>
       </fieldset>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={layer.locked}
+          onChange={(e) => set({ locked: e.target.checked })}
+        />
+        {t.lockLayer}
+      </label>
     </div>
   );
 }
@@ -432,8 +434,8 @@ function FrameSettings({
   picture: FramePicture | undefined;
   onChange: (doc: MapDocument) => void;
 }) {
-  const fit = useFit();
   const [scaleText, setScaleText] = useState(groupedScale(frame.scale));
+  const online = useOnline();
   const [code, setCode] = useState(frame.crs ?? "");
   useEffect(() => setScaleText(groupedScale(frame.scale)), [frame.scale]);
   useEffect(() => setCode(frame.crs ?? ""), [frame.crs]);
@@ -447,99 +449,6 @@ function FrameSettings({
   };
   return (
     <div className="settings-fields">
-      {frame.role !== "locator" && (
-        <Notes key={frame.id} doc={doc} frame={frame} change={(notes) => set({ notes })} />
-      )}
-      {picture?.background_problem && <small role="status">{picture.background_problem}</small>}
-      {frame.role !== "locator" && (
-        <Basemap
-          frame={frame}
-          set={set}
-          shade={
-            doc.layers.length < 30 && !doc.layers.some((l) => l.kind === "relief")
-              ? () => onChange(addRelief(doc))
-              : undefined
-          }
-        />
-      )}
-      {frame.role === "map" && (
-        <>
-          <Field label={t.panelLetter}>
-            {(id) => (
-              <input
-                id={id}
-                value={frame.letter}
-                maxLength={8}
-                onChange={(e) => set({ letter: e.target.value })}
-              />
-            )}
-          </Field>
-          {first && frame.id !== first.id && (
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={!!frame.linked_to}
-                onChange={(e) => set({ linked_to: e.target.checked ? first.id : null })}
-              />
-              {t.linked}
-            </label>
-          )}
-        </>
-      )}
-      {frame.role !== "locator" && doc.frames.some((f) => f !== frame && f.role !== "locator") && (
-        <details open>
-          <summary>{t.inMap}</summary>
-          {doc.layers.map((layer) => (
-            <label key={layer.id} className="check">
-              <input
-                type="checkbox"
-                disabled={!layer.visible || layer.locked}
-                checked={layer.visible && !frame.hidden_layers.includes(layer.id)}
-                onChange={(e) =>
-                  set({
-                    hidden_layers: e.target.checked
-                      ? frame.hidden_layers.filter((id) => id !== layer.id)
-                      : [...frame.hidden_layers, layer.id],
-                  })
-                }
-              />
-              {layer.name}
-            </label>
-          ))}
-        </details>
-      )}
-      {frame.role === "map" ? (
-        <span className="actions">
-          <button
-            className="plain"
-            type="button"
-            disabled={doc.frames.length >= 6}
-            onClick={() => inset("locator")}
-          >
-            {t.addLocator}
-          </button>
-          <button
-            className="plain"
-            type="button"
-            disabled={doc.frames.length >= 6}
-            onClick={() => inset("detail")}
-          >
-            {t.addDetail}
-          </button>
-        </span>
-      ) : (
-        <button
-          className="plain"
-          type="button"
-          disabled={frame.locked}
-          onClick={() => {
-            onChange(removeInset(doc, frame.id));
-            onChoose(null);
-          }}
-        >
-          {t.removeInset}
-        </button>
-      )}
       {frame.role === "locator" ? (
         <Field label={t.locatorArea}>
           {(id) => (
@@ -558,22 +467,6 @@ function FrameSettings({
         </Field>
       ) : (
         <>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={frame.lock_scale}
-              onChange={(e) => set({ lock_scale: e.target.checked })}
-            />
-            {t.lockScale}
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={frame.lock_centre}
-              onChange={(e) => set({ lock_centre: e.target.checked })}
-            />
-            {t.lockCentre}
-          </label>
           <Field label={t.scale}>
             {(id) => (
               <span className="scale-field">
@@ -600,66 +493,18 @@ function FrameSettings({
               </span>
             )}
           </Field>
-          <span className="actions">
-            <button
-              type="button"
-              className="icon-button"
-              disabled={frame.lock_scale}
-              aria-label={t.closer}
-              title={t.closer}
-              onClick={() => set({ scale: zoomed(frame.scale, true) })}
-            >
-              <Plus size={15} />
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              disabled={frame.lock_scale}
-              aria-label={t.farther}
-              title={t.farther}
-              onClick={() => set({ scale: zoomed(frame.scale, false) })}
-            >
-              <Minus size={15} />
-            </button>
-            <button
-              type="button"
-              className="plain"
-              disabled={
-                frame.lock_centre || frame.lock_scale || fit.isPending || doc.layers.length === 0
-              }
-              onClick={() =>
-                fit.mutate(
-                  { document: doc, frame: frame.id },
-                  {
-                    onSuccess: (found) =>
-                      set({ centre: found.centre as [number, number], scale: found.scale }),
-                  },
-                )
-              }
-            >
-              <Crosshair size={14} /> {t.fit}
-            </button>
-          </span>
-          {fit.error && <p className="bad">{fit.error.message}</p>}
-          <Field label={t.system}>
-            {(id) => (
-              <input
-                id={id}
-                value={code}
-                placeholder={t.ownSystem}
-                onChange={(event) => setCode(event.target.value)}
-                onBlur={() => {
-                  const clean = code.trim().toUpperCase();
-                  if (clean === "") set({ crs: null });
-                  else if (/^[A-Z]+:\d+$/.test(clean)) set({ crs: clean });
-                  else setCode(frame.crs ?? "");
-                }}
-              />
-            )}
-          </Field>
-          <p className="quiet">
-            {frame.crs ? picture?.crs_name : `${t.automatic}: ${picture?.crs_name ?? "…"}`}
-          </p>
+          <Basemap
+            frame={frame}
+            set={set}
+            shade={
+              doc.layers.length < 30 && !doc.layers.some((l) => l.kind === "relief")
+                ? () => onChange(addRelief(doc))
+                : undefined
+            }
+          />
+          {online && picture?.background_problem && (
+            <small role="status">{picture.background_problem}</small>
+          )}
         </>
       )}
       <label className="check">
@@ -703,19 +548,142 @@ function FrameSettings({
         {t.grid}
       </label>
       {frame.grid && <GridSettings value={frame.grid} onChange={(grid) => set({ grid })} />}
-      <Position
-        item={frame}
-        update={(box, locked) =>
-          set({
-            box: {
-              ...box,
-              width: box.width ?? frame.box.width,
-              height: box.height ?? frame.box.height,
-            },
-            locked,
-          })
-        }
-      />
+      {frame.role !== "map" && (
+        <button
+          className="plain"
+          type="button"
+          disabled={frame.locked}
+          onClick={() => {
+            onChange(removeInset(doc, frame.id));
+            onChoose(null);
+          }}
+        >
+          {t.removeInset}
+        </button>
+      )}
+      {frame.role !== "locator" && doc.frames.some((f) => f !== frame && f.role !== "locator") && (
+        <details open>
+          <summary>{t.inMap}</summary>
+          {doc.layers.map((layer) => (
+            <label key={layer.id} className="check">
+              <input
+                type="checkbox"
+                disabled={!layer.visible || layer.locked}
+                checked={layer.visible && !frame.hidden_layers.includes(layer.id)}
+                onChange={(e) =>
+                  set({
+                    hidden_layers: e.target.checked
+                      ? frame.hidden_layers.filter((id) => id !== layer.id)
+                      : [...frame.hidden_layers, layer.id],
+                  })
+                }
+              />
+              {layer.name}
+            </label>
+          ))}
+        </details>
+      )}
+      {frame.role === "map" && (
+        <details className="style-section">
+          <summary>{t.moreMaps}</summary>
+          <span className="actions">
+            <button
+              className="plain"
+              type="button"
+              disabled={doc.frames.length >= 6}
+              onClick={() => inset("locator")}
+            >
+              {t.addLocator}
+            </button>
+            <button
+              className="plain"
+              type="button"
+              disabled={doc.frames.length >= 6}
+              onClick={() => inset("detail")}
+            >
+              {t.addDetail}
+            </button>
+          </span>
+          <Field label={t.panelLetter}>
+            {(id) => (
+              <input
+                id={id}
+                value={frame.letter}
+                maxLength={8}
+                onChange={(e) => set({ letter: e.target.value })}
+              />
+            )}
+          </Field>
+          {first && frame.id !== first.id && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!frame.linked_to}
+                onChange={(e) => set({ linked_to: e.target.checked ? first.id : null })}
+              />
+              {t.linked}
+            </label>
+          )}
+        </details>
+      )}
+      {frame.role !== "locator" && (
+        <Notes key={frame.id} doc={doc} frame={frame} change={(notes) => set({ notes })} />
+      )}
+      <details className="style-section">
+        <summary>{t.styles.more}</summary>
+        {frame.role !== "locator" && (
+          <>
+            <Field label={t.system}>
+              {(id) => (
+                <input
+                  id={id}
+                  value={code}
+                  placeholder={t.ownSystem}
+                  onChange={(event) => setCode(event.target.value)}
+                  onBlur={() => {
+                    const clean = code.trim().toUpperCase();
+                    if (clean === "") set({ crs: null });
+                    else if (/^[A-Z]+:\d+$/.test(clean)) set({ crs: clean });
+                    else setCode(frame.crs ?? "");
+                  }}
+                />
+              )}
+            </Field>
+            <p className="quiet">
+              {frame.crs ? picture?.crs_name : `${t.automatic}: ${picture?.crs_name ?? "…"}`}
+            </p>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={frame.lock_scale}
+                onChange={(e) => set({ lock_scale: e.target.checked })}
+              />
+              {t.lockScale}
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={frame.lock_centre}
+                onChange={(e) => set({ lock_centre: e.target.checked })}
+              />
+              {t.lockCentre}
+            </label>
+          </>
+        )}
+        <Position
+          item={frame}
+          update={(box, locked) =>
+            set({
+              box: {
+                ...box,
+                width: box.width ?? frame.box.width,
+                height: box.height ?? frame.box.height,
+              },
+              locked,
+            })
+          }
+        />
+      </details>
     </div>
   );
 }

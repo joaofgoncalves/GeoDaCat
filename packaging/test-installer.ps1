@@ -133,9 +133,11 @@ try {
     Assert ($kept.changed -eq 1) 'template saved'
     $opened.document.frames[0].grid = @{units='degrees';style='crosses'}
     $opened.document.frames += @{id='locator';role='locator';parent=$opened.document.frames[0].id;centre=@(0,0);scale=10000;box=@{anchor='top-left';dy=16;width=42;height=35}}
-    $opened.document.elements += @{id='legend';kind='legend';box=@{anchor='top-right';dy=16}}
+    Assert (($opened.document.elements | Where-Object kind -eq 'legend').Count -eq 1) 'a legend, because there are two layers'
     $body = @{document=$opened.document;revision=$opened.revision} | ConvertTo-Json -Depth 30
     $null = Invoke-RestMethod "$url/api/maps/$($made.uid)" -Method Put -ContentType 'application/json' -Body $body
+    $showing = Invoke-RestMethod "$url/api/maps/showing/$($terrain.uid)"
+    Assert ($showing.Count -eq 1) 'the dataset names its map'
     foreach ($format in 'pdf', 'png', 'jpeg', 'tiff', 'svg') {
         $export = Invoke-RestMethod "$url/api/maps/export" -ContentType 'application/json' -Method Post -Body "{""map"":""$($made.uid)"",""wishes"":{""format"":""$format"",""dpi"":96}}"
         foreach ($i in 1..120) {
@@ -146,6 +148,11 @@ try {
         Assert ($export.state -eq 'ready' -and $export.problems.Count -eq 0) "the map as $format`: $($export | ConvertTo-Json -Compress)"
         $file = Invoke-WebRequest "$url/api/maps/exports/$($export.uid)/file"
         Assert ($file.RawContentLength -gt 10000) "the $format file has content"
+        if ($format -eq 'pdf') {
+            # Needs Cairo's library by name, which is found only when it was packed in the right place.
+            $text = [Text.Encoding]::Latin1.GetString($file.Content)
+            Assert ($text.Contains('/DCTDecode')) 'the relief lies in the PDF as a JPEG'
+        }
     }
 
     Step 'Tag a dataset, back up, and restore'

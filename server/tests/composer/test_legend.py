@@ -71,3 +71,12 @@ def test_raster_classes_are_live() -> None:
     assert legend.entries([layer], key)[1].name == "Trees"
     first.visible = False
     assert not legend.entries([layer], key)
+
+
+@pytest.mark.parametrize(
+    ("value", "span", "text"),
+    [(32.1052, 396.95, "32"), (429.057, 396.95, "429"), (1234.6, 5000, "1\u2009235"),
+     (0.1234, 0.9, "0.12"), (-0.0001, 0.9, "0"), (2.5, 5, "2.5"), (3, 5, "3"), (7, 0, "7")],
+)  # fmt: skip
+def test_numbers_are_as_exact_as_their_range(value: float, span: float, text: str) -> None:
+    assert legend.said(value, span) == text

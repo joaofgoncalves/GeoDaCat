@@ -42,6 +42,7 @@ You work on a computer that is in use. These limits hold even when a test would 
 | `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data for trying things |
 | `GEODACAT_TEST_POSTGRES=FOLDER` before the tests | Also runs the tests that need PostgreSQL, with the programs in that folder (conda-forge package `postgresql`) |
 | `pixi run python scripts/measure.py` | Times searches on an invented catalogue of 100,000 datasets against the targets |
+| `pixi run python scripts/measure_maps.py` | Times drawing and exporting maps, and their memory, against the targets |
 | `pixi run python scripts/e2e_server.py build/try 8748` | Server for trying things by hand, with a visitor from "another computer" at `127.0.0.2` |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |

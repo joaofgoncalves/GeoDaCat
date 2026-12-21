@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { check, openWithData, test } from "./helpers";
+import { check, openWithData, test, unfold } from "./helpers";
 
 test("dataset actions wait for the selected dataset", async ({ page, server }) => {
   await openWithData(page, server);
@@ -73,6 +73,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await expect(scale).not.toHaveValue(before);
   await map.press("ArrowLeft");
   const lockedScale = await scale.inputValue();
+  await unfold(page, "More");
   await page.getByLabel("Lock zoom").check();
   await page.getByLabel("Lock centre").check();
   await map.hover();
@@ -84,7 +85,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await expect(page.getByRole("button", { name: "Resize selection" })).toHaveCount(0);
   await check(page, "locked map");
   await page.getByRole("combobox", { name: "Background" }).selectOption("streets");
-  await expect(page.getByText(/Basemap unavailable here/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Allow online basemaps" })).toBeVisible();
   await expect(view.getByRole("button", { name: "Basemap credits" })).toBeVisible();
   await page.getByRole("combobox", { name: "Background" }).selectOption("outline");
   await view.getByRole("button", { name: "Title", exact: true }).click();
@@ -167,7 +168,9 @@ for (const dark of [false, true]) {
     await page.getByLabel("Rename Orchard").fill("Fruit trees");
     await page.getByLabel("Vertical ramps").check();
     await expect(
-      page.getByRole("region", { name: /Page of/ }).getByRole("button", { name: "Legend" }),
+      page
+        .getByRole("region", { name: /Page of/ })
+        .getByRole("button", { name: "Legend", pressed: true }),
     ).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
     await check(page, "legend entries");
@@ -238,6 +241,8 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   const a = view.getByRole("button", { name: "Map a", exact: true });
   const b = view.getByRole("button", { name: "Map b", exact: true });
   await b.click();
+  await unfold(page, "Small maps and label");
+  await unfold(page, "More");
   await expect(page.getByLabel("Link centre and zoom to first map")).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Orthophoto_2023" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Land_cover_2018" })).not.toBeChecked();
@@ -250,6 +255,8 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await expect(scale).not.toHaveValue(fixed);
   await b.click();
   await expect(scale).toHaveValue(fixed);
+  await unfold(page, "Small maps and label");
+  await unfold(page, "More");
   await page.getByLabel("Lock zoom").uncheck();
   await page.getByLabel("Link centre and zoom to first map").check();
   await page.getByLabel("Coordinate grid").check();
@@ -262,6 +269,7 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await page.getByLabel("Coordinate grid").check();
   await page.getByLabel("Grid marks").selectOption("ticks");
   await expect(view.locator(".coordinate-grid")).toHaveCount(2);
+  await unfold(page, "Small maps and label");
   await page.getByLabel("Panel label").fill("a · 2018");
   await page.getByRole("button", { name: "Add locator" }).click();
   await expect(page.getByLabel("Show in locator")).toHaveValue("country");
@@ -309,6 +317,7 @@ for (const dark of [false, true]) {
       .click();
     await page.getByRole("button", { name: "Make a map" }).click();
     await page.locator(".layer-row .layer-name").first().click();
+    await unfold(page, "More");
     await page.getByLabel("Choose a QGIS style").setInputFiles({
       name: "style.qml",
       mimeType: "application/xml",
@@ -375,6 +384,7 @@ for (const dark of [false, true]) {
     await topic.selectOption({ label: "Add a locator inset" });
     await expect(guide).toContainText("Add locator");
     await button("New map").click();
+    await expect(page.getByRole("region", { name: /^Page of/ })).toBeVisible(); // not the list's
     await button("Map help").click();
     await expect(topic).toHaveValue("Add a locator inset");
     await button("Add layer").click();
@@ -420,7 +430,8 @@ for (const dark of [false, true]) {
     await expect.poll(overflow).toEqual([0, 0]);
     await topic.selectOption({ label: "Add a detail inset" });
     await layers.getByRole("button", { name: "Map", exact: true }).click();
-    await settings.getByRole("button", { name: "Fit to layers" }).click();
+    await button("Fit to layers").click();
+    await unfold(page, "Small maps and label");
     await settings.getByRole("button", { name: "Add detail" }).click();
     await expect(layers.getByRole("button", { name: "Detail inset" })).toBeVisible();
     await expect.poll(overflow).toEqual([0, 0]);

@@ -203,6 +203,12 @@ The licences in the table above and this comparison come from general knowledge;
 - Cairo leaves out a dash of length 0 unless the whole pattern is dots. So the dots between dashes are square (`draw.DASHES`).
 - Cairo multiplies colours by the opacity and wants blue first. `draw.surface_of` does both; never hand it a NumPy array directly.
 - Fading out half of the outermost pixels is what Cairo does with a stretched picture. `Sheet.picture` prevents it for pixels; a PDF stores the picture as it is.
+- `Sheet.picture` puts photos and relief into PDF and SVG as JPEG with a mask for the holes. Pictures of few colours stay exact, or the classes of a map would get wrong colours at their edges.
+- Never use `set_mime_data` of pycairo. It touches the surface again when the PDF is finished, when that is gone, and the program ends without a word in about one of three exports. `draw.attach_jpeg` does it right, and `test_a_photo_in_a_file_outlives_its_picture` provokes the fault.
+- A browser test that waits forever may mean that the server has crashed. The `trace.zip` in `web/test-results` shows it: requests with status -1. Replay the map from there in one process with `faulthandler.enable()`.
+- `feature.items()` and `GetField(name)` of GDAL walk through all fields. With street tiles that made 23 s out of 2. Look up `GetFieldIndex` once per layer.
+- In the window, give `onChange` a map made from the `doc` that came with it. The editor merges it when the map changed meanwhile. Call it in `mutationFn` or in the options of `mutate`, not in the `onSuccess` of `useMutation`, which belongs to a later version.
+- Two parts of the settings beside each other must not share a `key`. React then keeps old copies of them, one more with each drawing.
 - Turn hinting off wherever texts are measured (`draw.options`), or a text has another width on the screen than in print.
 - Web Mercator and equal-area systems stretch one direction more than the other, by up to 1 % in Europe. A scale is then true on average of both (`Frame.unit`). Tests have to measure both ways.
 - Cairo knows only single letters: no joined scripts such as Arabic or Hindi. Choose a font that has the letters (`preview/layout.load` shows how) and accept the rest as a known limit.

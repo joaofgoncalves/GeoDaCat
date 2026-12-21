@@ -37,7 +37,8 @@ test("look into an attribute table", async ({ page }) => {
 });
 
 async function download(page: Page, submit: string) {
-  const arriving = page.waitForEvent("download");
+  // Copies are made at low priority, so that they take longer on a busy computer.
+  const arriving = page.waitForEvent("download", { timeout: 30_000 });
   await page.getByRole("button", { name: submit }).click();
   const file = await arriving;
   return { name: file.suggestedFilename(), data: readFileSync(await file.path()) };

@@ -1,6 +1,6 @@
 import * as Radix from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { en } from "../i18n/en";
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function Dialog({ title, open, onClose, wide, full, children }: Props) {
+  const opener = useRef<Element | null>(null);
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Radix.Portal>
@@ -20,8 +21,17 @@ export function Dialog({ title, open, onClose, wide, full, children }: Props) {
         <Radix.Content
           className={full ? "dialog full" : wide ? "dialog wide" : "dialog"}
           aria-describedby={undefined}
-          // Return to the page as it was, without a focus ring jumping to a menu that is gone.
-          onCloseAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement;
+          }}
+          // Back to the button that opened it, unless that was an item of a menu, which is gone,
+          // or something else has taken the focus already.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            const free = document.activeElement === document.body;
+            if (free && opener.current instanceof HTMLElement && opener.current.isConnected)
+              opener.current.focus({ preventScroll: true });
+          }}
         >
           <header>
             <Radix.Title>{title}</Radix.Title>

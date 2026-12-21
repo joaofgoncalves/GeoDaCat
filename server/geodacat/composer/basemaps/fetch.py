@@ -9,7 +9,7 @@ from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, Thread, local
 from urllib.parse import urlsplit
 
 from pyproj import Transformer
@@ -68,6 +68,8 @@ AGENT = f"GeoDaCat/{__version__}" + (
 PARALLEL = BoundedSemaphore(4)
 MAX_TILES = 3000
 MAX_BYTES = 50_000_000
+LARGEST = 4_000_000  # bytes of one tile
+TIMEOUT = 6.0  # seconds for one answer
 CACHE = 500_000_000
 WEEK = 7 * 86400
 EDGE = 20037508.342789244
@@ -103,13 +105,25 @@ def coverage(frame: Frame, source: Source, count: int, dpi: float) -> list[Tile]
     return []
 
 
+_open = local()  # the connection of each thread, kept for the next tile of the same host
+
+
 def request(url: str, limit: int) -> tuple[bytes, int]:
     address = urlsplit(url)
-    connection = http.client.HTTPSConnection(address.netloc, timeout=4)
+    known = getattr(_open, "connection", None)
+    if known is not None and known.host == address.netloc:
+        try:
+            return answer(known, address.path, limit)
+        except (ConnectionError, http.client.HTTPException):
+            pass  # the service closed it in the meantime; a new one decides
+    hang_up()
+    _open.connection = http.client.HTTPSConnection(address.netloc, timeout=TIMEOUT)
+    return answer(_open.connection, address.path, limit)
+
+
+def answer(connection: http.client.HTTPConnection, path: str, limit: int) -> tuple[bytes, int]:
     try:
-        connection.request(
-            "GET", address.path, headers={"User-Agent": AGENT, "Accept-Encoding": "gzip"}
-        )
+        connection.request("GET", path, headers={"User-Agent": AGENT, "Accept-Encoding": "gzip"})
         response = connection.getresponse()
         if response.status not in (200, 204):
             raise OSError("Tile unavailable")
@@ -120,8 +134,16 @@ def request(url: str, limit: int) -> tuple[bytes, int]:
         if len(data) == limit and response.length != 0:
             raise OSError("Tile limit reached")
         return data, int(age[1][:10]) if age else WEEK
-    finally:
+    except BaseException:
+        connection.close()  # what is left of the answer would be taken for the next one
+        raise
+
+
+def hang_up() -> None:
+    connection = getattr(_open, "connection", None)
+    if connection is not None:
         connection.close()
+        _open.connection = None
 
 
 _cache_lock = Lock()
@@ -140,55 +162,98 @@ class Download:
         self.failed = False
 
     def tiles(self, source: Source, frame: Frame, dpi: float) -> dict[Tile, bytes]:
+        """All tiles of a frame, or none: a basemap with holes would be taken for data."""
         if not source.url:
             return {}
         keys = coverage(frame, source, min(self.remaining, 100 if source == STREETS else 256), dpi)
-        if not keys:
+        if not keys or not self.needed():
             return {}
         self.remaining -= len(keys)
+        urls = {key: source.url.format(z=key[0], x=key[1], y=key[2]) for key in keys}
         try:
-            with closing(sqlite3.connect(self.cache)) as db:
+            with closing(sqlite3.connect(self.cache, timeout=20)) as db:
                 db.execute(
                     "CREATE TABLE IF NOT EXISTS tile(url TEXT PRIMARY KEY, expires "
                     "INTEGER, data BLOB)"
                 )
-                result = {}
-                for z, x, y in keys:
-                    if not self.needed():
-                        return {}
-                    url = source.url.format(z=z, x=x, y=y)
-                    value = self.get(db, url)
-                    if value is None:
-                        return {}
-                    result[z, x, y] = value
-                return result
-        except (sqlite3.Error, OSError, http.client.HTTPException):
+                now = int(time.time())
+                known: dict[Tile, bytes] = {}
+                old: dict[Tile, bytes] = {}
+                for key, url in urls.items():
+                    row = db.execute("SELECT expires,data FROM tile WHERE url=?", (url,)).fetchone()
+                    if row:
+                        (known if row[0] > now else old)[key] = bytes(row[1])
+                missing = {key: url for key, url in urls.items() if key not in known}
+                fresh = self.fetch(missing) if missing and self.online else {}
+                keep(db, self.cache, [(urls[key], *found) for key, found in fresh.items()])
+        except (sqlite3.Error, OSError):
             self.failed = True
             return {}
+        # An outdated tile is better than none while the service does not answer.
+        found = {**old, **known, **{key: data for key, (data, _) in fresh.items()}}
+        return {key: found[key] for key in keys} if all(key in found for key in keys) else {}
 
-    def get(self, db: sqlite3.Connection, url: str) -> bytes | None:
-        now = int(time.time())
-        row = db.execute("SELECT expires,data FROM tile WHERE url=?", (url,)).fetchone()
-        if row and row[0] > now:
-            return bytes(row[1])
-        if not self.online or self.failed or self.bytes <= 0 or time.monotonic() > self.until:
-            return bytes(row[1]) if row else None
-        try:
-            with PARALLEL:
-                data, age = request(url, min(self.bytes, 4_000_000))
-        except (OSError, http.client.HTTPException):
-            self.failed = True
-            return bytes(row[1]) if row else None
-        self.bytes -= len(data)
-        with _cache_lock, db:
-            db.execute(f"PRAGMA max_page_count={CACHE // 4096}")
-            if self.cache.stat().st_size > CACHE - 8_000_000:
-                db.execute("DELETE FROM tile WHERE expires<=?", (now,))
-            if (
-                self.cache.stat().st_size + len(data) + 16384 < CACHE
-                or db.execute("PRAGMA freelist_count").fetchone()[0] * 4096 > len(data) + 16384
-            ):
-                db.execute(
-                    "INSERT OR REPLACE INTO tile VALUES(?,?,?)", (url, now + max(WEEK, age), data)
-                )
-        return data
+    def fetch(self, missing: dict[Tile, str]) -> dict[Tile, tuple[bytes, int]]:
+        """Four at a time, as the terms of the services allow. Ends at the first failure."""
+        waiting = iter(missing.items())
+        found: dict[Tile, tuple[bytes, int]] = {}
+        lock = Lock()
+
+        def work() -> None:
+            try:
+                while not self.failed and self.needed() and time.monotonic() < self.until:
+                    with lock:
+                        key, url = next(waiting, (None, ""))
+                        limit = min(self.bytes, LARGEST)
+                    if key is None:
+                        return
+                    if limit <= 0:
+                        self.failed = True
+                        return
+                    with PARALLEL:
+                        data, age = request(url, limit)
+                    with lock:
+                        self.bytes -= len(data)
+                        found[key] = data, age
+            except (OSError, http.client.HTTPException):
+                self.failed = True
+            finally:
+                hang_up()
+
+        workers = [Thread(target=work, daemon=True) for _ in range(min(4, len(missing)))]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+        return found
+
+
+def keep(db: sqlite3.Connection, file: Path, tiles: list[tuple[str, bytes, int]]) -> None:
+    """Stores tiles for at least a week. A full cache lets go of what expired, then of the
+    oldest fifth."""
+    if not tiles:
+        return
+    size = sum(len(data) for _, data, _ in tiles)
+    now = int(time.time())
+    with _cache_lock, db:
+        if room(db, file) < size + 16384:
+            db.execute("DELETE FROM tile WHERE expires<=?", (now,))
+        while room(db, file) < size + 16384:
+            gone = db.execute(
+                "DELETE FROM tile WHERE rowid IN (SELECT rowid FROM tile ORDER BY rowid "
+                "LIMIT (SELECT count(*) / 5 + 1 FROM tile))"
+            )
+            if gone.rowcount == 0:
+                break
+        if room(db, file) >= size + 16384:
+            db.executemany(
+                "INSERT OR REPLACE INTO tile VALUES(?,?,?)",
+                [(url, now + max(WEEK, age), data) for url, data, age in tiles],
+            )
+
+
+def room(db: sqlite3.Connection, file: Path) -> int:
+    """Bytes that still fit: up to the limit, and inside the file what was deleted."""
+    free: int = db.execute("PRAGMA freelist_count").fetchone()[0]
+    page: int = db.execute("PRAGMA page_size").fetchone()[0]
+    return CACHE - file.stat().st_size + free * page

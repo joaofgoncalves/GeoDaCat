@@ -20,7 +20,7 @@
 - At most 4 requests at a time and 3,000 tiles for an export. Beyond that, a coarser zoom is used.
 - Tiles are kept in a cache of at most 500 MB in GeoDaCat's data folder, at least 7 days and as long as the service says.
 - The User-Agent is `GeoDaCat/VERSION` and the public address of the project once it exists. It never names a person or a computer.
-- The services learn which area is looked at, and nothing else. The composer says so the first time a basemap is chosen.
+- The services learn which area is looked at, and nothing else. The composer asks the first time an online basemap is chosen. The browser remembers the answer, which can be withdrawn next to the background (since 0.20; before, every tab asked again).
 - Credits are put on the page by themselves. They can be moved and made smaller, down to 5 points. Taking them away gives a warning in the check before export.
 
 **Own services** (WMS, WMTS, XYZ) come later. The maintainer left them out of the first version.

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
   ChevronUp,
@@ -12,7 +13,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { Details } from "../api/client";
+import { api, type Details, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
 import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
@@ -179,6 +180,7 @@ function Content({ dataset }: { dataset: Details }) {
       <Bands dataset={dataset} />
       <Siblings dataset={dataset} />
       <UsedIn dataset={dataset} />
+      <InMaps uid={dataset.uid} />
       <Copies dataset={dataset} />
       <Files dataset={dataset} />
     </div>
@@ -631,6 +633,33 @@ function Files({ dataset }: { dataset: Details }) {
       {files.length > SHORT_LIST && (
         <p className="quiet pad">{t.more(files.length - SHORT_LIST)}</p>
       )}
+    </Section>
+  );
+}
+
+/** The maps of the composer that show this dataset. */
+function InMaps({ uid }: { uid: string }) {
+  const [, dispatch] = useAppState();
+  const maps = useQuery({
+    queryKey: ["maps", "showing", uid],
+    queryFn: () => unwrap(api.GET("/api/maps/showing/{uid}", { params: { path: { uid } } })),
+  }).data;
+  if (!maps || maps.length === 0) return null;
+  return (
+    <Section id="maps" title={`${en.composer.inMaps} (${number(maps.length)})`} open>
+      <ul className="uses">
+        {maps.map((map) => (
+          <li key={map.uid}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => dispatch({ do: "workspace", workspace: "maps", map: map.uid })}
+            >
+              {map.name}
+            </button>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

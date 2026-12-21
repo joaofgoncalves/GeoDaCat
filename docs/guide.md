@@ -15,16 +15,37 @@ GeoDaCat runs in the background. Its icon is in the taskbar tray, next to the cl
 
 ## Making a map
 
-GeoDaCat makes simple, finished maps from your data, for reports, papers and slides.
+GeoDaCat makes simple, finished maps from your data, for reports, papers and slides. You need no GIS program and no knowledge of one.
 
-1. Choose one dataset, or tick several in the list, and click **Make a map**. GeoDaCat puts them on an A4 page, fits the map to them at a round scale such as 1 : 25 000, and adds a title, a scale bar, the scale and a north arrow. **Maps** in the toolbar lists all your maps; **New map** starts an empty one.
-2. **Layers** on the left are drawn from the bottom up. The eye shows or hides a layer, the arrows move it up or down (also Alt and the arrow keys), and **Add layer** finds more data in the catalogue. Data that cannot be drawn, such as point clouds, is shown by its footprint. A note under a layer says when its file cannot be reached.
-3. **On the page** the map moves when you drag it, and the mouse wheel zooms. With the map chosen, the arrow keys move it and + and − zoom. Title, scale bar and north arrow move when you drag them, or by 1 mm with the arrow keys (10 mm with Shift).
-4. Click anything to change it on the right: the text and size of the title, the colour and opacity of a layer, the scale of the map, its coordinate system, or, with nothing chosen, the size of the page. GeoDaCat chooses a coordinate system that fits the place, unless you enter an EPSG code.
-5. Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
-6. **Export** checks the page and offers five formats. If GeoDaCat cannot read a layer, it names the layer and leaves it out of the file.
+### Example: from two datasets to a figure in a report
 
-The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges.
+This makes a map of land use on top of the relief. Any elevation file and any layer of areas will do.
+
+1. **Choose the data.** In the list, tick the elevation file and the parcels. Click **Make a map**. GeoDaCat puts them on an A4 page with a title, a legend, a scale bar, the scale and a north arrow.
+2. **Name it.** Click the title on the page and type the new one on the right.
+3. **Colour the parcels.** Click **Parcels** on the left. Under **Colour by** choose **Categories**, and under **Column** the one that holds the land use. The legend follows.
+4. **Use words.** Open **Classes** and replace codes such as 1 and 2 by names. Take the tick away from classes that nobody needs to see.
+5. **Let the relief show.** Lower the **Opacity** of the parcels to about 60 %.
+6. **Find the right view.** Choose a round scale such as 1 : 25 000 below the page and drag the map to where you want it. **Fit to layers** brings everything back into view.
+7. **Give it surroundings.** Click the map and choose **Light grey** under **Background**. The first time, GeoDaCat asks whether it may use the internet for this.
+8. **Choose the size.** Click **Page** on the left. **Figure 120** under **Size** is 120 mm wide and fits into most reports.
+9. **Export.** Click **Export**. GeoDaCat lists what may look wrong in print, and a click on a line leads you there. Choose **PNG** with 300 dpi for Word, or **PDF** for print. Then choose **Export** and **Save the file**.
+
+The map is kept under **Maps** in the toolbar. When the data changes, open it and export again.
+
+### The window
+
+- **Layers** on the left are drawn from the bottom up. Drag a layer to another place in the list, or use its arrows (also Alt and the arrow keys). The eye shows or hides it. **Add layer** finds more data in the catalogue. Data that cannot be drawn, such as point clouds, is shown by its footprint. A note under a layer says when its file cannot be reached.
+- **The page** is in the middle. Drag inside the map to move it, and zoom with the mouse wheel or the bar below the page. Title, legend, scale bar and north arrow move when you drag them.
+- **Settings** on the right belong to what you clicked last. What you rarely need is under **More**.
+- **On the page** on the left lists everything else. **Add…** puts more on the page: text, a logo, the date, another legend.
+- Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
+
+Without a mouse: Tab goes from one part to the next, and its first stop, **Go to the page**, skips the toolbar. With the map chosen, the arrow keys move it and + and − zoom. Other things on the page move by 1 mm with the arrow keys, or 10 mm with Shift.
+
+The scale is true at the centre of the map. The scale bar says so when the map covers so much that the scale changes towards its edges. GeoDaCat chooses a coordinate system that fits the place. You can enter an EPSG code of your own under **More** in the settings of the map.
+
+The details of a dataset name the maps that show it, under **In these maps**. Before you remove a source or forget missing files, GeoDaCat says which maps would lose layers.
 
 ### Finding help and making room
 
@@ -36,15 +57,15 @@ Drag either divider to make room for the layer list or the settings. You can als
 
 1. Make a map from two images. Move the earlier image to the top of **Layers**. You can mix images and vector layers in any order. For example, put parcels above an aerial photo.
 2. Select **Page** and choose **Figure 175** under **Size** for a figure 175 mm wide. Choose **Two maps** under **Page template**. A template replaces the layout and keeps your layer styles. **Undo** restores the previous layout.
-3. When there is one image per map, GeoDaCat assigns them in list order. Click each map to set its **Panel label** and choose **Layers in this map**. You can show the same parcels in both maps. The legend covers the whole figure.
-4. Choose **Fit to layers**. Moving or zooming either map updates both. Clear **Link centre and zoom to first map** on the second map to explore it separately. The same steps work for three or four maps.
-5. Choose **Add locator** to mark the area on a country, region or world map. **Add detail** shows a closer view and draws a rectangle on the main map. Turn on **Coordinate grid** for lines, crosses or ticks in degrees or metres, with optional numbers outside the frame.
+3. When there is one image per map, GeoDaCat assigns them in list order. Click each map and choose **Layers in this map**. Its **Panel label**, such as a or b, is under **Small maps and label**. You can show the same parcels in both maps. The legend covers the whole figure.
+4. Choose **Fit to layers** below the page. Moving or zooming either map updates both. To explore the second map separately, open **Small maps and label** in its settings and clear **Link centre and zoom to first map**. The same steps work for three or four maps.
+5. Under **Small maps and label**, **Add locator** the area on a country, region or world map, and **Add detail** shows a closer view and draws a rectangle on the main map. Turn on **Coordinate grid** for lines, crosses or ticks in degrees or metres, with optional numbers outside the frame.
 
 GeoDaCat converts layers with different coordinate systems to the map’s system as it draws. If a layer has no known system, a warning explains why it cannot be placed. Set its correct system in the catalogue before using it.
 
 ### QGIS styles
 
-Select a layer to choose a QGIS .qml file (up to 2 MB). If a supported style has the same base name beside the dataset, you can use it directly. The map keeps a copy of the translated settings. Check the fields, bands and legend before printing. Simple symbols, categories, graduated classes, single-field labels, grey, colour ramps, palettes, RGB and hillshade are supported. Expressions, effects and exact label placement may differ. Undo restores the previous look.
+Select a layer and open **More** to choose a QGIS .qml file (up to 2 MB). If a supported style has the same base name beside the dataset, you can use it directly. The map keeps a copy of the translated settings. Check the fields, bands and legend before printing. Simple symbols, categories, graduated classes, single-field labels, grey, colour ramps, palettes, RGB and hillshade are supported. Expressions, effects and exact label placement may differ. Undo restores the previous look.
 
 ### Exporting a series
 
@@ -58,11 +79,11 @@ Select a main map or detail inset and open Notes on the map. Add a shape, then p
 
 Under Page, open My templates. Give the layout a name and choose Save template. On another map, select the saved template and apply it. Page size, fonts, text and element positions come from the template. Check the titles and credits before exporting. Your current layers stay in place. Main frames take their views and notes from the current main maps in order. Extra frames use the first view. Logo slots use the current map's pictures. Layer visibility and legend entries start afresh. Undo in the editor reverses the layout change.
 
-Select a vector or raster layer and choose Remember style for this dataset. New maps and newly added layers use its style, opacity and blending. Existing maps keep their own settings. Update or forget the remembered style from the same panel. Use the catalogue's change history to undo saving or removing a template or style.
+Select a vector or raster layer, open **More** and choose **Remember style for this dataset**. New maps and newly added layers use its style, opacity and blending. Existing maps keep their own settings. Update or forget the remembered style from the same panel. Use the catalogue's change history to undo saving or removing a template or style.
 
 ### Keeping a map in place
 
-Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.
+Select a map, open **More** and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.
 
 Shift-click to select several items. Drag the move or resize handle to line them up with the margins, the middle of the page or other items. For precise changes, enter millimetres and choose one of nine anchor points, or focus a handle and press the arrow keys. Hold Shift for 10 mm steps.
 
@@ -78,7 +99,7 @@ For a **Logo**, choose a PNG or JPEG up to 5 MB and 24 million pixels. The map k
 
 Click a map and choose **Background**. **Outline** uses Natural Earth without an internet connection. Streets, light grey and dark use the same OpenFreeMap features. Turn **Show place names** off if you prefer your own labels. Satellite uses the 2017 EOX mosaic. Relief uses Terrain Tiles. **Add relief layer** lets you shade your own image. Move the relief above the image and below the labels or boundaries you want to keep bright.
 
-**Allow online basemaps in this tab** lets the server ask these services for tiles. They learn the area covered by the map. A fresh tab starts with this off. Previously saved tiles still work offline. If the full set is unavailable, the map shows the offline outline and a notice. Check the preview and any export notices before publishing. The background may be coarser on large pages.
+All but the outline come from the internet. The first time you choose one, GeoDaCat asks for your permission with **Allow online basemaps** and then remembers it in this browser. The services learn which area your map covers, and nothing else. Clear **Use online basemaps** to withdraw the permission. Backgrounds fetched before still work without internet. If the full set is unavailable, the map shows the offline outline and a notice. Check the preview and any export notices before publishing. The background may be coarser on large pages.
 
 GeoDaCat adds **Basemap credits** once per page. You can move them and change the type size down to 5 pt. Removing them restores a default credit. Keep the credits visible if you crop the file. The file properties include the longer terrain acknowledgements.
 

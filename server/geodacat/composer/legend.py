@@ -1,5 +1,6 @@
 """Legend content is a projection of the document. No reader or catalogue needed."""
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
@@ -7,6 +8,8 @@ import numpy as np
 
 from geodacat.composer import draw, paint, rasters
 from geodacat.composer import model as m
+
+GROUP = "\u2009"  # a thin space between groups of digits, as in the scale
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,15 @@ def entries(layers: Sequence[m.Layer], legend: m.Legend) -> list[Row]:
     return result
 
 
+def said(value: float, span: float) -> str:
+    """As exact as the range deserves: 32 for heights up to 429, 0.12 for an index."""
+    places = max(0, 1 - math.floor(math.log10(span))) if span > 0 else 2
+    text = f"{value:,.{places}f}".replace(",", GROUP)
+    if places:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
 def sample(sheet: draw.Sheet, row: Row) -> None:
     layer = row.layer
     with sheet.layer(layer.opacity, layer.blend):
@@ -126,11 +138,16 @@ def bar(
             ticks.append((fraction, middle))
     for pos, value in ticks:
         if vertical:
-            sheet.text(6, (1 - pos) * length + look.size * draw.POINT * 0.35, f"{value:g}", look)
+            sheet.text(
+                6, (1 - pos) * length + look.size * draw.POINT * 0.35, said(value, high - low), look
+            )
         else:
             align: draw.Align = "left" if pos == 0 else "right" if pos == 1 else "middle"
             sheet.text(
-                pos * length, 5 + look.size * draw.POINT, f"{value:g}", replace(look, align=align)
+                pos * length,
+                5 + look.size * draw.POINT,
+                said(value, high - low),
+                replace(look, align=align),
             )
 
 

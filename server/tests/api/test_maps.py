@@ -296,13 +296,13 @@ def test_a_map_is_made_from_datasets_and_fitted_to_them(table: Table) -> None:
     assert layer["style"] is not None
     assert (layer["kind"], layer["dataset"]) == ("raster", uids["a"])
     (frame,) = document["frames"]
-    assert 3_000 <= frame["scale"] <= 5_000 and frame["crs"] is None  # 1 km on 277 mm
+    assert 3_000 <= frame["scale"] <= 7_500 and frame["crs"] is None  # 1 km on 217 mm
     lon, lat = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
         fixtures.LISBON[0] + 500, fixtures.LISBON[1] - 250
     )
     assert frame["centre"] == pytest.approx([lon, lat], abs=1e-4)
     kinds = [element["kind"] for element in document["elements"]]
-    assert kinds == ["title", "scale_bar", "scale", "north_arrow"]
+    assert set(kinds) == {"title", "scale_bar", "scale", "north_arrow", "legend"}
     assert document["elements"][0]["text"] == "a"
 
     both = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": list(uids.values())}})
@@ -404,3 +404,40 @@ def test_personal_layout_and_style_undo(table: Table) -> None:
 def test_invalid_style_upload(table: Table) -> None:
     for payload, status in [(b" " * 2000001, 413), (b"<!DOCTYPE qgis><qgis/>", 422)]:
         assert table.client.post("/api/maps/qml", content=payload).status_code == status
+
+
+def test_the_maps_of_a_dataset_are_known_before_it_goes(table: Table) -> None:
+    uids = table.datasets()
+    first = table.make("First", layers=[raster(uids["a"])])["uid"]
+    table.make("Second", layers=[{"id": "f", "kind": "footprints", "datasets": [uids["a"]]}])
+    table.make("Third", layers=[raster(uids["b"])])
+
+    def names(address: str) -> set[str]:
+        return {entry["name"] for entry in table.send("GET", f"maps/{address}")}
+
+    assert names(f"showing/{uids['a']}") == {"First", "Second"}
+    assert names(f"losing?source={table.source}") == {"First", "Second", "Third"}
+    assert names("losing?missing=true") == set() and names("losing") == set()
+    (table.folder / "old/a.tif").unlink()
+    table.scan()
+    assert names("losing?missing=true") == {"First", "Second"}
+    table.send("DELETE", f"maps/{first}")
+    assert names(f"showing/{uids['a']}") == {"Second"}
+
+
+def test_the_list_has_small_pictures_that_follow_the_map(table: Table) -> None:
+    uid = table.datasets()["a"]
+    made = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": [uid]}})["uid"]
+
+    def picture() -> bytes:
+        answer = table.client.get(f"/api/maps/{made}/picture")
+        assert (answer.status_code, answer.headers["content-type"]) == (200, "image/png")
+        return answer.content
+
+    first = picture()
+    assert Image.open(io.BytesIO(first)).size == (360, 255)
+    assert picture() == first
+    document = table.send("GET", f"maps/{made}")["document"]
+    document["elements"][0]["text"] = "Something else"
+    table.save(made, 1, **document)
+    assert picture() != first

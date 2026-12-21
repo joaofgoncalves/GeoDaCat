@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.19.1"
+    "version": "0.20.0"
   },
   "paths": {
     "/api/health": {
@@ -3896,6 +3896,118 @@
         }
       }
     },
+    "/api/maps/showing/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Maps Showing",
+        "description": "The maps with a layer of this dataset.",
+        "operationId": "mapsShowing",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapName-Output"
+                  },
+                  "title": "Response Mapsshowing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/losing": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Maps Losing",
+        "description": "The maps that would lose layers with a source, or with all missing entries (of it).",
+        "operationId": "mapsLosing",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "missing",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Missing"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MapName-Output"
+                  },
+                  "title": "Response Mapslosing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/layouts": {
       "get": {
         "tags": [
@@ -4983,7 +5095,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MapName"
+                "$ref": "#/components/schemas/MapName-Input"
               }
             }
           }
@@ -5039,6 +5151,43 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/{uid}/picture": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Map Picture",
+        "description": "The page, small, for the list. Its address changes with every change of the map.",
+        "operationId": "mapPicture",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -9501,7 +9650,7 @@
         ],
         "title": "MapFrame"
       },
-      "MapName": {
+      "MapName-Input": {
         "properties": {
           "name": {
             "type": "string",
@@ -9512,6 +9661,24 @@
         },
         "type": "object",
         "required": [
+          "name"
+        ],
+        "title": "MapName"
+      },
+      "MapName-Output": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
           "name"
         ],
         "title": "MapName"

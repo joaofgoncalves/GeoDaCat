@@ -230,6 +230,14 @@ class Layers:
                 uids,
             ).fetchall()
         frame = order.frame
+        digest = hashlib.blake2b(repr(frame).encode(), digest_size=16)
+        for row in rows:
+            digest.update(row[0])
+        key = f"footprints-{digest.hexdigest()}"
+        with self.lock:
+            known = self.known.get(key)
+            if known and known.file and known.file.is_file():
+                return known
         to_map = Transformer.from_crs("EPSG:4326", frame.crs, always_xy=True)
         across, down = frame.unit
         west, _, _, north = frame.bounds
@@ -240,9 +248,11 @@ class Layers:
         )
         shapes = shapely.transform(shapes, lambda xy: (xy - (west, north)) / (across, -down))
         shapes = shapes[np.isfinite(shapely.bounds(shapes)).all(axis=1)]
-        out = self.home / f"footprints-{time.monotonic_ns()}.npz"
+        out = self.home / f"{key}-{time.monotonic_ns()}.npz"
         prepare.save(out, shapes, np.arange(len(shapes), dtype=np.int64))
-        return Prepared("vector", out)
+        found = Prepared("vector", out)
+        self.keep(key, found)
+        return found
 
     def keep(self, key: str, found: Prepared) -> None:
         """The oldest go when there are too many."""

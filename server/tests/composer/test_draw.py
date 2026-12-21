@@ -282,3 +282,56 @@ def test_drawing_works_without_the_right_to_write() -> None:
     )  # fmt: skip
     assert done.returncode == 0, done.stderr.decode()
     assert b"SegoeUI" in done.stdout
+
+
+def test_photos_are_small_in_a_pdf_and_classes_stay_exact() -> None:
+    noise = np.random.default_rng(1).normal(0, 12, (600, 800, 3))
+    slope = np.linspace(40, 200, 800)[None, :, None]
+    photo = np.dstack([(slope + noise).clip(0, 255), np.full((600, 800), 255)]).astype(np.uint8)
+    photo[:, :200] = 0  # nothing there
+    classes = np.full((600, 800, 4), (200, 30, 30, 255), np.uint8)
+    classes[:300] = (30, 200, 30, 255)
+
+    def made(pixels: Array) -> bytes:
+        def page(sheet: Sheet) -> None:
+            sheet.fill((0, 0, 80, 60), "#0000ff")
+            sheet.picture(pixels, (0, 0, 80, 60))
+
+        return draw.pdf(page, 80, 60)
+
+    small, exact = made(photo), made(classes)
+    assert b"/DCTDecode" in small + streams(small) and b"/DCTDecode" not in exact + streams(exact)
+    assert b"/SMask" in small + streams(small)  # what is empty stays empty
+    assert len(small) < 600 * 800 * 3 * 0.6 / 2
+    assert draw.photo_of(classes) is None
+    found = draw.photo_of(photo)
+    assert found is not None and (found[0][..., 3] == 255).all()
+
+
+FREED = """
+import ctypes, sys
+import numpy as np
+from geodacat.composer import draw
+c = ctypes.CDLL("ucrtbase")
+c.malloc.restype, c.malloc.argtypes = ctypes.c_void_p, [ctypes.c_size_t]
+c.memset.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_size_t]
+photo = np.random.default_rng(1).integers(0, 255, (300, 400, 4), np.uint8)
+photo[..., 3] = 255
+photo[:50, :50] = 0
+def page(sheet):
+    sheet.picture(photo, (0, 0, 100, 80))
+    for size in range(16, 1600, 16):
+        for _ in range(300):
+            c.memset(c.malloc(size), 0x41, size)
+    assert len(draw._attached) == 1
+for make in (draw.pdf, draw.svg):
+    assert b"JFIF" in make(page, 200, 100) or make is draw.svg
+    assert not draw._attached
+print("fine")
+"""
+
+
+def test_a_photo_in_a_file_outlives_its_picture() -> None:
+    """Other threads use freed memory at once. A second look at it ended the program."""
+    done = subprocess.run([sys.executable, "-c", FREED], capture_output=True, text=True)
+    assert done.returncode == 0 and done.stdout.strip() == "fine", done.stderr

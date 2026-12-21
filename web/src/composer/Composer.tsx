@@ -1,4 +1,4 @@
-import { Copy, FileImage, Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { en, when } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
@@ -49,13 +49,17 @@ function MapCard({ entry, mayChange }: { entry: MapEntry; mayChange: boolean }) 
   const [, dispatch] = useAppState();
   const change = useMapChange();
   const open = () => dispatch({ do: "workspace", workspace: "maps", map: entry.uid });
-  const wide = entry.width >= entry.height;
   const size = sizeName(entry.width, entry.height);
   return (
     <li className="map-card">
       <button type="button" className="map-card-open" onClick={open}>
-        <span className={wide ? "sheet lying" : "sheet"} aria-hidden="true">
-          <FileImage size={22} />
+        <span className="sheet">
+          <img
+            loading="lazy"
+            alt=""
+            src={`/api/maps/${entry.uid}/picture?v=${encodeURIComponent(entry.changed_at)}`}
+            style={{ aspectRatio: `${entry.width} / ${entry.height}` }}
+          />
         </span>
         <strong>{entry.name}</strong>
         <span className="quiet">

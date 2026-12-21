@@ -237,7 +237,8 @@ textarea {
   opacity: 1;
 }
 
-:focus-visible {
+:focus-visible,
+input[type="date"]:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -286,6 +287,16 @@ a {
   width: 1px;
   height: 1px;
   overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
   clip-path: inset(50%);
 }
 
@@ -4234,7 +4245,8 @@ a.button:hover {
   min-height: 0;
   padding: 0;
   background: transparent;
-  border: 1px solid transparent;
+  /* No border: it would take its width from the picture, which would then shrink and shift. */
+  border: none;
   border-radius: 0;
   cursor: move;
   touch-action: none;
@@ -4242,7 +4254,7 @@ a.button:hover {
 
 .page-element:hover {
   background: transparent;
-  border-color: rgb(10 102 112 / 45%);
+  box-shadow: 0 0 0 1px rgb(10 102 112 / 45%);
 }
 
 .page-element img {
@@ -4533,4 +4545,115 @@ a.button:hover {
   white-space: normal;
   text-align: left;
   justify-content: start;
+}
+
+.zoom-bar {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  max-width: calc(100% - 16px);
+  padding: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow-small);
+  transform: translateX(-50%);
+}
+
+.zoom-bar select {
+  width: auto;
+  min-height: 26px;
+  border-color: transparent;
+}
+
+.zoom-bar .plain {
+  min-height: 26px;
+  border-color: transparent;
+}
+
+.consent {
+  display: grid;
+  gap: 8px;
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent button {
+  justify-self: start;
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  font-weight: 500;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.file-button:hover {
+  background: var(--hover);
+}
+
+.file-button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.layer-list li[draggable="true"] {
+  cursor: grab;
+}
+
+.layer-list li.dragged {
+  opacity: 0.5;
+}
+
+.layer-list li.drop-above {
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.layer-list li.drop-below {
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+/* The tools of a layer appear where they are needed, and always for the chosen one. */
+.layer-actions {
+  opacity: 0;
+}
+
+.layer-list li:hover .layer-actions,
+.layer-list li:focus-within .layer-actions,
+.layer-list li.chosen .layer-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .layer-actions {
+    opacity: 1;
+  }
+}
+
+.map-card .sheet {
+  width: 100%;
+  height: 150px;
+  padding: 8px;
+  border: none;
+}
+
+.map-card .sheet img {
+  max-width: 100%;
+  max-height: 134px;
+  background: #ffffff;
+  box-shadow: var(--shadow-small);
 }

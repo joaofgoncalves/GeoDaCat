@@ -11,6 +11,7 @@ import {
   type MapDocument,
   moveElement,
   moveLayer,
+  moveLayerTo,
   panned,
   type RasterStyle,
   readScale,
@@ -20,6 +21,7 @@ import {
   setRange,
   shifted,
   sizeName,
+  swatchOf,
   turn,
   withCredits,
   zoomed,
@@ -244,6 +246,38 @@ describe("layers and elements", () => {
   it("move up and down, but not beyond the ends", () => {
     expect(moveLayer(doc, "b", -1).layers.map((l) => l.id)).toEqual(["b", "a"]);
     expect(moveLayer(doc, "a", -1)).toBe(doc);
+  });
+
+  it("move to a place of their own, but not past a locked layer", () => {
+    const three = addRelief(doc); // a, b, relief1 or another order
+    const names = three.layers.map((l) => l.id);
+    const [first, second, third] = names as [string, string, string];
+    const order = (one: MapDocument) => one.layers.map((l) => l.id);
+    expect(order(moveLayerTo(three, first, 2))).toEqual([second, third, first]);
+    expect(order(moveLayerTo(three, third, 0))).toEqual([third, first, second]);
+    expect(order(moveLayerTo(three, first, 99))).toEqual([second, third, first]);
+    expect(moveLayerTo(three, first, 0)).toBe(three);
+    expect(moveLayerTo(three, "unknown", 1)).toBe(three);
+    const locked = changeLayer(three, second, { locked: true });
+    expect(moveLayerTo(locked, first, 2)).toBe(locked);
+  });
+
+  it("show the colours of their classes in the list", () => {
+    const layer = doc.layers[0];
+    if (layer?.kind !== "vector") throw new Error("not a vector layer");
+    expect(swatchOf(layer)).toBe(layer.style.line.colour);
+    const one = (value: string, colour: string, visible = true) => ({
+      value,
+      name: value,
+      colour,
+      visible,
+    });
+    const by = {
+      ...layer.style.by,
+      classes: [one("1", "#111111"), one("2", "#222222", false), one("3", "#333333")],
+    } as NonNullable<typeof layer.style.by>;
+    const classed = { ...layer, style: { ...layer.style, by } };
+    expect(swatchOf(classed)).toBe("linear-gradient(90deg, #111111 0% 50%, #333333 50% 100%)");
   });
 
   it("get one colour for lines and points and a lighter one for areas", () => {

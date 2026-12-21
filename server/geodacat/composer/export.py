@@ -425,6 +425,30 @@ def prepared(
     return layers.prepare(str(layer.dataset), order, layer=layer)
 
 
+def snapshot(
+    document: MapDocument, systems: list[str], info: store.Details, layers: Layers, side: int
+) -> bytes:
+    """The page as a small PNG for the list of maps. Never asks for tiles from the internet."""
+    width, height = document.page.width, document.page.height
+    dpi = side / max(width, height) * draw.INCH
+    found = pages.layout(document, systems, info)
+    ready: dict[str, list[tuple[Layer, Prepared]]] = {}
+    for part in document.frames:
+        order = Order(found.frames[part.id], dpi)
+        ready[part.id] = (
+            []
+            if part.role == "locator"
+            else [(layer, prepared(layers, layer, order)) for layer in document.shown(part)]
+        )
+    return draw.png(
+        lambda sheet: pages.draw_page(sheet, document, found, ready, {}),
+        width,
+        height,
+        dpi,
+        document.page.background or "#ffffff",
+    )
+
+
 def picture_dpi(document: MapDocument) -> float:
     """At most `PDF_PIXELS` for all maps together; A0 at 300 dpi would be 139 million."""
     area = sum(one.box.width * one.box.height for one in document.frames) / draw.INCH**2

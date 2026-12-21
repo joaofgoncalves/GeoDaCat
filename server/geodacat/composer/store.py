@@ -16,6 +16,7 @@ from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
 
 LONGEST = 200  # letters of a name
+ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 class Outdated(Refused):
@@ -164,6 +165,42 @@ def save(db: sqlite3.Connection, uid: str, document: MapDocument, revision: int)
         (model.write(document), saved.revision, saved.changed_at, row["id"]),
     )
     return saved
+
+
+class MapName(BaseModel):
+    uid: str
+    name: str
+
+
+def showing(db: sqlite3.Connection, uid: str) -> list[MapName]:
+    """The maps with a layer of this dataset. An id of a dataset stands nowhere else in them."""
+    rows = db.execute(
+        """SELECT m.uid, m.name FROM map m JOIN map_content c ON c.map_id = m.id
+           WHERE instr(c.document, ?) > 0 ORDER BY c.changed_at DESC, m.id DESC""",
+        (uid,),
+    )
+    return [MapName(**dict(row)) for row in rows]
+
+
+def would_lose(db: sqlite3.Connection, source: int | None, missing: bool) -> list[MapName]:
+    """The maps that lose layers when a source, or all missing entries, leave the catalogue."""
+    rows = db.execute(
+        """SELECT d.uid FROM dataset d JOIN asset a ON a.id = d.asset_id
+           WHERE (?1 IS NULL OR a.source_id = ?1)
+             AND (?2 = 0 OR a.state = 'missing' OR d.present = 0)""",
+        (source, int(missing)),
+    )
+    going = {row[0] for row in rows}
+    found = []
+    maps = db.execute(
+        """SELECT m.uid, m.name, c.document FROM map m JOIN map_content c ON c.map_id = m.id
+           ORDER BY c.changed_at DESC, m.id DESC"""
+    )
+    for row in maps:
+        used = set(ID.findall(row["document"]))
+        if used & going:
+            found.append(MapName(uid=row["uid"], name=row["name"]))
+    return found
 
 
 def rename(db: sqlite3.Connection, uid: str, name: str) -> None:

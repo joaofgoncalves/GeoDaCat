@@ -109,7 +109,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 ### Map composer
 
-Planned for M15 to M20 ([roadmap](plan/ROADMAP.md), [design](agents/map-composer.md)). Until a milestone is done, this says what it has to do.
+Built in M15 to M20 ([roadmap](plan/ROADMAP.md), [design](agents/map-composer.md)).
 
 - **Purpose:** a finished map from datasets of the catalogue, by people who may not know GIS programs. Figures for papers and reports come first.
 - **Layers:** rasters, vector layers, database tables, DXF and footprints of datasets, drawn in the order of a list that can be rearranged, each with its own transparency. Formats that can only be described (DWG, IFC) or that are not flat (point clouds, models) take part with their footprint.

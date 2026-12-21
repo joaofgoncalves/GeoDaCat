@@ -1395,6 +1395,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/showing/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maps Showing
+         * @description The maps with a layer of this dataset.
+         */
+        get: operations["mapsShowing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/losing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Maps Losing
+         * @description The maps that would lose layers with a source, or with all missing entries (of it).
+         */
+        get: operations["mapsLosing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/layouts": {
         parameters: {
             query?: never;
@@ -1732,6 +1772,26 @@ export interface paths {
         head?: never;
         /** Rename Map */
         patch: operations["renameMap"];
+        trace?: never;
+    };
+    "/api/maps/{uid}/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Map Picture
+         * @description The page, small, for the list. Its address changes with every change of the map.
+         */
+        get: operations["mapPicture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/maps/{uid}/copy": {
@@ -3409,7 +3469,14 @@ export interface components {
             border?: components["schemas"]["LineLook"] | null;
         };
         /** MapName */
-        MapName: {
+        "MapName-Input": {
+            /** Name */
+            name: string;
+        };
+        /** MapName */
+        "MapName-Output": {
+            /** Uid */
+            uid: string;
             /** Name */
             name: string;
         };
@@ -7924,6 +7991,69 @@ export interface operations {
             };
         };
     };
+    mapsShowing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapName-Output"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapsLosing: {
+        parameters: {
+            query?: {
+                source?: number | null;
+                missing?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapName-Output"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     savedLayouts: {
         parameters: {
             query?: never;
@@ -8743,7 +8873,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MapName"];
+                "application/json": components["schemas"]["MapName-Input"];
             };
         };
         responses: {
@@ -8755,6 +8885,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Change"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapPicture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

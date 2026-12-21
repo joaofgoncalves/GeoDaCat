@@ -14,7 +14,7 @@ mypy_path = "server:server/tests:scripts"
 files = ["server", "scripts"]
 
 [[tool.mypy.overrides]]
-module = ["osgeo.*", "shapely.*", "lazrs.*", "trimesh.*"]
+module = ["osgeo.*", "shapely.*", "lazrs.*", "trimesh.*", "psutil"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

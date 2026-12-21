@@ -3,17 +3,30 @@ import { en } from "../i18n/en";
 import type { MapFrame } from "./document";
 
 const t = en.composer;
-let allowed = false;
+const KEY = "geodacat.online-basemaps";
 const listeners = new Set<() => void>();
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
-export function useOnline() {
-  return useSyncExternalStore(subscribe, () => allowed);
+
+/** Asked once, when an online basemap is chosen for the first time, and kept in this browser. */
+const answer = () => localStorage.getItem(KEY);
+
+function decide(yes: boolean) {
+  localStorage.setItem(KEY, yes ? "yes" : "no");
+  for (const listener of listeners) listener();
 }
+
+export function useOnline(): boolean {
+  return useSyncExternalStore(subscribe, answer) === "yes";
+}
+
+const isOnline = (basemap: MapFrame["basemap"]) => !["none", "outline"].includes(basemap);
+
 export function Basemap({
   frame,
   shade,
@@ -25,10 +38,10 @@ export function Basemap({
 }) {
   const online = useOnline();
   return (
-    <fieldset className="settings-fields">
-      <legend>{t.basemap}</legend>
-      <label>
-        {t.backgroundMap}
+    <fieldset className="settings-fields item-settings">
+      <legend className="hidden">{t.basemap}</legend>
+      <label className="field">
+        <span>{t.backgroundMap}</span>
         <select
           value={frame.basemap}
           onChange={(e) => set({ basemap: e.target.value as MapFrame["basemap"] })}
@@ -40,6 +53,14 @@ export function Basemap({
           ))}
         </select>
       </label>
+      {isOnline(frame.basemap) && !online && (
+        <div className="notice consent" role="status">
+          <p>{t.mapPrivacy}</p>
+          <button type="button" onClick={() => decide(true)}>
+            {t.allowOnline}
+          </button>
+        </div>
+      )}
       {["streets", "grey", "dark"].includes(frame.basemap) && (
         <label className="check">
           <input
@@ -50,20 +71,14 @@ export function Basemap({
           {t.placeNames}
         </label>
       )}
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={online}
-          onChange={(event) => {
-            allowed = event.target.checked;
-            for (const listener of listeners) listener();
-          }}
-        />
-        {t.onlineMaps}
-      </label>
-      <small>{t.mapPrivacy}</small>
+      {isOnline(frame.basemap) && online && (
+        <label className="check">
+          <input type="checkbox" checked onChange={() => decide(false)} />
+          {t.onlineMaps}
+        </label>
+      )}
       {shade && (
-        <button type="button" onClick={shade}>
+        <button type="button" className="plain" onClick={shade}>
           {t.shade}
         </button>
       )}

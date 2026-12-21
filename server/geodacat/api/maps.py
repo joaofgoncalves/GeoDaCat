@@ -3,6 +3,7 @@
 import base64
 import io
 import threading
+from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, Literal
@@ -35,7 +36,7 @@ from geodacat.composer import (
     templates,
 )
 from geodacat.composer.basemaps import fetch
-from geodacat.composer.export import Progress, Wishes
+from geodacat.composer.export import Progress, Wishes, snapshot
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
 from geodacat.composer.rasters import colour
@@ -206,6 +207,24 @@ class Fitted(BaseModel):
     centre: tuple[float, float]
     scale: float
     crs: str  # the one it was fitted in, chosen or automatic
+
+
+@router.get("/showing/{uid}", operation_id="mapsShowing")
+def maps_showing(uid: UUID, catalogue: OpenCatalogue) -> list[store.MapName]:
+    """The maps with a layer of this dataset."""
+    with catalogue.read() as db:
+        return store.showing(db, str(uid))
+
+
+@router.get("/losing", operation_id="mapsLosing")
+def maps_losing(
+    catalogue: OpenCatalogue, source: int | None = None, missing: bool = False
+) -> list[store.MapName]:
+    """The maps that would lose layers with a source, or with all missing entries (of it)."""
+    if source is None and not missing:
+        return []
+    with catalogue.read() as db:
+        return store.would_lose(db, source, missing)
 
 
 @router.get("/layouts", operation_id="savedLayouts")
@@ -642,6 +661,32 @@ def add_to_map(
 def get_map(uid: UUID, catalogue: OpenCatalogue) -> OpenedMap:
     with catalogue.read() as db:
         return store.opened(db, str(uid))
+
+
+SMALL = 360  # pixels of the longer side of a picture in the list of maps
+MOST_KEPT = 200
+kept: OrderedDict[tuple[str, int], bytes] = OrderedDict()
+one_by_one = threading.Lock()
+
+
+@router.get("/{uid}/picture", operation_id="mapPicture", response_class=Response)
+def map_picture(uid: UUID, catalogue: OpenCatalogue, layers: RunningLayers) -> Response:
+    """The page, small, for the list. Its address changes with every change of the map."""
+    with catalogue.read() as db:
+        opened = store.opened(db, str(uid))
+        systems = store.systems(db, opened.document)
+        info = store.details(db, opened.document, opened.name)
+    key = (str(uid), opened.revision)
+    with one_by_one:
+        if key not in kept:
+            try:
+                kept[key] = snapshot(opened.document, systems, info, layers, SMALL)
+            except ValueError as error:
+                raise Refused(str(error)) from error
+            while len(kept) > MOST_KEPT:
+                kept.popitem(last=False)
+        data = kept[key]
+    return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
 
 
 @router.put("/{uid}", operation_id="saveMap")

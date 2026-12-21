@@ -9,6 +9,7 @@ import {
   useRetry,
   useScanSource,
 } from "../api/queries";
+import { LosingMaps } from "../composer/LosingMaps";
 import { en } from "../i18n/en";
 import { useAccess, useOpenFolder, usePathOf } from "../network/access";
 import { RepairDialog } from "../repair/RepairDialog";
@@ -98,6 +99,7 @@ export function RemoveDialog({ source, onClose }: { source: Source; onClose: () 
   return (
     <Dialog title={en.remove.title(source.name)} open onClose={onClose}>
       <p>{en.remove.text}</p>
+      <LosingMaps source={source.id} />
       <p className="path">{source.path}</p>
       <footer>
         <button type="button" className="plain" onClick={onClose}>
@@ -150,6 +152,7 @@ function ForgetMissing({ source, count }: { source: Source; count: number }) {
   return (
     <div className="confirm">
       <p>{t.forgetText}</p>
+      <LosingMaps source={source.id} missing />
       <button type="button" className="plain" onClick={() => setAsking(false)}>
         {en.cancel}
       </button>

@@ -145,7 +145,21 @@ def starting(
              "box": {"anchor": "bottom-right", "height": 12}},
         ],
     })  # fmt: skip
+    if explains(document):
+        document = arrange(document, "column")  # with a legend beside the map
     return name, fitted(db, document, systems)
+
+
+def explains(document: MapDocument) -> bool:
+    """Whether a reader needs a legend: several layers, or colours that stand for something."""
+    if len(document.layers) > 1:
+        return True
+    for layer in document.layers:
+        if isinstance(layer, RasterLayer) and layer.style and layer.style.mode != "rgb":
+            return True
+        if isinstance(layer, VectorLayer) and layer.style.by:
+            return True
+    return False
 
 
 def fitted(db: sqlite3.Connection, document: MapDocument, systems: list[str]) -> MapDocument:
@@ -305,7 +319,7 @@ def arrange(document: MapDocument, preset: Preset) -> MapDocument:
                     ),
                 )
             )
-        if preset == "strip" and w >= 130:
+        if preset in ("strip", "column") and w >= 130:
             elements.append(m.ScaleText(id=unique("scale"), frame=key, box=m.Box(anchor="bottom")))
         if preset in ("boxes", "column", "two", "three", "four"):
             top = (head or min(12, h * 0.2)) + pad + 1

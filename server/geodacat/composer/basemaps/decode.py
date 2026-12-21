@@ -74,19 +74,20 @@ def vector(folder: Path, frame: Frame, out: str) -> None:
                     key = layer.GetName()
                     if not category(key, "wood"):
                         continue
+                    # By number: a tile has fields for names in 70 languages, and looking
+                    # one up by its name walks through them all, for each of 30,000 shapes.
+                    fields = layer.GetLayerDefn()
+                    sort = fields.GetFieldIndex("class")
+                    names = [fields.GetFieldIndex(n) for n in ("name", "name:en")]
                     for feature in layer:
-                        fields = feature.items()
-                        kind = category(key, fields.get("class", ""))
+                        kind = category(key, feature.GetFieldAsString(sort) if sort >= 0 else "")
                         geom = feature.GetGeometryRef()
                         if not kind or not geom:
                             continue
                         shapes.append(bytes(geom.ExportToIsoWkb()))
                         classes.append(kind)
-                        texts.append(
-                            str(fields.get("name") or fields.get("name:en") or "")[:90]
-                            if key == "place"
-                            else ""
-                        )
+                        said = (feature.GetFieldAsString(i) for i in names if i >= 0)
+                        texts.append(next(filter(None, said), "")[:90] if key == "place" else "")
                         if len(shapes) > 250000:
                             raise ValueError("Too many features")
         finally:
