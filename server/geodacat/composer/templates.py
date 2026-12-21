@@ -8,7 +8,7 @@ from uuid import UUID
 
 import shapely
 
-from geodacat.composer import frames
+from geodacat.composer import frames, suggest
 from geodacat.composer.model import (
     MOST_LAYERS,
     AreaLook,
@@ -22,16 +22,13 @@ from geodacat.composer.model import (
 )
 from geodacat.errors import Refused
 
-# One colour for each vector layer, never the same twice while there are others. Checked for
-# colour blindness with the palette of the interface (M14).
-COLOURS = ("#2f66cf", "#c2410c", "#15803d", "#7c3aed", "#b8326f", "#0e7490")
 DRAWN_DRAWINGS = ("DXF",)  # drawings whose content GDAL can draw; DWG and IFC only describe
-ORDER = {"vector": 0, "cad": 0, "raster": 1}  # shapes above pictures
 PAGE = {"width": 297.0, "height": 210.0, "margin": 10.0}
 MAP = {"anchor": "top-left", "dx": 0.0, "dy": 12.0, "width": 277.0, "height": 160.0}
 WORLD = ((0.0, 20.0), 100_000_000.0)
 
-ROWS = """SELECT d.id, d.uid, coalesce(nullif(e.title, ''), d.name) AS name, d.kind, d.format
+ROWS = """SELECT d.id, d.uid, coalesce(nullif(e.title, ''), d.name) AS name, d.kind, d.format,
+                 d.geometry_type
           FROM dataset d LEFT JOIN edit e ON e.dataset_id = d.id WHERE d.id = ?"""
 
 
@@ -67,12 +64,12 @@ def layers_for(rows: list[dict[str, Any]], taken: set[str], used: set[str]) -> l
         taken.add(f"l{number}")
         return f"l{number}"
 
-    for row in sorted(rows, key=lambda one: ORDER.get(one["kind"], 2)):
+    for row in sorted(rows, key=suggest.order):
         kind, name = row["kind"], row["name"]
         if kind == "raster":
             made.append(RasterLayer(id=new_id(), dataset=row["uid"], name=name))
         elif kind == "vector" or (kind == "cad" and row["format"] in DRAWN_DRAWINGS):
-            colour = next((c for c in COLOURS if c not in used), COLOURS[len(used) % len(COLOURS)])
+            colour = next((c for c in suggest.COLOURS if c not in used), suggest.COLOURS[0])
             used.add(colour)
             made.append(VectorLayer(id=new_id(), dataset=row["uid"], name=name,
                                     style=vector_style(colour)))  # fmt: skip

@@ -29,6 +29,7 @@ SOURCES = {
 
 # At least 0.06 apart in OKLab after both simulations (test_colours.py).
 SAFE: set[str] = {
+    "Temperature",
     "inferno",
     "cividis",
     "batlow",
@@ -246,6 +247,8 @@ add(
 )
 add("Catalogue", "categorical", "GeoDaCat", "257de0 f47230 00b894 f2a600 ee7fac 008a17 6a4ce2")
 
+
+add("Temperature", "sequential", "GeoDaCat", "203780 60519b 9e61a1 cf7091 ec8979 ffaf75 ffdfa5")
 
 for key, stops in RAMPS.items():
     add(

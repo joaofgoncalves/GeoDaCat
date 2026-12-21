@@ -110,6 +110,20 @@ def data_parts() -> list[Part]:
     folder = ROOT / "packaging/palettes"
     return [
         Part(
+            "Copernicus Land Monitoring Service CORINE classes",
+            "2018",
+            "Copernicus open access",
+            (),
+            "https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_CORINE_V20_100m",
+        ),
+        Part(
+            "ESA WorldCover classes (adapted)",
+            "2021 v200",
+            "CC BY 4.0",
+            (),
+            "https://doi.org/10.5281/zenodo.7254221",
+        ),
+        Part(
             "ColorBrewer",
             "2",
             "Apache-style",
