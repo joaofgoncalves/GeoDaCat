@@ -100,6 +100,87 @@ def write_las(
         packer.done()
 
 
+def write_points(
+    path: Path,
+    places: Any,
+    classes: Any = 1,
+    colours: Any = None,
+    intensity: Any = 0,
+    code: int | None = 3763,
+    scale: float = 0.001,
+    how: str = "packed",
+) -> None:
+    """Any points as LAS 1.4: `plain`, `packed`, or `copc` with overviews."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    count = len(places)
+    kind, length = (6, 30) if colours is None else (7, 36)
+    low, high = places.min(axis=0), places.max(axis=0)
+    offset = np.floor(low)
+    table = np.zeros((count, length), dtype=np.uint8)
+    table[:, :12] = np.round((places - offset) / scale).astype("<i4").view(np.uint8).reshape(-1, 12)
+    table[:, 12:14] = np.broadcast_to(np.asarray(intensity, "<u2"), count).copy().view(
+        np.uint8).reshape(-1, 2)  # fmt: skip
+    table[:, 14] = 0x11
+    table[:, 16] = classes
+    if colours is not None:
+        table[:, 30:36] = (colours.astype("<u2") * 257).view(np.uint8).reshape(-1, 6)
+
+    def record(owner: bytes, number: int, body: bytes) -> bytes:
+        return struct.pack("<2x16sHH32x", owner, number, len(body)) + body
+
+    zipped = lazrs.LazVlr.new_for_compression(kind, 0, how == "copc")
+    records = [record(b"copc", 1, bytes(160))] if how == "copc" else []
+    if code:
+        records.append(record(b"LASF_Projection", 2112, wkt(code)))
+    if how != "plain":
+        records.append(record(b"laszip encoded", 22204, zipped.record_data()))
+    start = 375 + sum(map(len, records))
+    header = bytearray(375)
+    struct.pack_into("<4s20xBB32s32sHHHII", header, 0, b"LASF", 1, 4, b"tests",
+                     b"GeoDaCat tests", 100, 2024, 375, start, len(records))  # fmt: skip
+    struct.pack_into("<BHI", header, 104, kind | (0 if how == "plain" else 0x80), length, 0)
+    struct.pack_into("<12d", header, 131, scale, scale, scale, *offset,
+                     high[0], low[0], high[1], low[1], high[2], low[2])  # fmt: skip
+    struct.pack_into("<Q", header, 247, count)
+    with path.open("w+b") as file:
+        file.write(bytes(header) + b"".join(records))
+        if how == "plain":
+            file.write(table.tobytes())
+            return
+        packer = lazrs.LasZipCompressor(file, zipped)
+        if how == "packed":
+            packer.compress_many(table.ravel())
+            packer.done()
+            return
+        # Each level holds four times as many points as the one before, in boxes of half the side.
+        side = float((high - low).max()) or 1.0
+        rng = np.random.default_rng(3)
+        level = np.minimum(2, np.searchsorted([0.05, 0.25], rng.random(count)))
+        box = np.floor((places - low) / side * (2**level)[:, None] * 0.999999).astype(int)
+        keys = np.column_stack([level, box])
+        nodes = np.unique(keys, axis=0)
+        sizes = []
+        for node in nodes:
+            inside = table[(keys == node).all(axis=1)]
+            packer.compress_many(inside.ravel())
+            packer.finish_current_chunk()
+            sizes.append(len(inside))
+        packer.done()
+        end = file.seek(0, 2)
+        file.seek(start)
+        chunks = lazrs.read_chunk_table(file, zipped)
+        at, pages = start + 8, b""
+        for node, number, (_, long) in zip(nodes, sizes, chunks, strict=False):
+            pages += struct.pack("<4iQii", *node, at, long, number)
+            at += long
+        file.seek(end)
+        file.write(struct.pack("<2x16sHQ32x", b"copc", 1000, len(pages)) + pages)
+        file.seek(235)
+        file.write(struct.pack("<QI", end, 1))
+        file.seek(375 + 54)
+        file.write(struct.pack("<5dQQ", *((low + high) / 2), side / 2, 1.0, end + 60, len(pages)))
+
+
 def rotated(places: Any, angle: float) -> Any:
     """Turned around the first axis: from Z up to Y up with -90 degrees."""
     c, s = math.cos(angle), math.sin(angle)

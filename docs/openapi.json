@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "0.20.0"
+    "version": "0.21.0"
   },
   "paths": {
     "/api/health": {
@@ -1696,7 +1696,7 @@
           "datasets"
         ],
         "summary": "Get Preview",
-        "description": "The preview. The large one is drawn when somebody asks for it, which can take a while.",
+        "description": "The preview. A large one, and the other looks of a point cloud, are drawn when somebody\nasks for them, which can take a while.",
         "operationId": "getPreview",
         "parameters": [
           {
@@ -1717,6 +1717,25 @@
               "type": "boolean",
               "default": false,
               "title": "Large"
+            }
+          },
+          {
+            "name": "look",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "colours",
+                "heights",
+                "classes",
+                "intensity",
+                "side",
+                "above"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Look"
             }
           }
         ],
@@ -1874,6 +1893,25 @@
               "title": "Draft"
             },
             "description": "at once, from the small preview"
+          },
+          {
+            "name": "look",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "colours",
+                "heights",
+                "classes",
+                "intensity",
+                "side",
+                "above"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Look"
+            }
           }
         ],
         "responses": {
@@ -5244,6 +5282,156 @@
           }
         }
       }
+    },
+    "/api/themes": {
+      "get": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "List Themes",
+        "operationId": "listThemes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Themes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/themes/suggestions": {
+      "post": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Suggest Words",
+        "description": "Words in the names of some datasets, by which others like them could be recognised.",
+        "operationId": "suggestWords",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Suggestion"
+                  },
+                  "type": "array",
+                  "title": "Response Suggestwords"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/themes/words": {
+      "post": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Teach Words",
+        "operationId": "teachWords",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWords"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/themes/words/{word}": {
+      "delete": {
+        "tags": [
+          "themes"
+        ],
+        "summary": "Forget Word",
+        "operationId": "forgetWord",
+        "parameters": [
+          {
+            "name": "word",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Word"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6618,6 +6806,24 @@
             ],
             "title": "Theme"
           },
+          "theme_certainty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "taught",
+                  "stated",
+                  "likely",
+                  "unsure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Certainty"
+          },
           "year": {
             "anyOf": [
               {
@@ -6879,6 +7085,16 @@
             ],
             "title": "Scanned Theme"
           },
+          "theme_why": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThemeWhy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "scanned_year": {
             "anyOf": [
               {
@@ -6987,6 +7203,7 @@
           "position",
           "own_place",
           "theme",
+          "theme_certainty",
           "year",
           "acquired",
           "mission",
@@ -7017,6 +7234,7 @@
           "drawn_place",
           "scanned_position",
           "scanned_theme",
+          "theme_why",
           "scanned_year",
           "own",
           "projects",
@@ -8475,6 +8693,24 @@
             ],
             "title": "Theme"
           },
+          "theme_certainty": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "yours",
+                  "taught",
+                  "stated",
+                  "likely",
+                  "unsure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Certainty"
+          },
           "year": {
             "anyOf": [
               {
@@ -8613,6 +8849,7 @@
           "position",
           "own_place",
           "theme",
+          "theme_certainty",
           "year",
           "acquired",
           "mission",
@@ -10132,6 +10369,30 @@
         ],
         "title": "NewSource"
       },
+      "NewWords": {
+        "properties": {
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Words"
+          },
+          "theme": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Theme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "words",
+          "theme"
+        ],
+        "title": "NewWords"
+      },
       "NorthArrow": {
         "properties": {
           "locked": {
@@ -10576,6 +10837,29 @@
         },
         "type": "object",
         "title": "OverviewRequest"
+      },
+      "OwnWord": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "shown": {
+            "type": "string",
+            "title": "Shown"
+          },
+          "theme": {
+            "type": "string",
+            "title": "Theme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "shown",
+          "theme"
+        ],
+        "title": "OwnWord"
       },
       "PageLayout": {
         "properties": {
@@ -11522,6 +11806,31 @@
         "additionalProperties": false,
         "type": "object",
         "title": "RasterStyle"
+      },
+      "Reason": {
+        "properties": {
+          "where": {
+            "type": "string",
+            "enum": [
+              "name",
+              "metadata",
+              "folder",
+              "columns",
+              "mission"
+            ],
+            "title": "Where"
+          },
+          "word": {
+            "type": "string",
+            "title": "Word"
+          }
+        },
+        "type": "object",
+        "required": [
+          "where",
+          "word"
+        ],
+        "title": "Reason"
       },
       "ReliefLayer": {
         "properties": {
@@ -12910,6 +13219,29 @@
         "title": "Step",
         "description": "One change in the history."
       },
+      "Suggestion": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "among": {
+            "type": "integer",
+            "title": "Among"
+          },
+          "everywhere": {
+            "type": "integer",
+            "title": "Everywhere"
+          }
+        },
+        "type": "object",
+        "required": [
+          "word",
+          "among",
+          "everywhere"
+        ],
+        "title": "Suggestion"
+      },
       "Sun": {
         "properties": {
           "azimuth": {
@@ -13238,6 +13570,96 @@
           "id"
         ],
         "title": "TextElement"
+      },
+      "Theme": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "known": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "known"
+        ],
+        "title": "Theme"
+      },
+      "ThemeWhy": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "title": "Theme"
+          },
+          "certainty": {
+            "type": "string",
+            "enum": [
+              "taught",
+              "stated",
+              "likely",
+              "unsure"
+            ],
+            "title": "Certainty"
+          },
+          "because": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Because"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme",
+          "certainty",
+          "because",
+          "other"
+        ],
+        "title": "ThemeWhy",
+        "description": "Why a theme was recognised."
+      },
+      "Themes": {
+        "properties": {
+          "themes": {
+            "items": {
+              "$ref": "#/components/schemas/Theme"
+            },
+            "type": "array",
+            "title": "Themes"
+          },
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/OwnWord"
+            },
+            "type": "array",
+            "title": "Own"
+          }
+        },
+        "type": "object",
+        "required": [
+          "themes",
+          "own"
+        ],
+        "title": "Themes"
       },
       "TrialState": {
         "properties": {

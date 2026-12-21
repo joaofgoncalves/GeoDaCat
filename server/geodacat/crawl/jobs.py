@@ -9,10 +9,11 @@ import sqlite3
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
-from threading import Event
+from threading import Event, Semaphore
 
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
@@ -30,7 +31,9 @@ from geodacat.databases import is_database, joined
 from geodacat.paths import on_network
 
 MAX_ATTEMPTS = 3
+LARGE_DRAWINGS = Semaphore(2)  # of point clouds, which need some hundred MB each and all cores
 READERS = 4  # raise it when files can be read that failed before
+CLOUDS = 1  # raise it when point clouds are read or drawn better than before
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,21 @@ def retry_after_update(db: sqlite3.Connection) -> bool:
         db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', ?)", (json.dumps(READERS),))
         return True
     return False
+
+
+def renew_clouds(db: sqlite3.Connection) -> int:
+    """Reads and draws point clouds again after an update that does it better."""
+    row = db.execute("SELECT value FROM setting WHERE key = 'clouds'").fetchone()
+    if row is not None and json.loads(row[0]) == CLOUDS:
+        return 0
+    rows = db.execute(
+        """SELECT DISTINCT a.id FROM asset a JOIN dataset d ON d.asset_id = a.id
+           WHERE d.kind = 'pointcloud' AND a.state = 'current'"""
+    ).fetchall()
+    for (asset_id,) in rows:
+        add(db, asset_id)
+    db.execute("INSERT OR REPLACE INTO setting VALUES ('clouds', ?)", (json.dumps(CLOUDS),))
+    return len(rows)
 
 
 def retry_unreadable(db: sqlite3.Connection, source_id: int | None = None) -> int:
@@ -315,7 +333,8 @@ class Worker:
         return True
 
     def draw(self, job: DrawJob, thumbs: Path) -> bool:
-        made = self.reader(job.root).draw(job.path, job.format, job.layer, job.kind, job.crs)
+        with LARGE_DRAWINGS if job.kind == "pointcloud" else nullcontext():
+            made = self.reader(job.root).draw(job.path, job.format, job.layer, job.kind, job.crs)
         if self.aborted:
             self.give_back("preview", "dataset_id", job.dataset_id)
             return False
@@ -332,8 +351,8 @@ class Worker:
             unfinished = target.with_suffix(".part")
             unfinished.write_bytes(made.image)
             patiently(lambda: unfinished.replace(target))
-            old = large_file(thumbs, job.uid)  # shows the old content
-            patiently(lambda: old.unlink(missing_ok=True))
+            for old in other_files(thumbs, job.uid):  # they show the old content
+                patiently(partial(old.unlink, missing_ok=True))
         with self.catalogue.write() as db:
             save_drawing(db, job.dataset_id, job.signature, made)
 
@@ -382,8 +401,19 @@ def thumb_file(thumbs: Path, uid: str) -> Path:
     return thumbs / uid[-2:] / f"{uid}.webp"
 
 
-def large_file(thumbs: Path, uid: str) -> Path:
-    return thumb_file(thumbs, uid).with_suffix(".large.webp")
+def large_file(thumbs: Path, uid: str, look: str = "") -> Path:
+    return look_file(thumbs, uid, look).with_suffix(".large.webp")
+
+
+def look_file(thumbs: Path, uid: str, look: str) -> Path:
+    """`uid.heights.webp`, or the ordinary preview when no look is named."""
+    file = thumb_file(thumbs, uid)
+    return file.with_suffix(f".{look}.webp") if look else file
+
+
+def other_files(thumbs: Path, uid: str) -> list[Path]:
+    """Every picture of a dataset but its ordinary preview."""
+    return list(thumb_file(thumbs, uid).parent.glob(f"{uid}.*.webp"))
 
 
 def run(

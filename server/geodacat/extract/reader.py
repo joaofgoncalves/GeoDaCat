@@ -31,6 +31,7 @@ from geodacat.extract.table import NoTable, Table
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
 from geodacat.formats import BY_NAME, Format
 from geodacat.paths import extended, openable
+from geodacat.preview.cloud import draw as draw_cloud
 from geodacat.preview.image import NoPreview, Output, Picture, encode
 from geodacat.preview.raster import draw as draw_raster
 from geodacat.preview.solid import draw as draw_solid
@@ -229,6 +230,10 @@ def draw_preview(
 ) -> Picture:
     """Raises NoPreview when there is nothing to draw, RuntimeError when unreadable."""
     fmt = BY_NAME[format_name]
+    if format_name == "E57":
+        raise NoPreview("GeoDaCat reads the description of E57 files, but not their points.")
+    if format_name == "LAS point cloud":
+        return draw_cloud(path, output, crs)
     if kind in ("pointcloud", "mesh"):
         return draw_solid(path, format_name, output, crs)
     if format_name in borrowed.PLUGINS:

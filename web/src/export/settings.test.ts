@@ -66,6 +66,8 @@ describe("files", () => {
     expect(address).toContain("size=900&format=png");
     expect(address).toContain("transparent=false");
     expect(address).toMatch(/draft=true$/);
+    expect(address).not.toContain("look=");
+    expect(draftUrl("a", typing, "", "heights")).toContain("look=heights");
   });
 
   it("gives every file a name of its own that Windows accepts", () => {

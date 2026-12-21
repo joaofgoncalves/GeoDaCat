@@ -4,7 +4,7 @@ import { readAddress, writeAddress } from "../state/address";
 import { searchOf } from "../state/saved";
 import { initial, isMarked, nothing, placeOf, queryOf, reduce, selectionOf } from "../state/state";
 import { flat, possibleParents, treeOf } from "./projectTree";
-import { filledIn, sayStep, splitTags } from "./words";
+import { filledIn, reasons, sayStep, splitTags } from "./words";
 
 const project = (id: number, name: string, parent_id: number | null = null): Project => ({
   id,
@@ -115,5 +115,24 @@ describe("recent changes", () => {
     ["source-moved", { name: "GIS", to: "E:\\GIS" }, "GIS is at E:\\GIS now."],
   ])("are told in words: %s", (what, detail, text) => {
     expect(sayStep({ what, detail })).toBe(text);
+  });
+});
+
+describe("the reasons for a theme", () => {
+  it("are said by the place where the words were found", () => {
+    const because = [
+      { where: "columns", word: "tmax" },
+      { where: "name", word: "meteo" },
+      { where: "columns", word: "precip" },
+    ];
+    expect(reasons(because)).toBe("“tmax”, “precip” among its attributes; “meteo” in the name");
+  });
+
+  it("are remembered in the list of changes", () => {
+    const detail = { words: ["wmo", "meteo"], theme: "Climate" };
+    expect(sayStep({ what: "theme-words", detail })).toBe("“wmo”, “meteo” now stands for Climate.");
+    expect(sayStep({ what: "theme-words", detail: { words: ["rede"], theme: "" } })).toBe(
+      "“rede” no longer stands for a theme.",
+    );
   });
 });

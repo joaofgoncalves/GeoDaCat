@@ -5,8 +5,10 @@ import { useResults } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { TagsDialog } from "../organise/TagsDialog";
+import { ThemesDialog } from "../organise/ThemesDialog";
 import { type Facet, isFiltered, useAppState } from "../state/state";
 import { Fold, setFolds, useFolds } from "../ui/Fold";
+import { Hint } from "../ui/Hint";
 import { PanelSection } from "../ui/PanelSection";
 import { labelOf } from "./labels";
 import { Years } from "./Years";
@@ -98,6 +100,14 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
         </>
       }
     >
+      {facet === "theme" && (
+        <p className="facet-note quiet">
+          {en.themes.guessed}
+          <Hint label={en.themes.general}>
+            <p>{en.themes.generalText}</p>
+          </Hint>
+        </p>
+      )}
       <ul>
         {shown.map(({ value, count }) => (
           <li key={value}>
@@ -125,7 +135,13 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
           {en.tags.manage}…
         </button>
       )}
-      {managing && <TagsDialog onClose={() => setManaging(false)} />}
+      {facet === "theme" && may_change && (
+        <button type="button" className="text-button" onClick={() => setManaging(true)}>
+          {en.themes.manage}…
+        </button>
+      )}
+      {managing && facet === "tag" && <TagsDialog onClose={() => setManaging(false)} />}
+      {managing && facet === "theme" && <ThemesDialog onClose={() => setManaging(false)} />}
     </Fold>
   );
 }

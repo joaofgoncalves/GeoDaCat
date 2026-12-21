@@ -11,6 +11,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import demo_clouds
 import demo_data
 import demo_scenes
 
@@ -28,6 +29,7 @@ if __name__ == "__main__":
     shutil.rmtree(work, ignore_errors=True)
     demo_data.build(work / "Câmara")
     demo_scenes.build(work / "Satellite")
+    demo_clouds.build(work / "Clouds")
     (work / "made-by-e2e").touch()
     firewall.lets_others_in = lambda port: True
     firewall.public_networks = lambda: ["Café"]

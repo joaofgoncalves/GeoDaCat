@@ -289,7 +289,8 @@ def remove_pictures(crawler: RunningCrawler, uids: list[str]) -> None:
     for uid in uids:
         with suppress(OSError):  # in use at this moment. The next start removes it.
             jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
-            jobs.large_file(crawler.thumbs, uid).unlink(missing_ok=True)
+            for other in jobs.other_files(crawler.thumbs, uid):
+                other.unlink(missing_ok=True)
 
 
 @router.post("/sources/{source_id}/scan", operation_id="scanSource", status_code=202)

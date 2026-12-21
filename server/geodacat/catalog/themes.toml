@@ -1,0 +1,261 @@
+# What words say about the theme of a dataset. Read by themes.py.
+#
+# Write words in lower case, without accents and spaces: "land cover" is "landcover".
+# A star stands for any ending: "meteo*" is also "meteorologicas" and "meteorologische".
+#
+# words    say it by themselves
+# weak     have other meanings too, so they only count together with something else
+# columns  names of attributes and variables, as in measurements and official data
+# topics   the fixed list of ISO 19115
+# inspire  the themes of the European INSPIRE directive, by their English names
+#
+# English, Portuguese, Spanish, French, German and Italian are covered. More languages and
+# subjects are welcome. Users add words of their own in the program, and those always win.
+# After a change here, raise VERSION in indexing.py. The interface lists the themes in en.ts.
+
+[[theme]]
+name = "Elevation"
+topics = ["elevation"]
+inspire = ["elevation"]
+words = """dem dems dtm dtms dsm dsms mdt mdts mds mde mdes mdsm dgm dgms dom1 mnt mns dhm chm ndsm
+  elevation* elevacao elevacion altitude* altimetr* srtm astergdem aw3d copdem eudem
+  contourline* isolinhas isoipse curvasnivel curvasdenivel curvesniveau hoehenlinien hohenlinien
+  hillshade* sombreado slope slopes declive* pendiente* pente pentes hangneigung relevo
+  topography topographie topobathy ruggedness tpi twi gelandemodell gelaendemodell hohenmodell
+  hoehenmodell spotheights cotas"""
+weak = """tandem height heights aster relief relieve rilievo terrain terreno terrains contour contours
+  aspect aspects topografia topografic* topographic* hoehe hohe altura alturas hauteur lidar"""
+columns = "elevation elev altitude altitud contourheight cota isoline"
+
+[[theme]]
+name = "Imagery"
+topics = ["imagerybasemapsearthcover"]
+inspire = ["orthoimagery"]
+source = true  # imagery shows something; what it shows says more
+words = """ortho orthos orto ortos orthophoto* orthoimage* orthomosaic* ortofoto* ortoimage* ortomosaic*
+  orthobild* luftbild* satellite* satelite* satellit* sentinel sentinel1 sentinel2 sentinel3 s1a
+  s1b s1c s2a s2b s2c s3a s3b l1c l2a landsat* lc08 lc09 le07 lt05 modis planetscope worldview*
+  pleiades quickbird rapideye naip aerofoto* aerialphoto* aerialimage* rgbn tci
+  hyperspectral* multispectral* enmap"""
+weak = """cir prisma image images imagem imagens imagen imagenes imagery immagine immagini bild bilder aerial
+  aerea aereas aereo rgb nir uav drone drones vant photo photos foto fotos planet mosaic mosaico
+  mosaique thermal swir radar sar"""
+
+[[theme]]
+name = "Land cover"
+inspire = ["landcover", "landuse"]
+words = """landcover* landuse* lulc clc clc18 corine cos cosc worldcover globcover glc30 usosolo
+  usodosolo usosuelo usodelsuelo usosuolo ocupacaosolo ocupacaodosolo ocupacionsuelo cobertosolo
+  cobertura* occupationsol occupationdusol siose ocsge esacci landnutzung* flachennutzung*
+  flaechennutzung* bodenbedeckung* imperviousness urbanatlas"""
+weak = "land solo suelo occupation ocupacao ocupacion cover zoning zonamento classification"
+columns = "clccode code18 code12 landuse landcover lulc luclass usosolo cosn1 cosn4 codiige"
+
+[[theme]]
+name = "Vegetation"
+words = """ndvi evi evi2 savi ndmi lai fapar fcover gpp npp vegetation* vegetacao vegetacion
+  vegetazione forest forests forestry floresta* forestal* foret forets foresta foreste bosque*
+  bosco boschi wald walder waelder waldflachen woodland* canopy canopies trees treecover arvore* arvoredo
+  arbol* arbre* baume baeume shrubland grassland* pastagem pastagens phenology fenologia biomass
+  biomassa biomasse"""
+weak = "tree green verde plants crown stand stands inventory inventario"
+columns = """dbh dap treeheight crownwidth crowndiameter basalarea ndvi lai canopycover treespecies
+  standage"""
+
+[[theme]]
+name = "Agriculture"
+topics = ["farming"]
+inspire = ["agriculturalandaquaculturefacilities"]
+words = """agricultur* agricol* agrar* agronom* landwirtschaft* crop crops cropland* cultivo*
+  culturasagricolas farmland irrigation irrigat* regadio* rega vineyard* vinha vinhas vinedo* vigne*
+  olive olival olivais orchard* pomar pomares livestock pecuaria ganaderia aquacultur* lpis iacs
+  parcelario anbau*"""
+weak = "farm farms culturas culture field yield harvest soja maize wheat trigo milho rice arroz"
+columns = "crop croptype cropcode yield harvest irrigated cultivar plantingdate"
+
+[[theme]]
+name = "Water"
+topics = ["inlandwaters"]
+inspire = ["hydrography"]
+words = """river rivers rios hydrogra* hidrogra* idrogra* hydrolog* hidrolog* idrolog* gewasser*
+  gewaesser* fluss flusse fluesse riviere* fiume fiumi waterway* waterbod* watercourse* watershed*
+  wassereinzug* lake lakes lagoa lagoas laghi lac lacs albufeira* embalse* barragem barragens
+  reservoir* bacia bacias cuenca* bacini bassinversant streamflow drainage drenagem drenaje wetland*
+  zonashumidas humedal* aquifer* aquifero* acuifero* groundwater grundwasser
+  nascentes ndwi mndwi waterquality caudais"""
+weak = """spring springs water agua aguas acqua acque eau eaux wasser rio lago lagos hydro hidro basin basins
+  bassin stream streams ribeira ribeiras canal canals channel dam dams well wells poco pocos cours"""
+columns = """discharge streamflow waterlevel caudal gage gaugeheight turbidity dissolvedoxygen
+  conductivity strahler flowaccumulation basinid hydroid hybasid nitrate """
+
+[[theme]]
+name = "Sea and coast"
+topics = ["oceans"]
+inspire = ["oceangeographicfeatures", "searegions"]
+words = """seasurface* sealevel* ocean oceans oceano oceanos oceanogra* ozean* marine marinha marino marinas maritim*
+  bathymetr* batimetr* bathymetrie coastline* coastal* costeira costeiro costero costera litoral
+  linhacosta linhadecosta lineacosta traitcote traitdecote kustenlinie kuestenlinie shoreline*
+  seabed seafloor fundomar emodnet gebco tide tides tidal mares marees gezeiten beach beaches
+  praia praias playa playas plage estuary estuario* estuaire salinity salinidade sst chlorophyll
+  clorofila reef reefs coral corals"""
+weak = "mare sea mar mer meer coast costa cote kuste kueste island islands ilha ilhas isla wave waves port"
+columns = "salinity seasurfacetemperature chlorophyll waveheight sst depthm tidalrange"
+
+[[theme]]
+name = "Climate"
+topics = ["climatologymeteorologyatmosphere"]
+inspire = ["atmosphericconditions", "meteorologicalgeographicalfeatures"]
+words = """meteo* climat* clima climas klima* weather wetter* temperatur* precipit* niederschlag*
+  rainfall* chuva chuvas lluvia lluvias pluie pluies pioggia pluvi* udometric* windspeed
+  windrichtung humidity humidade humedad humidite evapotranspir* worldclim chelsa era5 era5land
+  bioclim bioclimat* cordex cmip5 cmip6 insolation solarradiation radiacaosolar snowcover schnee*
+  drought* seca secas sequia sequias snowdepth koppen"""
+weak = "rain wind vento viento vent snow neve nieve neige air atmosphere atmospheric solar radiation"
+columns = """temp tmax tmin tmean tavg temperature temperatura precip precipitation precipitacao
+  prcp rainfall rain humidity humidade relhum windspeed winddir winddirection dewpoint
+  airpressure pressure solarradiation evapotranspiration et0 t2m tp u10 v10 snowdepth wmoid
+  airtemperature precipitationamount"""
+
+[[theme]]
+name = "Natural hazards"
+inspire = ["naturalriskzones"]
+words = """hazard hazards perigosidade peligrosidad risco riscos riesgo riesgos risque risques rischio
+  gefahr* susceptibility suscetibilidade susceptibilidad vulnerability flood floods flooding cheia
+  cheias inundac* inundation* alluvioni hochwasser* uberschwemmung* landslide* deslizamento*
+  deslizamiento* frana frane rutsch* earthquake* seismic* sismic* sismo sismos terremoto* erdbeben*
+  volcan* vulcan* vulkan* tsunami* wildfire* burned burnt burnedarea* burntarea* areaardida
+  areasardidas ardida ardidas incendi* waldbrand* avalanche* lawinen* erosion erosao"""
+weak = "nbr dnbr fire fires fogo fogos feu fault faults risk risks falhas brand"
+columns = "magnitude burnseverity returnperiod hazardlevel hazardclass riskclass firename burndate"
+
+[[theme]]
+name = "Geology and soil"
+topics = ["geoscientificinformation"]
+inspire = ["geology", "soil", "mineralresources", "energyresources"]
+words = """geolog* litholog* litolog* lithostrat* stratigraph* estratigra* geomorpholog*
+  geomorfolog* geotechni* geotecni* geophysic* geofisic* geochem* geoquim* gravimetr* aeromagnet*
+  soil soils solos suelos suoli boden* pedolog* edafolog* soilgrids borehole* sondagem sondagens
+  sondeo sondeos sondage* bohrung* bedrock mineral* minerals quarry quarries pedreira* cantera*
+  mining mineracao mineria"""
+weak = "sol sols solo suelo fault faults falhas rock rocks rocha rochas clay sand silt magnetic gravity"
+columns = """lithology litologia formation stratigraphy geologicage rocktype soiltype soilclass
+  texture clay silt sand soc bulkdensity phh2o cec horizon"""
+
+[[theme]]
+name = "Nature protection"
+topics = ["biota"]
+inspire = ["protectedsites", "biogeographicalregions", "habitatsandbiotopes", "speciesdistribution"]
+words = """protectedarea* habitat habitats biotope* biotopo* areaprotegida areasprotegidas areeprotette airesprotegees schutzgebiet*
+  naturschutz* natura2000 rn2000 biosphere biosfera biodivers* wdpa ramsar rnap conservation
+  conservacao conservacion gbif naturereserve* nationalpark* parquenatural parquesnaturais ecoregion*
+  wildlife fauna flora avifauna bird birds aves herbarium ecological* ecologic*"""
+weak = """protected protegida protegidas natura nature reserve reserves reserva reservas species
+  especies especie arten occurrence occurrences ocorrencias observations park parks parque parques
+  zpe sic ren ecology"""
+columns = """species scientificname genus family taxon taxonid taxonrank kingdom vernacularname
+  basisofrecord individualcount iucn sitecode iucncat gbifid"""
+
+[[theme]]
+name = "Transport"
+topics = ["transportation"]
+inspire = ["transportnetworks"]
+words = """road roads roadnetwork street streets highway* motorway* estrada estradas autoestrada*
+  carretera* autopista* autoroute* strada strade strasse strassen strassennetz viaria viarias viario routier* wegenetz
+  rodovia* rodoviari* route routes railway* railroad* rail rails ferrovi* ferroviari* ferrocarril*
+  chemindefer bahnnetz eisenbahn* transport transports transportation transporte* trasporti verkehr*
+  traffic trafego trafico cycleway* ciclovia* ciclabil* radweg* airport* aeroporto* aeropuerto*
+  flughafen busstop busstops busroutes gtfs paragens subway"""
+weak = """metro trail trails trilho trilhos path paths track tracks bus stops parking bridge bridges ponte
+  pontes puente ports portos harbour navigation streckennetz"""
+columns = """highway maxspeed oneway lanes roadclass roadtype fclass roadname streetname
+  speedlimit trafficvolume aadt stopid routeid railway"""
+
+[[theme]]
+name = "Buildings"
+topics = ["structure"]
+inspire = ["buildings"]
+words = """building buildings buildingfootprint* edificio* edificado edificacao edificacoes
+  edificaciones batiment batiments bati gebaude* gebaeude* hausumringe edifici fabbricati citygml
+  cityjson lod2 housing"""
+weak = "house houses casas urban urbano urbana urbanas city cidade ciudad ville stadt bim roof roofs"
+columns = """buildingtype buildingid buildinguse floors storeys stories levels roofshape
+  yearbuilt buildingheight measuredheight"""
+
+[[theme]]
+name = "Boundaries"
+topics = ["boundaries"]
+inspire = ["administrativeunits", "statisticalunits", "geographicalnames"]
+words = """boundary boundaries administrativ* municipalit* municipio* municipal concelho* freguesia*
+  parroquia* caop gadm nuts2 nuts3 comuni communes commune comuna comunas departement departements
+  departamento* gemeinde* landkreis* landkreise bundesland* verwaltungsgrenzen county counties
+  distrito distritos distretti provincias provincie province provinces parish parishes frontier
+  fronteira* frontera* frontiere* landesgrenzen adm0 adm1 adm2 adm3 toponym* gazetteer
+  countries paises"""
+weak = """limit limits limite limites admin border borders grenzen district districts region regions
+  regiao regioes country nuts provincia state states units grid places"""
+columns = """admname adm0name adm1name adm2name adminlevel nutsid nutsname levlcode isoa3 iso3
+  dicofre dtmnfr municipio freguesia concelho lauid gisco"""
+
+[[theme]]
+name = "Parcels"
+topics = ["planningcadastre"]
+inspire = ["cadastralparcels"]
+words = """cadastr* catastro catastros catasto catastral* catastrais kataster* parcel parcels parcela parcelas parcelle*
+  particelle flurstuck* flurstueck* landregistry loteamento loteamentos bupi"""
+weak = "property properties propriedade propriedades propiedad lote lotes lot lots plot plots plan"
+columns = """parcelid parcelno parcelnumber apn owner ownername cadastralreference landvalue
+  assessedvalue nationalcadastralreference refcat"""
+
+[[theme]]
+name = "Population"
+topics = ["society"]
+inspire = ["populationdistributiondemography"]
+words = """population populations populacao poblacion popolazione bevolkerung* bevoelkerung*
+  demogra* census censos censo censimento recensement zensus household* bgri worldpop ghspop
+  landscan inhabitants habitantes einwohner"""
+weak = "people social age income density densidade densidad"
+columns = """population pop poptotal totalpop households inhabitants male female popdensity
+  medianage unemployment income"""
+
+[[theme]]
+name = "Networks"
+topics = ["utilitiescommunication"]
+inspire = ["utilityandgovernmentalservices"]
+words = """pipeline* electricity electric* eletric* powerline* powerplant* powergrid stromnetz
+  substation* subestac* telecom* antenna* sewer* sewage saneamento saneamiento esgoto esgotos
+  alcantarillado assainissement kanalnetz wastewater abastecimento conduta condutas gasoduto*
+  gasoducto* gaspipeline* windfarm* windturbine* parqueeolico parqueseolicos eolico eolicos
+  solarfarm* photovoltaic* fotovoltaic* utilit*"""
+weak = "power energy energia energie gas network networks rede redes red reseau netz water fibre"
+columns = "voltage pipediameter pipematerial capacitymw circuits installedcapacity feeder"
+
+[[theme]]
+name = "Economy and services"
+topics = ["economy", "health"]
+inspire = ["productionandindustrialfacilities", "humanhealthandsafety"]
+words = """industry industries industrial* industria* tourism turismo tourisme hotel hotels
+  accommodation retail commercial comercio poi pois pointsofinterest hospital hospitals hospitais
+  hospitales hopital hopitaux krankenhaus* clinic clinics healthcare saude salud sante gesundheit*
+  school schools escola escolas escuela escuelas ecole ecoles schule schulen universit* pharmac*
+  farmacia* firestation* policestation* bombeiros amenities equipamentos shops employment"""
+weak = "health economy economia services servicos servicios market markets business centres"
+columns = "amenity shop tourism openinghours naics nace isic schoolname beds employees"
+
+[[theme]]
+name = "Environment"
+topics = ["environment"]
+inspire = ["environmentalmonitoringfacilities"]
+words = """airquality qualidadear qualidadedoar calidadaire qualiteair luftqualitat* pollution
+  poluicao contaminacion contaminat* emission* emissoes emisiones noise noisemap* ruido bruit larm*
+  laerm* waste residuos dechets rifiuti landfill* pm25 pm10 no2 ozone ozono greenhouse carbonstock
+  radioactiv* radon umwelt*"""
+weak = "environment environmental ambiente ambiental medioambiente carbon carbono quality qualidade"
+columns = "pm25 pm10 no2 so2 o3 aqi lden lnight noiselevel emissions pollutant"
+
+[[theme]]
+name = "Culture and heritage"
+words = """heritage patrimonio patrimoine denkmal* archaeolog* archeolog* arqueolog* archaolog* fundstelle*
+  excavation* escavac* monument monuments monumentos monumenti museum museums museu museus museos
+  castle castles castelo* castillo* chateau* unesco historicmap* cartahistorica"""
+weak = "historic historical historico historica church churches igreja igrejas iglesia site sites culture"
+columns = "archaeologicalperiod monumentname heritagestatus findspot artefact protectionstatus"

@@ -2,7 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import type { Details, Edit, Selection } from "../api/client";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
-import { useEdit } from "./queries";
+import { useEdit, useTeach, useWordsOf } from "./queries";
 import { filledIn } from "./words";
 
 const t = en.edit;
@@ -25,11 +25,21 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
   const own = dataset?.own;
   const [draft, setDraft] = useState<Partial<Edit>>({});
   const save = useEdit();
+  const teach = useTeach();
+  const [words, setWords] = useState<string[]>([]);
   const change = (part: Partial<Edit>) => setDraft({ ...draft, ...part });
   const textOf = (field: TextField) => draft[field] ?? own?.[field] ?? "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate({ what, edit: dataset ? draft : filledIn(draft) }, { onSuccess: onClose });
+    save.mutate(
+      { what, edit: dataset ? draft : filledIn(draft) },
+      {
+        onSuccess: () => {
+          if (draft.theme && words.length > 0) teach.mutate({ words, theme: draft.theme });
+          onClose();
+        },
+      },
+    );
   };
   const stated = (name: string) => dataset?.documents.flatMap((d) => d.content[name] ?? [])[0];
   const placeholders: Partial<Record<TextField, string>> = {
@@ -92,6 +102,7 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
             <small>{t.noYear}</small>
           </div>
         </div>
+        {draft.theme && <Teach what={what} chosen={words} onChange={setWords} />}
         {LINES.map(line)}
         <footer>
           <button type="button" className="plain" onClick={onClose}>
@@ -153,5 +164,36 @@ function ThemeField({ own, scanned, touched, onChange }: ThemeProps) {
         />
       )}
     </div>
+  );
+}
+
+interface TeachProps {
+  what: Selection;
+  chosen: string[];
+  onChange: (words: string[]) => void;
+}
+
+/** After a theme was chosen: others like these can be recognised from now on. */
+function Teach({ what, chosen, onChange }: TeachProps) {
+  const found = useWordsOf(what, true).data;
+  if (!found || found.length === 0) return null;
+  return (
+    <fieldset className="teach">
+      <legend>{en.themes.teach}</legend>
+      {found.map(({ word, everywhere }) => (
+        <label key={word} className="check">
+          <input
+            type="checkbox"
+            checked={chosen.includes(word)}
+            onChange={(event) =>
+              onChange(
+                event.target.checked ? [...chosen, word] : chosen.filter((one) => one !== word),
+              )
+            }
+          />
+          {word} <span className="quiet">{en.themes.inAll(everywhere)}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

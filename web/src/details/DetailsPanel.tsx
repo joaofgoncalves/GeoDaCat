@@ -1,7 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  ChevronRight,
-  ChevronUp,
   Copy,
   FolderOpen,
   Lightbulb,
@@ -18,17 +16,7 @@ import { useDataset } from "../api/queries";
 import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
 import { ExportMenu } from "../export/ExportMenu";
-import {
-  day,
-  extent,
-  fileSize,
-  hasTable,
-  length,
-  moment,
-  previewUrl,
-  sceneName,
-  shownName,
-} from "../format";
+import { day, extent, fileSize, hasTable, length, moment, sceneName, shownName } from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
 import { EditDialog } from "../organise/EditDialog";
@@ -38,11 +26,12 @@ import { useLayout, useShowOnMap } from "../shell/layout";
 import { PaneButtons } from "../shell/PaneButtons";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
-import { Fold, useFold } from "../ui/Fold";
+import { Fold } from "../ui/Fold";
 import { KindIcon } from "../ui/KindIcon";
-import { LargePreview } from "./LargePreview";
 import { Own } from "./Own";
+import { Preview } from "./Preview";
 import { missingLayers, ProjectLayers } from "./ProjectLayers";
+import { ThemeOf } from "./ThemeOf";
 
 const t = en.details;
 const SHORT_LIST = 60;
@@ -73,6 +62,8 @@ function Content({ dataset }: { dataset: Details }) {
   const { is_host, may_change } = useAccess();
   const [exporting, setExporting] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [[lookOf, chosenLook], setLook] = useState(["", ""]);
+  const look = lookOf === dataset.uid ? chosenLook : "";
   const layout = useLayout();
   const { bounds } = dataset;
   const copy = async () => {
@@ -84,7 +75,7 @@ function Content({ dataset }: { dataset: Details }) {
     dispatch({ do: "area", area: { type: "dataset", uid: dataset.uid }, name: dataset.name });
   return (
     <div className="details-body">
-      <Preview dataset={dataset} />
+      <Preview dataset={dataset} look={look} onLook={(one) => setLook([dataset.uid, one])} />
       <h3 className="dataset-name">
         <KindIcon kind={dataset.kind} size={17} />
         <span>
@@ -153,7 +144,7 @@ function Content({ dataset }: { dataset: Details }) {
           </button>
         )}
       </div>
-      {exporting && <Export dataset={dataset} onClose={() => setExporting(false)} />}
+      {exporting && <Export dataset={dataset} look={look} onClose={() => setExporting(false)} />}
       {editing && (
         <EditDialog
           what={{ uids: [dataset.uid] }}
@@ -174,7 +165,7 @@ function Content({ dataset }: { dataset: Details }) {
         </Section>
       )}
       <Acquisition dataset={dataset} />
-      <Facts dataset={dataset} />
+      <Facts dataset={dataset} onEdit={may_change ? () => setEditing(true) : undefined} />
       <Documents dataset={dataset} />
       <Fields dataset={dataset} />
       <Bands dataset={dataset} />
@@ -187,10 +178,19 @@ function Content({ dataset }: { dataset: Details }) {
   );
 }
 
-function Export({ dataset, onClose }: { dataset: Details; onClose: () => void }) {
+function Export({
+  dataset,
+  look,
+  onClose,
+}: {
+  dataset: Details;
+  look: string;
+  onClose: () => void;
+}) {
   const { uid, name, width, height } = dataset;
   return (
     <ExportDialog
+      look={look}
       subject={{ uid, name }}
       example={{ uid, name }}
       count={1}
@@ -198,46 +198,6 @@ function Export({ dataset, onClose }: { dataset: Details; onClose: () => void })
       nativeSize={width && height ? Math.max(width, height) : null}
       onClose={onClose}
     />
-  );
-}
-
-function Preview({ dataset }: { dataset: Details }) {
-  const [large, setLarge] = useState(false);
-  const [open, setOpen] = useFold("details.preview");
-  if (dataset.preview === "ready") {
-    if (!open) {
-      return (
-        <button type="button" className="text-button unfold" onClick={() => setOpen(true)}>
-          <ChevronRight size={13} /> {t.showPreview}
-        </button>
-      );
-    }
-    return (
-      <figure className="preview">
-        <button
-          type="button"
-          className="icon-button fold"
-          aria-label={t.hidePreview}
-          title={t.hidePreview}
-          onClick={() => setOpen(false)}
-        >
-          <ChevronUp size={15} />
-        </button>
-        <button type="button" title={t.larger} onClick={() => setLarge(true)}>
-          <img src={previewUrl(dataset)} alt={t.preview(dataset.name)} />
-        </button>
-        {large && <LargePreview dataset={dataset} onClose={() => setLarge(false)} />}
-        {dataset.preview_partial && <figcaption>{t.partial[dataset.kind]}</figcaption>}
-      </figure>
-    );
-  }
-  if (["table", "project"].includes(dataset.kind) || dataset.placement === "empty") return null;
-  return (
-    <p className="preview none quiet">
-      {dataset.preview === "waiting"
-        ? t.drawing
-        : `${t.noPreview} ${dataset.preview_problem ?? ""}`}
-    </p>
   );
 }
 
@@ -337,6 +297,7 @@ const countName = ({ kind }: Details) =>
 interface Share {
   name: string;
   share: number;
+  colour?: string;
 }
 
 /** What only point clouds and 3D models have. */
@@ -354,7 +315,19 @@ function solidRows({ kind, facts, position }: Details): [string, ReactNode][] {
     [t.rows.density, density && position === "located" && t.density(density)],
     [t.rows.heights, range && `${metres(range[0])} to ${metres(range[1])}`],
     [t.rows.measures, size && position !== "located" && size.map(metres).join(" × ")],
-    [t.rows.classes, classes.map((c) => `${c.name} ${percent(c.share)}`).join(", ")],
+    [
+      t.rows.classes,
+      classes.length > 0 && (
+        <ul className="classes">
+          {classes.map((c) => (
+            <li key={c.name}>
+              {c.colour && <span className="swatch" style={{ background: c.colour }} />}
+              {c.name} {percent(c.share)}
+            </li>
+          ))}
+        </ul>
+      ),
+    ],
     [
       kind === "cad" ? t.rows.contents : t.rows.objects,
       kinds.map((k) => `${k.name} ${number(k.count)}`).join(", "),
@@ -413,13 +386,13 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
 
 const yours = (own: string | number | null | undefined) => (own == null ? "" : `, ${t.yours}`);
 
-function Facts({ dataset }: { dataset: Details }) {
+function Facts({ dataset, onEdit }: { dataset: Details; onEdit: (() => void) | undefined }) {
   const { is_host } = useAccess();
   const { facts } = dataset;
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
   const { year, year_from } = dataset;
   const rows: [string, ReactNode][] = [
-    [t.rows.theme, dataset.theme && dataset.theme + yours(dataset.own.theme)],
+    [t.rows.theme, <ThemeOf key={dataset.uid} dataset={dataset} onEdit={onEdit} />],
     [
       t.rows.year,
       year && `${year}${year_from ? `, ${t.yearFrom[year_from]}` : ""}${yours(dataset.own.year)}`,

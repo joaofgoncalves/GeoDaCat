@@ -11,7 +11,7 @@ import fixtures
 import numpy as np
 import pytest
 import solids
-from api_helpers import BASE, HOST, Scanned, wait_until_idle
+from api_helpers import BASE, HOST, Scanned, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -246,11 +246,11 @@ def test_an_area_drawn_on_the_map(desk: Scanned) -> None:
 
 
 def test_a_large_cloud_is_shown_in_part(tmp_path: Path) -> None:
-    from geodacat.extract import clouds
+    from geodacat.extract import points
 
     solids.write_las(tmp_path / "x.laz", packed=True, count=200_000)
-    header = clouds.read_header(tmp_path / "x.laz")
-    some = clouds.read_points(tmp_path / "x.laz", header, 20_000)
+    header = points.read_header(tmp_path / "x.laz")
+    some = points.read_points(tmp_path / "x.laz", header, 20_000)
     assert 15_000 <= len(some.places) <= 25_000
     assert np.ptp(some.places[:, 0]) > 390
 
@@ -264,3 +264,140 @@ def test_city_files_with_one_building_per_line(tmp_path: Path) -> None:
     path = tmp_path / "x.city.jsonl"
     path.write_text(f"{json.dumps(first)}\n{json.dumps(part)}\n")
     assert read(path, "CityJSON").facts["objects"] == 2
+
+
+# ---------- pictures of point clouds ----------
+
+
+def tiles(count: int = 600_000, side: float = 300.0) -> Any:
+    """A hill that is stored in blocks, as many programs sort their points, with a pond."""
+    rng = np.random.default_rng(6)
+    x, y = rng.random(count) * side, rng.random(count) * side
+    z = 90 * np.exp(-((x - 100) ** 2 + (y - 180) ** 2) / 9000) + rng.random(count)
+    dry = np.hypot(x - 220, y - 70) > 30
+    x, y, z = x[dry], y[dry], z[dry]
+    order = np.argsort((y // 15) * 1000 + x // 15, kind="stable")
+    return np.column_stack([x, y, z])[order] + np.array([*solids.TOWN, 0])
+
+
+def shown(path: Path, look: str = "", crs: str | None = "EPSG:3763") -> tuple[Any, Any]:
+    from geodacat.preview import cloud
+
+    made = cloud.draw(path, Output(look=look), crs)
+    return np.asarray(Image.open(io.BytesIO(made.data)).convert("RGBA")), made
+
+
+@pytest.mark.parametrize("how", ["plain", "packed", "copc"])
+def test_a_cloud_in_blocks_is_shown_without_gaps(tmp_path: Path, how: str) -> None:
+    """A few long runs of points used to show a few blocks and nothing between them."""
+    path = tmp_path / ("x.copc.laz" if how == "copc" else "x.laz")
+    solids.write_points(path, tiles(), how=how)
+    image, made = shown(path)
+    size = image.shape[0]
+    inside = image[size // 12 : -size // 12, size // 12 : -size // 12, 3] > 0
+    pond = np.pi * 30**2 / 300**2
+    assert 1 - pond / (10 / 12) ** 2 == pytest.approx(inside.mean(), abs=0.02)
+    assert not image[int(size * 0.75), int(size * 0.72), 3]  # the pond stays empty
+    assert not made.partial and made.facts["looks"] == ["heights", "side"]
+    assert made.facts["density"] == pytest.approx(600_000 / 300**2, rel=0.1)
+    assert made.outline is None or made.outline.area == pytest.approx(300**2, rel=0.1)
+
+
+@pytest.mark.parametrize("how", ["plain", "packed"])
+def test_a_cloud_too_large_to_read_is_even_all_the_same(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    from geodacat.extract import points
+    from geodacat.preview import cloud
+
+    solids.write_points(tmp_path / "x.laz", tiles(2_000_000), how=how)
+    monkeypatch.setattr(cloud, "FEWEST", 100_000)
+    monkeypatch.setattr(cloud, "MOST", 100_000)
+    monkeypatch.setattr(points, "SHORT", 100)
+    image, made = shown(tmp_path / "x.laz")
+    if how == "plain":  # can be read anywhere, a packed file only at the start of its 40 pieces
+        assert (image[60:-60, 60:-60, 3] > 0).mean() > 0.85
+    assert made.partial and made.facts["density"] == pytest.approx(22, rel=0.5)
+
+
+def test_the_view_fits_what_the_points_form(tmp_path: Path) -> None:
+    rng = np.random.default_rng(8)
+
+    def box(count: int, *size: float) -> Any:
+        places = rng.random((count, 3)) * size
+        side = rng.integers(0, 6, count)
+        places[np.arange(count), side // 2] = np.where(side % 2, np.array(size)[side // 2], 0)
+        return places
+
+    def looks(places: Any, crs: str | None = None) -> Any:
+        solids.write_points(tmp_path / "v.laz", places, code=None)
+        return shown(tmp_path / "v.laz", crs=crs)[1].facts
+
+    room = looks(box(200_000, 8, 6, 2.8))
+    assert room["opened"] and room["looks"][-1] == "above"
+    ground = np.column_stack([rng.random((100_000, 2)) * [80, 60], rng.normal(0, 0.05, 100_000)])
+    church = box(200_000, 9, 9, 35) + np.array([30, 20, 0])
+    tower = looks(np.vstack([church, ground]))
+    assert not tower["opened"] and tower["looks"][-1] == "above"  # shown from the side
+    trees = rng.random((200_000, 3)) * [400, 400, 22]
+    assert looks(trees)["looks"][-1] == "side"  # a wood, from above
+    steep = rng.random((200_000, 2)) * 300
+    assert looks(np.column_stack([steep, steep[:, 0] * 0.9]))["looks"][-1] == "side"
+
+
+def test_looks_of_a_cloud(tmp_path: Path) -> None:
+    places, classes, colours = solids.cloud(200_000)
+    solids.write_points(tmp_path / "x.laz", places, classes, colours, 7)
+    usual, made = shown(tmp_path / "x.laz")
+    # The same intensity everywhere is none.
+    assert made.facts["looks"] == ["colours", "heights", "classes", "side"]
+    by_name = {c["name"]: c["colour"] for c in made.facts["classes"]}
+    assert by_name["building"] == "#e25c3c"
+    assert made.facts["ramp"]["from"] < made.facts["ramp"]["to"]
+    from geodacat.preview import cloud
+
+    others = cloud.draw(tmp_path / "x.laz", Output(look="*"), "EPSG:3763").looks
+    assert list(others) == ["heights", "classes", "side"]
+    pictures = [np.asarray(Image.open(io.BytesIO(d)).convert("RGBA")) for d in others.values()]
+    assert pictures[0].shape == pictures[1].shape == usual.shape != pictures[2].shape
+    assert (np.abs(pictures[0].astype(int) - pictures[1]).mean(axis=(0, 1))[:3] > 5).any()
+
+
+def test_packed_without_pieces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Some old programs pack a whole file as one piece."""
+    from geodacat.extract import points
+
+    solids.write_las(tmp_path / "x.laz", packed=True, count=120_000)
+    monkeypatch.setattr(points, "TOO_LONG", 10_000)
+    header = points.read_header(tmp_path / "x.laz")
+    found = points.read_points(tmp_path / "x.laz", header, 50_000)
+    assert len(found.places) == pytest.approx(50_000, abs=10) and found.even
+    assert np.ptp(found.places[:, 0]) > 395
+
+
+def test_old_previews_of_clouds_are_made_again_once(desk: Scanned) -> None:
+    from geodacat.crawl import jobs
+
+    catalogue = desk.client.app.state.services.catalogue  # type: ignore[attr-defined]
+    with catalogue.write() as db:
+        assert jobs.renew_clouds(db) == 0  # done when it started
+        db.execute("UPDATE setting SET value = '0' WHERE key = 'clouds'")
+        clouds = db.execute(
+            """SELECT count(DISTINCT asset_id) FROM dataset d JOIN asset a ON a.id = d.asset_id
+               WHERE d.kind = 'pointcloud' AND a.state = 'current'"""
+        ).fetchone()[0]
+        db.execute("UPDATE preview SET made_at = '2020-01-01T00:00:00+00:00'")
+        assert jobs.renew_clouds(db) == clouds > 0
+        assert jobs.renew_clouds(db) == 0
+    desk.client.app.state.services.crawler.wake()  # type: ignore[attr-defined]
+
+    def town() -> Any:  # a model has the same name
+        items = desk.search(text="town")["items"]
+        return next(i for i in items if i["kind"] == "pointcloud" and i["name"] == "town")
+
+    wait_for(lambda: not town()["preview_version"].startswith("2020"))
+    address = f"/api/datasets/{town()['uid']}"
+    facts = desk.client.get(address).json()["facts"]
+    assert facts["looks"][0] == "colours"  # measured while drawing
+    look = desk.client.get(f"{address}/preview?look=classes")
+    assert look.status_code == 200 and look.headers["content-type"] == "image/webp"

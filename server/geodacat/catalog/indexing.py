@@ -6,13 +6,13 @@ import sqlite3
 from typing import Any
 
 from geodacat.catalog import hints
-from geodacat.catalog.themes import plain, split_words, theme, year
+from geodacat.catalog.themes import plain, recognise, split_words, year
 from geodacat.formats import BY_NAME
 from geodacat.scenes import Scene, date_in, from_name
 
 # Raise this number when the rules for themes, years or texts change. Every dataset is then
 # indexed again at the next start, without opening a single file.
-VERSION = 2
+VERSION = 3
 KEY = "index_version"
 MAX_ABOUT = 8000
 AT_ONCE = 50
@@ -48,15 +48,34 @@ def renew(db: sqlite3.Connection, dataset_ids: list[int]) -> None:
         )
 
 
+def renew_word(db: sqlite3.Connection, word: str) -> None:
+    """After a user said what a word means. The crawler looks at the datasets with it again."""
+    parts = split_words(word)
+    if parts != [word]:  # several words written together: nobody knows how they were apart
+        db.execute("UPDATE dataset SET indexed = 0")
+        return
+    db.execute(
+        """UPDATE dataset SET indexed = 0 WHERE id IN
+           (SELECT rowid FROM search_words WHERE search_words MATCH ?)""",
+        (f'{{name place about}} : "{word}"',),
+    )
+
+
 def index_waiting(db: sqlite3.Connection, limit: int = 200) -> int:
     """Indexes some datasets and returns how many. 0 means that all are done."""
     rows = db.execute("SELECT id FROM dataset WHERE indexed = 0 LIMIT ?", (limit,)).fetchall()
+    own = own_words(db) if rows else {}
     for (dataset_id,) in rows:
-        index(db, dataset_id)
+        index(db, dataset_id, own)
     return len(rows)
 
 
-def index(db: sqlite3.Connection, dataset_id: int) -> None:
+def own_words(db: sqlite3.Connection) -> dict[str, str]:
+    """What users said about words. An empty theme: this word says nothing."""
+    return dict(db.execute("SELECT word, theme FROM theme_word").fetchall())
+
+
+def index(db: sqlite3.Connection, dataset_id: int, own: dict[str, str] | None = None) -> None:
     row = db.execute(
         """SELECT d.name, d.kind, d.format, d.crs_code, d.crs_name, d.geometry_type, d.facts,
                   d.placement, d.width, d.height, a.size,
@@ -82,18 +101,29 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
     full_name = (
         row["name"] if row["file"].startswith(row["name"]) else f"{row['file']} {row['name']}"
     )
-    found_theme = theme(full_name, folders, stated("title", "keywords", "topics"))
     scene, when_from = scene_of(full_name, folders, facts.get("scene"))
+    bands = [b.get("description") for b in facts.get("bands", []) if b.get("description")]
+    recognised = recognise(
+        full_name,
+        folders,
+        keywords=[*stated("title", "keywords"), *filter(None, [facts.get("title")])],
+        topics=stated("topics"),
+        columns=[str(part["name"]) for part in facts.get("fields", [])] + bands,
+        mission=scene.mission,
+        own=own_words(db) if own is None else own,
+    )
+    found_theme = recognised["theme"] if recognised else None
     found_year = year(full_name, folders, stated("dates"))
     if scene.acquired:
         found_year = int(scene.acquired[:4]), when_from or "name"
     db.execute(
-        """UPDATE dataset SET theme = ?, year = ?, year_from = ?, sort_name = ?, indexed = 1,
-                  acquired = ?, acquired_from = ?, mission = ?, level = ?, tile = ?, cloud = ?,
-                  scene = ?, hints = ?
+        """UPDATE dataset SET theme = ?, theme_why = ?, year = ?, year_from = ?, sort_name = ?,
+                  indexed = 1, acquired = ?, acquired_from = ?, mission = ?, level = ?, tile = ?,
+                  cloud = ?, scene = ?, hints = ?
            WHERE id = ?""",
         (
             found_theme,
+            json.dumps(recognised, ensure_ascii=False) if recognised else None,
             *(found_year or (None, None)),
             sort_name(row["title"] or row["name"]),
             scene.acquired, when_from, scene.mission, scene.level, scene.tile, scene.cloud,
@@ -104,7 +134,6 @@ def index(db: sqlite3.Connection, dataset_id: int) -> None:
         ),
     )  # fmt: skip
 
-    bands = [b.get("description") for b in facts.get("bands", []) if b.get("description")]
     tags = db.execute(
         """SELECT t.name FROM dataset_tag x JOIN tag t ON t.id = x.tag_id WHERE x.dataset_id = ?""",
         (dataset_id,),

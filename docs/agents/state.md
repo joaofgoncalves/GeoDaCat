@@ -6,9 +6,9 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M20, version 0.20.0. The [composer](map-composer.md) is complete as planned and still uses document version 1.
-- **Checked:** All 12 checks of `check-full` passed. `scripts/measure_maps.py` meets its targets. `dist\GeoDaCat-0.20.0-setup.exe` was installed, tried and removed in isolation. Not tried: a screen reader, real large files, printing. The [M20 handover](../plan/M20.md#handover-notes) has the details. Check basemap terms before each release.
-- **Next:** the maintainer tries 0.20.0 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first, then version 1.0. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md) holds ideas.
+- **Done:** M0 to M21, version 0.21.0. M21 brought point cloud previews without gaps and themes with reasons, both asked for after trying 0.20.
+- **Checked:** CHECKED
+- **Next:** the maintainer tries 0.21.0 with real point clouds and themes, and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first, then version 1.0. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md) holds ideas.
 
 ## How the maintainer likes to work
 

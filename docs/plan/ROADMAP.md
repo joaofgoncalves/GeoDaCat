@@ -27,6 +27,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M18 Basemaps and export → v0.18** ✓ | Streets, satellite, relief; TIFF, JPEG, SVG, clipboard; check before export; up to A0 | A4 at 600 dpi and A0 at 300 dpi within the memory target; credits always present |
 | **M19 Extras → v0.19** ✓ | QGIS styles, map series, notes on the map, own templates | One PDF with a page per area |
 | **M20 Polish → v0.20** ✓ | Speed, accessibility, guide, trial with people new to GIS | Targets met, no blocking findings |
+| **M21 Before 1.0 → v0.21** ✓ | Point cloud previews without gaps and in several looks; themes with reasons and own words | A cloud stored in blocks is shown whole; a network of weather stations is not transport |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

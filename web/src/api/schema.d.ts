@@ -659,7 +659,8 @@ export interface paths {
         };
         /**
          * Get Preview
-         * @description The preview. The large one is drawn when somebody asks for it, which can take a while.
+         * @description The preview. A large one, and the other looks of a point cloud, are drawn when somebody
+         *     asks for them, which can take a while.
          */
         get: operations["getPreview"];
         put?: never;
@@ -1811,6 +1812,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/themes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Themes */
+        get: operations["listThemes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/themes/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Words
+         * @description Words in the names of some datasets, by which others like them could be recognised.
+         */
+        post: operations["suggestWords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/themes/words": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teach Words */
+        post: operations["teachWords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/themes/words/{word}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget Word */
+        delete: operations["forgetWord"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2368,6 +2440,8 @@ export interface components {
             own_place: boolean;
             /** Theme */
             theme: string | null;
+            /** Theme Certainty */
+            theme_certainty: ("yours" | "taught" | "stated" | "likely" | "unsure") | null;
             /** Year */
             year: number | null;
             /** Acquired */
@@ -2432,6 +2506,7 @@ export interface components {
             scanned_position: string;
             /** Scanned Theme */
             scanned_theme: string | null;
+            theme_why: components["schemas"]["ThemeWhy"] | null;
             /** Scanned Year */
             scanned_year: number | null;
             own: components["schemas"]["Edit"];
@@ -2995,6 +3070,8 @@ export interface components {
             own_place: boolean;
             /** Theme */
             theme: string | null;
+            /** Theme Certainty */
+            theme_certainty: ("yours" | "taught" | "stated" | "likely" | "unsure") | null;
             /** Year */
             year: number | null;
             /** Acquired */
@@ -3681,6 +3758,13 @@ export interface components {
             /** List Only */
             list_only?: boolean | null;
         };
+        /** NewWords */
+        NewWords: {
+            /** Words */
+            words: string[];
+            /** Theme */
+            theme: string;
+        };
         /** NorthArrow */
         NorthArrow: {
             /**
@@ -3876,6 +3960,15 @@ export interface components {
              *     }
              */
             query?: components["schemas"]["Query"];
+        };
+        /** OwnWord */
+        OwnWord: {
+            /** Word */
+            word: string;
+            /** Shown */
+            shown: string;
+            /** Theme */
+            theme: string;
         };
         /** PageLayout */
         PageLayout: {
@@ -4286,6 +4379,16 @@ export interface components {
              * @default []
              */
             classes?: components["schemas"]["Swatch"][];
+        };
+        /** Reason */
+        Reason: {
+            /**
+             * Where
+             * @enum {string}
+             */
+            where: "name" | "metadata" | "folder" | "columns" | "mission";
+            /** Word */
+            word: string;
         };
         /** ReliefLayer */
         ReliefLayer: {
@@ -4835,6 +4938,15 @@ export interface components {
             /** Undone At */
             undone_at: string | null;
         };
+        /** Suggestion */
+        Suggestion: {
+            /** Word */
+            word: string;
+            /** Among */
+            among: number;
+            /** Everywhere */
+            everywhere: number;
+        };
         /** Sun */
         Sun: {
             /**
@@ -5007,6 +5119,37 @@ export interface components {
              * @enum {string}
              */
             align?: "left" | "middle" | "right";
+        };
+        /** Theme */
+        Theme: {
+            /** Name */
+            name: string;
+            /** Known */
+            known: string[];
+        };
+        /**
+         * ThemeWhy
+         * @description Why a theme was recognised.
+         */
+        ThemeWhy: {
+            /** Theme */
+            theme: string;
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "taught" | "stated" | "likely" | "unsure";
+            /** Because */
+            because: components["schemas"]["Reason"][];
+            /** Other */
+            other: string | null;
+        };
+        /** Themes */
+        Themes: {
+            /** Themes */
+            themes: components["schemas"]["Theme"][];
+            /** Own */
+            own: components["schemas"]["OwnWord"][];
         };
         /** TrialState */
         TrialState: {
@@ -6613,6 +6756,7 @@ export interface operations {
         parameters: {
             query?: {
                 large?: boolean;
+                look?: "" | "colours" | "heights" | "classes" | "intensity" | "side" | "above";
             };
             header?: never;
             path: {
@@ -6656,6 +6800,7 @@ export interface operations {
                 coordinate_system?: boolean;
                 /** @description at once, from the small preview */
                 draft?: boolean;
+                look?: "" | "colours" | "heights" | "classes" | "intensity" | "side" | "above";
             };
             header?: never;
             path: {
@@ -8944,6 +9089,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MadeMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listThemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Themes"];
+                };
+            };
+        };
+    };
+    suggestWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Selection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    teachWords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWords"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forgetWord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                word: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"];
                 };
             };
             /** @description Validation Error */

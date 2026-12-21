@@ -76,7 +76,8 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 ### Search
 
 - **Text:** names, path words, fields, metadata, tags. Accents are ignored and parts of words match. `"exact words"`, `-without`, `field:`, `folder:`, `name:` and `about:` narrow it down. Names are split into words and years (`Lisboa_DTM_2019` → lisboa, dtm, 2019).
-- **Recognised properties:** theme (elevation, imagery, transport …) and year, guessed from name, metadata and folder, and shown as guesses. Kept separate from user tags.
+- **Recognised properties:** theme and year, kept separate from user tags. Themes come from words in names, metadata, attributes and folders ([ADR 18](adr/0018-themes-from-evidence.md)). Each says how sure it is and why; doubtful ones are marked in every list. Users add words of their own field, organisation or language, and those win.
+- **Previews of point clouds** show every part of the file, however its points are sorted, and close only gaps that come from reading a part. Real gaps such as water stay. Looks: colours, heights, classes, intensity and another side, each when the data has it.
 - **Acquisition:** date and time, mission, sensor, processing level, cloud cover, tile and orbit, from the metadata of the product or else from its official name. Other names give a date when they hold exactly one.
 - **Worth a look:** large rasters without overviews or compression, empty layers, and files that exist twice.
 - **Map:** current view, rectangle, polygon, point with a distance, or "overlaps this dataset". Relations: intersects, within, contains. Place names are found without internet.

@@ -21,6 +21,8 @@ export function filledIn(draft: Partial<Edit>): Partial<Edit> {
 }
 
 interface Detail {
+  words?: string[];
+  theme?: string;
   count?: number;
   name?: string;
   old?: string;
@@ -82,9 +84,29 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
       return en.maps.removed(name);
     case "repair":
       return en.repair.done(count);
+    case "theme-words":
+      return en.themes.taught(d.words ?? [], d.theme ?? "");
+    case "theme-word-gone":
+      return en.themes.forgotten(d.words ?? []);
     case "source-moved":
       return en.repair.sourceMoved(name, d.to ?? "");
     default:
       return what;
   }
+}
+
+interface Reason {
+  where: string;
+  word: string;
+}
+
+/** `“meteo” in the name, “tmax” and “precip” among the attributes` */
+export function reasons(because: Reason[]): string {
+  const places = [...new Set(because.map((one) => one.where))];
+  return places
+    .map((place) => {
+      const words = because.filter((one) => one.where === place).map((one) => `“${one.word}”`);
+      return en.themes.where[place]?.(words.join(", ")) ?? words.join(", ");
+    })
+    .join("; ");
 }

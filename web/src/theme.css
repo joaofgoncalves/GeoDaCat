@@ -4657,3 +4657,179 @@ a.button:hover {
   background: #ffffff;
   box-shadow: var(--shadow-small);
 }
+
+/* ---------- looks of point clouds ---------- */
+
+.preview > button {
+  position: relative;
+}
+
+.preview .faint {
+  opacity: 0.35;
+}
+
+.preview .waiting {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.look-note {
+  position: absolute;
+  inset: auto 8% 45%;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  white-space: normal;
+  background: var(--panel);
+  border-radius: 4px;
+  box-shadow: var(--shadow-small);
+}
+
+.looks {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.looks button {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.height-legend {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+.height-ramp {
+  width: 130px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.classes li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.classes .swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+/* ---------- marks that explain ---------- */
+
+.hint {
+  display: inline-grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  padding: 3px;
+  color: var(--text-quiet);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: help;
+}
+
+.hint:hover,
+.hint[data-state="open"] {
+  color: var(--accent);
+  background: var(--hover);
+}
+
+.hint.doubt {
+  color: var(--warn);
+}
+
+.hint-text {
+  gap: 8px;
+  width: 290px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.hint-text p {
+  margin: 0;
+}
+
+.hint-text .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.with-hint {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.doubtful {
+  font-style: italic;
+  color: var(--text-quiet);
+}
+
+.facet-note {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin: 0 0 3px;
+  font-size: 12px;
+}
+
+.new-word {
+  margin: 10px 0 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.known-words summary {
+  padding: 3px 0;
+}
+
+.known-words p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-quiet);
+  overflow-wrap: anywhere;
+}
+
+.teach {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--canvas);
+  border: none;
+  border-radius: 4px;
+}
+
+.teach legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 13px;
+}

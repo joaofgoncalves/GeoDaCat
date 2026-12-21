@@ -34,6 +34,7 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "map": (("id",), ("id", "uid", "name", "created_at")),
     "map_picture": (("id",), ("id", "map_id", "width", "height", "pixels")),
     "map_content": (("map_id",), ("map_id", "document", "revision", "changed_at")),
+    "theme_word": (("word",), ("word", "shown", "theme")),
 }  # fmt: skip
 IN_TEXT = ("edit", "dataset_tag")  # tables that the search text of a dataset is made from
 
@@ -152,6 +153,8 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
             texts.add(dataset_id)
         elif place == "tag":
             texts.update(tagged(db, int(row_key)))  # its name is in their texts
+        elif place == "theme_word":
+            indexing.renew_word(db, row_key)
     for place in TABLES:
         if db.execute(f"PRAGMA foreign_key_check({place})").fetchone():
             raise CannotUndo("Something this step belongs to was removed since.")

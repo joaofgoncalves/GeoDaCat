@@ -3,7 +3,7 @@
 import io
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Self
 
 from PIL import Image
@@ -34,6 +34,7 @@ class Output:
     transparent: bool = True
     exact: bool = False  # enlarge small rasters to exactly this size
     layout: Layout | None = None  # title, scale bar and north arrow around the picture
+    look: str = ""  # of a point cloud; "" is the usual one, "*" all others at once
 
     @classmethod
     def from_json(cls, values: dict[str, Any]) -> Self:
@@ -58,6 +59,8 @@ class Picture:
     # Both in the coordinates of the file.
     corners: Sequence[tuple[float, float]] = ()  # clockwise from the top left
     outline: BaseGeometry | None = None  # where there is data, unless that is everywhere
+    facts: dict[str, Any] = field(default_factory=dict)  # known only after reading everything
+    looks: dict[str, bytes] = field(default_factory=dict)  # when all others were asked for
 
 
 def fitted(image: Image.Image, output: Output) -> Image.Image:

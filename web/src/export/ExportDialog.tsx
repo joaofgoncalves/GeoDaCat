@@ -32,6 +32,8 @@ export interface Subject {
 }
 
 interface Props {
+  /** Of a point cloud, when it is not the usual one. */
+  look?: string;
   /** One dataset, or the function that fetches all results. */
   subject: Subject | (() => Promise<Subject[]>);
   count: number;
@@ -45,7 +47,7 @@ interface Props {
 }
 
 export function ExportDialog(props: Props) {
-  const { subject, count, example, placed = true, nativeSize, onClose } = props;
+  const { subject, count, example, placed = true, nativeSize, look, onClose } = props;
   const id = useId();
   const [settings, setSettings] = useState(remembered);
   const [progress, setProgress] = useState<{ done: number; all: number } | null>(null);
@@ -79,7 +81,7 @@ export function ExportDialog(props: Props) {
       let failed = 0;
       for (const [i, one] of subjects.entries()) {
         setProgress({ done: i, all: subjects.length });
-        const answer = await fetch(exportUrl(one.uid, settings, single ? title : one.name), {
+        const answer = await fetch(exportUrl(one.uid, settings, single ? title : one.name, look), {
           signal: control.signal,
         });
         if (answer.ok) {
@@ -247,7 +249,7 @@ export function ExportDialog(props: Props) {
           </div>
           {example && (
             <Draft
-              address={draftUrl(example.uid, settings, single ? title : example.name)}
+              address={draftUrl(example.uid, settings, single ? title : example.name, look)}
               label={single ? t.preview : t.previewOf(example.name)}
               onShape={setAspect}
             />

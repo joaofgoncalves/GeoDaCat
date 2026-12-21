@@ -330,3 +330,41 @@ def test_guests_cannot_send_us_to_a_server_on_the_internet(client: TestClient) -
     guest = TestClient(client.app, base_url=BASE, client=GUEST)
     wanted = {"kind": "files", "folder": "\\\\files.example.com\\x"}
     assert guest.post("/api/repair/trials", json=wanted).status_code == 400
+
+
+def test_words_teach_themes_and_can_be_taken_back(desk: Desk) -> None:
+    roads = desk.item("Roads")
+    assert (roads["theme"], roads["theme_certainty"]) == ("Transport", "stated")
+    details = desk.send("GET", f"datasets/{roads['uid']}")
+    assert {"where": "name", "word": "roads"} in details["theme_why"]["because"]
+
+    # What could others like it be recognised by?
+    what = {"uids": [roads["uid"]]}
+    assert desk.send("POST", "themes/suggestions", uids=what["uids"]) == [
+        {"word": "roads", "among": 1, "everywhere": 1}
+    ]
+    taught = desk.send("POST", "themes/words", words=["Roads"], theme="Evacuation")
+    assert taught["changed"] == 1
+    wait_for(lambda: desk.item("Roads")["theme"] == "Evacuation")
+    assert desk.item("Roads")["theme_certainty"] == "taught"
+    own = desk.send("GET", "themes")["own"]
+    assert own == [{"word": "roads", "shown": "Roads", "theme": "Evacuation"}]
+    assert desk.send("GET", "changes")[0]["what"] == "theme-words"
+    # The same again is no change, and a word that is too short is refused.
+    assert desk.send("POST", "themes/words", words=["roads"], theme="Evacuation")["undo"] is None
+    desk.send("POST", "themes/words", 400, words=["7"], theme="Water")
+
+    # A choice for one dataset counts more than any word.
+    desk.send("POST", "datasets/edit", what=what, edit={"theme": "Boundaries"})
+    assert desk.item("Roads")["theme_certainty"] == "yours"
+    desk.send("POST", "datasets/edit", what=what, edit={"theme": None})
+
+    gone = desk.send("DELETE", "themes/words/roads")
+    wait_for(lambda: desk.item("Roads")["theme"] == "Transport")
+    desk.undo(gone)
+    wait_for(lambda: desk.item("Roads")["theme"] == "Evacuation")
+
+
+def test_a_guest_who_may_not_change_cannot_teach(desk: Desk) -> None:
+    listed = desk.send("GET", "themes")["themes"]
+    assert len(listed) == 20 and all(theme["known"] for theme in listed)

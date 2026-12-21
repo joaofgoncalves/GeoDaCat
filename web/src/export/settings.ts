@@ -77,7 +77,7 @@ export const canBeTransparent = ({ format }: ExportSettings) => format !== "jpeg
 const DRAFT = 900; // pixels, sharp enough for the dialog
 
 /** `title` is the text. It counts only while the title is switched on. */
-export function exportUrl(uid: string, settings: ExportSettings, title = ""): string {
+export function exportUrl(uid: string, settings: ExportSettings, title = "", look = ""): string {
   const query = new URLSearchParams({
     size: String(pixels(settings)),
     format: settings.format,
@@ -89,14 +89,15 @@ export function exportUrl(uid: string, settings: ExportSettings, title = ""): st
     north_arrow: String(settings.northArrow),
     coordinate_system: String(settings.coordinateSystem),
   });
+  if (look) query.set("look", look);
   return `/api/datasets/${uid}/image?${query}`;
 }
 
 /** The same picture at once and small, for the dialog. */
-export function draftUrl(uid: string, settings: ExportSettings, title: string): string {
+export function draftUrl(uid: string, settings: ExportSettings, title: string, look = ""): string {
   const transparent = settings.transparent && canBeTransparent(settings);
   const small = { ...settings, transparent, format: "png", unit: "px", size: DRAFT } as const;
-  return `${exportUrl(uid, { ...small, dpi: 96 }, title)}&draft=true`;
+  return `${exportUrl(uid, { ...small, dpi: 96 }, title, look)}&draft=true`;
 }
 
 const ENDINGS = { png: "png", jpeg: "jpg", webp: "webp", tiff: "tif" };

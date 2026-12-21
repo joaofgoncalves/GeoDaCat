@@ -13,7 +13,7 @@ import { queryOf, type State, useAppState } from "../state/state";
 const OTHERS = 20_000; // how often to look for changes that were made on other computers
 
 /** Everything on the page that may look different after such a change. */
-const AFFECTED = ["search", "map", "dataset", "tags", "projects", "searches", "changes"];
+const AFFECTED = ["search", "map", "dataset", "tags", "projects", "searches", "changes", "themes"];
 
 export const useTags = () =>
   useQuery({
@@ -237,4 +237,30 @@ export const useRemoveSearch = () =>
     ({ id }: { id: number; name: string }) =>
       unwrap(api.DELETE("/api/searches/{number}", { params: { path: { number: id } } })),
     ({ name }) => en.searches.removed(name),
+  );
+
+// ---------- themes ----------
+
+export const useThemes = () =>
+  useQuery({ queryKey: ["themes"], queryFn: () => unwrap(api.GET("/api/themes")) });
+
+/** Words in the names of some datasets, by which others like them could be recognised. */
+export const useWordsOf = (what: Selection, enabled: boolean) =>
+  useQuery({
+    queryKey: ["themes", "words", what],
+    queryFn: () => unwrap(api.POST("/api/themes/suggestions", { body: what })),
+    enabled,
+  });
+
+export const useTeach = () =>
+  useOrganise(
+    (body: { words: string[]; theme: string }) => unwrap(api.POST("/api/themes/words", { body })),
+    ({ words, theme }) => en.themes.taught(words, theme),
+  );
+
+export const useForgetWord = () =>
+  useOrganise(
+    ({ word }: { word: string; shown: string }) =>
+      unwrap(api.DELETE("/api/themes/words/{word}", { params: { path: { word } } })),
+    ({ shown }) => en.themes.forgotten([shown]),
   );

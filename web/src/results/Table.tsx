@@ -16,6 +16,7 @@ import { useAccess, useFolderText } from "../network/access";
 import { dragDatasets } from "../organise/drag";
 import { setHovered, useIsHovered } from "../state/hover";
 import { isMarked, sortOf, useAppState } from "../state/state";
+import { Hint } from "../ui/Hint";
 import { KindIcon } from "../ui/KindIcon";
 import { stored } from "../ui/stored";
 import { useWidth } from "../ui/useWidth";
@@ -120,6 +121,11 @@ export function Table(props: ListProps) {
             ) : (
               t[key]
             )}
+            {key === "theme" && (
+              <Hint label={en.themes.general}>
+                <p>{en.themes.generalText}</p>
+              </Hint>
+            )}
           </span>
         ))}
       </div>
@@ -216,7 +222,7 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       <span>{item.format}</span>
       <span>{content(item)}</span>
       <span title={item.crs_name ?? undefined}>{crsLabel(item)}</span>
-      {isShown("theme") && <span>{item.theme}</span>}
+      {isShown("theme") && <ThemeCell item={item} />}
       {isShown("year") && <span className="right">{item.year}</span>}
       {isShown("acquired") && (
         <span className="right" title={item.acquired ? moment(item.acquired) : undefined}>
@@ -232,5 +238,16 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       <span className="right">{fileSize(item.size)}</span>
       {isShown("modified") && <span className="right">{day(item.modified_at)}</span>}
     </div>
+  );
+}
+
+/** A doubtful guess has a question mark, so that nobody takes it for a fact. */
+function ThemeCell({ item }: { item: Item }) {
+  if (!item.theme) return <span />;
+  if (item.theme_certainty !== "unsure") return <span title={item.theme}>{item.theme}</span>;
+  return (
+    <span className="doubtful" title={en.themes.doubtful(item.theme)}>
+      {item.theme}?
+    </span>
   );
 }

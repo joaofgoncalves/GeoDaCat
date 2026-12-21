@@ -100,6 +100,8 @@ def drawn(made: Picture, crs: str | None) -> dict[str, Any]:
         "partial": made.partial,
         "corners": picture_corners(made.corners, crs) if crs and made.corners else None,
         "outline": shapely.to_wkb(outline, hex=True) if outline is not None else None,
+        "facts": made.facts,
+        "looks": {k: base64.b64encode(data).decode("ascii") for k, data in made.looks.items()},
     }
 
 

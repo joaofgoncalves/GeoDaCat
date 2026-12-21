@@ -50,6 +50,9 @@ class Item(BaseModel):
     position: Literal["located", "doubtful", "missing", "picture", "none"]
     own_place: bool  # a user said where it is
     theme: str | None
+    # yours: a user chose it. taught: recognised by a word of a user. stated: the metadata name
+    # it. The others are guesses.
+    theme_certainty: Literal["yours", "taught", "stated", "likely", "unsure"] | None
     year: int | None
     acquired: str | None  # a date, or a moment in UTC
     mission: str | None
@@ -65,6 +68,20 @@ class Item(BaseModel):
     online: bool
     preview: Literal["none", "waiting", "ready", "failed"]
     preview_version: str | None
+
+
+class Reason(BaseModel):
+    where: Literal["name", "metadata", "folder", "columns", "mission"]
+    word: str
+
+
+class ThemeWhy(BaseModel):
+    """Why a theme was recognised."""
+
+    theme: str
+    certainty: Literal["taught", "stated", "likely", "unsure"]
+    because: list[Reason]
+    other: str | None  # nearly as likely
 
 
 class Sibling(BaseModel):
@@ -137,6 +154,7 @@ class Details(Item):
     drawn_place: bool  # as an area on the map, not as a coordinate system
     scanned_position: str
     scanned_theme: str | None
+    theme_why: ThemeWhy | None  # of the scanned one
     scanned_year: int | None
     own: Edit  # what users said themselves
     projects: list[Membership]
@@ -171,10 +189,20 @@ def get_dataset(uid: UUID, catalogue: OpenCatalogue) -> Details:
     )
 
 
+# Of a point cloud; its facts say which ones it has. Empty for the usual one.
+Look = Literal["", "colours", "heights", "classes", "intensity", "side", "above"]
+
+
 @router.get("/datasets/{uid}/preview", operation_id="getPreview", response_class=FileResponse)
-def get_preview(uid: UUID, crawler: RunningCrawler, large: bool = False) -> FileResponse:
-    """The preview. The large one is drawn when somebody asks for it, which can take a while."""
-    file = crawler.large_preview(str(uid)) if large else jobs.thumb_file(crawler.thumbs, str(uid))
+def get_preview(
+    uid: UUID, crawler: RunningCrawler, large: bool = False, look: Look = ""
+) -> FileResponse:
+    """The preview. A large one, and the other looks of a point cloud, are drawn when somebody
+    asks for them, which can take a while."""
+    if large or look:
+        file = crawler.other_picture(str(uid), look, large)
+    else:
+        file = jobs.thumb_file(crawler.thumbs, str(uid))
     if file is None or not file.is_file():
         raise HTTPException(404, "There is no preview of this dataset yet.")
     # The address carries the version, so a browser may keep the picture for good.
@@ -203,6 +231,7 @@ def export_image(
     north_arrow: bool = False,
     coordinate_system: Annotated[bool, Query(description="its name, below the map")] = False,
     draft: Annotated[bool, Query(description="at once, from the small preview")] = False,
+    look: Look = "",
 ) -> Response:
     """A picture of the dataset as a file, in exactly the size that was asked for.
 
@@ -215,7 +244,7 @@ def export_image(
         north_arrow=north_arrow,
         note=name_of_crs(row) if coordinate_system else "",
     )
-    output = Output(size, format, quality, dpi, transparent, exact=True, layout=layout)
+    output = Output(size, format, quality, dpi, transparent, exact=True, layout=layout, look=look)
     make = crawler.draft_picture if draft else crawler.export_picture
     made = make(str(uid), output)
     if made is None:

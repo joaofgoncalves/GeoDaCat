@@ -26,6 +26,8 @@ $data = Join-Path $WorkFolder 'Catálogo'
 New-Item -ItemType Directory -Force $WorkFolder | Out-Null
 $demo = Join-Path $WorkFolder 'Dados geográficos'
 python "$root\scripts\demo_data.py" $demo
+$clouds = "$demo clouds"
+python "$root\scripts\demo_clouds.py" $clouds
 $env:GEODACAT_DATA_DIR = $data
 $env:GEODACAT_INSTALLER_TEST = '1'
 # What another GIS program might have left in the user's settings. GeoDaCat must ignore it.
@@ -89,6 +91,25 @@ try {
     Assert (-not ($items | Where-Object preview -ne 'ready')) 'every dataset has a preview'
     $picture = Invoke-WebRequest "$url/api/datasets/$($items[0].uid)/preview"
     Assert ($picture.Headers['Content-Type'] -eq 'image/webp' -and $picture.RawContentLength -gt 1000) 'a preview is a picture'
+
+    $roads = $items | Where-Object name -eq 'Roads'
+    $why = (Invoke-RestMethod "$url/api/datasets/$($roads.uid)").theme_why
+    Assert ($roads.theme -eq 'Transport' -and $why.because.Count -ge 1) 'a theme with its reason'
+
+    Step 'Show a point cloud in several looks'
+    $body = @{ path = $clouds } | ConvertTo-Json
+    $second = Invoke-RestMethod "$url/api/sources" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json'
+    foreach ($i in 1..150) {
+        $all = (Invoke-RestMethod "$url/api/search" -Method Post -Body '{}' -ContentType 'application/json').items
+        if ($all.Count -eq 10 -and -not ($all | Where-Object preview -ne 'ready')) { break }
+        Start-Sleep -Milliseconds 200
+    }
+    $survey = $all | Where-Object name -eq 'Survey_2024'
+    $facts = (Invoke-RestMethod "$url/api/datasets/$($survey.uid)").facts
+    Assert ("$($facts.looks)" -eq 'colours heights classes side') "looks of a cloud: $($facts.looks)"
+    $classes = Invoke-WebRequest "$url/api/datasets/$($survey.uid)/preview?look=classes" -TimeoutSec 60
+    Assert ($classes.Headers['Content-Type'] -eq 'image/webp' -and $classes.RawContentLength -gt 5000) 'its classes'
+    Invoke-RestMethod "$url/api/sources/$($second.id)" -Method Delete | Out-Null
 
     Step 'Look into a table and export an image'
     $parcels = $items | Where-Object name -eq 'Parcels'

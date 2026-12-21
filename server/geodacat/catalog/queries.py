@@ -25,6 +25,8 @@ ITEM = """
     a.size, a.modified_at, a.path, s.id AS source_id, s.name AS source_name, s.online,
     coalesce(o.position, d.position) AS position, o.dataset_id IS NOT NULL AS own_place,
     nullif(coalesce(e.theme, d.theme), '') AS theme,
+    CASE WHEN e.theme IS NOT NULL THEN 'yours'
+         ELSE d.theme_why ->> '$.certainty' END AS theme_certainty,
     nullif(coalesce(e.year, d.year), 0) AS year,
     CASE WHEN e.year IS NULL THEN d.acquired END AS acquired, d.mission, d.level, d.tile, d.cloud,
     p.made_at AS preview_version, p.state = 'waiting' AS to_draw,
@@ -64,7 +66,7 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
                    o.ring IS NOT NULL AS drawn_place, d.position AS scanned_position,
                    d.scene, d.acquired_from, d.hints,
                    p.problem AS preview_problem, d.outlined, a.fingerprint,
-                   d.theme AS scanned_theme, d.year AS scanned_year,
+                   d.theme AS scanned_theme, d.theme_why, d.year AS scanned_year,
                    CASE WHEN e.year IS NULL THEN d.year_from END AS year_from
             {FROM} LEFT JOIN preview p ON p.dataset_id = d.id WHERE d.uid = ?""",
         (uid,),
@@ -74,6 +76,7 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
     found = dict(row)
     found["facts"] = json.loads(found["facts"])
     found["scene"] = json.loads(found["scene"]) if found["scene"] else None
+    found["theme_why"] = json.loads(found["theme_why"]) if found["theme_why"] else None
     found["hints"] = [name for bit, name in hints.NAMES.items() if found["hints"] & bit]
     if found["kind"] == "project":
         found["facts"]["layers"] = uses.layers(db, found["facts"])

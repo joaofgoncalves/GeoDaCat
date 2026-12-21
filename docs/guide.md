@@ -163,7 +163,7 @@ Type in the box at the top, or press `Ctrl+K`. GeoDaCat looks at names, folders,
 
 Type the name of a town and choose it from the list to search around it.
 
-**Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Theme and year are guesses from names and metadata; you can correct them.
+**Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Theme and year are mostly guesses; [Themes](#themes) says how they are found and how to correct them.
 
 ## Satellite images
 
@@ -233,6 +233,32 @@ Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the 
 - **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link.
 
 Every change can be undone: right away, or later under **⋮ → Recent changes**.
+
+
+## Themes
+
+Most themes are guesses. GeoDaCat looks for words in names, metadata, attributes and folders, and compares what they say. The mark beside the theme in the details tells how sure it is and why:
+
+- **?** in a circle: a guess, from a clear word. Please check it before you rely on it.
+- **!** in a triangle: an uncertain guess. Two themes are nearly as likely, or only the folder or a few attributes speak for it. Lists show such a theme with a question mark.
+- **i** in a circle: the metadata name the theme, or somebody taught GeoDaCat the word.
+- **Not recognised:** nothing says clearly what it is about. Words with several meanings, such as "network" or "limits", never decide alone.
+
+**To correct one dataset**, or several that you ticked, choose **Edit** and another theme. Below the theme, GeoDaCat offers words from the name. Tick one, and others with this word get the same theme from now on.
+
+**To teach your own words**, choose **Themes and words** below the theme filter. Add what is usual in your field, your organisation or your language, for example the name of a monitoring network. A theme can also be new. Leave the theme empty to tell GeoDaCat that a word means nothing. The dialog also lists the words that GeoDaCat knows by itself. Every change can be undone.
+
+## Point clouds
+
+The preview shows the whole file. Buttons below it change what you see, as far as the data has it:
+
+- **Colours** as recorded, made a little brighter when they are dark.
+- **Heights** from low to high, with the values below the picture.
+- **Classes** such as ground, vegetation and buildings. The list in the properties shows the colour of each.
+- **Intensity**, how strongly the surface reflected the laser. It shows road markings and materials.
+- **Side** or **Above**, the other view.
+
+The first change takes a few seconds, because the file is read again. Landscapes are shown from above, buildings and rooms from the side. A room is shown without its ceiling. Empty places are places without points, such as water. Only when a file is so large that a part of it was read are small gaps filled in, and a note says so. **Export** and the large picture use the look you chose.
 
 ## Exporting
 

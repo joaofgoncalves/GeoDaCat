@@ -44,6 +44,8 @@ class Drawing:
     corners: list[list[float]] | None = None
     outline: BaseGeometry | None = None
     problem: str | None = None
+    facts: dict[str, Any] = field(default_factory=dict)  # better than those of the first look
+    looks: dict[str, bytes] = field(default_factory=dict)
 
 
 class ReaderProcess:
@@ -102,6 +104,8 @@ class ReaderProcess:
             corners=result.get("corners"),
             outline=shapely.from_wkb(outline) if outline else None,
             problem=result.get("problem"),
+            facts=result.get("facts") or {},
+            looks={k: base64.b64decode(v) for k, v in (result.get("looks") or {}).items()},
         )
 
     def ask(self, task: dict[str, Any]) -> dict[str, Any]:

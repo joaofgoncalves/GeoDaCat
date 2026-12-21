@@ -4,6 +4,7 @@ import json
 import logging
 import time
 from contextlib import suppress
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread, Timer
@@ -75,6 +76,7 @@ class Crawler:
             scan.close_interrupted_runs(db)
             if jobs.retry_after_update(db):
                 self.to_list += scan.sources_with_scenes(db)
+            jobs.renew_clouds(db)
             indexing.prepare(db)
         for thread in self.threads:
             thread.start()
@@ -104,21 +106,34 @@ class Crawler:
     def is_busy(self) -> bool:
         return self.listing is not None or bool(self.to_list) or self.working > 0
 
-    def large_preview(self, uid: str) -> Path | None:
-        """Draws a large picture now, unless there is one. One at a time, beside the scan."""
-        file = jobs.large_file(self.thumbs, uid)
+    def other_picture(self, uid: str, look: str, large: bool) -> Path | None:
+        """Another look of a dataset, or a large picture. Drawn now, unless there is one.
+        One at a time, beside the scan."""
+        file = (jobs.large_file if large else jobs.look_file)(self.thumbs, uid, look)
         with self.drawing:
             if file.is_file():
                 return file
             job = jobs.find_drawing(self.catalogue, uid)
             if job is None or self.stopping.is_set():
                 return None
-            made = self._draw(job, LARGE)
+            made = self._draw(job, replace(LARGE if large else Output(), look=look))
             if not made.image:
                 return None
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(made.image)
-            return file
+        if look and not large:
+            # Whoever looks at one of them will soon want another, and the points are ready now.
+            Thread(target=self._draw_looks, args=(job,), name="looks", daemon=True).start()
+        return file
+
+    def _draw_looks(self, job: jobs.DrawJob) -> None:
+        with self.drawing:
+            if self.stopping.is_set():
+                return
+            for look, image in self._draw(job, Output(look="*")).looks.items():
+                file = jobs.look_file(self.thumbs, job.uid, look)
+                if not file.is_file():
+                    file.write_bytes(image)
 
     def _draw(self, job: jobs.DrawJob, output: Output) -> Drawing:
         return self.viewer.reader(job.root).draw(
@@ -136,7 +151,9 @@ class Crawler:
     def draft_picture(self, uid: str, output: Output) -> Drawing | None:
         """Nearly the same, made at once from the small preview. Does not open the file."""
         job = jobs.find_drawing(self.catalogue, uid)
-        file = jobs.thumb_file(self.thumbs, uid)
+        file = jobs.look_file(self.thumbs, uid, output.look)
+        if output.look and not file.is_file():
+            self.other_picture(uid, output.look, large=False)
         if job is None or not file.is_file():
             return None
         with self.catalogue.read() as db:
@@ -144,6 +161,8 @@ class Crawler:
                 "SELECT corners FROM preview WHERE dataset_id = ?", (job.dataset_id,)
             ).fetchone()
         corners = json.loads(row["corners"]) if row and row["corners"] else None
+        if output.look in ("side", "above"):
+            corners = None  # they belong to the ordinary view
         needs_place = output.layout and (output.layout.scale_bar or output.layout.north_arrow)
         if needs_place and job.crs and not corners:
             return self.export_picture(uid, output)  # too large for a flat map, so look again

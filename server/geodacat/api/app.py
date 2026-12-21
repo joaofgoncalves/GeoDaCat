@@ -28,6 +28,7 @@ from geodacat.api import (
     sources,
     stac,
     table,
+    themes,
     updates,
     views,
 )
@@ -115,7 +116,7 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
 
     for part in (
         sources, search, organise, datasets, table, lists, browse, network, repair, backups,
-        updates, views, orders, stac, areas, maps,
+        updates, views, orders, stac, areas, maps, themes,
     ):  # fmt: skip
         app.include_router(part.router)
 

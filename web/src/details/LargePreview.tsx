@@ -7,9 +7,17 @@ import { Dialog } from "../ui/Dialog";
 const t = en.details;
 
 /** The small preview appears at once; the large one replaces it when it is drawn. */
-export function LargePreview({ dataset, onClose }: { dataset: Details; onClose: () => void }) {
+export function LargePreview({
+  dataset,
+  look = "",
+  onClose,
+}: {
+  dataset: Details;
+  look?: string;
+  onClose: () => void;
+}) {
   const [state, setState] = useState<"drawing" | "ready" | "failed">("drawing");
-  const small = previewUrl(dataset);
+  const small = previewUrl(dataset) + (look && `&look=${look}`);
   return (
     <Dialog title={dataset.name} open onClose={onClose} full>
       <div className="large-preview" aria-busy={state === "drawing"}>

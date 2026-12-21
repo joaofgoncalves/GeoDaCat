@@ -91,6 +91,12 @@ def save_drawing(db: sqlite3.Connection, dataset_id: int, signature: str, drawin
             dataset_id,
         ),
     )
+    if drawing.facts:
+        # Drawing reads all of a point cloud, the first look only a little of it.
+        db.execute(
+            "UPDATE dataset SET facts = json_patch(facts, ?) WHERE id = ?",
+            (json.dumps(drawing.facts, ensure_ascii=False), dataset_id),
+        )
     if drawing.outline is not None and not drawing.outline.is_empty:
         footprints.store(db, dataset_id, drawing.outline)
         db.execute("UPDATE dataset SET outlined = 1 WHERE id = ?", (dataset_id,))
