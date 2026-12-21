@@ -150,18 +150,24 @@ function PageSettings({
   const { width, height, margin } = doc.page;
   const name = sizeName(width, height);
   const lying = isLandscape(doc);
+  const [custom, setCustom] = useState(false);
+  const [enlarge, setEnlarge] = useState(false);
   return (
     <div className="settings-fields">
       <Field label={t.size}>
         {(id) => (
           <select
             id={id}
-            value={name ?? ""}
+            value={custom ? "" : (name ?? "")}
             onChange={(event) => {
               const size = SIZES.find((one) => one.name === event.target.value);
+              setCustom(!size);
               if (!size) return;
-              const [w, h] = lying ? [size.height, size.width] : [size.width, size.height];
-              onChange(resize(doc, w, h));
+              const [w, h] =
+                lying && size.width < size.height
+                  ? [size.height, size.width]
+                  : [size.width, size.height];
+              onChange(resize(doc, w, h, enlarge));
             }}
           >
             {SIZES.map((size) => (
@@ -187,21 +193,29 @@ function PageSettings({
           </button>
         ))}
       </fieldset>
-      {name === null && (
+      <button
+        type="button"
+        className="toggle"
+        aria-pressed={enlarge}
+        onClick={() => setEnlarge(!enlarge)}
+      >
+        {t.enlarge}
+      </button>
+      {(custom || name === null) && (
         <>
           <NumberField
             label={t.width}
             value={width}
             min={10}
             max={2000}
-            onChange={(value) => onChange(resize(doc, value, height))}
+            onChange={(value) => onChange(resize(doc, value, height, enlarge))}
           />
           <NumberField
             label={t.height}
             value={height}
             min={10}
             max={2000}
-            onChange={(value) => onChange(resize(doc, width, value))}
+            onChange={(value) => onChange(resize(doc, width, value, enlarge))}
           />
         </>
       )}
@@ -209,8 +223,8 @@ function PageSettings({
         label={t.margin}
         value={margin}
         min={0}
-        max={Math.min(width, height) / 2 - 1}
-        onChange={(value) => onChange({ ...doc, page: { ...doc.page, margin: value } })}
+        max={Math.min(200, Math.min(width, height) / 2 - 1)}
+        onChange={(value) => onChange(resize(doc, width, height, false, value))}
       />
       <Field label={t.font}>
         {(id) => (

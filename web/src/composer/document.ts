@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { en } from "../i18n/en";
 
 /** The server always sends every field, so none is missing here (ADR 15). */
 type Whole<T> = T extends object ? { [K in keyof T]-?: Whole<T[K]> } : T;
@@ -22,6 +23,13 @@ export const SIZES = [
   { name: "A0", width: 841, height: 1189 },
   { name: "Letter", width: 215.9, height: 279.4 },
   { name: "Tabloid", width: 279.4, height: 431.8 },
+  { name: "16:9", width: 320, height: 180 },
+  { name: en.composer.square, width: 210, height: 210 },
+  ...[85, 120, 175].map((width) => ({
+    name: `${en.composer.figure} ${width}`,
+    width,
+    height: Math.round((width * 7) / 10),
+  })),
 ] as const;
 
 export const ANCHORS: Anchor[] = [
@@ -50,23 +58,66 @@ export function sizeName(width: number, height: number): string | null {
 
 export const isLandscape = (doc: MapDocument) => doc.page.width > doc.page.height;
 
-/** A new page size. Maps grow and shrink with the room inside the margins; everything else keeps
- *  its size and its distance to its corner. */
-export function resize(doc: MapDocument, width: number, height: number): MapDocument {
-  const grow = width - doc.page.width;
-  const higher = height - doc.page.height;
-  return {
-    ...doc,
-    page: { ...doc.page, width, height },
-    frames: doc.frames.map((frame) => ({
-      ...frame,
-      box: {
-        ...frame.box,
-        width: Math.max(20, frame.box.width + grow),
-        height: Math.max(20, frame.box.height + higher),
-      },
-    })),
+/** Stretch the maps while keeping the fixed spaces above, beside and between them. */
+export function resize(
+  doc: MapDocument,
+  width: number,
+  height: number,
+  enlarge = false,
+  requestedMargin?: number,
+): MapDocument {
+  const factor = enlarge ? Math.min(width / doc.page.width, height / doc.page.height) : 1;
+  const margin = Math.min(
+    requestedMargin ?? doc.page.margin * factor,
+    200,
+    Math.min(width, height) / 2 - 1,
+  );
+  const innerW = width - 2 * margin,
+    innerH = height - 2 * margin;
+  const grow = innerW - (doc.page.width - 2 * doc.page.margin) * factor;
+  const higher = innerH - (doc.page.height - 2 * doc.page.margin) * factor;
+  const result = structuredClone(doc);
+  result.page = { ...doc.page, width, height, margin };
+  const columns = result.frames.length > 1 ? 2 : 1,
+    rows = result.frames.length > 2 ? 2 : 1;
+  const scaled = new Set<VectorStyle["line"]>();
+  const line = (value: VectorStyle["line"] | null) => {
+    if (value && !scaled.has(value)) {
+      scaled.add(value);
+      value.width = Math.min(20, value.width * factor);
+      value.casing_width = Math.min(20, value.casing_width * factor);
+    }
   };
+  for (const frame of result.frames) {
+    const box = frame.box;
+    box.width = Math.min(innerW, Math.max(1, box.width * factor + grow / columns));
+    box.height = Math.min(innerH, Math.max(1, box.height * factor + higher / rows));
+    box.dx = Math.max(0, Math.min(innerW - box.width, box.dx * factor));
+    box.dy = Math.max(0, Math.min(innerH - box.height, box.dy * factor));
+    line(frame.border);
+  }
+  if (enlarge) {
+    const font = (size: number) => Math.max(2, Math.min(300, size * factor));
+    for (const item of result.elements) {
+      if ("size" in item) item.size = font(item.size);
+      const box = item.box;
+      box.dx = Math.max(-2000, Math.min(2000, box.dx * factor));
+      box.dy = Math.max(-2000, Math.min(2000, box.dy * factor));
+      if (box.width) box.width = Math.min(innerW, box.width * factor);
+      if (box.height) box.height = Math.min(innerH, box.height * factor);
+    }
+    for (const layer of result.layers) {
+      if (layer.kind === "vector") {
+        const { point, area, labels } = layer.style;
+        point.size = Math.min(20, point.size * factor);
+        line(point.outline);
+        line(area.outline);
+        line(layer.style.line);
+        if (labels) labels.size = font(labels.size);
+      } else if (layer.kind === "footprints") line(layer.style.outline);
+    }
+  }
+  return result;
 }
 
 export function turn(doc: MapDocument): MapDocument {

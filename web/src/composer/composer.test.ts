@@ -104,6 +104,18 @@ describe("undo", () => {
 });
 
 describe("the page", () => {
+  it("uses publication widths, respects margins and optionally scales type and lines", () => {
+    expect(sizeName(175, 123)).toContain("175");
+    expect(sizeName(180, 320)).toBe("16:9");
+    expect(sizeName(210, 210)).toBe("Square");
+    const bigger = resize(addElement(doc, "title"), 594, 420, true);
+    expect(bigger.frames[0]?.box.width).toBe(554);
+    expect(bigger.frames[0]?.border?.width).toBeCloseTo(0.8);
+    expect(bigger.elements[1]).toMatchObject({ size: 32 });
+    expect(doc.frames[0]?.border?.width).toBe(0.4);
+    expect(resize(doc, 10, 10).page.margin).toBe(4);
+    expect(resize(doc, 297, 210, false, 15).frames[0]?.box.width).toBe(267);
+  });
   it("knows the names of sizes, whichever way it lies", () => {
     expect(sizeName(297, 210)).toBe("A4");
     expect(sizeName(841, 1189)).toBe("A0");

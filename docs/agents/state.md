@@ -8,7 +8,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 - **Done:** M0 to M16, version 0.16.0. The [map composer](map-composer.md) now supports raster and vector styles, automatic first looks, labels and editable legends. Maps saved by 0.15 still open.
 - **Checked:** All 12 checks passed. Built `dist\GeoDaCat-0.16.0-setup.exe` and tested an isolated copy. The maintainer has yet to try the composer. See the [M16 handover](../plan/M16.md#handover-notes) for the visual checks and sampling limits.
-- **Next:** M17, [The page](../plan/M17.md). Start `milestone/M17` at M16 and raise the version to 0.17.0 first.
+- **Next:** M17-02 on `milestone/M17` (0.17.0). Page sizing complete. Next add the six templates.
 
 ## How the maintainer likes to work
 
