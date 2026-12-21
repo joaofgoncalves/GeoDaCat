@@ -42,15 +42,16 @@ class Prepared:
     file: Path | None = None  # None: nothing of it lies in the frame
     partial: bool = False  # a draft that leaves out some shapes
     problem: str | None = None
+    part: tuple[float, float, float, float] | None = None  # of the map, when not all of it
 
 
 class Layers:
     def __init__(
         self, catalogue: Catalogue, command: tuple[str, ...] = READER, limit: float = LIMIT,
-        budget: int = BUDGET,
+        budget: int = BUDGET, readers: int = READERS,
     ) -> None:  # fmt: skip
         self.catalogue, self.budget = catalogue, budget
-        self.workers = [jobs.Worker(catalogue, None, command, limit) for _ in range(READERS)]
+        self.workers = [jobs.Worker(catalogue, None, command, limit) for _ in range(readers)]
         self.free: Queue[jobs.Worker] = Queue()
         for worker in self.workers:
             self.free.put(worker)
@@ -104,7 +105,8 @@ class Layers:
         if answer["status"] != "read":
             out.unlink(missing_ok=True)
             return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
-        found = Prepared(kind, None if answer.get("empty") else out, answer.get("partial", False))
+        found = Prepared(kind, None if answer.get("empty") else out, answer.get("partial", False),
+                         part=order.part)  # fmt: skip
         self.keep(key, found)
         return found
 

@@ -1370,6 +1370,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Map
+         * @description Begins to write the file of a saved map. The answer has the number to follow it with.
+         *     Others on the network may export too: the file shows only what the map shows.
+         */
+        post: operations["exportMap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/exports/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["getExport"];
+        put?: never;
+        post?: never;
+        /** Cancel Export */
+        delete: operations["cancelExport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/maps/exports/{uid}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fetch Export */
+        get: operations["fetchExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps": {
         parameters: {
             query?: never;
@@ -2044,6 +2100,57 @@ export interface components {
         EditChange: {
             what: components["schemas"]["Selection"];
             edit: components["schemas"]["Edit"];
+        };
+        /** ExportProblem */
+        ExportProblem: {
+            /** Layer */
+            layer: string;
+            /** Problem */
+            problem: string;
+        };
+        /** ExportRequest */
+        ExportRequest: {
+            /**
+             * Map
+             * Format: uuid
+             */
+            map: string;
+            /**
+             * @default {
+             *       "format": "pdf",
+             *       "dpi": 300,
+             *       "transparent": false,
+             *       "title": "",
+             *       "author": ""
+             *     }
+             */
+            wishes?: components["schemas"]["geodacat__composer__export__Wishes"];
+        };
+        /** ExportState */
+        ExportState: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "ready" | "failed" | "cancelled";
+            /** Total */
+            total: number;
+            /** Done */
+            done: number;
+            /** Problem */
+            problem: string | null;
+            /** Problems */
+            problems: components["schemas"]["ExportProblem"][];
+            /** Dpi */
+            dpi: number;
+            /** File */
+            file: string | null;
+            /** Size */
+            size: number | null;
         };
         /** FacetValue */
         FacetValue: {
@@ -2922,7 +3029,7 @@ export interface components {
              *       "vector": "gpkg"
              *     }
              */
-            wishes?: components["schemas"]["Wishes"];
+            wishes?: components["schemas"]["geodacat__export__orders__Wishes"];
             /** Clip */
             clip?: (components["schemas"]["BoxArea"] | components["schemas"]["PolygonArea"] | components["schemas"]["CircleArea"] | components["schemas"]["DatasetArea"]) | null;
         };
@@ -4151,11 +4258,40 @@ export interface components {
             /** Asset */
             asset?: string | null;
         };
+        /** Wishes */
+        geodacat__composer__export__Wishes: {
+            /**
+             * Format
+             * @default pdf
+             * @enum {string}
+             */
+            format?: "png" | "pdf";
+            /**
+             * Dpi
+             * @default 300
+             */
+            dpi?: number;
+            /**
+             * Transparent
+             * @default false
+             */
+            transparent?: boolean;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Author
+             * @default
+             */
+            author?: string;
+        };
         /**
          * Wishes
          * @description How the data should come out.
          */
-        Wishes: {
+        geodacat__export__orders__Wishes: {
             /**
              * Raster
              * @default tif
@@ -6738,6 +6874,128 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Fitted"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetchExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

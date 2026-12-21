@@ -1,0 +1,286 @@
+"""Exports maps as files: PNG in strips, PDF with sharp lines and texts. One after the other,
+in the background, with progress and a way to stop."""
+
+import logging
+import math
+import os
+import shutil
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, StringConstraints
+
+from geodacat.catalog.database import Catalogue
+from geodacat.composer import draw, pages, store
+from geodacat.composer.frames import Frame
+from geodacat.composer.model import FootprintLayer, Layer, MapDocument, MapFrame, RasterLayer
+from geodacat.composer.prepare import Order
+from geodacat.composer.service import Layers, Prepared
+from geodacat.crawl.protection import temporary_folder
+from geodacat.crawl.readers import READER
+from geodacat.errors import NotThere, Refused
+from geodacat.export.orders import safe
+from geodacat.ids import new_uid
+
+log = logging.getLogger(__name__)
+LIMIT = 3600.0  # seconds for one layer
+KEEP = 3600.0  # seconds that a finished file waits to be fetched
+FOLDER = "exports-"  # and the number of the process, because two GeoDaCats may run
+OLD = 86_400.0  # seconds after which the folder of another process is taken for left behind
+PDF_PIXELS = 100_000_000  # of all pictures in a PDF; more makes files that readers choke on
+PART = 20_000_000  # pixels of one picture in a PDF
+SPARE = 1_000_000_000  # bytes that stay free on the drive
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
+class Wishes(BaseModel):
+    format: Literal["png", "pdf"] = "pdf"
+    # PNG: the resolution of the file. PDF: of its pictures; lines and texts are always sharp.
+    dpi: Annotated[int, Field(ge=50, le=1200)] = 300
+    transparent: bool = False  # PNG only, and only where the page has no colour of its own
+    title: Text = ""  # into the properties of the file, when given
+    author: Text = ""
+
+
+@dataclass
+class Progress:
+    uid: str
+    name: str  # of the map
+    total: int = 1
+    done: int = 0
+    state: Literal["running", "ready", "failed", "cancelled"] = "running"
+    problem: str | None = None
+    problems: list[tuple[str, str]] = field(default_factory=list)  # layer and why
+    file: Path | None = None
+    dpi: float = 0  # of the pictures, which may be less than wished on very large pages
+    finished: float = 0.0
+
+
+class Cancelled(Exception):
+    pass
+
+
+class Exports:
+    def __init__(
+        self, catalogue: Catalogue, command: tuple[str, ...] = READER, limit: float = LIMIT
+    ) -> None:
+        self.catalogue, self.command, self.limit = catalogue, command, limit
+        self.known: dict[str, Progress] = {}
+        self.lock = threading.Lock()
+        self.working = threading.Lock()  # one after the other
+        self.layers: Layers | None = None  # of the export that runs
+        self.home = temporary_folder() / f"{FOLDER}{os.getpid()}"
+        for left in temporary_folder().glob(f"{FOLDER}*"):
+            if left != self.home and time.time() - left.stat().st_mtime > OLD:
+                shutil.rmtree(left, ignore_errors=True)
+
+    def begin(self, uid: str, wishes: Wishes) -> Progress:
+        with self.catalogue.read() as db:
+            row = store.find(db, uid)
+        self.forget_old()
+        progress = Progress(new_uid(), row["name"])
+        self.known[progress.uid] = progress
+        threading.Thread(
+            target=self._run, args=(progress, uid, wishes), name="exports", daemon=True
+        ).start()
+        return progress
+
+    def get(self, uid: str) -> Progress:
+        if uid not in self.known:
+            raise NotThere("This export is no longer there. Please make it again.")
+        return self.known[uid]
+
+    def cancel(self, uid: str) -> None:
+        progress = self.get(uid)
+        with self.lock:
+            if progress.state == "running":
+                progress.state = "cancelled"
+                if self.layers:
+                    self.layers.stop()
+            else:
+                self.drop(progress)
+
+    def stop(self) -> None:
+        for progress in self.known.values():
+            if progress.state == "running":
+                progress.state = "cancelled"
+        if self.layers:
+            self.layers.stop()
+        shutil.rmtree(self.home, ignore_errors=True)
+
+    def forget_old(self) -> None:
+        now = time.monotonic()
+        for progress in list(self.known.values()):
+            if progress.state != "running" and now - progress.finished > KEEP:
+                self.drop(progress)
+
+    def drop(self, progress: Progress) -> None:
+        self.known.pop(progress.uid, None)
+        shutil.rmtree(self.home / progress.uid, ignore_errors=True)
+
+    # ---------- the work ----------
+
+    def _run(self, progress: Progress, uid: str, wishes: Wishes) -> None:
+        folder = self.home / progress.uid
+        try:
+            with self.working:
+                if progress.state != "running":
+                    return
+                folder.mkdir(parents=True, exist_ok=True)
+                if shutil.disk_usage(folder).free < SPARE:
+                    raise Refused("The drive with the temporary files is nearly full.")
+                with self.catalogue.read() as db:
+                    opened = store.opened(db, uid)
+                    systems = store.systems(db, opened.document)
+                layers = Layers(self.catalogue, self.command, self.limit, readers=1)
+                with self.lock:
+                    self.layers = layers
+                try:
+                    out = folder / f"{safe(opened.name)}.{wishes.format}"
+                    write(progress, opened.document, systems, wishes, layers, out)
+                finally:
+                    with self.lock:
+                        self.layers = None
+                    layers.stop()
+            if progress.state == "running":
+                progress.file = out
+                progress.state = "ready"
+        except Cancelled:
+            pass
+        except Exception as error:
+            if progress.state == "running":
+                if not isinstance(error, Refused):
+                    log.exception("Exporting a map failed")
+                progress.state = "failed"
+                progress.problem = str(error) if isinstance(error, Refused) else (
+                    "The map could not be exported. The log says why.")  # fmt: skip
+        finally:
+            progress.finished = time.monotonic()
+            timer = threading.Timer(KEEP + 1, self.forget_old)
+            timer.daemon = True
+            timer.start()
+            if progress.state != "ready":
+                shutil.rmtree(folder, ignore_errors=True)
+
+
+def write(
+    progress: Progress, document: MapDocument, systems: list[str], wishes: Wishes,
+    layers: Layers, out: Path,
+) -> None:  # fmt: skip
+    found = pages.layout(document, systems)
+    width, height = document.page.width, document.page.height
+    shown = [layer for layer in document.layers if layer.visible]
+    rasters = [layer for layer in shown if isinstance(layer, RasterLayer)]
+    others = [layer for layer in shown if not isinstance(layer, RasterLayer)]
+    columns, rows = draw.size_in_pixels(width, height, wishes.dpi) if wishes.format == "png" else (
+        0, 0)  # fmt: skip
+    strips = math.ceil(rows / draw.ROWS) if wishes.format == "png" else 1
+    progress.total = len(document.frames) * (len(others) + len(rasters) * strips) + strips
+
+    def step() -> None:
+        if progress.state != "running":
+            raise Cancelled
+        progress.done += 1
+
+    def ready(layer: Layer, made: Prepared) -> Prepared:
+        if made.problem and all(name != (layer.name or layer.id) for name, _ in progress.problems):
+            progress.problems.append((layer.name or layer.id, made.problem))
+        return made
+
+    whole: dict[str, list[tuple[Layer, Prepared]]] = {}
+    for map_frame in document.frames:
+        frame = found.frames[map_frame.id]
+        whole[map_frame.id] = []
+        for layer in others:
+            whole[map_frame.id].append((layer, ready(layer, prepared(layers, layer, Order(
+                frame, wishes.dpi, draft=False)))))  # fmt: skip
+            step()
+
+    def with_rasters(parts: Callable[[MapFrame, Frame], list[tuple[float, float, float, float]]],
+                     dpi: float) -> dict[str, list[tuple[Layer, Prepared]]]:  # fmt: skip
+        """Every layer of every map, in their order, with rasters in the parts given."""
+        found_now: dict[str, list[tuple[Layer, Prepared]]] = {}
+        for map_frame in document.frames:
+            frame = found.frames[map_frame.id]
+            mine = {layer.id: made for layer, made in whole[map_frame.id]}
+            listed: list[tuple[Layer, Prepared]] = []
+            boxes = parts(map_frame, frame)
+            for layer in shown:
+                if not isinstance(layer, RasterLayer):
+                    listed.append((layer, mine[layer.id]))
+                    continue
+                for box in boxes:
+                    order = Order(frame, dpi, part=box, draft=False)
+                    listed.append((layer, ready(layer, layers.prepare(str(layer.dataset), order))))
+                step()
+            found_now[map_frame.id] = listed
+        return found_now
+
+    def background(sheet: draw.Sheet) -> None:
+        if document.page.background:
+            sheet.fill((0, 0, width, height), document.page.background)
+
+    if wishes.format == "pdf":
+        dpi = min(float(wishes.dpi), picture_dpi(document))
+        progress.dpi = dpi
+        ready_all = with_rasters(lambda map_frame, frame: pdf_parts(frame, dpi), dpi)
+
+        def page(sheet: draw.Sheet) -> None:
+            background(sheet)
+            pages.draw_page(sheet, document, found, ready_all)
+
+        with out.open("wb") as file:
+            draw.pdf_into(file, page, width, height, wishes.title, wishes.author)
+        step()
+        return
+
+    progress.dpi = wishes.dpi
+    placed = found.placed
+
+    def make(top: float, bottom: float) -> draw.Page:
+        def strip(map_frame: MapFrame, frame: Frame) -> list[tuple[float, float, float, float]]:
+            where = placed[map_frame.id]
+            first, last = max(top, where.y), min(bottom, where.y + where.height)
+            if last <= first:
+                return []
+            return [(0.0, first - where.y, frame.width, last - first)]
+
+        ready_now = with_rasters(strip, wishes.dpi)
+
+        def page(sheet: draw.Sheet) -> None:
+            pages.draw_page(sheet, document, found, ready_now)
+
+        step()
+        return page
+
+    paper = None if wishes.transparent else (document.page.background or "#ffffff")
+    pieces = draw.strips_by(make, width, height, wishes.dpi, background=paper)
+    texts = {"Title": wishes.title, "Author": wishes.author, "Software": "GeoDaCat"}
+    with out.open("wb") as file:
+        draw.write_png(file, pieces, columns, rows, wishes.dpi, paper is None, texts)
+
+
+def prepared(layers: Layers, layer: Layer, order: Order) -> Prepared:
+    if isinstance(layer, FootprintLayer):
+        return layers.footprints([str(uid) for uid in layer.datasets], order)
+    return layers.prepare(str(layer.dataset), order)
+
+
+def picture_dpi(document: MapDocument) -> float:
+    """At most `PDF_PIXELS` for all maps together; A0 at 300 dpi would be 139 million."""
+    area = sum(one.box.width * one.box.height for one in document.frames) / draw.INCH**2
+    return math.sqrt(PDF_PIXELS / area) if area else 300.0
+
+
+def pdf_parts(frame: Frame, dpi: float) -> list[tuple[float, float, float, float]]:
+    """Bands of the map, each a picture of at most `PART` pixels."""
+    columns = frame.width / draw.INCH * dpi
+    rows = frame.height / draw.INCH * dpi
+    count = max(1, math.ceil(columns * rows / PART))
+    band = frame.height / count
+    return [(0.0, i * band, frame.width, band) for i in range(count)]

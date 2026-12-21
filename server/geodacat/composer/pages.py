@@ -96,7 +96,7 @@ def draw_frame(
             if not layer.visible or prepared.file is None:
                 continue
             with sheet.layer(layer.opacity, layer.blend):
-                draw_layer(sheet, layer, prepared.file, box)
+                draw_layer(sheet, layer, prepared.file, prepared.part or box)
     if map_frame.border:
         width = map_frame.border.width
         inside = (width / 2, width / 2, frame.width - width, frame.height - width)

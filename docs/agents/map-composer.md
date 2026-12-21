@@ -122,6 +122,7 @@ Lengths on the page are millimetres, sizes of text are points, colours are `#rrg
 | `/api/maps/draw/page` | the document | where every map and element lies, and an SVG of each element |
 | `/api/maps/draw/frame` | the document, a map, its width in pixels, a channel and number | the map as WebP, its system and name, scale, north, problems by layer, layers shown in part |
 | `/api/maps/fit` | the document, a map, some layers | centre and round scale that show them all |
+| `/api/maps/export` | a saved map, format, resolution, title, author | the number of the export; then `GET /api/maps/exports/UID` and `.../file` |
 
 The composer window lays the SVGs and the picture of each map over the page at the places given; it draws nothing itself.
 

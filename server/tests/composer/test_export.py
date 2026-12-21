@@ -1,0 +1,172 @@
+"""Maps as files: exact sizes, large pages in strips, and stopping."""
+
+import io
+import re
+import sys
+import time
+import zlib
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import fixtures
+import numpy as np
+import pytest
+from api_helpers import BASE, GUEST, HOST, wait_for, wait_until_idle
+from fastapi.testclient import TestClient
+from PIL import Image
+from pyproj import Transformer
+
+from geodacat.api.app import create_app
+from geodacat.composer import draw, export
+from geodacat.composer.export import Exports, Wishes
+from geodacat.composer.frames import Frame
+from geodacat.config import Settings
+
+TROUBLED = (sys.executable, str(Path(__file__).parents[1] / "crawl/troubled_reader.py"))
+CENTRE = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
+    fixtures.LISBON[0] + 500, fixtures.LISBON[1] - 250
+)
+
+
+def test_a_png_is_written_in_pieces() -> None:
+    pieces = [np.full((3, 4, 4), (10, 20, 30, 255), np.uint8),
+              np.full((2, 4, 4), (40, 50, 60, 128), np.uint8)]  # fmt: skip
+    out = io.BytesIO()
+    draw.write_png(out, pieces, 4, 5, 300, alpha=True, texts={"Title": "Mapa ã", "Author": ""})
+    image = Image.open(io.BytesIO(out.getvalue()))
+    assert (image.size, image.mode) == ((4, 5), "RGBA")
+    assert image.info["dpi"] == pytest.approx((300, 300), abs=0.1)
+    assert image.info["Title"] == "Mapa ã" and "Author" not in image.info
+    assert np.asarray(image)[4, 0].tolist() == [40, 50, 60, 128]
+    plain = io.BytesIO()
+    draw.write_png(plain, pieces[:1], 4, 3, 96)
+    assert Image.open(io.BytesIO(plain.getvalue())).mode == "RGB"
+
+
+def test_large_pages_get_pictures_of_lower_resolution_in_bands() -> None:
+    a0 = {"frames": [{"id": "m", "box": {"width": 800, "height": 1150}, "centre": [0, 0],
+                      "scale": 1e6}]}  # fmt: skip
+    from geodacat.composer.model import MapDocument
+
+    dpi = export.picture_dpi(MapDocument.model_validate(a0))
+    assert 200 < dpi < 300
+    parts = export.pdf_parts(Frame("EPSG:3763", (-8.4, 41.5), 1e6, 800, 1150), dpi)
+    assert sum(part[3] for part in parts) == pytest.approx(1150)
+    for _, _, width, height in parts:
+        assert width / 25.4 * dpi * height / 25.4 * dpi <= export.PART
+
+
+# ---------- through the server ----------
+
+
+class Desk:
+    def __init__(self, client: TestClient, uids: dict[str, str]) -> None:
+        self.client, self.uids = client, uids
+
+    def send(self, method: str, address: str, status: int = 200, body: Any = None) -> Any:
+        answer = self.client.request(method, f"/api/{address}", json=body)
+        assert answer.status_code == status, answer.text
+        return answer.json() if answer.content else None
+
+    def map_of(self, *names: str, height: float = 148) -> str:
+        layers = [{"id": f"l{i}", "kind": "raster", "dataset": self.uids.get(name, str(uuid4())),
+                   "name": name} for i, name in enumerate(names)]  # fmt: skip
+        document = {
+            "page": {"width": 210, "height": height, "margin": 10},
+            "layers": layers,
+            "frames": [{"id": "main", "box": {"anchor": "top-left", "dy": 10, "width": 190,
+                                              "height": height - 40},
+                        "centre": list(CENTRE), "scale": 10_000}],
+            "elements": [{"id": "t", "kind": "title", "text": "Relevo", "size": 12},
+                         {"id": "b", "kind": "scale_bar", "frame": "main",
+                          "box": {"anchor": "bottom-left"}}],
+        }  # fmt: skip
+        return str(
+            self.send("POST", "maps", 201, {"name": "Relevo/2024", "document": document})["uid"]
+        )
+
+    def export(self, uid: str, **wishes: Any) -> dict[str, Any]:
+        started = self.send("POST", "maps/export", 202, {"map": uid, "wishes": wishes})
+        assert started["state"] == "running"
+
+        def done() -> dict[str, Any] | None:
+            state: dict[str, Any] = self.send("GET", f"maps/exports/{started['uid']}")
+            return state if state["state"] != "running" else None
+
+        found: dict[str, Any] = wait_for(done, 60)
+        return found
+
+
+@pytest.fixture
+def desk(tmp_path: Path) -> Iterator[Desk]:
+    data = tmp_path / "Dados"
+    fixtures.write_raster(data / "relevo.tif")
+    fixtures.write_raster(data / "hang.tif")
+    settings = Settings(data_dir=tmp_path / "ours", web_dir=tmp_path)
+    settings.create_folders()
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        source = client.post("/api/sources", json={"path": str(data)}).json()["id"]
+        wait_until_idle(client, source)
+        items = client.post("/api/search", json={}).json()["items"]
+        yield Desk(client, {item["name"]: item["uid"] for item in items})
+
+
+def test_a_png_has_its_exact_size_and_strips_fit_together(desk: Desk) -> None:
+    uid = desk.map_of("relevo", height=200)
+    state = desk.export(uid, format="png", dpi=300)
+    assert state["state"] == "ready" and state["file"] == "Relevo_2024.png"
+    answer = desk.client.get(f"/api/maps/exports/{state['uid']}/file")
+    assert answer.headers["content-type"] == "image/png"
+    image = Image.open(io.BytesIO(answer.content))
+    assert image.size == (2480, 2362) and image.mode == "RGB"  # 210 by 200 mm
+    assert image.info["dpi"] == pytest.approx((300, 300), abs=0.1)
+    pixels = np.asarray(image).astype(int)
+    seam = draw.ROWS  # where the first strip ends; the raster reaches over it
+    assert (pixels[seam - 1, 600:1800] != 255).any() and (pixels[seam, 600:1800] != 255).any()
+    assert np.abs(pixels[seam - 1, 600:1800] - pixels[seam, 600:1800]).mean() < 8
+
+
+def test_a_pdf_has_its_size_sharp_texts_and_names_what_is_missing(desk: Desk) -> None:
+    uid = desk.map_of("relevo", "gone")
+    state = desk.export(uid, format="pdf", dpi=150, title="Relevo de Lisboa")
+    assert state["state"] == "ready" and state["dpi"] == 150
+    assert state["problems"] == [{"layer": "gone", "problem": "The data cannot be reached at the "
+                                  "moment."}]  # fmt: skip
+    raw = desk.client.get(f"/api/maps/exports/{state['uid']}/file").content
+    # Most objects lie in compressed streams.
+    found = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.DOTALL)
+    made = raw + b"".join(zlib.decompress(s) for s in found if s[:1] == b"x")
+    box = re.search(rb"/MediaBox \[ ?0 0 ([\d.]+) ([\d.]+) ?\]", made)
+    assert box and (float(box[1]), float(box[2])) == pytest.approx((595.28, 419.53), abs=0.01)
+    assert b"/Title (Relevo de Lisboa)" in made and b"/Author" not in made
+    assert b"/Subtype /Image" in made and b"/FontFile" in made
+
+
+def test_an_export_can_be_stopped(desk: Desk) -> None:
+    services = desk.client.app.state.services  # type: ignore[attr-defined]
+    exports = Exports(services.catalogue, command=TROUBLED, limit=60)
+    uid = desk.map_of("hang")
+    progress = exports.begin(uid, Wishes(format="png", dpi=96))
+    folder = exports.home / progress.uid
+    wait_for(lambda: exports.layers is not None and folder.exists(), 30)
+    time.sleep(1)
+    exports.cancel(progress.uid)
+    wait_for(lambda: progress.finished, 20)
+    assert progress.state == "cancelled" and progress.file is None
+    assert not folder.exists()
+    exports.stop()
+
+
+def test_others_may_export_and_fetch(desk: Desk) -> None:
+    uid = desk.map_of("relevo")
+    desk.send("PATCH", "network", body={"changes_from_host_only": True})
+    guest = TestClient(desk.client.app, base_url=BASE, client=GUEST)
+    started = guest.post("/api/maps/export", json={"map": uid, "wishes": {"dpi": 72}})
+    assert started.status_code == 202
+    state = wait_for(lambda: (s := guest.get(f"/api/maps/exports/{started.json()['uid']}").json())
+                     ["state"] == "ready" and s, 60)  # fmt: skip
+    assert guest.get(f"/api/maps/exports/{state['uid']}/file").status_code == 200
+    desk.send("POST", "maps/export", 404, {"map": str(uuid4())})
+    desk.send("GET", f"maps/exports/{uuid4()}", 404)

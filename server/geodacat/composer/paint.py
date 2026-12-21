@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,7 @@ class Shapes:
     areas: Kind
 
     @classmethod
+    @lru_cache(maxsize=32)  # the files never change: their names come from what they hold
     def load(cls, file: Path) -> "Shapes":
         with np.load(file) as data:
             kinds = [Kind(*(data[f"{name}_{part}"] for part in ("xy", "starts", "shapes", "fids")))

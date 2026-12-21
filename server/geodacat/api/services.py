@@ -9,6 +9,7 @@ from starlette.types import ASGIApp
 
 from geodacat.backup.service import Backups
 from geodacat.catalog.database import Catalogue, CatalogueError
+from geodacat.composer.export import Exports
 from geodacat.composer.service import Layers
 from geodacat.config import Settings
 from geodacat.crawl import jobs
@@ -34,6 +35,7 @@ class Services:
     updates: Updates | None = None
     orders: Orders | None = None
     layers: Layers | None = None
+    exports: Exports | None = None
     problem: str | None = None
 
     def start(self, app: ASGIApp) -> None:
@@ -65,7 +67,10 @@ class Services:
             self.orders.stop()
         if self.layers:
             self.layers.stop()
-        self.crawler = self.engine = self.repairs = self.orders = self.layers = None
+        if self.exports:
+            self.exports.stop()
+        self.crawler = self.engine = self.repairs = self.orders = None
+        self.layers = self.exports = None
 
     def resume(self, restored: bool = False) -> None:
         """Begins anew, with nothing remembered from before."""
@@ -78,6 +83,7 @@ class Services:
         self.repairs = Repairs(self.catalogue)
         self.orders = Orders(self.catalogue)
         self.layers = Layers(self.catalogue)
+        self.exports = Exports(self.catalogue)
 
     def stop(self) -> None:
         if self.updates:
@@ -133,6 +139,10 @@ def running_layers(services: Running) -> Layers:
     return needed(services.layers, services, "GeoDaCat is busy with the catalogue.")
 
 
+def running_exports(services: Running) -> Exports:
+    return needed(services.exports, services, "GeoDaCat is busy with the catalogue.")
+
+
 def running_updates(services: Running) -> Updates:
     return needed(services.updates, services, "The server has not finished starting.")
 
@@ -145,6 +155,7 @@ RunningNetwork = Annotated[Network, Depends(running_network)]
 RunningBackups = Annotated[Backups, Depends(running_backups)]
 RunningOrders = Annotated[Orders, Depends(running_orders)]
 RunningLayers = Annotated[Layers, Depends(running_layers)]
+RunningExports = Annotated[Exports, Depends(running_exports)]
 RunningUpdates = Annotated[Updates, Depends(running_updates)]
 RunningRepairs = Annotated[Repairs, Depends(running_repairs)]
 SearchEngine = Annotated[Engine, Depends(running_engine)]

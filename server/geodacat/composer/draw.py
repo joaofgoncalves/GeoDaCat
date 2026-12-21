@@ -7,11 +7,13 @@ colours are `#rrggbb`. Nothing here opens a file of the user.
 
 import io
 import math
+import struct
+import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, BinaryIO, Literal
 
 import cairo
 import numpy as np
@@ -296,9 +298,19 @@ def strips(
 
     Pixels with the channels red, green, blue, opacity.
     """
+    return strips_by(lambda top, bottom: page, width, height, dpi, rows, background)
+
+
+def strips_by(
+    make: Callable[[float, float], Page], width: float, height: float, dpi: float,
+    rows: int = ROWS, background: str | None = "#ffffff",
+) -> Iterator[Array]:  # fmt: skip
+    """As `strips`, with a page made for each strip: `make(top, bottom)` in millimetres gets
+    what lies between them ready, and leaves out what does not."""
     columns, total = size_in_pixels(width, height, dpi)
     for top in range(0, total, rows):
         count = min(rows, total - top)
+        page = make(top / total * height, (top + count) / total * height)
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, columns, count)
         pen = cairo.Context(surface)
         if background:
@@ -326,16 +338,54 @@ def png(
     return out.getvalue()
 
 
+def write_png(
+    out: BinaryIO, pieces: Iterable[Array], columns: int, rows: int, dpi: float,
+    alpha: bool = False, texts: dict[str, str] | None = None,
+) -> None:  # fmt: skip
+    """A PNG written piece by piece, as `strips` makes them, so that it never lies in memory
+    whole. With its size on paper, and texts such as the title where they are given."""
+    packer = zlib.compressobj(6)
+
+    def chunk(kind: bytes, data: bytes) -> None:
+        out.write(struct.pack(">I", len(data)) + kind + data)
+        out.write(struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF))
+
+    out.write(b"\x89PNG\r\n\x1a\n")
+    chunk(b"IHDR", struct.pack(">IIBBBBB", columns, rows, 8, 6 if alpha else 2, 0, 0, 0))
+    per_metre = round(dpi / 0.0254)
+    chunk(b"pHYs", struct.pack(">IIB", per_metre, per_metre, 1))
+    for key, value in (texts or {}).items():
+        if value:
+            chunk(b"iTXt", key.encode("latin-1") + b"\0\0\0\0\0" + value.encode())
+    for piece in pieces:
+        channels = piece if alpha else piece[..., :3]
+        lines = np.concatenate(
+            [np.zeros((len(channels), 1), np.uint8), channels.reshape(len(channels), -1)], axis=1
+        )  # every line begins with the number of its filter, 0: none
+        chunk(b"IDAT", packer.compress(lines.tobytes()))
+    chunk(b"IDAT", packer.flush())
+    chunk(b"IEND", b"")
+
+
 def pdf(page: Page, width: float, height: float, title: str = "") -> bytes:
     out = io.BytesIO()
+    pdf_into(out, page, width, height, title)
+    return out.getvalue()
+
+
+def pdf_into(
+    out: BinaryIO, page: Page, width: float, height: float, title: str = "", author: str = ""
+) -> None:
+    """Title and author go into the properties of the file only when they are given."""
     with cairo.PDFSurface(out, width / POINT, height / POINT) as surface:
         if title:
             surface.set_metadata(cairo.PDF_METADATA_TITLE, title)
+        if author:
+            surface.set_metadata(cairo.PDF_METADATA_AUTHOR, author)
         surface.set_metadata(cairo.PDF_METADATA_CREATOR, "GeoDaCat")
         pen = cairo.Context(surface)
         pen.scale(1 / POINT, 1 / POINT)
         page(Sheet(pen, sharp=True))
-    return out.getvalue()
 
 
 def svg(page: Page, width: float, height: float) -> bytes:

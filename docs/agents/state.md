@@ -7,8 +7,8 @@ Read this first when you take over. Keep it short and true: change it at the end
 ## Where things stand
 
 - **Done:** M0 to M14, version 0.14.0. `main` stands at the end of M14. The maintainer has tested 0.5.0 and has 0.14.0 as an installer.
-- **In progress:** M15, the first milestone of the [map composer](map-composer.md), on the branch `milestone/M15`. M15-01 to M15-04 are done: drawing engine ([ADR 14](../adr/0014-one-drawing-engine.md)), document and saving ([ADR 15](../adr/0015-maps-are-documents.md)), preparing layers, and frames with scale bar, north arrow and texts. The server can draw a page; users see nothing of it yet.
-- **Next cards:** M15-05 (export of PNG and PDF) and M15-06 (the composer window) in [M15](../plan/M15.md). They touch different files and can be done at the same time.
+- **In progress:** M15, the first milestone of the [map composer](map-composer.md), on the branch `milestone/M15`. M15-01 to M15-05 are done: drawing engine ([ADR 14](../adr/0014-one-drawing-engine.md)), document and saving ([ADR 15](../adr/0015-maps-are-documents.md)), preparing layers, frames with scale bar, north arrow and texts, and export as PNG and PDF. The server can draw and export a page; users see nothing of it yet.
+- **Next card:** M15-06, the composer window, in [M15](../plan/M15.md). Then M15-07.
 
 ## How the maintainer likes to work
 

@@ -3785,6 +3785,161 @@
         }
       }
     },
+    "/api/maps/export": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Export Map",
+        "description": "Begins to write the file of a saved map. The answer has the number to follow it with.\nOthers on the network may export too: the file shows only what the map shows.",
+        "operationId": "exportMap",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/exports/{uid}": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Get Export",
+        "operationId": "getExport",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Cancel Export",
+        "operationId": "cancelExport",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maps/exports/{uid}/file": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Fetch Export",
+        "operationId": "fetchExport",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps": {
       "get": {
         "tags": [
@@ -5883,6 +6038,136 @@
           "edit"
         ],
         "title": "EditChange"
+      },
+      "ExportProblem": {
+        "properties": {
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "layer",
+          "problem"
+        ],
+        "title": "ExportProblem"
+      },
+      "ExportRequest": {
+        "properties": {
+          "map": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Map"
+          },
+          "wishes": {
+            "$ref": "#/components/schemas/geodacat__composer__export__Wishes",
+            "default": {
+              "format": "pdf",
+              "dpi": 300,
+              "transparent": false,
+              "title": "",
+              "author": ""
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "map"
+        ],
+        "title": "ExportRequest"
+      },
+      "ExportState": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ready",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ExportProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "dpi": {
+            "type": "number",
+            "title": "Dpi"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "state",
+          "total",
+          "done",
+          "problem",
+          "problems",
+          "dpi",
+          "file",
+          "size"
+        ],
+        "title": "ExportState"
       },
       "FacetValue": {
         "properties": {
@@ -8173,7 +8458,7 @@
             "$ref": "#/components/schemas/Selection"
           },
           "wishes": {
-            "$ref": "#/components/schemas/Wishes",
+            "$ref": "#/components/schemas/geodacat__export__orders__Wishes",
             "default": {
               "raster": "tif",
               "vector": "gpkg"
@@ -11217,7 +11502,46 @@
         "title": "Wanted",
         "description": "`source`: the whole source lies in `folder` now. `files`: look for missing files there;\nof one source, of one file, or all. Without a folder, everywhere in the catalogue."
       },
-      "Wishes": {
+      "geodacat__composer__export__Wishes": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "png",
+              "pdf"
+            ],
+            "title": "Format",
+            "default": "pdf"
+          },
+          "dpi": {
+            "type": "integer",
+            "maximum": 1200.0,
+            "minimum": 50.0,
+            "title": "Dpi",
+            "default": 300
+          },
+          "transparent": {
+            "type": "boolean",
+            "title": "Transparent",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Title",
+            "default": ""
+          },
+          "author": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Author",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "Wishes"
+      },
+      "geodacat__export__orders__Wishes": {
         "properties": {
           "raster": {
             "type": "string",

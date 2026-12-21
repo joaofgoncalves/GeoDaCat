@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from geodacat.composer import model
-from geodacat.composer.model import MapDocument
+from geodacat.composer.model import FootprintLayer, MapDocument
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
 
@@ -102,6 +102,20 @@ def used(db: sqlite3.Connection, document: MapDocument) -> list[UsedDataset]:
                 kind=row["kind"] if row else None,
             )
         )  # fmt: skip
+    return found
+
+
+def systems(db: sqlite3.Connection, document: MapDocument) -> list[str]:
+    """The coordinate systems of the layers, top first, for a map that chooses its own."""
+    found = []
+    for layer in document.layers:
+        if layer.visible and not isinstance(layer, FootprintLayer):
+            row = db.execute(
+                "SELECT crs_code FROM dataset WHERE uid = ? AND position = 'located'",
+                (str(layer.dataset),),
+            ).fetchone()
+            if row and row[0]:
+                found.append(str(row[0]))
     return found
 
 

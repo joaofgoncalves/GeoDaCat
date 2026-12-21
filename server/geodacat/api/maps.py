@@ -2,22 +2,24 @@
 
 import base64
 import io
-import sqlite3
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import quote
 from uuid import UUID
 
 import numpy as np
 import shapely
 from fastapi import APIRouter
+from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
 
 from geodacat.api.organise import Change, outcome
-from geodacat.api.services import OpenCatalogue, RunningLayers
+from geodacat.api.services import OpenCatalogue, RunningExports, RunningLayers
 from geodacat.composer import draw, frames, pages, store
+from geodacat.composer.export import Progress, Wishes
 from geodacat.composer.model import FootprintLayer, Id, Layer, MapDocument, MapFrame
 from geodacat.composer.prepare import Order
 from geodacat.composer.service import Layers, Prepared
@@ -124,20 +126,6 @@ class Newest:
 newest = Newest()
 
 
-def systems_of(db: sqlite3.Connection, document: MapDocument) -> list[str]:
-    """The coordinate systems of the layers, top first, for a map that chooses its own."""
-    found = []
-    for layer in document.layers:
-        if layer.visible and not isinstance(layer, FootprintLayer):
-            row = db.execute(
-                "SELECT crs_code FROM dataset WHERE uid = ? AND position = 'located'",
-                (str(layer.dataset),),
-            ).fetchone()
-            if row and row[0]:
-                found.append(str(row[0]))
-    return found
-
-
 def frame_in(document: MapDocument, frame: str) -> MapFrame:
     found = next((one for one in document.frames if one.id == frame), None)
     if found is None:
@@ -161,7 +149,7 @@ def draw_frame(
     still_wanted = newest.arrived(wanted.channel, wanted.number)
     map_frame = frame_in(wanted.document, wanted.frame)
     with catalogue.read() as db:
-        frame = pages.frame_of(map_frame, systems_of(db, wanted.document))
+        frame = pages.frame_of(map_frame, store.systems(db, wanted.document))
     try:
         north = frame.north()
     except ValueError as error:
@@ -200,7 +188,7 @@ def draw_frame(
 def draw_page(wanted: PageRequest, catalogue: OpenCatalogue) -> PageLayout:
     """Where maps and elements lie, with a drawing of each element."""
     with catalogue.read() as db:
-        systems = systems_of(db, wanted.document)
+        systems = store.systems(db, wanted.document)
     try:
         found = pages.layout(wanted.document, systems)
     except ValueError as error:
@@ -231,7 +219,7 @@ def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
                 WHERE d.uid IN ({",".join("?" * len(uids))})""",
             uids,
         ).fetchall()
-        systems = systems_of(db, wanted.document)
+        systems = store.systems(db, wanted.document)
     if not rows:
         raise Refused("None of these layers has a known place.")
     west, south, east, north = shapely.total_bounds(shapely.from_wkb([row[0] for row in rows]))
@@ -242,6 +230,73 @@ def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
     crs = map_frame.crs or frames.automatic(centre, width, systems)
     found, scale = frames.fit(area, crs, box.width, box.height)
     return Fitted(centre=found, scale=scale, crs=crs)
+
+
+# ---------- exporting ----------
+
+
+class ExportRequest(BaseModel):
+    map: UUID
+    wishes: Wishes = Wishes()
+
+
+class ExportProblem(BaseModel):
+    layer: str
+    problem: str
+
+
+class ExportState(BaseModel):
+    uid: str
+    name: str  # of the map
+    state: Literal["running", "ready", "failed", "cancelled"]
+    total: int
+    done: int
+    problem: str | None
+    problems: list[ExportProblem]  # layers that could not be drawn; the rest is there
+    dpi: float  # of the pictures in it
+    file: str | None
+    size: int | None
+
+
+def export_state(progress: Progress) -> ExportState:
+    file = progress.file if progress.state == "ready" else None
+    return ExportState(
+        uid=progress.uid, name=progress.name, state=progress.state, total=progress.total,
+        done=progress.done, problem=progress.problem, dpi=progress.dpi,
+        problems=[ExportProblem(layer=layer, problem=why) for layer, why in progress.problems],
+        file=file.name if file else None, size=file.stat().st_size if file else None,
+    )  # fmt: skip
+
+
+@router.post("/export", operation_id="exportMap", status_code=202)
+def export_map(wanted: ExportRequest, exports: RunningExports) -> ExportState:
+    """Begins to write the file of a saved map. The answer has the number to follow it with.
+    Others on the network may export too: the file shows only what the map shows."""
+    return export_state(exports.begin(str(wanted.map), wanted.wishes))
+
+
+@router.get("/exports/{uid}", operation_id="getExport")
+def get_export(uid: UUID, exports: RunningExports) -> ExportState:
+    return export_state(exports.get(str(uid)))
+
+
+@router.delete("/exports/{uid}", operation_id="cancelExport", status_code=204)
+def cancel_export(uid: UUID, exports: RunningExports) -> None:
+    exports.cancel(str(uid))
+
+
+@router.get("/exports/{uid}/file", operation_id="fetchExport", response_class=FileResponse)
+def fetch_export(uid: UUID, exports: RunningExports) -> FileResponse:
+    progress = exports.get(str(uid))
+    if progress.state != "ready" or progress.file is None:
+        raise Refused("The file is not ready yet.")
+    name = quote(progress.file.name, safe="")
+    kind = "application/pdf" if progress.file.suffix == ".pdf" else "image/png"
+    return FileResponse(
+        progress.file,
+        media_type=kind,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{name}"},
+    )
 
 
 @router.get("", operation_id="listMaps")
