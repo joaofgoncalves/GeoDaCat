@@ -76,6 +76,7 @@ const doc: MapDocument = {
       id: "main",
       role: "map",
       basemap: "none",
+      notes: [],
       place_names: true,
       grid: null,
       letter: "",

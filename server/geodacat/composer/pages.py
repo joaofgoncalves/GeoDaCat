@@ -4,7 +4,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from geodacat.composer import draw, frames, grid, labels, outline, paint, store
+from geodacat.composer import draw, frames, grid, labels, notes, outline, paint, store
 from geodacat.composer.basemaps import streets
 from geodacat.composer.draw import Sheet
 from geodacat.composer.elements import Drawn, credit_box, credits, drawn
@@ -247,6 +247,7 @@ def draw_frame(
             streets.names(sheet, base.file, placement, map_frame.basemap, font)
         for other in marks:
             outline.extent(sheet, frame, other)
+        notes.draw_notes(sheet, frame, map_frame.notes, font)
         if map_frame.letter:
             look = draw.Lettering(size=10, bold=True, font=font)
             width = sheet.width(map_frame.letter, look) + 4

@@ -1446,6 +1446,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maps/draw/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Map Location */
+        post: operations["mapLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/maps/draw/frame": {
         parameters: {
             query?: never;
@@ -3250,6 +3267,11 @@ export interface components {
         /** MapFrame */
         MapFrame: {
             /**
+             * Notes
+             * @default []
+             */
+            notes?: components["schemas"]["Note"][];
+            /**
              * Basemap
              * @default none
              * @enum {string}
@@ -3570,6 +3592,45 @@ export interface components {
              */
             colour?: string;
         };
+        /** Note */
+        Note: {
+            /**
+             * Kind
+             * @default arrow
+             * @enum {string}
+             */
+            kind?: "arrow" | "line" | "box" | "circle" | "text";
+            /** Start */
+            start: [
+                number,
+                number
+            ];
+            /** End */
+            end: [
+                number,
+                number
+            ];
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+            /**
+             * Colour
+             * @default #ad243c
+             */
+            colour?: string;
+            /**
+             * Width
+             * @default 0.6
+             */
+            width?: number;
+            /**
+             * Size
+             * @default 10
+             */
+            size?: number;
+        };
         /** OneFile */
         OneFile: {
             /**
@@ -3754,6 +3815,21 @@ export interface components {
             licence: string;
             /** Safe */
             safe: boolean;
+        };
+        /** Pick */
+        Pick: {
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            document: components["schemas"]["MapDocument"];
+            /** Frame */
+            frame: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** Place */
         Place: {
@@ -7838,6 +7914,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AddedPicture"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mapLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pick"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": [
+                        number,
+                        number
+                    ];
                 };
             };
             /** @description Validation Error */

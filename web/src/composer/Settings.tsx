@@ -31,6 +31,7 @@ import {
   zoomed,
 } from "./document";
 import type { Chosen } from "./MapEditor";
+import { Notes } from "./notes/Notes";
 import { type FramePicture, useFit } from "./queries";
 import { Choice, Select } from "./style/Controls";
 import { LegendSettings } from "./style/Legend";
@@ -443,6 +444,9 @@ function FrameSettings({
   };
   return (
     <div className="settings-fields">
+      {frame.role !== "locator" && (
+        <Notes key={frame.id} doc={doc} frame={frame} change={(notes) => set({ notes })} />
+      )}
       {picture?.background_problem && <small role="status">{picture.background_problem}</small>}
       {frame.role !== "locator" && (
         <Basemap

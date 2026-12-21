@@ -4024,6 +4024,62 @@
         }
       }
     },
+    "/api/maps/draw/location": {
+      "post": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "Map Location",
+        "operationId": "mapLocation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "maximum": 180.0,
+                      "minimum": -180.0
+                    },
+                    {
+                      "type": "number",
+                      "maximum": 90.0,
+                      "minimum": -90.0
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "title": "Response Maplocation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/maps/draw/frame": {
       "post": {
         "tags": [
@@ -8943,6 +8999,15 @@
       },
       "MapFrame": {
         "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Notes",
+            "default": []
+          },
           "basemap": {
             "type": "string",
             "enum": [
@@ -9638,6 +9703,91 @@
         ],
         "title": "NorthArrow"
       },
+      "Note": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "arrow",
+              "line",
+              "box",
+              "circle",
+              "text"
+            ],
+            "title": "Kind",
+            "default": "arrow"
+          },
+          "start": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Start"
+          },
+          "end": {
+            "prefixItems": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "End"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Text",
+            "default": ""
+          },
+          "colour": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Colour",
+            "default": "#ad243c"
+          },
+          "width": {
+            "type": "number",
+            "maximum": 20.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "default": 0.6
+          },
+          "size": {
+            "type": "number",
+            "maximum": 300.0,
+            "minimum": 2.0,
+            "title": "Size",
+            "default": 10
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Note"
+      },
       "OneFile": {
         "properties": {
           "asset": {
@@ -10091,6 +10241,44 @@
           "safe"
         ],
         "title": "Palette"
+      },
+      "Pick": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "document": {
+            "$ref": "#/components/schemas/MapDocument"
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "title": "Frame"
+          },
+          "x": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "frame",
+          "x",
+          "y"
+        ],
+        "title": "Pick"
       },
       "Place": {
         "properties": {

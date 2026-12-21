@@ -331,6 +331,7 @@ export function addInset(
     ...parent,
     id: `inset${index}`,
     basemap: "none",
+    notes: [],
     place_names: true,
     grid: null,
     role,

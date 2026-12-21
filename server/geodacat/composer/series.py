@@ -87,6 +87,9 @@ def page(doc: m.MapDocument, systems: list[str], options: Series, area: Area) ->
         if not options.fixed and (west != east or south != north):
             part.scale = scale
             part.crs = frame.crs
+    for part in copy.frames:
+        for note in part.notes:
+            note.text = note.text.replace("{series}", area.title)
     for item in copy.elements:
         if isinstance(item, m.TextElement):
             item.text = item.text.replace("{series}", area.title)

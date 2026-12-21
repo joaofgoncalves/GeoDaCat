@@ -277,7 +277,23 @@ class Grid(Part):
     colour: Colour = INK
 
 
+Location = tuple[
+    Annotated[FiniteFloat, Field(ge=-180, le=180)], Annotated[FiniteFloat, Field(ge=-90, le=90)]
+]
+
+
+class Note(Part):
+    kind: Literal["arrow", "line", "box", "circle", "text"] = "arrow"
+    start: Location
+    end: Location
+    text: Name = ""
+    colour: Colour = "#ad243c"
+    width: Width = 0.6
+    size: TextSize = 10
+
+
 class MapFrame(Part):
+    notes: list[Note] = Field(default=[], max_length=100)
     basemap: Literal["none", "outline", "streets", "grey", "dark", "satellite", "relief"] = "none"
     place_names: bool = True
     grid: Grid | None = None
@@ -292,9 +308,7 @@ class MapFrame(Part):
     locked: bool = False
     id: Id
     box: MapBox
-    centre: tuple[
-        Annotated[FiniteFloat, Field(ge=-180, le=180)], Annotated[FiniteFloat, Field(ge=-90, le=90)]
-    ]  # longitude and latitude, so that it stays when the system changes
+    centre: Location  # longitude and latitude, so that it stays when the system changes
     scale: Annotated[FiniteFloat, Field(ge=1, le=1e9)]  # 25000 for 1 : 25,000
     crs: System | None = None  # None: chosen by GeoDaCat
     border: LineLook | None = LineLook()

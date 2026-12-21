@@ -309,6 +309,18 @@ test("a chosen QGIS style is applied to parcels", async ({ page, server }) => {
     ),
   });
   await expect(page.getByText("QGIS style applied.")).toBeVisible();
+  const map = page.locator(".page-frame").first();
+  await map.click();
+  await page.getByText("Notes on the map", { exact: true }).first().click();
+  await page.getByLabel("Shape to add").selectOption("text");
+  await page.getByRole("button", { name: "Add note" }).click();
+  await page.getByLabel("Note text").fill("Test note");
+  const lon = page.getByLabel("Longitude", { exact: true }).first();
+  const before = await lon.inputValue();
+  await page.getByRole("button", { name: "Pick start on map" }).click();
+  await map.click({ position: { x: 50, y: 50 } });
+  await expect(lon).not.toHaveValue(before);
+
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.getByLabel("One page per shape in").selectOption({ index: 1 });

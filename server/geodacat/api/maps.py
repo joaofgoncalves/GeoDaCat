@@ -27,6 +27,7 @@ from geodacat.composer import (
     grid,
     legend,
     model,
+    notes,
     pages,
     pictures,
     qml,
@@ -283,6 +284,23 @@ def prepared(
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
     return layers.prepare(str(layer.dataset), order, still_wanted, layer=layer)
+
+
+class Pick(PageRequest):
+    frame: Id
+    x: model.Share
+    y: model.Share
+
+
+@router.post("/draw/location", operation_id="mapLocation")
+def map_location(wanted: Pick, catalogue: OpenCatalogue) -> model.Location:
+    part = frame_in(wanted.document, wanted.frame)
+    with catalogue.read() as db:
+        frames = pages.views(wanted.document, store.systems(db, wanted.document))
+    try:
+        return notes.location(frames[part.id], wanted.x, wanted.y)
+    except ValueError as exc:
+        raise Refused(str(exc)) from exc
 
 
 @router.post("/draw/frame", operation_id="drawFrame")

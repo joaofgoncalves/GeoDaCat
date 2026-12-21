@@ -276,6 +276,7 @@ function FrameView({
               : t.mapOnPage
             : t.mapRoles[frame.role]
         }
+        data-map-frame={frame.id}
         aria-pressed={isChosen}
         aria-busy={picture.isFetching}
         className={isChosen ? "page-frame chosen" : "page-frame"}

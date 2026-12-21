@@ -44,6 +44,10 @@ Select a layer to choose a QGIS .qml file (up to 2 MB). If a supported style has
 
 Put {series} in a title or text. In Export, choose a visible vector layer under Map series. Each page centres on one shape. Use a field for the title and optionally group equal values. Keep the current scale or let each main frame showing the layer fit its shape. Other shapes of that layer are hidden unless you choose to fade them. A point keeps the current scale. Up to 500 pages go into one PDF or a ZIP of numbered pictures. Cancel discards the whole export.
 
+### Notes on the map
+
+Select a main map or detail inset and open Notes on the map. Add a shape, then pick its start and end on the map or enter longitude and latitude in degrees. Press Escape to cancel picking. A circle starts at its centre. A box uses opposite corners. A pointer starts at the text and ends at the place it names. These marks follow the ground as you pan, zoom or change coordinate systems.
+
 ### Keeping a map in place
 
 Select a map and tick **Lock zoom** to avoid changing its scale with the wheel. **Lock centre** prevents panning. Use both to fix the view. Linked maps share these settings. **Lock position and size** keeps an item in place during layout edits. **Lock layer** protects a layer’s settings and its place in the list.
