@@ -26,10 +26,12 @@ import { AddLayerDialog } from "./AddLayerDialog";
 import { ComposerBar } from "./ComposerBar";
 import {
   addElement,
+  addInset,
   changeLayer,
   type Element,
   type Layer,
   type MapDocument,
+  type MapFrame,
   moveLayer,
   moveLayerTo,
   removeLayer,
@@ -288,6 +290,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
             name={opened.name}
             doc={doc}
             chosen={chosen}
+            pictures={pictures}
             onChoose={setChosen}
             onChange={may_change ? change : undefined}
             onPicture={onPicture}
@@ -566,6 +569,15 @@ const elementName = (element: Element) =>
     ? element.text.split("\n")[0] || t.elementKinds[element.kind]
     : t.elementKinds[element.kind];
 
+/** The map that an inset would belong to: the chosen one, that of the chosen inset, or the first. */
+function chosenMap(doc: MapDocument, chosen: Chosen): MapFrame | undefined {
+  const one = doc.frames.find((frame) => frame.id === chosen?.id);
+  const id = one?.role === "map" ? one.id : one?.parent;
+  return (
+    doc.frames.find((frame) => frame.id === id) ?? doc.frames.find((frame) => frame.role === "map")
+  );
+}
+
 function ElementList({
   doc,
   chosen,
@@ -582,7 +594,16 @@ function ElementList({
             aria-label={t.addElement}
             value=""
             onChange={(event) => {
-              const kind = event.target.value as Element["kind"];
+              const { value } = event.target;
+              if (value === "detail" || value === "locator") {
+                const around = chosenMap(doc, chosen);
+                const more = around ? addInset(doc, around, value) : doc;
+                const inset = more.frames.at(-1);
+                onChange(more);
+                if (inset && more !== doc) onChoose({ kind: "frame", id: inset.id });
+                return;
+              }
+              const kind = value as Element["kind"];
               const next = addElement(doc, kind);
               onChange(next);
               const made = next.elements.at(-1);
@@ -590,6 +611,15 @@ function ElementList({
             }}
           >
             <option value="">{t.addElement}…</option>
+            {(["detail", "locator"] as const).map((role) => (
+              <option
+                key={role}
+                value={role}
+                disabled={doc.frames.length >= 6 || !chosenMap(doc, chosen)}
+              >
+                {t.mapRoles[role]}
+              </option>
+            ))}
             {(Object.keys(t.elementKinds) as Element["kind"][]).map((kind) => (
               <option
                 key={kind}

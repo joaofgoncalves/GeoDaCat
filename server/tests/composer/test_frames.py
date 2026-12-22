@@ -124,3 +124,32 @@ def test_a_scale_bar_is_true_where_a_projection_stretches(lat: float) -> None:
     real = GEOD.inv(ends[0][0], ends[1][0], ends[0][1], ends[1][1])[2]
     assert 10 * frame.across == pytest.approx(real, rel=0.01)
     assert west < 0
+
+
+@pytest.mark.parametrize(
+    ("crs", "centre", "scale"),
+    [("EPSG:32629", (-8.4, 41.5), 25_000), ("EPSG:3857", (10.0, 60.0), 5e6),
+     ("EPSG:8857", (20.0, 10.0), 2e8), ("EPSG:4326", (20.0, 50.0), 1e7)],
+)  # fmt: skip
+def test_places_around_say_where_the_map_goes(
+    crs: str, centre: tuple[float, float], scale: float
+) -> None:
+    frame = Frame(crs, centre, scale, 180, 120)
+    places = np.array([one or (math.nan,) * 4 for one in frame.places()], dtype=np.float64).reshape(
+        frames.NET, frames.NET, 4
+    )
+    middle = frames.NET // 2
+    assert places[middle, middle] == pytest.approx((*centre, 1, 1))
+    # One step to the right is a twelfth of two widths of the map.
+    lon, lat, wider, higher = places[middle - 1, middle + 1]
+    there = Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform(lon, lat)
+    assert frame.to_page(np.array([there]))[0] == pytest.approx((90 + 30, 60 - 20), abs=0.01)
+    moved = Frame(crs, (lon, lat), scale, 180, 120)
+    assert (wider, higher) == pytest.approx(
+        (moved.unit[0] / frame.unit[0], moved.unit[1] / frame.unit[1]), rel=1e-4
+    )
+
+
+def test_places_end_where_the_earth_does() -> None:
+    places = Frame("EPSG:4326", (0, 80), 5e7, 180, 120).places()
+    assert places[0] is None and places[-1] is not None

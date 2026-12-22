@@ -64,7 +64,7 @@ test("a map from start to file with the keyboard alone", async ({ page, server }
 
   // Closer, out to a file, and the focus comes back.
   const closer = page.getByRole("toolbar").getByRole("button", { name: "Zoom in" });
-  const scale = page.getByRole("combobox", { name: "Scale of the map" });
+  const scale = page.getByRole("textbox", { name: "Scale of the map" });
   const before = await scale.inputValue();
   await tabTo(page, closer, "Shift+Tab");
   await page.keyboard.press("Enter");
@@ -104,20 +104,28 @@ test("layers are dragged, and the zoom bar changes the chosen map", async ({ pag
   await expect.poll(names).toEqual(before);
 
   const bar = page.getByRole("toolbar", { name: "Zoom of the map" });
-  const scale = bar.getByRole("combobox");
-  await scale.selectOption("25000");
+  const scale = bar.getByRole("textbox", { name: "Scale of the map" });
+  await bar.getByRole("button", { name: "Choose a round scale" }).click();
+  await page.getByRole("menuitem", { name: "1 : 25\u2009000", exact: true }).click();
+  await expect(scale).toHaveValue("25\u2009000");
   await bar.getByRole("button", { name: "Zoom out" }).click();
-  await expect(scale).toHaveValue("50000");
+  await expect(scale).toHaveValue("30\u2009000");
+  await bar.getByRole("slider", { name: "Zoom" }).press("ArrowRight");
+  await expect(scale).toHaveValue("25\u2009000");
+  await scale.fill("1:42000");
+  await scale.press("Enter");
+  await expect(scale).toHaveValue("42\u2009000");
   await bar.getByRole("button", { name: "Fit to layers" }).click();
-  await expect(scale).not.toHaveValue("50000");
+  await expect(scale).not.toHaveValue("42\u2009000");
 });
 
 test("a late answer does not undo what was done meanwhile", async ({ page, server }) => {
   await openWithData(page, server);
   await page.getByRole("option", { name: /Land_cover_2018/ }).click();
   await page.getByRole("button", { name: "Make a map" }).click();
-  const scale = page.getByRole("combobox", { name: "Scale of the map" });
-  await scale.selectOption("1000000");
+  const scale = page.getByRole("textbox", { name: "Scale of the map" });
+  await scale.fill("1000000");
+  await scale.press("Enter");
   let answer = () => {};
   const held = new Promise<void>((resolve) => {
     answer = resolve;
@@ -131,7 +139,7 @@ test("a late answer does not undo what was done meanwhile", async ({ page, serve
   await eye.click();
   await expect(eye).toHaveAttribute("aria-pressed", "false");
   answer();
-  await expect(scale).not.toHaveValue("1000000");
+  await expect(scale).not.toHaveValue("1\u2009000\u2009000");
   await expect(eye).toHaveAttribute("aria-pressed", "false");
 });
 

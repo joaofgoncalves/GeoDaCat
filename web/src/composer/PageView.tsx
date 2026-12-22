@@ -1,16 +1,18 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
-import { en } from "../i18n/en";
 import {
-  changeFrame,
-  type MapDocument,
-  type MapFrame,
-  panned,
-  removeElement,
-  zoomed,
-} from "./document";
+  Fragment,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { en } from "../i18n/en";
+import { type MapDocument, removeElement } from "./document";
 import { type Chosen, selectItem } from "./MapEditor";
+import { DetailArea } from "./page/DetailArea";
+import { type Box, boxOf, FrameView } from "./page/FrameView";
 import { arrange } from "./page/position";
-import { type FramePicture, type PageLayout, useFramePicture, usePageLayout } from "./queries";
+import { useSteering } from "./page/steering";
+import { type FramePicture, usePageLayout } from "./queries";
 import { ZoomBar } from "./ZoomBar";
 
 const t = en.composer;
@@ -22,6 +24,7 @@ interface Props {
   name: string;
   doc: MapDocument;
   chosen: Chosen;
+  pictures: Record<string, FramePicture>;
   onChoose: (chosen: Chosen) => void;
   /** Missing for those who may only look. */
   onChange?: (doc: MapDocument) => void;
@@ -29,7 +32,8 @@ interface Props {
 }
 
 /** The page as it will be printed. Everything on it is drawn by the server (ADR 14). */
-export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture }: Props) {
+export function PageView(props: Props) {
+  const { uid, name, doc, chosen, pictures, onChoose, onChange, onPicture } = props;
   const outer = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ width: 0, height: 0 });
   useEffect(() => {
@@ -41,7 +45,9 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
     observer.observe(current);
     return () => observer.disconnect();
   }, []);
-  const layout = usePageLayout(doc, name);
+  const steering = useSteering(doc, onChange);
+  const { now } = steering;
+  const layout = usePageLayout(steering.asked, name);
   const selected = chosen?.group ?? (chosen ? [chosen.id] : []);
   const { width, height, margin, background } = doc.page;
   const zoom = Math.max(
@@ -49,8 +55,8 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
     Math.min((room.width - 2 * ROOM) / width, (room.height - 2 * ROOM - BAR) / height),
   ); // pixels for a millimetre
   const zoomable =
-    doc.frames.find((one) => one.id === chosen?.id && one.role !== "locator") ??
-    doc.frames.find((one) => one.role === "map");
+    now.frames.find((one) => one.id === chosen?.id && one.role !== "locator") ??
+    now.frames.find((one) => one.role === "map");
   return (
     <section className="page-view" ref={outer} aria-label={t.pageView(name)}>
       {room.width > 0 && (
@@ -73,19 +79,40 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               height: (height - 2 * margin) * zoom,
             }}
           />
-          {doc.frames.map((frame) => (
-            <FrameView
-              key={frame.id}
-              uid={uid}
-              doc={doc}
-              frame={frame}
-              layout={layout.data}
-              zoom={zoom}
-              isChosen={selected.includes(frame.id)}
-              onChoose={(e) => onChoose(selectItem(chosen, "frame", frame.id, e.shiftKey))}
-              onChange={onChange}
-              onPicture={onPicture}
-            />
+          {now.frames.map((frame) => (
+            <Fragment key={frame.id}>
+              <FrameView
+                uid={uid}
+                steering={steering}
+                frame={frame}
+                layout={layout.data}
+                shown={pictures[frame.id]}
+                zoom={zoom}
+                isChosen={selected.includes(frame.id)}
+                mayChange={onChange !== undefined}
+                onChoose={(e) => onChoose(selectItem(chosen, "frame", frame.id, e.shiftKey))}
+                onPicture={onPicture}
+              />
+              {onChange &&
+                now.frames.map((detail) => {
+                  const drawn = { parent: pictures[frame.id], detail: pictures[detail.id] };
+                  if (detail.role !== "detail" || detail.parent !== frame.id) return null;
+                  if (!drawn.parent || !drawn.detail) return null;
+                  return (
+                    <DetailArea
+                      key={detail.id}
+                      steering={steering}
+                      parent={frame}
+                      detail={detail}
+                      box={boxOf(now, frame, layout.data)}
+                      drawn={{ parent: drawn.parent, detail: drawn.detail }}
+                      zoom={zoom}
+                      isChosen={selected.includes(detail.id)}
+                      onChoose={() => onChoose({ kind: "frame", id: detail.id })}
+                    />
+                  );
+                })}
+            </Fragment>
           ))}
           {layout.data?.elements.map((part) => {
             const element = doc.elements.find((one) => one.id === part.id);
@@ -165,7 +192,14 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               )}
         </div>
       )}
-      {zoomable && onChange && <ZoomBar doc={doc} frame={zoomable} onChange={onChange} />}
+      {zoomable && onChange && (
+        <ZoomBar
+          steering={steering}
+          frame={zoomable}
+          onChange={onChange}
+          onChoose={(id) => onChoose({ kind: "frame", id })}
+        />
+      )}
       {layout.error && (
         <p className="bad page-problem" role="alert">
           {layout.error.message}
@@ -174,8 +208,6 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
     </section>
   );
 }
-
-type Box = { x: number; y: number; width: number; height: number };
 
 /** A drag in pixels, given back in millimetres when it ends. */
 function useDrag(zoom: number, onEnd: (right: number, down: number) => void) {
@@ -204,145 +236,6 @@ function useDrag(zoom: number, onEnd: (right: number, down: number) => void) {
     },
   };
   return { shift, handlers };
-}
-
-function FrameView({
-  uid,
-  doc,
-  frame,
-  layout,
-  zoom,
-  isChosen,
-  onChoose,
-  onChange,
-  onPicture,
-}: {
-  uid: string;
-  doc: MapDocument;
-  frame: MapFrame;
-  layout: PageLayout | undefined;
-  zoom: number;
-  isChosen: boolean;
-  onChoose: (e: { shiftKey: boolean }) => void;
-  onChange?: (doc: MapDocument) => void;
-  onPicture: (frame: string, picture: FramePicture) => void;
-}) {
-  const grid = layout?.grids[frame.id];
-  const placed: Box = layout?.frames.find((one) => one.id === frame.id) ?? {
-    x: doc.page.margin + frame.box.dx,
-    y: doc.page.margin + frame.box.dy,
-    width: frame.box.width,
-    height: frame.box.height,
-  };
-  const pixels = placed.width * zoom * (window.devicePixelRatio || 1);
-  const picture = useFramePicture(uid, doc, frame, pixels);
-  const [shown, setShown] = useState<FramePicture | null>(null);
-  useEffect(() => {
-    const found = picture.data;
-    if (found?.image) {
-      setShown(found);
-      onPicture(frame.id, found);
-    }
-  }, [picture.data, frame.id, onPicture]);
-  const north = shown?.north ?? 0;
-  const pan = (right: number, down: number) =>
-    onChange?.(changeFrame(doc, frame.id, panned(frame, right, down, north)));
-  const { shift, handlers } = useDrag(zoom, pan);
-  const element = useRef<HTMLDivElement>(null);
-  const zoomRef = useRef({ doc, frame, onChange });
-  zoomRef.current = { doc, frame, onChange };
-  useEffect(() => {
-    const { current } = element;
-    if (!current) return;
-    const wheel = (event: WheelEvent) => {
-      const now = zoomRef.current;
-      if (!now.onChange || now.frame.lock_scale || event.ctrlKey) return;
-      event.preventDefault();
-      const scale = zoomed(now.frame.scale, event.deltaY < 0);
-      now.onChange(changeFrame(now.doc, now.frame.id, { scale }));
-    };
-    current.addEventListener("wheel", wheel, { passive: false });
-    return () => current.removeEventListener("wheel", wheel);
-  }, []);
-  const where = {
-    left: placed.x * zoom,
-    top: placed.y * zoom,
-    width: placed.width * zoom,
-    height: placed.height * zoom,
-  };
-  return (
-    <>
-      {/* biome-ignore lint/a11y/useSemanticElements: a map that is moved by dragging and by keys */}
-      <div
-        ref={element}
-        role="button"
-        tabIndex={0}
-        aria-label={
-          frame.role === "map"
-            ? frame.letter
-              ? t.panelLabel(frame.letter)
-              : t.mapOnPage
-            : t.mapRoles[frame.role]
-        }
-        data-map-frame={frame.id}
-        aria-pressed={isChosen}
-        aria-busy={picture.isFetching}
-        className={isChosen ? "page-frame chosen" : "page-frame"}
-        style={where}
-        onClick={onChoose}
-        onKeyDown={(event) => {
-          const steps: Record<string, [number, number]> = {
-            ArrowLeft: [5, 0],
-            ArrowRight: [-5, 0],
-            ArrowUp: [0, 5],
-            ArrowDown: [0, -5],
-          };
-          const step = steps[event.key];
-          if (step) pan(step[0], step[1]);
-          else if (event.key === "+" || event.key === "-")
-            onChange?.(
-              changeFrame(doc, frame.id, { scale: zoomed(frame.scale, event.key === "+") }),
-            );
-          else if (event.key === "Enter" || event.key === " ") onChoose(event);
-          else return;
-          event.preventDefault();
-        }}
-        {...(!onChange || frame.lock_centre || frame.role === "locator" ? {} : handlers)}
-      >
-        {shown?.image && (
-          <img
-            src={`data:image/webp;base64,${shown.image}`}
-            alt=""
-            draggable={false}
-            style={shift ? { transform: `translate(${shift.x}px, ${shift.y}px)` } : undefined}
-          />
-        )}
-      </div>
-      {grid?.svg && (
-        <img
-          className="coordinate-grid"
-          alt=""
-          draggable={false}
-          src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(grid.svg)}`}
-          style={{
-            position: "absolute",
-            pointerEvents: "none",
-            left: grid.x * zoom,
-            top: grid.y * zoom,
-            width: grid.width * zoom,
-            height: grid.height * zoom,
-          }}
-        />
-      )}
-      {/* Beside the map, not in it: its name must say everything that it shows. */}
-      <span className="frame-note" style={where} aria-live="polite">
-        {picture.isFetching && <span className="drawing">{t.drawing}</span>}
-        {picture.error && !picture.isFetching && (
-          <span className="bad drawing">{picture.error.message}</span>
-        )}
-      </span>
-    </>
-  );
 }
 
 function ElementView({

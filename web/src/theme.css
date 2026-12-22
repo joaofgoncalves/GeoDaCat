@@ -4276,9 +4276,9 @@ a.button:hover {
 }
 
 .page-frame img {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
+  max-width: none;
   user-select: none;
   pointer-events: none;
 }
@@ -4763,8 +4763,11 @@ a.button:hover {
 
 .zoom-bar {
   position: absolute;
+  right: 0;
   bottom: 8px;
-  left: 50%;
+  left: 0;
+  width: max-content;
+  margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4776,7 +4779,83 @@ a.button:hover {
   border: 1px solid var(--line);
   border-radius: 6px;
   box-shadow: var(--shadow-small);
-  transform: translateX(-50%);
+}
+
+.zoom-bar input[type="range"] {
+  width: 128px;
+  accent-color: var(--accent);
+}
+
+.zoom-bar .scale-box {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding-left: 6px;
+  color: var(--text-quiet);
+}
+
+.zoom-bar .scale-box input {
+  width: 92px;
+  min-height: 26px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  border-color: transparent;
+}
+
+.zoom-bar .scale-box input:hover,
+.zoom-bar .scale-box input:focus {
+  border-color: var(--line-strong);
+}
+
+.menu.scales {
+  max-height: min(360px, 60vh);
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-area {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.detail-area .line {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 2;
+}
+
+.detail-area .grip {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 12;
+  cursor: move;
+  pointer-events: stroke;
+  touch-action: none;
+}
+
+/* The page is white paper in the dark theme too, and what is on it may have any colour. */
+.detail-area:hover .line,
+.detail-area.chosen .line {
+  stroke: #07535f;
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 0 1px white);
+}
+
+.detail-area.chosen .grip {
+  pointer-events: all;
+}
+
+.detail-area .corner {
+  fill: white;
+  stroke: #07535f;
+  stroke-width: 1.5;
+  cursor: nwse-resize;
+  pointer-events: all;
+  touch-action: none;
+}
+
+.detail-area .corner.rising {
+  cursor: nesw-resize;
 }
 
 .zoom-bar select {

@@ -167,7 +167,13 @@ class FramePicture(BaseModel):
     image: str | None  # WebP in base64; None when a newer request came first
     crs: str
     crs_name: str
+    centre: tuple[float, float]
     scale: float
+    width: float  # in millimetres
+    height: float
+    # What lies where, from one map to the left and above to one to the right and below, so that
+    # the picture can be moved until the next one is ready: longitude, latitude, stretch.
+    places: list[frames.Place | None]
     north: float | None  # degrees clockwise from the top of the page
     problems: list[LayerProblem]
     omitted: dict[str, int] = {}
@@ -413,11 +419,12 @@ def draw_frame(
     try:
         found = pages.views(wanted.document, systems)
         frame = found[map_frame.id]
-        north = frame.north()
+        north, places = frame.north(), frame.places()
     except ValueError as error:
         raise Refused(str(error)) from error
     answer = FramePicture(
-        image=None, crs=frame.crs, crs_name=frames.name_of(frame.crs), scale=frame.scale,
+        image=None, crs=frame.crs, crs_name=frames.name_of(frame.crs), centre=frame.centre,
+        scale=frame.scale, width=frame.width, height=frame.height, places=places,
         north=north, problems=[], partial=[],
     )  # fmt: skip
     if not still_wanted():

@@ -1,80 +1,169 @@
-import { Crosshair, Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import { ChevronDown, Crosshair, Minus, Plus } from "lucide-react";
+import { type KeyboardEvent, useState } from "react";
 import { en } from "../i18n/en";
 import {
   changeFrame,
   groupedScale,
   type MapDocument,
   type MapFrame,
+  readScale,
   SCALES,
   zoomed,
 } from "./document";
+import type { Steering } from "./page/steering";
 import { useFit } from "./queries";
 
 const t = en.composer;
+const SMALL = 8.4; // powers of ten: the whole world on a page
+const LARGE = 2; // and a single room
 
-/** Zoom of the map under the page, always at hand. Works on the chosen map, or on the first. */
+export const mapTitle = (frame: MapFrame) =>
+  [t.mapRoles[frame.role], frame.letter].filter(Boolean).join(" ");
+
+/** Zoom of the maps under the page, always at hand. Works on the chosen map, or on the first. */
 export function ZoomBar({
-  doc,
+  steering,
   frame,
   onChange,
+  onChoose,
 }: {
-  doc: MapDocument;
+  steering: Steering;
   frame: MapFrame;
   onChange: (doc: MapDocument) => void;
+  onChoose: (frame: string) => void;
 }) {
+  const { now, viewOf, show, done } = steering;
   const fit = useFit();
   const [problem, setProblem] = useState<string | null>(null);
-  const set = (change: Partial<MapFrame>) => {
+  const [text, setText] = useState<string | null>(null); // while somebody types
+  const maps = now.frames.filter((one) => one.role !== "locator");
+  const to = (scale: number, isHeld = false) => {
     setProblem(null);
-    onChange(changeFrame(doc, frame.id, change));
+    const view = viewOf(frame.id);
+    if (view) show(frame.id, { ...view, scale }, isHeld);
   };
-  const isRound = SCALES.includes(frame.scale);
+  const step = (closer: boolean) => {
+    const view = viewOf(frame.id);
+    if (view) to(zoomed(view.scale, closer));
+  };
+  const typed = () => {
+    const scale = text === null ? null : readScale(text);
+    setText(null);
+    if (scale) {
+      to(scale);
+      done();
+    }
+  };
+  const keys = (event: KeyboardEvent) => {
+    const closer = event.key === "ArrowRight" || event.key === "ArrowUp";
+    if (!closer && event.key !== "ArrowLeft" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    step(closer);
+  };
+  const isLocked = frame.lock_scale;
   return (
     <div className="zoom-bar" role="toolbar" aria-label={t.zoomBar}>
+      {maps.length > 1 && (
+        <select
+          aria-label={t.whichMap}
+          title={t.whichMap}
+          value={frame.id}
+          onChange={(event) => onChoose(event.target.value)}
+        >
+          {maps.map((one) => (
+            <option key={one.id} value={one.id}>
+              {mapTitle(one)}
+            </option>
+          ))}
+        </select>
+      )}
       <button
         type="button"
         className="icon-button"
-        disabled={frame.lock_scale}
+        disabled={isLocked}
         aria-label={t.farther}
         title={t.farther}
-        onClick={() => set({ scale: zoomed(frame.scale, false) })}
+        onClick={() => step(false)}
       >
         <Minus size={15} />
       </button>
-      <select
-        aria-label={t.mapScale}
-        disabled={frame.lock_scale}
-        value={frame.scale}
-        onChange={(event) => set({ scale: Number(event.target.value) })}
-      >
-        {!isRound && <option value={frame.scale}>1 : {groupedScale(frame.scale)}</option>}
-        {SCALES.map((scale) => (
-          <option key={scale} value={scale}>
-            1 : {groupedScale(scale)}
-          </option>
-        ))}
-      </select>
+      <input
+        type="range"
+        aria-label={t.zoomSlider}
+        aria-valuetext={`1 : ${groupedScale(frame.scale)}`}
+        disabled={isLocked}
+        min={-SMALL}
+        max={-LARGE}
+        step={0.005}
+        value={-Math.log10(frame.scale)}
+        onChange={(event) => to(10 ** -event.target.valueAsNumber, true)}
+        onPointerUp={done}
+        onBlur={done}
+        onKeyDown={keys}
+      />
       <button
         type="button"
         className="icon-button"
-        disabled={frame.lock_scale}
+        disabled={isLocked}
         aria-label={t.closer}
         title={t.closer}
-        onClick={() => set({ scale: zoomed(frame.scale, true) })}
+        onClick={() => step(true)}
       >
         <Plus size={15} />
       </button>
+      <span className="scale-box">
+        <span aria-hidden="true">1 :</span>
+        <input
+          aria-label={t.mapScale}
+          disabled={isLocked}
+          value={text ?? groupedScale(frame.scale)}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={typed}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") typed();
+            else if (event.key === "Escape") setText(null);
+          }}
+        />
+        <Menu.Root>
+          <Menu.Trigger
+            className="icon-button"
+            disabled={isLocked}
+            aria-label={t.roundScales}
+            title={t.roundScales}
+          >
+            <ChevronDown size={13} />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content className="menu scales" side="top" align="end" collisionPadding={8}>
+              {SCALES.map((scale) => (
+                <Menu.Item
+                  key={scale}
+                  onSelect={() => {
+                    to(scale);
+                    done();
+                  }}
+                >
+                  1 : {groupedScale(scale)}
+                </Menu.Item>
+              ))}
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      </span>
       <button
         type="button"
         className="plain"
-        disabled={frame.lock_centre || frame.lock_scale || fit.isPending || doc.layers.length === 0}
+        disabled={frame.lock_centre || isLocked || fit.isPending || now.layers.length === 0}
         onClick={() =>
           fit.mutate(
-            { document: doc, frame: frame.id },
+            { document: now, frame: frame.id },
             {
-              onSuccess: (found) =>
-                set({ centre: found.centre as [number, number], scale: found.scale }),
+              onSuccess: ({ centre, scale }) => {
+                setProblem(null);
+                onChange(changeFrame(now, frame.id, { centre: centre as [number, number], scale }));
+              },
               onError: (error) => setProblem(error.message),
             },
           )

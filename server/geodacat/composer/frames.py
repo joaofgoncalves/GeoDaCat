@@ -22,6 +22,27 @@ REGION_WIDEST = 70.0  # degrees for an equal-area projection around the centre
 WORLD = "EPSG:8857"  # Equal Earth
 
 
+NET = 13  # places along each side of the net in `Frame.places`
+# Longitude, latitude, and how much more of the system lies under a millimetre than at the centre,
+# across and down, for a map of the same scale there.
+Place = tuple[float, float, float, float]
+
+
+def metres_in(ref: Any, x: Array, y: Array) -> tuple[Array, Array]:
+    """Metres of ground in a unit of the system at some places, across and down. NaN or tiny where
+    the system ends."""
+    step = 1e-4 if ref.crs.is_geographic else 10.0
+
+    def length(right: float, up: float) -> Array:
+        ends = [ref.to_wgs84.transform(x + sign * right, y + sign * up) for sign in (-1, 1)]
+        flat = np.array([ends[0][0], ends[0][1], ends[1][0], ends[1][1]], dtype=np.float64)
+        good = np.isfinite(flat).all(axis=0)
+        long = np.asarray(GEOD.inv(*np.where(good, flat, 0))[2])
+        return np.where(good & (long > 0), long / (2 * step), np.nan)
+
+    return length(step, 0), length(0, step)
+
+
 @dataclass(frozen=True)
 class Frame:
     """A rectangle of paper, in millimetres, with a map whose scale is true at its centre."""
@@ -51,11 +72,7 @@ class Frame:
         if ref is None:
             raise ValueError(f"{self.crs} is no coordinate system for a map.")
         x, y = self.middle
-        step = 1e-4 if ref.crs.is_geographic else 10.0
-        xs, ys = [x - step, x + step, x, x], [y, y, y - step, y + step]
-        lon, lat = ref.to_wgs84.transform(xs, ys)
-        across = GEOD.inv(lon[0], lat[0], lon[1], lat[1])[2] / (2 * step)  # metres in a unit
-        down = GEOD.inv(lon[2], lat[2], lon[3], lat[3])[2] / (2 * step)
+        across, down = (float(one[0]) for one in metres_in(ref, np.array([x]), np.array([y])))
         if not (across > SMALLEST and down > SMALLEST):
             raise ValueError(NOT_HERE)
         metres = self.scale / 1000  # under a millimetre
@@ -75,6 +92,31 @@ class Frame:
         lon, lat = ref.to_wgs84.transform([x - reach, x + reach], [y, y])
         length = float(GEOD.inv(lon[0], lat[0], lon[1], lat[1])[2])
         return length if math.isfinite(length) and length > 0 else self.scale / 1000
+
+    def places(self) -> list[Place | None]:
+        """What lies where, in a net from one map to the left and above to one to the right and
+        below, row by row. With it a browser moves a finished picture exactly as the map will move.
+        """
+        ref = reference(self.crs)
+        assert ref is not None  # or there would be no unit
+        (x, y), (across, down) = self.middle, self.unit
+        side = np.linspace(-1, 1, NET)
+        net = np.meshgrid(x + side * self.width * across, y - side * self.height * down)
+        xs, ys = (np.ravel(one) for one in net)
+        lon, lat = (np.asarray(one) for one in ref.to_wgs84.transform(xs, ys))
+        wide, high = metres_in(ref, xs, ys)
+        here = metres_in(ref, np.array([x]), np.array([y]))
+        if ref.crs.is_geographic:
+            wider, higher = here[0][0] / wide, here[1][0] / high
+        else:
+            wider = higher = np.sqrt(here[0][0] * here[1][0] / (wide * high))
+        found = np.column_stack([lon, lat, wider, higher])
+        good = np.isfinite(found).all(axis=1) & (np.abs(lat) <= 90) & (np.abs(lon) <= 540)
+        return [
+            (round(one[0], 9), round(one[1], 9), round(one[2], 6), round(one[3], 6))
+            if fine else None
+            for one, fine in zip(found.tolist(), good, strict=True)
+        ]  # fmt: skip
 
     @property
     def bounds(self) -> Bounds:

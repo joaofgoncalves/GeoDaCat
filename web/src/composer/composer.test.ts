@@ -316,7 +316,7 @@ describe("the map", () => {
 
   it("zooms by round scales", () => {
     expect(zoomed(25_000, true)).toBe(20_000);
-    expect(zoomed(25_000, false)).toBe(50_000);
+    expect(zoomed(25_000, false)).toBe(30_000);
     expect(zoomed(23_817, true)).toBe(20_000);
     expect(readScale("1 : 25 000")).toBe(25_000);
     expect(readScale("25,000")).toBe(25_000);

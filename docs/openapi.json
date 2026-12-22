@@ -9080,9 +9080,61 @@
             "type": "string",
             "title": "Crs Name"
           },
+          "centre": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Centre"
+          },
           "scale": {
             "type": "number",
             "title": "Scale"
+          },
+          "width": {
+            "type": "number",
+            "title": "Width"
+          },
+          "height": {
+            "type": "number",
+            "title": "Height"
+          },
+          "places": {
+            "items": {
+              "anyOf": [
+                {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 4,
+                  "minItems": 4
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Places"
           },
           "north": {
             "anyOf": [
@@ -9123,7 +9175,11 @@
           "image",
           "crs",
           "crs_name",
+          "centre",
           "scale",
+          "width",
+          "height",
+          "places",
           "north",
           "problems",
           "partial"

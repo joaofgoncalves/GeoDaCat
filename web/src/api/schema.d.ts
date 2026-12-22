@@ -3207,8 +3207,24 @@ export interface components {
             crs: string;
             /** Crs Name */
             crs_name: string;
+            /** Centre */
+            centre: [
+                number,
+                number
+            ];
             /** Scale */
             scale: number;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Places */
+            places: ([
+                number,
+                number,
+                number,
+                number
+            ] | null)[];
             /** North */
             north: number | null;
             /** Problems */

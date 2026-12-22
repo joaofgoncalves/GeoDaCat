@@ -577,11 +577,20 @@ export const SCALES = [
   1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000,
 ];
 
+/** Between them, so that one step changes about a quarter. */
+const STEPS = [2, 3, 4, 5, 6, 7, 8].flatMap((power) =>
+  [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8].map((one) => one * 10 ** power),
+);
+
 /** One step closer or farther, to the next round scale. */
 export function zoomed(scale: number, closer: boolean): number {
-  if (closer) return [...SCALES].reverse().find((one) => one < scale * 0.99) ?? scale / 2;
-  return SCALES.find((one) => one > scale * 1.01) ?? scale * 2;
+  if (closer) return STEPS.findLast((one) => one < scale * 0.98) ?? scale / 1.25;
+  return STEPS.find((one) => one > scale * 1.02) ?? scale * 1.25;
 }
+
+/** `1 : 23 846` says no more than `1 : 23 800`. */
+export const tidyScale = (scale: number) =>
+  scale < 1000 ? Math.round(scale) : Number(scale.toPrecision(3));
 
 export const groupedScale = (scale: number) =>
   Math.round(scale).toLocaleString("en").replaceAll(",", "\u2009");

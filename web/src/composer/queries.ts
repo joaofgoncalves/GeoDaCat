@@ -165,7 +165,7 @@ export function useFramePicture(
   wanted.current = key;
   return useQuery({
     queryKey: ["map-frame", uid, frame.id, key, online],
-    queryFn: async () => {
+    queryFn: async (): Promise<FramePicture> => {
       number.current += 1;
       const picture = await unwrap(
         api.POST("/api/maps/draw/frame", {
@@ -180,7 +180,7 @@ export function useFramePicture(
         }),
       );
       if (!picture.image) throw new Overtaken(t.drawing); // nothing to keep
-      return picture;
+      return picture as FramePicture;
     },
     enabled: pixels >= 16,
     placeholderData: keepPreviousData,
