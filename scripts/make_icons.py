@@ -1,6 +1,7 @@
-"""Draws the Windows icon and the pictures of the installer from web/public/icon.svg.
+"""Draws the Windows icon and the pictures of the installer from web/public/icon.svg,
+and its sizes up to 24 pixels from icon-small.svg, where fine lines would blur.
 
-python scripts/make_icons.py            the icon, after changing the SVG file
+python scripts/make_icons.py            the icon, after changing an SVG file
 python scripts/make_icons.py pictures   the pictures of the installer, into build/pictures
 """
 
@@ -19,9 +20,11 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SVG = ROOT / "web" / "public" / "icon.svg"
+SMALL = SVG.with_name("icon-small.svg")
 ICON = ROOT / "native" / "winres" / "icon.ico"
 PICTURES = ROOT / "build" / "pictures"
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+SMALL_UP_TO = 24
 SQUARE = 32  # what the SVG file is drawn on
 NUMBERS = {"M": 2, "L": 2, "Q": 4, "C": 6, "Z": 0}
 type Context = cairo.Context[cairo.ImageSurface]
@@ -91,10 +94,11 @@ def shape(pen: Context, node: ElementTree.Element) -> None:
 
 
 def icon(pen: Context, x: float, y: float, size: float) -> None:
+    source = SMALL if size <= SMALL_UP_TO else SVG
     pen.save()
     pen.translate(x, y)
     pen.scale(size / SQUARE, size / SQUARE)
-    shape(pen, ElementTree.parse(SVG).getroot())
+    shape(pen, ElementTree.parse(source).getroot())
     pen.restore()
 
 

@@ -58,7 +58,7 @@ test("the dark look and the overview are as easy to read", async ({ page, server
 test("the tab and About say what GeoDaCat is, and who made it", async ({ page, server }) => {
   await openWithData(page, server);
   await expect(page).toHaveTitle("GeoDaCat – Geospatial Data Catalogue");
-  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/icon.svg");
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/icon-small.svg");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "About GeoDaCat" }).click();
   const about = page.getByRole("dialog", { name: "About GeoDaCat" });

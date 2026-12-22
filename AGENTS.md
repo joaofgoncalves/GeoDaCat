@@ -86,7 +86,7 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 - **Look:** heights, corners, text sizes and the arrow of lists have names at the top of `web/src/theme.css` (`docs/plan/M24.md`, "Design of M24-04"). Use them instead of new numbers. Class names are shared by the whole interface, so search for a name before giving it to something else.
 - **Settings** of the program are pages in `web/src/settings/SettingsDialog.tsx`. What one sets once belongs there, not in the menu.
 - **The example island** (`server/geodacat/example/`) is what people without data of their own try first. It must stay invented, small and quick to make, and show what the program can do. The installer's pictures use its contour lines.
-- **The icon** is `web/public/icon.svg` alone. After changing it run `python scripts/make_icons.py`; the pictures of the installer are drawn from it when packing.
+- **The icon** is `web/public/icon.svg`, and `icon-small.svg` up to 24 pixels (title bar, tab, tray), where fine lines blur. Change both, then run `python scripts/make_icons.py`; the pictures of the installer are drawn from it when packing.
 - **Trying network access:** `scripts/e2e_server.py` treats visitors of `127.0.0.2` as another computer, so nothing has to be opened to the real network. Tests must never listen on a real address or ask Windows for rights.
 - **A damaged catalogue:** the server still starts, but only `api/rescue.py` can help: it offers backups. The damaged file is put aside, never deleted.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.

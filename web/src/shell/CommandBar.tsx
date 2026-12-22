@@ -44,7 +44,7 @@ export function CommandBar(props: Props) {
   return (
     <header className="command-bar">
       <Skip />
-      <img src="/icon.svg" alt="" width={20} height={20} />
+      <img src="/icon-small.svg" alt="" width={20} height={20} />
       <h1 title={en.fullName}>{en.app}</h1>
       <Workspaces />
       {hasSources && state.workspace === "data" && (
