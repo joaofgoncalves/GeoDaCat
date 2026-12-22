@@ -1,9 +1,12 @@
+import shutil
 from pathlib import Path
 from typing import Any
 
+import pyproj
 import pytest
 from api_helpers import GUEST, wait_until_idle
 from fastapi.testclient import TestClient
+from osgeo import gdal
 
 from geodacat import example
 from geodacat.config import Settings
@@ -42,3 +45,16 @@ def test_a_failure_leaves_nothing_behind(tmp_path: Path, monkeypatch: pytest.Mon
     with pytest.raises(Refused):
         example.make(tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_it_is_made_where_the_folder_of_the_program_has_an_accent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ours = tmp_path / "Zoë José"
+    ours.mkdir()
+    shutil.copy(Path(pyproj.datadir.get_data_dir()) / "proj.db", ours)
+    with monkeypatch.context() as there:  # for the new process, never for this one
+        there.setenv("PROJ_DATA", str(ours))
+        folder = example.make(tmp_path)
+    with gdal.Open(str(folder / "Elevation/Terrain_10m_2023.tif")) as ds:
+        assert ds.GetSpatialRef().GetAuthorityCode(None) == "32623"

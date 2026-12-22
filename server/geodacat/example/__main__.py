@@ -15,6 +15,8 @@ import numpy as np
 from osgeo import gdal, ogr, osr
 from PIL import Image, ImageDraw
 
+from geodacat.libraries import use_own_files
+
 EPSG = 32623
 SIZE, PIXEL = 1200, 10.0
 WEST, NORTH = 494_000.0, 3_436_000.0
@@ -528,7 +530,7 @@ def cloud(path: Path, island: Island, count: int = 260_000, side: float = 320.0)
 
 
 def build(root: Path) -> None:
-    gdal.UseExceptions()
+    use_own_files()
     island = Island()
     root.mkdir(parents=True, exist_ok=True)
     (root / "Read me.txt").write_text(README, encoding="utf-8")

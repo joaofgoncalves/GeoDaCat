@@ -1,5 +1,6 @@
 """An invented island for people who want to try GeoDaCat without data of their own."""
 
+import logging
 import os
 import shutil
 import subprocess
@@ -10,6 +11,7 @@ from geodacat.errors import Refused
 
 NAME = "Example island"
 TIME = 180.0
+log = logging.getLogger(__name__)
 
 
 def make(home: Path) -> Path:
@@ -28,8 +30,11 @@ def make(home: Path) -> Path:
         )  # fmt: skip
         unfinished.rename(folder)
     except (OSError, subprocess.SubprocessError) as error:
+        said = (getattr(error, "stderr", None) or b"").decode("utf-8", errors="replace")
+        log.error("The example could not be made: %r\n%s", error, said.strip())
         shutil.rmtree(unfinished, ignore_errors=True)
         raise Refused(
-            "The example could not be made. Is there enough space on the disk?"
+            "The example could not be made. The file server.log says why. "
+            "The guide names its folder, under “Privacy and problems”."
         ) from error
     return folder

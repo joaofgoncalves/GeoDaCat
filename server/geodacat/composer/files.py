@@ -12,6 +12,7 @@ from PIL import Image
 from geodacat.composer import draw, pages
 from geodacat.composer.model import MapDocument
 from geodacat.geometry import reference
+from geodacat.libraries import use_own_files
 
 
 def tiff(
@@ -25,6 +26,7 @@ def tiff(
     texts: dict[str, str],
     alpha: bool,
 ) -> None:
+    use_own_files()
     bands = 4 if alpha else 3
     with gdal.GetDriverByName("GTiff").Create(
         str(out),

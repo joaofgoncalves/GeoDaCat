@@ -3,7 +3,6 @@
 import hashlib
 import io
 import locale
-import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -11,7 +10,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 import shapely
-from osgeo import gdal, osr
+from osgeo import gdal
 from PIL import Image
 
 from geodacat.databases import is_database
@@ -31,6 +30,7 @@ from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
 from geodacat.formats import BY_NAME, Format
+from geodacat.libraries import use_own_files
 from geodacat.paths import extended, openable
 from geodacat.preview.cloud import draw as draw_cloud
 from geodacat.preview.image import NoPreview, Output, Picture, encode
@@ -55,14 +55,7 @@ def set_up_gdal() -> None:
         # The HDF4 library opens files by the C runtime's character set. Without this it finds
         # no path with letters such as "ã". Only LC_CTYPE: decimal points must stay points.
         locale.setlocale(locale.LC_CTYPE, ".UTF8")
-    gdal.UseExceptions()
-    osr.UseExceptions()
-    # The libraries misread accents in environment variables, for example when GeoDaCat is
-    # installed below C:/Users/José. Their own functions take the same folders correctly.
-    if folder := os.environ.get("PROJ_DATA"):
-        osr.SetPROJSearchPaths([folder])
-    if folder := os.environ.get("GDAL_DATA"):
-        gdal.SetConfigOption("GDAL_DATA", folder)
+    use_own_files()
     for name, value in {
         "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".internet-access-is-off",
         **OFFLINE,

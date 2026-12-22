@@ -45,7 +45,9 @@ def read_sample_raster() -> bool:
     from osgeo import gdal, osr
 
     from geodacat.crawl.readers import ReaderProcess
+    from geodacat.libraries import use_own_files
 
+    use_own_files()
     with tempfile.TemporaryDirectory(prefix="geodacat-") as folder:
         path = Path(folder) / "elevação.tif"
         srs = osr.SpatialReference()

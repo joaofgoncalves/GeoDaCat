@@ -217,6 +217,16 @@ try {
         Invoke-RestMethod "$url/api/sources/$($service.id)" -Method Delete | Out-Null
     }
 
+    Step 'Make the example island'
+    $island = Invoke-RestMethod "$url/api/sources/example" -Method Post -TimeoutSec 90
+    foreach ($i in 1..300) {
+        $now = (Invoke-RestMethod "$url/api/sources") | Where-Object id -eq $island.id
+        if ($now.last_scan.finished_at -and $now.to_read -eq 0 -and $now.to_draw -eq 0 -and $now.activity -eq 'idle') { break }
+        Start-Sleep -Milliseconds 200
+    }
+    Assert ($now.datasets -eq 12 -and $now.unreadable -eq 0) "the example island: $($now | ConvertTo-Json -Compress)"
+    Invoke-RestMethod "$url/api/sources/$($island.id)" -Method Delete | Out-Null
+
     Step 'Tag a dataset, back up, and restore'
     $json = @{ ContentType = 'application/json'; Method = 'Post' }
     $change = Invoke-RestMethod "$url/api/tags/change" @json -Body "{""what"":{""uids"":[""$($parcels.uid)""]},""add"":[""kept""]}"
@@ -261,6 +271,7 @@ try {
     if ($hasWindow) {
         Step 'Open the window, ask for it again, and close it'
         $shown = Open-Window
+        $null = $shown.Handle # Windows tells the exit code only to those who held the process
         Start-Process "$app\GeoDaCat.exe"
         Start-Sleep -Seconds 2
         Assert (@(Get-OurProcesses | Where-Object MainWindowHandle -ne 0).Count -eq 1) 'asking again opens no second window'
@@ -295,6 +306,10 @@ try {
     Assert (-not (Test-Path $uninstallKey)) 'the Windows app list entry is gone'
     Assert (Test-Path "$data\logs") 'the catalogue folder is kept'
     Write-Host 'Installer test passed.'
+}
+catch {
+    Get-ChildItem "$data\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 30 }
+    throw
 }
 finally {
     Stop-Process -Id $services.Id -Force -ErrorAction SilentlyContinue
