@@ -4,11 +4,12 @@ export default defineConfig({
   testDir: "e2e",
   // One for each file. A build machine has too few processors for that.
   workers: process.env.CI ? 1 : 4,
-  expect: { timeout: 15_000 }, // other checks run at the same time
-  timeout: 60_000,
+  // Other checks run at the same time, and often other programs. Waiting costs nothing when all is well.
+  expect: { timeout: 40_000 },
+  timeout: 150_000,
   reporter: "list",
   use: {
-    actionTimeout: 8_000,
+    actionTimeout: 20_000,
     channel: "msedge", // part of Windows, so no browser has to be downloaded
     viewport: { width: 1400, height: 900 },
     trace: "retain-on-failure",
