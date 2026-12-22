@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -55,8 +56,9 @@ class Question(BaseModel):
 
 
 class NewService(Question):
-    """The address as somebody pasted it, because keys in it are taken out here."""
+    """The address that was found, and the one that was pasted, which may hold a key."""
 
+    pasted: str = Field(default="", max_length=8000)
     kind: Kind
     name: str = Field(default="", max_length=200)
     shelf: str = Field(default="", max_length=100)
@@ -190,6 +192,14 @@ def given(service: Record, url: str) -> str:
 def add_service(new: NewService, catalogue: OpenCatalogue, crawler: RunningCrawler) -> Source:
     """Adds a web service, after trying it. Windows keeps passwords and keys, not the catalogue."""
     url, access = checked(new)
+    if new.pasted and not access.keys:
+        first, given_there = cleaned(new.pasted)
+        if urlsplit(first).netloc == urlsplit(url).netloc:  # never to another server
+            access = Access(
+                access.user or given_there.user,
+                access.password or given_there.password,
+                given_there.keys,
+            )
     address = Address(new.kind, url)
     root = str(address)
     if not access:

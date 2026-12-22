@@ -44,6 +44,7 @@ export function content(item: Item): string {
     return [item.mission, item.level, item.tile].filter(Boolean).join(" ");
   }
   if (item.kind === "raster") {
+    if (!item.width) return ""; // a server draws it in any size
     const size = en.content.pixels(item.width ?? 0, item.height ?? 0);
     const bands = item.band_count ?? 0;
     return bands > 1 ? `${size}, ${en.content.bands(bands)}` : size;

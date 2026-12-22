@@ -15,6 +15,7 @@ const KINDS: Kind[] = ["raster", "vector", "pointcloud", "mesh", "cad", "project
 interface Props {
   onAdd: () => void;
   onDatabase: () => void;
+  onService: () => void;
   onNetwork: () => void;
   onBackups: () => void;
   onChanges: () => void;
@@ -53,6 +54,7 @@ export function CommandBar(props: Props) {
         <Menu.Portal>
           <Menu.Content className="menu" align="end">
             {is_host && <Menu.Item onSelect={props.onDatabase}>{t.addDatabase}</Menu.Item>}
+            {is_host && <Menu.Item onSelect={props.onService}>{t.addService}</Menu.Item>}
             <Menu.Item onSelect={props.onChanges}>{t.changes}</Menu.Item>
             {is_host && <Menu.Item onSelect={props.onBackups}>{t.backups}</Menu.Item>}
             <Menu.Separator />

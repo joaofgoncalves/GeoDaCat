@@ -19,6 +19,8 @@ import { ExportMenu } from "../export/ExportMenu";
 import { day, extent, fileSize, hasTable, length, moment, sceneName, shownName } from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
+import { factsOf, isPictures } from "../online/facts";
+import { ShowOnMap } from "../online/ServicesPanel";
 import { EditDialog } from "../organise/EditDialog";
 import { hasCoordinates, PlaceDialog } from "../organise/PlaceDialog";
 import { RepairDialog } from "../repair/RepairDialog";
@@ -66,9 +68,10 @@ function Content({ dataset }: { dataset: Details }) {
   const look = lookOf === dataset.uid ? chosenLook : "";
   const layout = useLayout();
   const { bounds } = dataset;
+  const service = factsOf(dataset);
   const copy = async () => {
-    await copyText((is_host ? null : dataset.network_path) ?? dataset.full_path);
-    dispatch({ do: "notify", text: t.copied });
+    await copyText(addressOf(dataset, is_host));
+    dispatch({ do: "notify", text: service ? en.services.copied : t.copied });
   };
   const openTable = () => dispatch({ do: "openTable", uid: dataset.uid, name: dataset.name });
   const overlapping = () =>
@@ -84,12 +87,20 @@ function Content({ dataset }: { dataset: Details }) {
         </span>
       </h3>
       <div className="actions">
-        {dataset.format !== "PostGIS" && (
+        {service && dataset.online && (
+          <ShowOnMap
+            uid={dataset.uid}
+            name={shownName(dataset)}
+            pictures={isPictures(service.kind)}
+            withText
+          />
+        )}
+        {dataset.format !== "PostGIS" && !service && (
           <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
             <FolderOpen size={15} /> {t.openFolder}
           </button>
         )}
-        {layout && canLookInto(dataset) && (
+        {layout && !service && canLookInto(dataset) && (
           <button
             type="button"
             className="plain"
@@ -115,7 +126,7 @@ function Content({ dataset }: { dataset: Details }) {
           </button>
         )}
         <button type="button" className="plain" onClick={copy}>
-          <Copy size={15} /> {t.copyPath}
+          <Copy size={15} /> {service ? en.services.copy : t.copyPath}
         </button>
         {may_change && <MapButtons what={{ uids: [dataset.uid] }} />}
         <ExportMenu
@@ -135,7 +146,7 @@ function Content({ dataset }: { dataset: Details }) {
         )}
         {bounds && showOnMap && (
           <button type="button" className="plain" onClick={() => showOnMap(bounds)}>
-            <MapPin size={15} /> {t.zoom}
+            <MapPin size={15} /> {service ? en.webLayers.fit : t.zoom}
           </button>
         )}
         {bounds && (
@@ -204,6 +215,12 @@ function Export({
 /** Drawings have shapes too, when GDAL reads them. */
 const isVector = ({ kind, format }: Details) => kind === "vector" || format === "DXF";
 
+/** Where it is, for the people at this computer. A web service has its address. */
+const addressOf = (dataset: Details, isHost: boolean) =>
+  factsOf(dataset)
+    ? dataset.full_path.replace(/^\w+:(?=https?:)/, "").replace(/#[^#]*$/, "")
+    : ((isHost ? null : dataset.network_path) ?? dataset.full_path);
+
 /** Data that can be shown on the map itself, pixel by pixel or shape by shape. */
 const canLookInto = (dataset: Details) =>
   dataset.position === "located" &&
@@ -220,8 +237,10 @@ function Notices({ dataset }: { dataset: Details }) {
   const { may_change } = useAccess();
   const found: string[] = [];
   const { placement, state, facts } = dataset;
-  if (!dataset.online) found.push(t.notices.offline);
-  if (state === "missing" && dataset.problem) found.push(dataset.problem);
+  const isService = factsOf(dataset) !== null;
+  if (!dataset.online) found.push(isService ? en.services.away : t.notices.offline);
+  if (state === "missing" && isService) found.push(en.services.goneLayer);
+  else if (state === "missing" && dataset.problem) found.push(dataset.problem);
   else if (state === "missing" || state === "waiting") found.push(t.notices[state]);
   if (state === "unreadable") found.push(`${t.notices.unreadable} ${dataset.problem ?? ""}`);
   if (dataset.position === "picture") found.push(t.notices.picture);
@@ -243,7 +262,7 @@ function Notices({ dataset }: { dataset: Details }) {
           <Lightbulb size={14} /> {text}
         </p>
       ))}
-      {may_change && (state === "missing" || !dataset.online) && (
+      {may_change && !isService && (state === "missing" || !dataset.online) && (
         <button type="button" className="plain" onClick={() => setFinding(true)}>
           {t.find}
         </button>
@@ -384,11 +403,22 @@ function Rows({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
+/** The terms of a service are often only an address. */
+const linked = (text: string | undefined) =>
+  text && /^https?:\/\/\S+$/.test(text) ? (
+    <a href={text} target="_blank" rel="noreferrer">
+      {text}
+    </a>
+  ) : (
+    text
+  );
+
 const yours = (own: string | number | null | undefined) => (own == null ? "" : `, ${t.yours}`);
 
 function Facts({ dataset, onEdit }: { dataset: Details; onEdit: (() => void) | undefined }) {
   const { is_host } = useAccess();
   const { facts } = dataset;
+  const service = factsOf(dataset);
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
   const { year, year_from } = dataset;
   const rows: [string, ReactNode][] = [
@@ -411,10 +441,16 @@ function Facts({ dataset, onEdit }: { dataset: Details; onEdit: (() => void) | u
     [t.rows.extent, extent(dataset.bounds)],
     [t.rows.compression, facts.compression as string | null],
     [t.rows.overviews, (facts.overviews as number) || null],
-    [t.rows.disk, fileSize(dataset.size)],
-    [t.rows.changed, day(dataset.modified_at)],
-    [t.rows.folder, (is_host ? null : dataset.network_path) ?? dataset.full_path],
-    [t.rows.network, is_host && dataset.network_path !== dataset.full_path && dataset.network_path],
+    [t.rows.disk, dataset.size > 0 && fileSize(dataset.size)],
+    [service ? t.rows.asked : t.rows.changed, day(dataset.modified_at)],
+    [service ? t.rows.address : t.rows.folder, addressOf(dataset, is_host)],
+    [t.rows.layerName, service?.layer],
+    [t.rows.credit, service?.credit],
+    [t.rows.terms, service && linked(service.terms)],
+    [
+      t.rows.network,
+      is_host && !service && dataset.network_path !== dataset.full_path && dataset.network_path,
+    ],
   ];
   return (
     <Section id="facts" title={t.facts} open>

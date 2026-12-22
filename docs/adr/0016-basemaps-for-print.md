@@ -2,10 +2,12 @@
 
 **Status:** accepted, 2026-12-20
 
-| Basemap | Source | Terms, as read on 2026-12-20 and 2026-12-22 | Credit |
+| Basemap | Source | Terms, as read on 2026-12-20, those of pictures on 2026-12-22 | Credit |
 |---|---|---|---|
 | Streets, light grey, dark | [OpenFreeMap](https://openfreemap.org/tos/) vector tiles, drawn by the composer | Commercial use allowed. A download may hold at most 3,000 tiles and 50 MB, with at most 4 requests at a time and a User-Agent of its own | OpenFreeMap © OpenMapTiles, data from OpenStreetMap |
-| Satellite | [EOX Sentinel-2 cloudless](https://cloudless.eox.at) 2017, WMTS layer `s2cloudless-2017` | CC BY 4.0. The years from 2018 on are CC BY-NC-SA and need a paid licence for commercial use | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017) |
+| Satellite | [Mapterhorn](https://mapterhorn.com/faq/) imagery: Sentinel-2, and Blue Marble for small scales and the sea. To zoom 13 (about 10 m) | Read on 2026-12-22: commercial use and keeping copies are allowed, no licence of its own, credit is wished | © Mapterhorn, contains modified Copernicus Sentinel data · NASA Earth Observatory |
+| Satellite 2016 | [EOX Sentinel-2 cloudless](https://cloudless.eox.at) 2016, WMTS layer `s2cloudless_3857` | CC BY 4.0. The years from 2018 on are CC BY-NC-SA and need a paid licence for commercial use | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017) |
+| Blue Marble; At night | [NASA GIBS](https://science.data.nasa.gov/about/license), to zoom 8 | Free (CC0), credit is wished | NASA Earth Observatory, NASA GIBS |
 | Relief | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, shaded by the composer | Free, with credits | The [list of its sources](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), shortened on the page and complete in the export notes |
 | Outline, without internet | Natural Earth | Public domain | Natural Earth |
 
@@ -23,6 +25,8 @@
 - The services learn which area is looked at, and nothing else. The composer asks the first time an online basemap is chosen. The browser remembers the answer, which can be withdrawn next to the background (since 0.20; before, every tab asked again).
 - Credits are put on the page by themselves. They can be moved and made smaller, down to 5 points. Taking them away gives a warning in the check before export.
 
-**Where the terms of 2017 stand (2026-12-22):** in the [description of the layer](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) that the service hands out: CC BY 4.0. The pages of EOX name only 2016 (CC BY 4.0) and 2018 to 2025 (not commercial). If the description changes or the layer goes, take the layer of 2016, `s2cloudless_3857`, never a later one.
+- The map of the catalogue offers the same backgrounds. It gets the addresses from `GET /api/basemaps`, so that they still stand in one module only, and loads the tiles itself.
 
-**Own services** (WMS, WMTS, XYZ) come later. The maintainer left them out of the first version.
+**How the pictures were chosen (2026-12-22):** compared by eye at places with coast, rain forest, desert, high mountains and ice. EOX 2017, used until 1.0.0, is white with clouds over large parts of the Congo basin and India. Mapterhorn was the best everywhere. ESA WorldCover 2021 (CC BY 4.0) has holes on snow and pale ice, so it is only an example of a web service. Maps that were saved with "satellite" show the new picture.
+
+**Own services** (WMS, WMTS, map tiles) can be backgrounds since 1.0.1: any picture layer of a web service ([ADR 19](0019-web-services-are-sources.md)) can lie under the data, as background of the catalogue and as the lowest layer of a finished map. Their terms are the business of who adds them. GeoDaCat shows the terms and the credit that the service states.

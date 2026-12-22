@@ -11,7 +11,7 @@ interface Props {
   children: ReactNode;
 }
 
-export type Section = "sources" | "projects" | "searches" | "filters";
+export type Section = "sources" | "services" | "projects" | "searches" | "filters";
 const elementId = (id: Section) => `section-${id}`;
 
 /** A part of the left panel that can be folded away, and stays so the next time. */

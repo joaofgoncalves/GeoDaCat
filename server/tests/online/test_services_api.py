@@ -184,6 +184,22 @@ def test_passwords_stay_with_windows(client: TestClient, web: Server, kept: dict
     assert not kept
 
 
+def test_a_key_in_the_pasted_address_is_not_lost(
+    client: TestClient, web: Server, kept: dict[str, str]
+) -> None:
+    pasted = f"{web.url}/secret?token=t0p&request=GetCapabilities"
+    found = client.post("/api/online/find", json={"address": pasted}).json()[0]
+    assert "t0p" not in json.dumps(found)
+    source = add(client, found["kind"], found["address"], pasted=pasted)
+    assert json.loads(kept[source["path"]])["keys"] == {"token": "t0p"}
+    client.delete(f"/api/sources/{source['id']}")
+    # A key belongs to the server that it was pasted for, and to no other.
+    elsewhere = pasted.replace("127.0.0.1", "127.0.0.3")
+    service = {"kind": "wms", "address": f"{web.url}/secret", "pasted": elsewhere}
+    assert client.post("/api/online/services", json=service).status_code != 201
+    assert kept == {}
+
+
 def test_map_tiles_are_told_what_they_are(client: TestClient, web: Server) -> None:
     address = web.url + "/xyz/{z}/{x}/{y}.png"
     (found,) = client.post("/api/online/find", json={"address": address}).json()

@@ -14,11 +14,15 @@ interface Props {
   name: string;
   title?: string;
   count: number | null;
+  /** Something short that says of which kind it is. */
+  badge?: ReactNode;
   current: boolean;
   onSelect: () => void;
   depth?: number;
   open?: boolean;
   onToggle?: () => void;
+  /** What the arrow does, where it opens something else than folders. */
+  toggleLabel?: string;
   /** What to do with something that is dragged here. */
   drop?: Drop;
   drag?: (event: DragEvent) => void;
@@ -54,7 +58,7 @@ export function TreeRow(props: Props) {
           type="button"
           className="twisty"
           aria-expanded={open}
-          aria-label={en.sources.expand(name)}
+          aria-label={props.toggleLabel ?? en.sources.expand(name)}
           onClick={onToggle}
         >
           <ChevronRight size={14} />
@@ -72,6 +76,7 @@ export function TreeRow(props: Props) {
       >
         {icon}
         <span className="name">{breakable(name)}</span>
+        {props.badge && <span className="badge">{props.badge}</span>}
         {count !== null && <span className="count">{number(count)}</span>}
       </button>
       {props.children}

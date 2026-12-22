@@ -152,6 +152,8 @@ def image_tile(url: str, limit: int) -> tuple[bytes, int]:
     else:
         pixels = np.dstack((90 + 28 * np.sin(x), 80 + values / 22, 68 + 26 * np.sin(y)))
         kind = "JPEG"
+    if "mapterhorn" in url:
+        pixels, kind = pixels.repeat(2, axis=0).repeat(2, axis=1), "WEBP"
     out = io.BytesIO()
     Image.fromarray(pixels.astype(np.uint8)).save(out, kind)
     return out.getvalue(), 0
@@ -172,6 +174,8 @@ def test_pictures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert np.any(first[:, :, 0] != first[:, :, 1])
         assert second[:, :, 0].min() < 200 and np.all(second[:, :, 0] == second[:, :, 1])
         assert layers.basemap("relief", order, fetch.Download(tmp_path)) == shade
+        for name in fetch.PICTURES:  # whatever size and kind the tiles have
+            assert layers.basemap(name, order, run).file
     finally:
         layers.stop()
         layers.catalogue.close()
@@ -195,7 +199,9 @@ def test_credits_follow_the_visible_backgrounds() -> None:
     assert shown.placed["mine"].x == doc.page.margin + 4
     assert "auto-credits" not in shown.drawn
     doc.frames[0].basemap = "satellite"
-    assert "2017" in elements.credits(doc)
+    assert "Mapterhorn" in elements.credits(doc)
+    doc.frames[0].basemap = "satellite-2016"
+    assert "EOxCloudless" in elements.credits(doc)
     doc.frames[1].basemap = "outline"
     assert "Natural Earth" in elements.credits(doc)
 
@@ -246,3 +252,13 @@ def test_one_missing_tile_leaves_no_holes(tmp_path: Path, monkeypatch: pytest.Mo
     before = len(calls)
     assert fetch.Download(tmp_path, True).tiles(fetch.STREETS, FRAME, 300)
     assert before < 8  # it stopped at once, and what had come is not asked for again
+
+
+def test_the_window_gets_all_addresses_from_one_place() -> None:
+    from geodacat.api.basemaps import list_basemaps
+
+    found = list_basemaps()
+    assert {one.id for one in found.tiles} == {*fetch.PICTURES, "relief"}
+    for one in found.tiles:
+        assert one.credit and one.link.startswith("https://")
+        assert one.url.startswith("https://") and "{z}" in one.url

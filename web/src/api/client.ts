@@ -11,6 +11,16 @@ export type NewSource = Pick<Schemas["NewSource"], "path"> & Partial<Schemas["Ne
 export type SourceChange = Partial<Schemas["SourceChange"]>;
 export type Access = Schemas["Access"];
 export type Schedule = Schemas["Schedule"];
+export type Basemaps = Schemas["Basemaps"];
+export type Service = Schemas["Service"];
+export type ServiceLayer = Schemas["ServiceLayer"];
+export type ShelvedLayer = Schemas["ShelvedLayer"];
+export type FoundService = Schemas["FoundService"];
+export type Example = Schemas["Example"];
+export type Question = Partial<Schemas["Question"]> & { address: string };
+export type NewService = Partial<Schemas["NewService"]> &
+  Pick<Schemas["NewService"], "kind" | "address">;
+export type ServiceChange = Partial<Schemas["ServiceChange"]>;
 export type ScanRun = Schemas["ScanRun"];
 export type Folder = Schemas["Folder"];
 export type Item = Schemas["Item"];

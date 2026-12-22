@@ -1,4 +1,5 @@
-"""The only remote endpoints used for print. No addresses from documents or redirects."""
+"""All backgrounds, with their addresses, terms and credits, for finished maps and for the map of
+the catalogue (ADR 16). No addresses from documents, and no redirects."""
 
 import http.client
 import math
@@ -22,22 +23,54 @@ from geodacat.composer.frames import Frame
 class Source:
     url: str
     credit: str
-    zoom: int = 14
+    zoom: int = 14  # the last one that is there
+    size: int = 256  # pixels of a tile
+    link: str = ""  # where the terms stand
 
 
 STREETS = Source(
     "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf",
     "OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors (openstreetmap.org/copyright)",
+    link="https://openfreemap.org/tos/",
 )
+STYLES = {  # for the screen, by theme: light, dark
+    "quiet": ("https://tiles.openfreemap.org/styles/positron",
+              "https://tiles.openfreemap.org/styles/dark"),
+    "streets": ("https://tiles.openfreemap.org/styles/liberty",
+                "https://tiles.openfreemap.org/styles/liberty"),
+}  # fmt: skip
 SATELLITE = Source(
-    "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2017_3857/default/g/{z}/{y}/{x}.jpg",
+    "https://tiles.mapterhorn.com/imagery/{z}/{x}/{y}.webp",
+    "© Mapterhorn (mapterhorn.com/attribution), contains modified Copernicus Sentinel data · "
+    "NASA Earth Observatory",
+    zoom=13,
+    size=512,
+    link="https://mapterhorn.com/faq/",
+)
+SATELLITE_2016 = Source(
+    "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
     "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified "
-    "Copernicus Sentinel data 2017) · CC BY 4.0",
+    "Copernicus Sentinel data 2016 & 2017) · CC BY 4.0",
+    link="https://cloudless.eox.at/license-non-commercial",
+)
+GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/"
+MARBLE = Source(
+    GIBS + "BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",
+    "Blue Marble · NASA Earth Observatory, NASA GIBS",
+    zoom=8,
+    link="https://science.data.nasa.gov/about/license",
+)
+NIGHT = Source(
+    GIBS + "VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
+    "Earth at night, 2016 · NASA Earth Observatory, NASA GIBS",
+    zoom=8,
+    link="https://science.data.nasa.gov/about/license",
 )
 RELIEF = Source(
     "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
     "Terrain Tiles · Mapzen, USGS, NOAA, EU Copernicus and contributors",
-    15,
+    zoom=15,
+    link="https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
 )
 OUTLINE = Source("", "Natural Earth")
 SOURCES = {
@@ -45,9 +78,13 @@ SOURCES = {
     "grey": STREETS,
     "dark": STREETS,
     "satellite": SATELLITE,
+    "satellite-2016": SATELLITE_2016,
+    "marble": MARBLE,
+    "night": NIGHT,
     "relief": RELIEF,
     "outline": OUTLINE,
 }
+PICTURES = ("satellite", "satellite-2016", "marble", "night")
 TERRAIN_NOTES = (
     "Terrain Tiles · ArcticDEM from DigitalGlobe imagery, NSF awards 1043681, 1559691, 1542736. "
     "© Commonwealth of Australia (Geoscience Australia) 2017. © offene Daten "
@@ -90,7 +127,7 @@ def coverage(frame: Frame, source: Source, count: int, dpi: float) -> list[Tile]
         return []
     if east < west:
         west, east = -EDGE, EDGE
-    target = 256 * 25.4 / (min(dpi, 160) if source == STREETS else dpi)
+    target = source.size * 25.4 / (min(dpi, 160) if source == STREETS else dpi)
     zoom = math.ceil(math.log2(max(1, 2 * EDGE * frame.width / (target * max(1e-8, east - west)))))
     for z in range(min(zoom, source.zoom), -1, -1):
         n = 1 << z
@@ -165,7 +202,8 @@ class Download:
         """All tiles of a frame, or none: a basemap with holes would be taken for data."""
         if not source.url:
             return {}
-        keys = coverage(frame, source, min(self.remaining, 100 if source == STREETS else 256), dpi)
+        most = 100 if source == STREETS else 256 * 256**2 // source.size**2
+        keys = coverage(frame, source, min(self.remaining, most), dpi)
         if not keys or not self.needed():
             return {}
         self.remaining -= len(keys)

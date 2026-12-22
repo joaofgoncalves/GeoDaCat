@@ -130,6 +130,7 @@ class Layers:
                             "path": directory,
                             "out": str(out),
                             "which": which,
+                            "size": source.size if image else 0,
                             "frame": asdict(order.frame),
                             "dpi": order.dpi,
                             "draft": order.draft,

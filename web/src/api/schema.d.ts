@@ -1849,6 +1849,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/basemaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Basemaps */
+        get: operations["listBasemaps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/themes": {
         parameters: {
             query?: never;
@@ -2242,6 +2259,13 @@ export interface components {
             raw: number | null;
             /** Value */
             value: number | null;
+        };
+        /** Basemaps */
+        Basemaps: {
+            quiet: components["schemas"]["Styles"];
+            streets: components["schemas"]["Styles"];
+            /** Tiles */
+            tiles: components["schemas"]["Tiles"][];
         };
         /**
          * Box
@@ -3779,7 +3803,7 @@ export interface components {
              * @default none
              * @enum {string}
              */
-            basemap?: "none" | "outline" | "streets" | "grey" | "dark" | "satellite" | "relief";
+            basemap?: "none" | "outline" | "streets" | "grey" | "dark" | "satellite" | "satellite-2016" | "marble" | "night" | "relief";
             /**
              * Place Names
              * @default true
@@ -4050,7 +4074,7 @@ export interface components {
         };
         /**
          * NewService
-         * @description The address as somebody pasted it, because keys in it are taken out here.
+         * @description The address that was found, and the one that was pasted, which may hold a key.
          */
         NewService: {
             /** Address */
@@ -4065,6 +4089,11 @@ export interface components {
              * @default
              */
             password?: string;
+            /**
+             * Pasted
+             * @default
+             */
+            pasted?: string;
             /**
              * Kind
              * @enum {string}
@@ -5486,6 +5515,16 @@ export interface components {
             /** Undone At */
             undone_at: string | null;
         };
+        /**
+         * Styles
+         * @description Addresses of ready-made looks for MapLibre.
+         */
+        Styles: {
+            /** Light */
+            light: string;
+            /** Dark */
+            dark: string;
+        };
         /** Suggestion */
         Suggestion: {
             /** Word */
@@ -5698,6 +5737,24 @@ export interface components {
             themes: components["schemas"]["Theme"][];
             /** Own */
             own: components["schemas"]["OwnWord"][];
+        };
+        /** Tiles */
+        Tiles: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "satellite" | "satellite-2016" | "marble" | "night" | "relief";
+            /** Url */
+            url: string;
+            /** Size */
+            size: number;
+            /** Zoom */
+            zoom: number;
+            /** Credit */
+            credit: string;
+            /** Link */
+            link: string;
         };
         /** TrialState */
         TrialState: {
@@ -9728,6 +9785,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listBasemaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Basemaps"];
                 };
             };
         };

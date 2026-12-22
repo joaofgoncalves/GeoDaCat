@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { en } from "../i18n/en";
+import { BasemapCard } from "../map/BasemapCard";
 import type { MapFrame } from "./document";
 
 const t = en.composer;
@@ -37,22 +38,22 @@ export function Basemap({
   set: (change: Partial<MapFrame>) => void;
 }) {
   const online = useOnline();
+  const group = useId();
   return (
-    <fieldset className="settings-fields item-settings">
-      <legend className="hidden">{t.basemap}</legend>
-      <label className="field">
-        <span>{t.backgroundMap}</span>
-        <select
-          value={frame.basemap}
-          onChange={(e) => set({ basemap: e.target.value as MapFrame["basemap"] })}
-        >
-          {Object.entries(t.backgrounds).map(([key, title]) => (
-            <option key={key} value={key}>
-              {title}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="settings-fields item-settings">
+      <fieldset className="basemap-cards">
+        <legend>{t.backgroundMap}</legend>
+        {Object.entries(t.backgrounds).map(([key, title]) => (
+          <BasemapCard
+            key={key}
+            id={key}
+            title={title}
+            group={group}
+            checked={frame.basemap === key}
+            onChoose={() => set({ basemap: key as MapFrame["basemap"] })}
+          />
+        ))}
+      </fieldset>
       {isOnline(frame.basemap) && !online && (
         <div className="notice consent" role="status">
           <p>{t.mapPrivacy}</p>
@@ -82,6 +83,6 @@ export function Basemap({
           {t.shade}
         </button>
       )}
-    </fieldset>
+    </div>
   );
 }

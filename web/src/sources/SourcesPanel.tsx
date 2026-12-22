@@ -39,14 +39,15 @@ import { ViewMenu } from "./ViewMenu";
 const t = en.sources;
 
 export function SourcesPanel() {
-  const sources = useSources().data;
+  const everything = useSources().data;
+  const sources = everything?.filter((source) => !source.service);
   const [state, dispatch] = useAppState();
   const scan = useScanSource();
   const { may_change } = useAccess();
   const view = useListView();
   const pathOf = usePathOf();
   const opened = useState<ReadonlySet<string>>(new Set());
-  const total = sources?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
+  const total = everything?.reduce((sum, source) => sum + source.datasets, 0) ?? 0;
   return (
     <Opened value={opened}>
       <PanelSection
@@ -75,8 +76,7 @@ export function SourcesPanel() {
           )
         }
       >
-        {sources?.length === 0 && <p className="quiet pad">{t.empty}</p>}
-        {sources && sources.length > 0 && (
+        {everything && everything.length > 0 && (
           <ul className={view.paths ? "tree paths" : "tree"}>
             <li>
               <TreeRow
@@ -87,7 +87,7 @@ export function SourcesPanel() {
                 onSelect={() => dispatch({ do: "go", place: null })}
               />
             </li>
-            {arrange(sources, view, pathOf).map(({ place, sources: members }) => (
+            {arrange(sources ?? [], view, pathOf).map(({ place, sources: members }) => (
               <Fragment key={place ?? ""}>
                 {place && <li className="place">{place}</li>}
                 {members.map((source) => (

@@ -22,7 +22,7 @@ export function estimate(doc: MapDocument, format: Required<Wishes>["format"], d
   const area = width * height * Math.min(1, coverage);
   const raster =
     doc.layers.some((l) => l.visible && (l.kind === "raster" || l.kind === "relief")) ||
-    doc.frames.some((f) => f.basemap === "satellite" || f.basemap === "relief");
+    doc.frames.some((f) => !["none", "outline", "streets", "grey", "dark"].includes(f.basemap));
   const bytes = Math.round(
     16000 + (vector ? Math.min(area, 64000000) : area) * (raster ? ratio : 0.08),
   );

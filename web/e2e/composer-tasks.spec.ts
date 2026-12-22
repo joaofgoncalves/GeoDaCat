@@ -150,11 +150,11 @@ test("online basemaps are asked about once", async ({ page, server }) => {
     .getByRole("region", { name: /^Page of/ })
     .getByRole("button", { name: /^Map\./ });
   await map.click();
-  const background = page.getByRole("combobox", { name: "Background" });
+  const background = (name: string) => page.getByRole("radio", { name, exact: true });
   const allow = page.getByRole("button", { name: "Allow online basemaps" });
-  await background.selectOption("outline");
+  await background("Outline (offline)").check();
   await expect(allow).toBeHidden();
-  await background.selectOption("grey");
+  await background("Light grey").check();
   await expect(allow).toBeVisible();
   await check(page, "the question about online basemaps");
   expect(asked).not.toContain(true);
@@ -164,7 +164,7 @@ test("online basemaps are asked about once", async ({ page, server }) => {
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
   await page.reload();
   await map.click();
-  await expect(background).toHaveValue("grey");
+  await expect(background("Light grey")).toBeChecked();
   await expect(allow).toBeHidden();
   await page.getByLabel("Use online basemaps").click();
   await expect.poll(() => asked.at(-1)).toBe(false);

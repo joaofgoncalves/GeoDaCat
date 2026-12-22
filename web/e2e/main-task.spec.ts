@@ -24,7 +24,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
 
   await Promise.all([
     expect(page.getByText("8 datasets")).toBeVisible(),
-    expect(page.getByText("Showing the simple one")).toBeVisible(), // goes away by itself
+    expect(page.getByText("Showing the simple outline")).toBeVisible(), // goes away by itself
   ]);
   await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
 

@@ -10,6 +10,8 @@ import { useAccess } from "../network/access";
 import { ClientDialog } from "../network/ClientDialog";
 import { ConnectDialog } from "../network/ConnectDialog";
 import { NetworkDialog } from "../network/NetworkDialog";
+import { AddServiceDialog } from "../online/AddServiceDialog";
+import { ServicesPanel } from "../online/ServicesPanel";
 import { ChangesDialog } from "../organise/ChangesDialog";
 import { ProjectsPanel } from "../organise/ProjectsPanel";
 import { useUndo } from "../organise/queries";
@@ -41,7 +43,7 @@ const Composer = lazy(() => import("../composer/Composer"));
 
 export function App() {
   const [dialog, setDialog] = useState<
-    "add" | "database" | "about" | "network" | "backups" | "changes" | "connect" | null
+    "add" | "database" | "service" | "about" | "network" | "backups" | "changes" | "connect" | null
   >(null);
   // On its own, so that F1 leaves a dialog open that somebody is filling in.
   const [isGuideOpen, setGuideOpen] = useState(false);
@@ -66,6 +68,7 @@ export function App() {
       <CommandBar
         onAdd={add}
         onDatabase={() => setDialog("database")}
+        onService={() => setDialog("service")}
         onNetwork={() => setDialog("network")}
         onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
@@ -89,7 +92,7 @@ export function App() {
           {sources.error && <Rescue />}
         </main>
       ) : sources.data.length === 0 ? (
-        <Welcome onAdd={add} />
+        <Welcome onAdd={add} onService={() => setDialog("service")} />
       ) : narrow ? (
         <Stacked />
       ) : (
@@ -99,6 +102,7 @@ export function App() {
       <Notice />
       {dialog === "network" && <NetworkDialog onClose={() => setDialog(null)} />}
       {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
+      {dialog === "service" && <AddServiceDialog onClose={() => setDialog(null)} />}
       {dialog === "backups" && <BackupsDialog onClose={() => setDialog(null)} />}
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}
       {dialog === "connect" && <ConnectDialog onClose={() => setDialog(null)} />}
@@ -195,6 +199,7 @@ function Finder() {
   return (
     <div className="panel finder">
       <SourcesPanel />
+      <ServicesPanel />
       <ProjectsPanel />
       <SavedSearches />
       <FilterPanel />
@@ -301,8 +306,8 @@ function Stacked() {
   );
 }
 
-function Welcome({ onAdd }: { onAdd: () => void }) {
-  const { may_change, computer } = useAccess();
+function Welcome({ onAdd, onService }: { onAdd: () => void; onService: () => void }) {
+  const { is_host, may_change, computer } = useAccess();
   if (!computer) return <main className="welcome" />; // not known yet who is asking
   return (
     <main className="welcome">
@@ -312,6 +317,11 @@ function Welcome({ onAdd }: { onAdd: () => void }) {
       {may_change && (
         <button type="button" onClick={onAdd}>
           {en.command.addFolder}
+        </button>
+      )}
+      {is_host && (
+        <button type="button" className="text-button" onClick={onService}>
+          {en.welcome.service}
         </button>
       )}
     </main>

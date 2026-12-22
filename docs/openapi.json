@@ -5366,6 +5366,27 @@
         }
       }
     },
+    "/api/basemaps": {
+      "get": {
+        "tags": [
+          "maps"
+        ],
+        "summary": "List Basemaps",
+        "operationId": "listBasemaps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Basemaps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/themes": {
       "get": {
         "tags": [
@@ -6421,6 +6442,30 @@
           "value"
         ],
         "title": "BandValue"
+      },
+      "Basemaps": {
+        "properties": {
+          "quiet": {
+            "$ref": "#/components/schemas/Styles"
+          },
+          "streets": {
+            "$ref": "#/components/schemas/Styles"
+          },
+          "tiles": {
+            "items": {
+              "$ref": "#/components/schemas/Tiles"
+            },
+            "type": "array",
+            "title": "Tiles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quiet",
+          "streets",
+          "tiles"
+        ],
+        "title": "Basemaps"
       },
       "Box": {
         "properties": {
@@ -10618,6 +10663,9 @@
               "grey",
               "dark",
               "satellite",
+              "satellite-2016",
+              "marble",
+              "night",
               "relief"
             ],
             "title": "Basemap",
@@ -11279,6 +11327,12 @@
             "title": "Password",
             "default": ""
           },
+          "pasted": {
+            "type": "string",
+            "maxLength": 8000,
+            "title": "Pasted",
+            "default": ""
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -11331,7 +11385,7 @@
           "kind"
         ],
         "title": "NewService",
-        "description": "The address as somebody pasted it, because keys in it are taken out here."
+        "description": "The address that was found, and the one that was pasted, which may hold a key."
       },
       "NewSource": {
         "properties": {
@@ -14777,6 +14831,25 @@
         "title": "Step",
         "description": "One change in the history."
       },
+      "Styles": {
+        "properties": {
+          "light": {
+            "type": "string",
+            "title": "Light"
+          },
+          "dark": {
+            "type": "string",
+            "title": "Dark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "light",
+          "dark"
+        ],
+        "title": "Styles",
+        "description": "Addresses of ready-made looks for MapLibre."
+      },
       "Suggestion": {
         "properties": {
           "word": {
@@ -15218,6 +15291,51 @@
           "own"
         ],
         "title": "Themes"
+      },
+      "Tiles": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "satellite",
+              "satellite-2016",
+              "marble",
+              "night",
+              "relief"
+            ],
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "zoom": {
+            "type": "integer",
+            "title": "Zoom"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "size",
+          "zoom",
+          "credit",
+          "link"
+        ],
+        "title": "Tiles"
       },
       "TrialState": {
         "properties": {

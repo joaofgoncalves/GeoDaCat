@@ -324,7 +324,10 @@ class Note(Part):
 
 class MapFrame(Part):
     notes: list[Note] = Field(default=[], max_length=100)
-    basemap: Literal["none", "outline", "streets", "grey", "dark", "satellite", "relief"] = "none"
+    basemap: Literal[
+        "none", "outline", "streets", "grey", "dark", "satellite", "satellite-2016", "marble",
+        "night", "relief",
+    ] = "none"  # fmt: skip
     place_names: bool = True
     grid: Grid | None = None
     linked_to: Id | None = None

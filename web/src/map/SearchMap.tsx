@@ -1,14 +1,4 @@
-import {
-  Circle,
-  Globe,
-  Image,
-  Maximize,
-  Pentagon,
-  Ruler,
-  ScanEye,
-  Square,
-  WifiOff,
-} from "lucide-react";
+import { Circle, Image, Maximize, Pentagon, Ruler, ScanEye, Square } from "lucide-react";
 import {
   Map as MapLibre,
   type MapMouseEvent,
@@ -24,6 +14,8 @@ import type { MapAnswer } from "../api/client";
 import { useDataset, useMap, useRowShape } from "../api/queries";
 import { previewUrl } from "../format";
 import { en, number } from "../i18n/en";
+import { useBasemaps } from "../online/queries";
+import { ownBackgrounds, tilesOf } from "../online/shown";
 import { usePlace } from "../organise/queries";
 import { PaneButtons } from "../shell/PaneButtons";
 import { hovered, onHover, setHovered } from "../state/hover";
@@ -31,7 +23,8 @@ import { useAppState } from "../state/state";
 import { useDark } from "../ui/theme";
 import { AreaFile } from "./AreaFile";
 import { AreaPanel } from "./AreaPanel";
-import { type Basemap, chooseBasemap, chosenBasemap, offlineStyle, onlineStyle } from "./basemap";
+import { Basemaps } from "./Basemaps";
+import { chosenBackground, isDarkBackground, offlineStyle, styleOf, withNames } from "./basemap";
 import { type Bounds, setCamera, setMapView } from "./camera";
 import { boundsOf, boundsOfShape, cornersOf, draw, ringOf, type Tool } from "./draw";
 import { ImageOnMap } from "./ImageOnMap";
@@ -40,6 +33,7 @@ import { addLayers, FILL, SHAPES, showArea, showFeature, showPreview, showShapes
 
 import { type Measured, measure } from "./measure";
 import { Position } from "./Position";
+import { asking, WebLayers } from "./WebLayers";
 
 setWorkerUrl(workerUrl);
 
@@ -97,12 +91,16 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   const [measured, setMeasured] = useState<Measured | null>(null);
   const toolNow = useRef<Tool | "measure" | null>(null);
   toolNow.current = tool ?? (measuring ? "measure" : null);
-  const [basemap, setBasemap] = useState<Basemap>(chosenBasemap);
+  const background = chosenBackground.use();
+  const names = withNames.use();
+  const own = ownBackgrounds.use().find((one) => background === `layer:${one.uid}`);
+  const basemaps = useBasemaps();
   const [overlay, setOverlay] = useState(() => localStorage.getItem(PREVIEW_KEY) !== "false");
   const [state, dispatch] = useAppState();
   const isDark = useDark();
-  const darkNow = useRef(isDark);
-  darkNow.current = isDark;
+  const onDark = isDarkBackground(background, isDark);
+  const darkNow = useRef(onDark);
+  darkNow.current = onDark;
   const { mutate: place } = usePlace();
   const { placing } = state;
   const imageNow = useRef(state.image);
@@ -147,14 +145,15 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       null;
     made.on("mousemove", (event) => {
       if (toolNow.current) return;
-      const uid = imageNow.current ? null : under(event);
+      const uid = imageNow.current || asking.on ? null : under(event);
       made.getCanvas().style.cursor = uid ? "pointer" : "";
       setHovered(uid);
     });
     made.on("mouseout", () => setHovered(null));
     made.on("click", (event) => {
       // Over an open image, a click asks for its values.
-      const uid = toolNow.current || imageNow.current ? null : under(event);
+      const isTaken = toolNow.current || imageNow.current || asking.on;
+      const uid = isTaken ? null : under(event);
       if (uid) dispatch({ do: "select", uid });
     });
     setCamera((bounds) => fit(made, bounds, true));
@@ -172,16 +171,18 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     };
   }, [dispatch]);
 
+  const ownTiles = own && tilesOf(own, window.location.origin, devicePixelRatio > 1.2);
+  const ownCredit = own?.credit ?? "";
   useEffect(() => {
+    if (!basemaps) return;
     let current = true;
     const load = async () => {
       let style = null;
-      if (basemap === "online") {
-        try {
-          style = await onlineStyle(isDark);
-        } catch {
-          if (current) dispatch({ do: "notify", text: t.fallback, minor: true });
-        }
+      try {
+        const kept = ownTiles ? { tiles: ownTiles, credit: ownCredit } : undefined;
+        style = await styleOf(background, { basemaps, isDark, names, own: kept });
+      } catch {
+        if (current) dispatch({ do: "notify", text: t.fallback, minor: true });
       }
       style ??= await offlineStyle(isDark);
       if (current) map.current?.setStyle(style, { diff: false });
@@ -190,7 +191,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     return () => {
       current = false;
     };
-  }, [basemap, isDark, dispatch]);
+  }, [background, basemaps, names, ownTiles, ownCredit, isDark, dispatch]);
 
   useEffect(() => {
     if (map.current && ready) showShapes(map.current, answer?.shapes ?? []);
@@ -321,11 +322,6 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     });
   }, [ready, measuring]);
 
-  const switchBasemap = useCallback(() => {
-    const next = basemap === "online" ? "offline" : "online";
-    chooseBasemap(next);
-    setBasemap(next);
-  }, [basemap]);
   const switchOverlay = () => {
     localStorage.setItem(PREVIEW_KEY, String(!overlay));
     setOverlay(!overlay);
@@ -334,7 +330,9 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     if (map.current && !inView(map.current, bounds)) fit(map.current, bounds, true);
     else if (map.current) fitCloser(map.current, bounds);
   }, []);
-  const other = basemap === "online" ? t.offline : t.online;
+  const fitTo = useCallback((bounds: Bounds) => {
+    if (map.current) fit(map.current, bounds, true);
+  }, []);
 
   return (
     <section className="map" aria-label={t.label}>
@@ -414,9 +412,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           <ToolButton label={t.preview} pressed={overlay} onClick={switchOverlay}>
             <Image size={15} />
           </ToolButton>
-          <ToolButton label={other} onClick={switchBasemap}>
-            {basemap === "online" ? <WifiOff size={15} /> : <Globe size={15} />}
-          </ToolButton>
+          <Basemaps />
         </div>
       </div>
       {placing ? (
@@ -441,9 +437,11 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
         <p className="map-note" role="status">
           {t.drawing[tool]}
         </p>
-      ) : (
-        <AreaPanel />
-      )}
+      ) : null}
+      <div className="map-left">
+        {!placing && !measuring && !tool && <AreaPanel />}
+        {map.current && <WebLayers map={map.current} ready={ready} onFit={fitTo} />}
+      </div>
       {answer && !bounds && !state.area && <p className="map-note">{t.none}</p>}
     </section>
   );
