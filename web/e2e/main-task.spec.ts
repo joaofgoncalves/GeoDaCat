@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { askForFolder, check, test } from "./helpers";
+import { askForFolder, check, clearOthers, test } from "./helpers";
 
 test("add a folder, find a dataset, open its location, remove the folder", async ({
   page,
@@ -14,6 +14,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
     return route.fulfill({ status: 204 });
   });
 
+  await clearOthers(page, server);
   await page.goto("/");
   await askForFolder(page);
   await page.getByLabel("Folder", { exact: true }).fill("D:\\does not exist");
@@ -76,6 +77,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
 
 test("the results work with the keyboard and in the gallery", async ({ page, server }) => {
   await page.route(/^https:/, (route) => route.abort());
+  await clearOthers(page, server);
   await page.goto("/");
   await askForFolder(page);
   await page.getByLabel("Folder", { exact: true }).fill(server.demo);

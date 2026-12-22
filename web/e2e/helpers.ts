@@ -61,14 +61,18 @@ export async function addFolder(page: Page, folder: string) {
   await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-/** Opens the interface with the demo data in it, whichever test ran before. */
-export async function openWithData(page: Page, server: Server) {
-  await page.route(/^https:/, (route) => route.abort()); // works without internet
-  // A test file that ran before on this server may have added folders of its own.
+/** Removes the folders that a test file added which ran before on this server. */
+export async function clearOthers(page: Page, server: Server) {
   const sources = await (await page.request.get("/api/sources")).json();
   for (const source of sources as { id: number; path: string }[]) {
     if (source.path !== server.demo) await page.request.delete(`/api/sources/${source.id}`);
   }
+}
+
+/** Opens the interface with the demo data in it, whichever test ran before. */
+export async function openWithData(page: Page, server: Server) {
+  await page.route(/^https:/, (route) => route.abort()); // works without internet
+  await clearOthers(page, server);
   await page.goto("/");
   const welcome = page.getByText("Where shall GeoDaCat look first?");
   await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();
