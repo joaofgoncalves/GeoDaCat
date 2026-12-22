@@ -64,6 +64,10 @@ test("the tab and About say what GeoDaCat is, and who made it", async ({ page, s
   const about = page.getByRole("dialog", { name: "About GeoDaCat" });
   await expect(about.getByText("Geospatial Data Catalogue")).toBeVisible();
   await expect(about.getByText("Anthropic Claude Code and OpenAI Codex")).toBeVisible();
+  await expect(about.getByRole("heading", { name: "AI declaration" })).toBeVisible();
+  await about.getByText("How this was estimated").click();
+  await expect(about.getByRole("link", { name: "aidecl.org" })).toBeVisible();
+  await check(page, "the About window");
 });
 
 test("the guide opens with F1 and finds words", async ({ page, server }) => {

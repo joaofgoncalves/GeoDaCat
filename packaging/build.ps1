@@ -91,7 +91,7 @@ if ($LASTEXITCODE -ge 8) { throw "Copying the runtime failed ($LASTEXITCODE)." }
 robocopy server\geodacat "$app\server\geodacat" /E /NFL /NDL /NJH /NJS /NP /XD '__pycache__' | Out-Null
 robocopy web\dist "$app\web" /E /NFL /NDL /NJH /NJS /NP | Out-Null
 $PSNativeCommandUseErrorActionPreference = $true
-Copy-Item LICENSE $app
+Copy-Item LICENSE, aidecl.json $app
 # The installer as a whole is under GPL-3.0 (ADR 7). The setup program shows this text.
 Get-Content packaging\INSTALLER-LICENCE.txt, packaging\GPL-3.0.txt | Set-Content "$app\LICENCE-INSTALLER.txt" -Encoding utf8BOM
 # Compiled once here: the installed program never writes into its own folder.

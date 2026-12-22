@@ -17,7 +17,7 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
-    fs: { allow: [".", "../docs"] }, // the user guide
+    fs: { allow: [".", "../docs", "../aidecl.json"] }, // the user guide, the AI declaration
     proxy: {
       // The server accepts only its own origin, so the proxy speaks in its name.
       "/api": { target: server, changeOrigin: true, headers: { origin: server } },

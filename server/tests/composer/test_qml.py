@@ -4,6 +4,7 @@ import pytest
 
 from geodacat.composer import model as m
 from geodacat.composer import qml
+from geodacat.errors import Refused
 
 
 @pytest.mark.parametrize(
@@ -109,3 +110,9 @@ def test_shade_uses_slope_not_elevation() -> None:
     assert rgba(style, data, 1)[0, 0, 0] == 127
     data[0] += 500
     assert rgba(style, data, 1)[0, 0, 0] == 127
+
+
+def test_a_busy_computer_is_not_the_fault_of_the_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(qml, "PATIENCE", 0.01)
+    with pytest.raises(Refused, match="too long"):
+        qml.upload(b"<qgis/>")

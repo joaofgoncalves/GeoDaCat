@@ -69,6 +69,10 @@ winget install prefix-dev.pixi JRSoftware.InnoSetup
 
 Read [AGENTS.md](AGENTS.md) first. It holds the rules for people and coding agents alike. What GeoDaCat must do is in the [specification](docs/SPEC.md), and the reasons for the main choices are in [docs/adr](docs/adr).
 
+## AI declaration
+
+AI coding agents (Claude Code and Codex) wrote GeoDaCat. A person set the requirements, made the decisions and tried versions by hand; no person has reviewed the code line by line. The full statement is in [aidecl.json](aidecl.json), in the [AI Declaration Format](https://aidecl.org/).
+
 ## Licence
 
 The source code is under [Apache-2.0](LICENSE). The Windows installer as a whole is under [GPL-3.0](packaging/GPL-3.0.txt), because it contains a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0).

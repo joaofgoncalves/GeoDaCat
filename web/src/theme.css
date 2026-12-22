@@ -3631,6 +3631,19 @@ a.button {
   margin: 0;
 }
 
+.declared {
+  margin: 0 0 10px;
+}
+
+details.declared {
+  margin-top: 10px;
+}
+
+details.declared p {
+  margin: 6px 0;
+  font-size: 12px;
+}
+
 .makers div {
   display: grid;
   grid-template-columns: 170px 1fr;

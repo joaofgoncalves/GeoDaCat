@@ -1,5 +1,6 @@
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
+import { Declaration } from "./Declaration";
 import { SystemCheck } from "./SystemCheck";
 import { useUpdates } from "./Updates";
 
@@ -38,6 +39,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </dl>
+      <Declaration />
       <h3>{en.system.title}</h3>
       <SystemCheck />
       <p className="quiet credits">{t.licence}</p>

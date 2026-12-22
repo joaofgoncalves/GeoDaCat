@@ -1,6 +1,6 @@
 [workspace]
 name = "geodacat"
-version = "1.0.3"
+version = "1.0.4"
 description = "Local catalogue for geospatial data"
 license = "Apache-2.0"
 channels = ["conda-forge"]

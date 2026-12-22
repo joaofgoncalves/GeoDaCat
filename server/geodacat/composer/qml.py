@@ -252,14 +252,19 @@ def read(task: dict[str, Any]) -> dict[str, Any]:
     return {"status": "read", "qml": parse(data).model_dump()}
 
 
+PATIENCE = 30.0  # seconds, with the start of the reader on a busy computer
+
+
 def upload(data: bytes) -> Imported:
-    reader = ReaderProcess(limit=10)
+    reader = ReaderProcess(limit=PATIENCE)
     try:
         result = reader.ask(
             {"do": "qml", "path": "style.qml", "xml": base64.b64encode(data).decode()}
         )
     finally:
         reader.close()
+    if "took longer" in result.get("problem", ""):
+        raise Refused("Reading the style took too long. The computer may be busy, so try again.")
     if result["status"] != "read":
         raise Refused("Choose a supported QGIS layer style.")
     return Imported.model_validate(result["qml"])
