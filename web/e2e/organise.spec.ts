@@ -1,7 +1,7 @@
 import { mkdirSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { openSettings, openWithData, test } from "./helpers";
+import { check, openSettings, openWithData, test } from "./helpers";
 
 // Readers from map and table tests can hold Town.gpkg open on Windows.
 test.use({ catalogue: "moves" });
@@ -41,9 +41,20 @@ test("select several datasets, tag them, filter by the tag and take it back", as
   await page.getByRole("listbox", { name: "3 datasets" }).press("ControlOrMeta+a");
   await expect(toolbar(page)).toContainText("3 selected");
   await toolbar(page).getByRole("button", { name: "Edit" }).click();
-  await page.getByLabel("Source or author").fill("Town hall of Câmara");
-  await page.getByRole("button", { name: "Change 3 datasets" }).click();
-  await undo(page, "The description of 3 datasets was changed.");
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Source or author").fill("Town hall of Câmara");
+  await form.getByRole("button", { name: "Take the tag 2023 away" }).click();
+  await expect(form.getByText("will be taken away")).toBeVisible();
+  await form.getByRole("combobox", { name: "Add a tag" }).fill("checked");
+  await page.keyboard.press("Enter");
+  await expect(form.getByText("will be on all")).toBeVisible();
+  await check(page, "editing several datasets");
+  await form.getByRole("combobox", { name: "Add a tag" }).fill("not yet confirmed");
+  await form.getByRole("button", { name: "Change 3 datasets" }).click();
+  await expect(page.getByRole("checkbox", { name: "not yet confirmed" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "2023" })).toHaveCount(0);
+  await undo(page, "The description and tags of 3 datasets were changed.");
+  await expect(page.getByRole("checkbox", { name: "checked", exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Recent changes…" }).click();

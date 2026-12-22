@@ -13,7 +13,8 @@ import { ProjectsPanel } from "../organise/ProjectsPanel";
 import { useUndo } from "../organise/queries";
 import { SavedSearches } from "../organise/SavedSearches";
 import { Results } from "../results/Results";
-import { SettingsDialog, type SettingsPage } from "../settings/SettingsDialog";
+import { openSettings } from "../settings/open";
+import { SettingsDialog } from "../settings/SettingsDialog";
 import { AddDatabaseDialog } from "../sources/AddDatabaseDialog";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
@@ -41,10 +42,9 @@ const GuideDialog = lazy(() => import("../help/GuideDialog"));
 const Composer = lazy(() => import("../composer/Composer"));
 
 export function App() {
-  const [dialog, setDialog] = useState<
-    "add" | "database" | "service" | "about" | "changes" | "settings" | null
-  >(null);
-  const [page, setPage] = useState<SettingsPage>("look");
+  const [dialog, setDialog] = useState<"add" | "database" | "service" | "about" | "changes" | null>(
+    null,
+  );
   // On its own, so that F1 leaves a dialog open that somebody is filling in.
   const [isGuideOpen, setGuideOpen] = useState(false);
   const sources = useSources();
@@ -60,7 +60,7 @@ export function App() {
       const isSettings = event.key === "," && event.ctrlKey;
       if (event.key !== "F1" && !isSettings) return;
       event.preventDefault();
-      if (isSettings) setDialog((open) => open ?? "settings");
+      if (isSettings) openSettings();
       else setGuideOpen(true);
     };
     window.addEventListener("keydown", help);
@@ -73,7 +73,7 @@ export function App() {
         onDatabase={() => setDialog("database")}
         onService={() => setDialog("service")}
         onChanges={() => setDialog("changes")}
-        onSettings={() => setDialog("settings")}
+        onSettings={() => openSettings()}
         onGuide={() => setGuideOpen(true)}
         onAbout={() => setDialog("about")}
       />
@@ -104,17 +104,9 @@ export function App() {
       ) : (
         <SideBySide />
       )}
-      <StatusBar
-        onNetwork={() => {
-          setPage("network");
-          setDialog("settings");
-        }}
-        onAbout={() => setDialog("about")}
-      />
+      <StatusBar onNetwork={() => openSettings("network")} onAbout={() => setDialog("about")} />
       <Notice />
-      {dialog === "settings" && (
-        <SettingsDialog page={page} onPage={setPage} onClose={() => setDialog(null)} />
-      )}
+      <SettingsDialog />
       {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
       {dialog === "service" && <AddServiceDialog onClose={() => setDialog(null)} />}
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}

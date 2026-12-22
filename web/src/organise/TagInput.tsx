@@ -12,12 +12,18 @@ interface Props {
   has: string[];
   onAdd: (names: string[]) => void;
   autoFocus?: boolean;
+  /** Tells a form what stands in the field, so that it is not lost when somebody saves. */
+  onText?: (text: string) => void;
 }
 
 /** A field for tags, which offers those that exist while somebody types. */
-export function TagInput({ has, onAdd, autoFocus }: Props) {
+export function TagInput({ has, onAdd, autoFocus, onText }: Props) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, write] = useState("");
+  const setText = (next: string) => {
+    write(next);
+    onText?.(next);
+  };
   const [focused, setFocused] = useState(false);
   const [at, setAt] = useState(-1);
   const known = useTags().data ?? [];

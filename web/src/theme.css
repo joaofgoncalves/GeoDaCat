@@ -3367,6 +3367,27 @@ a.button {
   flex: 1;
 }
 
+.lines .taken .name {
+  text-decoration: line-through;
+  color: var(--text-quiet);
+}
+
+.lines .given .name {
+  font-weight: 600;
+}
+
+.tags-field {
+  min-width: 0;
+  padding: 0;
+  margin-inline: 0;
+  border: 0;
+}
+
+.tags-field .lines {
+  max-height: 168px;
+  overflow-y: auto;
+}
+
 .lines .name small {
   display: block;
   font-size: 12px;

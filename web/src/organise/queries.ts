@@ -9,6 +9,8 @@ import {
 } from "../api/client";
 import { en } from "../i18n/en";
 import { queryOf, type State, useAppState } from "../state/state";
+import { NO_PLAN, type TagPlan } from "./TagLines";
+import { saySaved } from "./words";
 
 export const OTHERS = 20_000; // how often to look for changes that were made on other computers
 
@@ -113,9 +115,14 @@ export const useRemoveTag = () =>
 
 export const useEdit = () =>
   useOrganise(
-    (body: { what: Selection; edit: Partial<Edit> }) =>
-      unwrap(api.POST("/api/datasets/edit", { body })),
-    (_, { changed }) => en.edit.saved(changed),
+    ({ what, edit, tags = NO_PLAN }: { what: Selection; edit: Partial<Edit>; tags?: TagPlan }) =>
+      unwrap(
+        api.POST("/api/datasets/edit", {
+          body: { what, edit, add_tags: tags.add, remove_tags: tags.remove },
+        }),
+      ),
+    ({ edit, tags = NO_PLAN }, { changed }) =>
+      saySaved(Object.keys(edit).length > 0, tags.add, tags.remove, changed),
   );
 
 /** Leaves datasets out of the results, or never does so, whatever they look like. */

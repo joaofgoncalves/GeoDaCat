@@ -8,7 +8,6 @@ import {
   FolderMinus,
   MapPin,
   Pencil,
-  Plus,
   Tag,
   X,
 } from "lucide-react";
@@ -21,6 +20,7 @@ import { EditDialog } from "./EditDialog";
 import { PlaceDialog } from "./PlaceDialog";
 import { useChangeTags, useProjectItems, useSetAside, useTagsAmong } from "./queries";
 import { TagInput } from "./TagInput";
+import { TagLines } from "./TagLines";
 
 const t = en.selection;
 
@@ -142,36 +142,12 @@ function TagsOfSelection({ count }: { count: number }) {
   return (
     <>
       <TagInput autoFocus has={everywhere} onAdd={(add) => change.mutate({ what, add })} />
-      {tags.length > 0 && (
-        <ul className="lines">
-          {tags.map((tag) => (
-            <li key={tag.id}>
-              <span className="name">{tag.name}</span>
-              <span className="count">{t.some(tag.datasets, count)}</span>
-              {tag.datasets < count && (
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={t.giveAll(tag.name)}
-                  title={t.giveAll(tag.name)}
-                  onClick={() => change.mutate({ what, add: [tag.name] })}
-                >
-                  <Plus size={14} />
-                </button>
-              )}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t.takeTag(tag.name)}
-                title={t.takeTag(tag.name)}
-                onClick={() => change.mutate({ what, remove: [tag.name] })}
-              >
-                <X size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <TagLines
+        tags={tags}
+        count={count}
+        onGive={(name) => change.mutate({ what, add: [name] })}
+        onTake={(name) => change.mutate({ what, remove: [name] })}
+      />
     </>
   );
 }

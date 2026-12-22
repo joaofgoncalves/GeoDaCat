@@ -449,7 +449,8 @@ export interface paths {
         put?: never;
         /**
          * Edit Datasets
-         * @description Saves what a user says about datasets. Only the fields that are given change.
+         * @description Saves what a user says about datasets, and their tags, in one step. Only the fields that
+         *     are given change.
          */
         post: operations["editDatasets"];
         delete?: never;
@@ -2951,7 +2952,18 @@ export interface components {
         /** EditChange */
         EditChange: {
             what: components["schemas"]["Selection"];
-            edit: components["schemas"]["Edit"];
+            /** @default {} */
+            edit?: components["schemas"]["Edit"];
+            /**
+             * Add Tags
+             * @default []
+             */
+            add_tags?: string[];
+            /**
+             * Remove Tags
+             * @default []
+             */
+            remove_tags?: string[];
         };
         /** Example */
         Example: {

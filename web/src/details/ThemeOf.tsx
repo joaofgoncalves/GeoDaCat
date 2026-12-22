@@ -1,8 +1,7 @@
-import { useState } from "react";
 import type { Details } from "../api/client";
 import { en } from "../i18n/en";
-import { ThemesDialog } from "../organise/ThemesDialog";
 import { reasons } from "../organise/words";
+import { openSettings } from "../settings/open";
 import { Hint } from "../ui/Hint";
 
 const t = en.themes;
@@ -15,7 +14,6 @@ export function ThemeOf({
   dataset: Details;
   onEdit?: (() => void) | undefined;
 }) {
-  const [words, setWords] = useState(false);
   const { theme, theme_certainty: certainty, theme_why: why } = dataset;
   if (certainty === "yours") return theme ? `${theme}, ${en.details.yours}` : null;
   const isGuess = certainty !== "taught" && certainty !== "stated";
@@ -34,13 +32,12 @@ export function ThemeOf({
             <button type="button" className="plain" onClick={onEdit}>
               {t.choose}
             </button>
-            <button type="button" className="plain" onClick={() => setWords(true)}>
+            <button type="button" className="plain" onClick={() => openSettings("themes")}>
               {t.manage}…
             </button>
           </span>
         )}
       </Hint>
-      {words && <ThemesDialog onClose={() => setWords(false)} />}
     </span>
   );
 }

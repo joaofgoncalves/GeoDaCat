@@ -17,7 +17,14 @@ test("every main view can be used by everyone", async ({ page, server }) => {
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: /^Web service/ })).toBeVisible();
   await page.keyboard.press("Escape");
-  for (const part of ["Appearance", "Backups", "Other computers", "QGIS and others"]) {
+  for (const part of [
+    "Appearance",
+    "Themes",
+    "Indexing",
+    "Backups",
+    "Other computers",
+    "QGIS and others",
+  ]) {
     await openSettings(page, part);
     await check(page, `the settings: ${part}`);
     await page.keyboard.press("Escape");

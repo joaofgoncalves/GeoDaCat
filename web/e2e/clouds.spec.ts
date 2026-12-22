@@ -78,8 +78,8 @@ test("a guessed theme says so, and a word teaches a better one", async ({ page, 
   await expect(page.getByText("“parcels” now stands for Boundaries.")).toBeVisible();
   await expect(details.getByText("Boundaries, by you")).toBeVisible();
 
-  await filters.getByRole("button", { name: "Themes and words…" }).click();
-  const words = page.getByRole("dialog", { name: "Themes and words" });
+  await filters.getByRole("button", { name: "Settings" }).click();
+  const words = page.getByRole("dialog", { name: "Settings" });
   await expect(words.getByText("parcels → Boundaries")).toBeVisible();
   await words.getByText("Transport", { exact: true }).click();
   await expect(words.getByText(/road…|roads/).first()).toBeVisible();

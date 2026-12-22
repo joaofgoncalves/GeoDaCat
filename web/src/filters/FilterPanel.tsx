@@ -5,7 +5,7 @@ import { useResults } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { TagsDialog } from "../organise/TagsDialog";
-import { ThemesDialog } from "../organise/ThemesDialog";
+import { openSettings } from "../settings/open";
 import { type Facet, isFiltered, useAppState } from "../state/state";
 import { Fold, setFolds, useFolds } from "../ui/Fold";
 import { Hint } from "../ui/Hint";
@@ -106,6 +106,14 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
           <Hint label={en.themes.general}>
             <p>{en.themes.generalText}</p>
           </Hint>
+          <button
+            type="button"
+            className="text-button"
+            title={en.themes.settingsHint}
+            onClick={() => openSettings("themes")}
+          >
+            {en.themes.settings}
+          </button>
         </p>
       )}
       <ul>
@@ -135,13 +143,7 @@ function Section({ facet, facets }: { facet: Facet; facets: Facets }) {
           {en.tags.manage}…
         </button>
       )}
-      {facet === "theme" && may_change && (
-        <button type="button" className="text-button" onClick={() => setManaging(true)}>
-          {en.themes.manage}…
-        </button>
-      )}
       {managing && facet === "tag" && <TagsDialog onClose={() => setManaging(false)} />}
-      {managing && facet === "theme" && <ThemesDialog onClose={() => setManaging(false)} />}
     </Fold>
   );
 }

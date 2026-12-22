@@ -44,7 +44,9 @@ class NewName(BaseModel):
 
 class EditChange(BaseModel):
     what: Selection
-    edit: edits.Edit
+    edit: edits.Edit = edits.Edit()
+    add_tags: list[str] = Field(default=[], max_length=50)
+    remove_tags: list[str] = Field(default=[], max_length=50)
 
 
 class Project(BaseModel):
@@ -192,15 +194,20 @@ def remove_tag(tag_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -
 def edit_datasets(
     wanted: EditChange, catalogue: OpenCatalogue, engine: SearchEngine, crawler: RunningCrawler
 ) -> Change:
-    """Saves what a user says about datasets. Only the fields that are given change."""
+    """Saves what a user says about datasets, and their tags, in one step. Only the fields that
+    are given change."""
     fields = sorted(wanted.edit.model_fields_set)
     with catalogue.write() as db:
         ids = wanted.what.resolve(db, engine)
         what = "edit"
         if fields == ["aside"]:
             what = "set-aside" if wanted.edit.aside else "taken-back"
-        with changes.recorded(db, what, fields=fields, count=len(ids)) as batch:
-            changed = edits.change(db, ids, wanted.edit)
+        add, remove = wanted.add_tags, wanted.remove_tags
+        if not fields:
+            what = "tags"
+        with changes.recorded(db, what, fields=fields, add=add, remove=remove) as batch:
+            changed = max(edits.change(db, ids, wanted.edit), tags.change(db, ids, add, remove))
+            count(db, batch, changed)
     wake_for_texts(crawler)
     return outcome(changed, batch)
 

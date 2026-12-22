@@ -1060,7 +1060,7 @@
           "organise"
         ],
         "summary": "Edit Datasets",
-        "description": "Saves what a user says about datasets. Only the fields that are given change.",
+        "description": "Saves what a user says about datasets, and their tags, in one step. Only the fields that\nare given change.",
         "operationId": "editDatasets",
         "requestBody": {
           "content": {
@@ -8400,13 +8400,31 @@
             "$ref": "#/components/schemas/Selection"
           },
           "edit": {
-            "$ref": "#/components/schemas/Edit"
+            "$ref": "#/components/schemas/Edit",
+            "default": {}
+          },
+          "add_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Add Tags",
+            "default": []
+          },
+          "remove_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Remove Tags",
+            "default": []
           }
         },
         "type": "object",
         "required": [
-          "what",
-          "edit"
+          "what"
         ],
         "title": "EditChange"
       },

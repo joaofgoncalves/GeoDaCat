@@ -5,6 +5,7 @@ import {
   Palette,
   Plug,
   RefreshCw,
+  Shapes,
   Wifi,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
@@ -17,6 +18,8 @@ import { Updates, useUpdates } from "../system/Updates";
 import { Dialog } from "../ui/Dialog";
 import { chosenTheme } from "../ui/theme";
 import { Indexing } from "./Indexing";
+import { closeSettings, openSettings, type SettingsPage, useSettings } from "./open";
+import { Themes } from "./Themes";
 
 const t = en.settings;
 // It brings a part of the map library.
@@ -24,9 +27,9 @@ const BackgroundChoice = lazy(() =>
   import("../map/Basemaps").then((module) => ({ default: module.BackgroundChoice })),
 );
 
-export type SettingsPage = keyof typeof t.pages;
 const ICONS: Record<SettingsPage, LucideIcon> = {
   look: Palette,
+  themes: Shapes,
   indexing: Gauge,
   backups: DatabaseBackup,
   network: Wifi,
@@ -34,23 +37,19 @@ const ICONS: Record<SettingsPage, LucideIcon> = {
   updates: RefreshCw,
 };
 
-interface Props {
-  page: SettingsPage;
-  onPage: (page: SettingsPage) => void;
-  onClose: () => void;
-}
-
 /** Everything that one sets once and then forgets, in one place. */
-export function SettingsDialog({ page, onPage, onClose }: Props) {
+export function SettingsDialog() {
+  const { isOpen, page } = useSettings();
   const { is_host } = useAccess();
   const canUpdate = useUpdates().data?.possible ?? false;
-  const forEverybody: SettingsPage[] = ["look", "programs"];
+  const forEverybody: SettingsPage[] = ["look", "themes", "programs"];
   const pages = (Object.keys(t.pages) as SettingsPage[]).filter(
     (one) => (is_host || forEverybody.includes(one)) && (one !== "updates" || canUpdate),
   );
   const shown = pages.includes(page) ? page : "look";
+  if (!isOpen) return null;
   return (
-    <Dialog title={t.title} open wide tall onClose={onClose}>
+    <Dialog title={t.title} open wide tall onClose={closeSettings}>
       <div className="preferences">
         <nav aria-label={t.parts}>
           {pages.map((one) => {
@@ -61,7 +60,7 @@ export function SettingsDialog({ page, onPage, onClose }: Props) {
                 type="button"
                 className="nav-item"
                 aria-current={one === shown ? "page" : undefined}
-                onClick={() => onPage(one)}
+                onClick={() => openSettings(one)}
               >
                 <Icon size={16} /> {t.pages[one]}
               </button>
@@ -70,8 +69,9 @@ export function SettingsDialog({ page, onPage, onClose }: Props) {
         </nav>
         <section aria-label={t.pages[shown]} className="preferences-page">
           {shown === "look" && <Look />}
+          {shown === "themes" && <Themes />}
           {shown === "indexing" && <Indexing />}
-          {shown === "backups" && <Backups onRestored={onClose} />}
+          {shown === "backups" && <Backups onRestored={closeSettings} />}
           {shown === "network" && <NetworkSettings />}
           {shown === "programs" && <ConnectSteps />}
           {shown === "updates" && <Updates />}

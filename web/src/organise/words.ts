@@ -20,6 +20,13 @@ export function filledIn(draft: Partial<Edit>): Partial<Edit> {
   return Object.fromEntries(kept);
 }
 
+/** What saving the form about several datasets did. */
+export function saySaved(isEdited: boolean, add: string[], remove: string[], count: number) {
+  const isTagged = add.length + remove.length > 0;
+  if (isEdited) return isTagged ? en.edit.savedWithTags(count) : en.edit.saved(count);
+  return add.length > 0 ? en.tags.added(add, count) : en.tags.removed(remove, count);
+}
+
 interface Detail {
   words?: string[];
   theme?: string;
@@ -44,7 +51,7 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
     case "tag-removed":
       return en.tags.gone(name);
     case "edit":
-      return en.edit.saved(count);
+      return saySaved(true, d.add ?? [], d.remove ?? [], count);
     case "set-aside":
       return en.aside.hidden(count);
     case "taken-back":

@@ -2,14 +2,13 @@ import { Trash2 } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
-import { Dialog } from "../ui/Dialog";
+import { useForgetWord, useTeach, useThemes } from "../organise/queries";
 import { Problem } from "../ui/Problem";
-import { useForgetWord, useTeach, useThemes } from "./queries";
 
 const t = en.themes;
 
 /** What themes are recognised by. Words of the users come first, here and in the program. */
-export function ThemesDialog({ onClose }: { onClose: () => void }) {
+export function Themes() {
   const id = useId();
   const { may_change } = useAccess();
   const { data: found, error } = useThemes();
@@ -22,7 +21,7 @@ export function ThemesDialog({ onClose }: { onClose: () => void }) {
     teach.mutate({ words: [word], theme: theme.trim() }, { onSuccess: () => setWord("") });
   };
   return (
-    <Dialog title={t.manage} open onClose={onClose}>
+    <>
       <p className="quiet">{t.manageHint}</p>
       {may_change && (
         <form className="new-word" onSubmit={submit}>
@@ -86,6 +85,6 @@ export function ThemesDialog({ onClose }: { onClose: () => void }) {
           <p>{known.map((one) => one.replace("*", "…")).join(", ")}</p>
         </details>
       ))}
-    </Dialog>
+    </>
   );
 }

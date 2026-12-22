@@ -426,3 +426,26 @@ def test_words_in_scripts_without_spaces(desk: Desk) -> None:
         assert desk.names(text=text) == ["Roads"], text
     assert desk.names(text="地北") == []
     assert "Roads" not in desk.names(text="-地图")
+
+
+def test_tags_and_other_fields_are_one_step(scanned: Scanned) -> None:
+    uids = [scanned.item(name)["uid"] for name in ("Roads", "Parcels")]
+    what = {"uids": uids}
+    first = scanned.client.post("/api/tags/change", json={"what": what, "add": ["old"]}).json()
+    body = {
+        "what": what, "edit": {"credit": "Town hall"}, "add_tags": ["2024", "checked"],
+        "remove_tags": ["Old"],
+    }  # fmt: skip
+    done = scanned.client.post("/api/datasets/edit", json=body).json()
+    assert done["changed"] == 2
+    found = scanned.get(f"datasets/{uids[0]}")
+    assert (found["tags"], found["own"]["credit"]) == (["2024", "checked"], "Town hall")
+    assert scanned.client.post(f"/api/changes/{done['undo']}/undo").status_code == 204
+    found = scanned.get(f"datasets/{uids[0]}")
+    assert (found["tags"], found["own"]["credit"]) == (["old"], None)
+    only = scanned.client.post(
+        "/api/datasets/edit", json={"what": what, "add_tags": ["OLD", "x"]}
+    ).json()
+    assert scanned.get("changes")[0]["what"] == "tags"
+    for step in (only, first):
+        assert scanned.client.post(f"/api/changes/{step['undo']}/undo").status_code == 204

@@ -45,6 +45,7 @@ export const en = {
     parts: "Parts of the settings",
     pages: {
       look: "Appearance",
+      themes: "Themes",
       indexing: "Indexing",
       backups: "Backups",
       network: "Other computers",
@@ -531,6 +532,9 @@ export const en = {
     some: (n: number, all: number) => (n === all ? "all" : `${number(n)} of ${number(all)}`),
     giveAll: (tag: string) => `Put the tag ${tag} on all of them`,
     takeTag: (tag: string) => `Take the tag ${tag} away`,
+    leaveTag: (tag: string) => `Leave the tag ${tag} as it is`,
+    willGo: "will be taken away",
+    willBeOnAll: "will be on all",
   },
   tags: {
     title: "Tags",
@@ -603,7 +607,7 @@ export const en = {
     titleMany: (n: number) => `Describe ${datasets(n)}`,
     hintOne:
       "Your words are kept in the catalogue and never written into the file. Empty fields show what the file says.",
-    hintMany: "Only the fields that you fill in are changed.",
+    hintMany: "Only what you fill in here is changed.",
     fields: {
       title: "Title",
       description: "Description",
@@ -643,6 +647,7 @@ export const en = {
     noYear: "0 means that it has none.",
     saveMany: (n: number) => `Change ${datasets(n)}`,
     saved: (n: number) => `The description of ${datasets(n)} was changed.`,
+    savedWithTags: (n: number) => `The description and tags of ${datasets(n)} were changed.`,
   },
   place: {
     titleOne: (name: string) => `Where is ${name}?`,
@@ -670,6 +675,8 @@ export const en = {
     generalText:
       "GeoDaCat guesses most themes from names, attributes and metadata. A guess can be wrong, so check it before you rely on it. The details of a dataset show the reason, and you can choose another theme there.",
     guessed: "Mostly guessed",
+    settings: "Settings",
+    settingsHint: "Add words that stand for a theme",
     doubtful: (theme: string) => `${theme}? GeoDaCat is not sure. The details say why.`,
     none: "Not recognised",
     certainty: {

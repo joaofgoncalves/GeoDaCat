@@ -2,8 +2,10 @@ import { type FormEvent, useId, useState } from "react";
 import type { Details, Edit, Selection } from "../api/client";
 import { en } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
-import { useEdit, useTeach, useWordsOf } from "./queries";
-import { filledIn } from "./words";
+import { useEdit, useTagsAmong, useTeach, useWordsOf } from "./queries";
+import { TagInput } from "./TagInput";
+import { adding, forgetting, NO_PLAN, removing, TagLines, type TagPlan } from "./TagLines";
+import { filledIn, splitTags } from "./words";
 
 const t = en.edit;
 const KEEP = "keep";
@@ -27,12 +29,16 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
   const save = useEdit();
   const teach = useTeach();
   const [words, setWords] = useState<string[]>([]);
+  const [tags, setTags] = useState(NO_PLAN);
+  const [typedTags, setTypedTags] = useState("");
+  // What was typed but not confirmed with Enter is meant too.
+  const allTags = adding(tags, splitTags(typedTags));
   const change = (part: Partial<Edit>) => setDraft({ ...draft, ...part });
   const textOf = (field: TextField) => draft[field] ?? own?.[field] ?? "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate(
-      { what, edit: dataset ? draft : filledIn(draft) },
+      { what, edit: dataset ? draft : filledIn(draft), tags: allTags },
       {
         onSuccess: () => {
           if (draft.theme && words.length > 0) teach.mutate({ words, theme: draft.theme });
@@ -41,6 +47,9 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
       },
     );
   };
+  const isUntouched =
+    Object.keys(dataset ? draft : filledIn(draft)).length === 0 &&
+    allTags.add.length + allTags.remove.length === 0;
   const stated = (name: string) => dataset?.documents.flatMap((d) => d.content[name] ?? [])[0];
   const placeholders: Partial<Record<TextField, string>> = {
     title: dataset?.name,
@@ -68,6 +77,9 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
       <form onSubmit={submit}>
         <p className="quiet">{dataset ? t.hintOne : t.hintMany}</p>
         {dataset && line("title")}
+        {!dataset && (
+          <TagsField what={what} count={count} plan={tags} onPlan={setTags} onText={setTypedTags} />
+        )}
         <div className="field">
           <label htmlFor={`${id}-description`}>{t.fields.description}</label>
           <textarea
@@ -108,15 +120,45 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
           <button type="button" className="plain" onClick={onClose}>
             {en.cancel}
           </button>
-          <button
-            type="submit"
-            disabled={Object.keys(dataset ? draft : filledIn(draft)).length === 0 || save.isPending}
-          >
+          <button type="submit" disabled={isUntouched || save.isPending}>
             {dataset ? en.options.save : t.saveMany(count)}
           </button>
         </footer>
       </form>
     </Dialog>
+  );
+}
+
+interface TagsProps {
+  what: Selection;
+  count: number;
+  plan: TagPlan;
+  onPlan: (plan: TagPlan) => void;
+  onText: (text: string) => void;
+}
+
+/** Tags to add, and those that the datasets have now. Nothing happens before the form is saved. */
+function TagsField({ what, count, plan, onPlan, onText }: TagsProps) {
+  const id = useId();
+  const tags = useTagsAmong(what).data ?? [];
+  const onAll = tags.filter((tag) => tag.datasets === count).map((tag) => tag.name);
+  return (
+    <fieldset className="field tags-field" aria-labelledby={id}>
+      <span id={id}>{en.tags.title}</span>
+      <TagInput
+        has={[...onAll, ...plan.add]}
+        onAdd={(names) => onPlan(adding(plan, names))}
+        onText={onText}
+      />
+      <TagLines
+        tags={tags}
+        count={count}
+        plan={plan}
+        onGive={(name) => onPlan(adding(plan, [name]))}
+        onTake={(name) => onPlan(removing(plan, name, true))}
+        onForget={(name) => onPlan(forgetting(plan, name))}
+      />
+    </fieldset>
   );
 }
 
