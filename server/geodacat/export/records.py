@@ -11,6 +11,7 @@ import shapely
 from shapely.geometry.base import BaseGeometry
 
 from geodacat.databases import is_database, joined
+from geodacat.geometry import around
 from geodacat.network.shares import network_path
 from geodacat.organise import projects
 
@@ -110,7 +111,10 @@ def listed(db: sqlite3.Connection, ids: list[int]) -> Iterator[Listed]:
             if (row := rows.get(dataset_id)) is None:
                 continue
             shape = shapes.get(dataset_id)
-            bounds = (None,) * 4 if shape is None else tuple(round(v, 7) for v in shape.bounds)
+            bounds: tuple[Any, ...] = (None,) * 4
+            if shape is not None:  # west is greater than east over the antimeridian
+                parts = shapely.bounds(shapely.get_parts(shape))
+                bounds = tuple(round(v, 7) for v in around(parts))
             others = root_for_others(row["source_path"], row["source_network_path"])
             yield Listed(
                 Record(

@@ -1811,7 +1811,7 @@ summary {
   display: flex;
   flex-flow: column wrap;
   gap: 8px;
-  max-height: calc(100% - 20px);
+  max-height: calc(100% - 50px); /* the scale bar lies below */
 }
 
 /* On a low map, smaller buttons stay in one column for longer than a second column would help. */
@@ -3524,6 +3524,15 @@ kbd,
   background: var(--panel);
 }
 
+/* No room between the scale bar and the credits. */
+@container (max-width: 700px) {
+  .position {
+    right: 10px;
+    bottom: 38px;
+    left: auto;
+  }
+}
+
 .swipe,
 .swipe > .swipe-map {
   position: absolute;
@@ -3926,7 +3935,7 @@ a.button:hover {
 }
 
 .composer-bar .map-name {
-  width: min(360px, 40vw);
+  width: min(360px, 26vw);
   min-width: 100px;
   font-weight: 600;
   background: transparent;

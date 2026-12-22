@@ -6,6 +6,7 @@ from typing import Any
 
 from geodacat.catalog import hints, uses
 from geodacat.databases import is_database
+from geodacat.geometry import around
 from geodacat.network.shares import network_path
 from geodacat.organise import edits, projects
 
@@ -34,9 +35,6 @@ ITEM = """
     CASE WHEN p.state = 'waiting' AND p.made_at IS NOT NULL THEN 'ready'
          ELSE coalesce(p.state, 'none') END AS preview
 """
-
-
-EXTENT = "min(f.west), min(f.south), max(f.east), max(f.north)"
 
 
 def items(db: sqlite3.Connection, ids: list[int]) -> list[Row]:
@@ -92,10 +90,10 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
         )
     ]
     found["members"] = json.loads(found["members"])
-    extent = db.execute(
-        f"SELECT {EXTENT} FROM footprint_part f WHERE f.dataset_id = ?", (found["id"],)
-    ).fetchone()
-    found["bounds"] = None if extent[0] is None else [float(v) for v in extent]
+    parts = db.execute(
+        "SELECT west, south, east, north FROM footprint_part WHERE dataset_id = ?", (found["id"],)
+    ).fetchall()
+    found["bounds"] = list(around([tuple(part) for part in parts])) if parts else None
     corners = json.loads(found["corners"]) if found["corners"] else None
     # A picture can only be laid into an area with four corners.
     found["corners"] = corners if corners and len(corners) == 4 else None

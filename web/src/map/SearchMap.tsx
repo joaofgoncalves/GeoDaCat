@@ -50,9 +50,14 @@ const SMALL = 14; // pixels; a smaller selected footprint gets a pin
 const PREVIEW_KEY = "geodacat.previewOnMap";
 const TOOLS = { box: Square, polygon: Pentagon, circle: Circle };
 
+/** Over the antimeridian, west is greater than east in the answers of the server. */
+function unbroken([west = 0, south = 0, east = 0, north = 0]: Bounds): View {
+  return [west, south, east < west ? east + 360 : east, north];
+}
+
 /** Web maps end before the poles. */
 function fit(map: MapLibre, bounds: Bounds, animate: boolean) {
-  const [west = 0, south = 0, east = 0, north = 0] = bounds;
+  const [west, south, east, north] = unbroken(bounds);
   map.fitBounds([west, Math.max(-80, south), east, Math.min(84, north)], {
     padding: 44,
     maxZoom: 15,
@@ -61,7 +66,8 @@ function fit(map: MapLibre, bounds: Bounds, animate: boolean) {
   });
 }
 
-function inView(map: MapLibre, [west = 0, south = 0, east = 0, north = 0]: Bounds) {
+function inView(map: MapLibre, bounds: Bounds) {
+  const [west, south, east, north] = unbroken(bounds);
   const view = map.getBounds();
   const across = west < view.getEast() && east > view.getWest();
   return across && south < view.getNorth() && north > view.getSouth();
@@ -69,7 +75,7 @@ function inView(map: MapLibre, [west = 0, south = 0, east = 0, north = 0]: Bound
 
 /** Goes nearer when the image is small on the map, but never away from a part of it. */
 function fitCloser(map: MapLibre, bounds: Bounds) {
-  const camera = map.cameraForBounds(bounds as [number, number, number, number]);
+  const camera = map.cameraForBounds(unbroken(bounds));
   if (camera?.zoom && camera.zoom > map.getZoom() + 0.5) fit(map, bounds, true);
 }
 
@@ -251,7 +257,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   useEffect(() => {
     const made = map.current;
     if (!made || !target || !view) return;
-    const [west = 0, south = 0, east = 0, north = 0] = target;
+    const [west, south, east, north] = unbroken(target);
     if (made.project([west, south]).dist(made.project([east, north])) > SMALL) return;
     const pin = new Marker({ color: "#0a6670", scale: 0.7 })
       .setLngLat([(west + east) / 2, (south + north) / 2])

@@ -15,6 +15,7 @@ from shapely.geometry.base import BaseGeometry
 
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.footprints import polygons
+from geodacat.geometry import around
 from geodacat.organise import projects
 from geodacat.search import text
 from geodacat.search.areas import BadArea, shape_of
@@ -477,6 +478,10 @@ def bounds_of(result: Result) -> list[float] | None:
     box = box[box[:, 0] <= box[:, 2]]
     if len(box) == 0:
         return None
+    if box[:, 2].max() - box[:, 0].min() > 180:  # perhaps on both sides of the antimeridian
+        s = result.snapshot
+        chosen = result.matches[s.owners]
+        return list(around(np.column_stack([s.west, s.south, s.east, s.north])[chosen]))
     return [
         *(float(v) for v in box[:, :2].min(axis=0)),
         *(float(v) for v in box[:, 2:].max(axis=0)),

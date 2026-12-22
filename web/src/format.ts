@@ -90,7 +90,7 @@ export function crsLabel(item: Item): string {
 export function extent(bounds: Details["bounds"]): string {
   if (!bounds) return "";
   const [west = 0, south = 0, east = 0, north = 0] = bounds;
-  const digits = Math.max(east - west, north - south) < 0.1 ? 4 : 2;
+  const digits = Math.max((east - west + 360) % 360, north - south) < 0.1 ? 4 : 2;
   const lon = (v: number) => `${Math.abs(v).toFixed(digits)}° ${v < 0 ? "W" : "E"}`;
   const lat = (v: number) => `${Math.abs(v).toFixed(digits)}° ${v < 0 ? "S" : "N"}`;
   return `${lon(west)} to ${lon(east)}, ${lat(south)} to ${lat(north)}`;

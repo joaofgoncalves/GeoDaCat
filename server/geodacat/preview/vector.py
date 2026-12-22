@@ -11,6 +11,7 @@ import shapely
 from osgeo import ogr
 from PIL import Image, ImageDraw
 
+from geodacat.geometry import around
 from geodacat.preview import outline
 from geodacat.preview.image import NoPreview, Output, Picture, encode
 
@@ -34,14 +35,18 @@ def draw(layer: Any, output: Output, crs: str | None = None) -> Picture:
         raise NoPreview("The layer has no usable extent.")
     srs = layer.GetSpatialRef()
     narrow = 1.0
-    if srs is not None and srs.IsGeographic():
+    in_degrees = srs is not None and srs.IsGeographic()
+    if in_degrees:
         narrow = max(0.2, math.cos(math.radians(max(-85.0, min(85.0, (south + north) / 2)))))
+    chosen = Choice(layer)
+    turn = None  # what begins west of it is drawn 360 degrees farther east
+    if in_degrees and west >= -181 and east <= 181 and east - west > 180:
+        turn, west, east = side_by_side(chosen, west, east)
     canvas = Canvas((west, south, east, north), narrow, output)
     drawn, in_time = 0, True
     started = time.monotonic()
-    chosen = Choice(layer)
     for shape in shapes(chosen):
-        canvas.add(shape)
+        canvas.add(shape if turn is None else turned(shape, turn))
         drawn += 1
         if time.monotonic() - started > PATIENCE:
             in_time = False
@@ -61,6 +66,28 @@ def draw(layer: Any, output: Output, crs: str | None = None) -> Picture:
     places = canvas.to_map(np.array([(0, 0), (wide, 0), (wide, high), (0, high)], dtype=float))
     corners = [(float(x), float(y)) for x, y in places]
     return Picture(encode(canvas.image, output, corners, crs), partial, corners, found)
+
+
+def side_by_side(chosen: "Choice", west: float, east: float) -> tuple[float | None, float, float]:
+    """Data on both sides of the antimeridian seems to go around the whole Earth. Says from which
+    longitude to begin, so that it lies together, and where it ends."""
+    started = time.monotonic()
+    found = []
+    for shape in shapes(chosen):
+        found.append(shapely.bounds(shapely.get_parts(shape)))
+        if time.monotonic() - started > PATIENCE / 2:
+            return None, west, east
+    if not found or not np.isfinite(bounds := np.concatenate(found)).all():
+        return None, west, east
+    first, _, last, _ = around(bounds)
+    return (first, first, last + 360) if last < first else (None, west, east)
+
+
+def turned(shape: Any, turn: float) -> Any:
+    parts = shapely.get_parts(shape)
+    behind = shapely.bounds(parts)[:, 0] < turn
+    parts[behind] = shapely.transform(parts[behind], lambda xy: np.add(xy, (360, 0)))
+    return shapely.GeometryCollection(list(parts))
 
 
 class Choice:

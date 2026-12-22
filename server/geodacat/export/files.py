@@ -128,7 +128,8 @@ def as_geopackage(datasets: Iterable[Listed]) -> bytes:
             ((blob(one.shape), *one.record.values()) for one in datasets),
         )
         bounds = db.execute(
-            "SELECT min(west), min(south), max(east), max(north) FROM datasets"
+            """SELECT min(CASE WHEN west > east THEN -180 ELSE west END), min(south),
+                      max(CASE WHEN west > east THEN 180 ELSE east END), max(north) FROM datasets"""
         ).fetchone()
         db.execute(
             "INSERT INTO gpkg_contents VALUES ('datasets', 'features', 'datasets', ?, "
