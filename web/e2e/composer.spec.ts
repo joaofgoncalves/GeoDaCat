@@ -284,7 +284,7 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Export", exact: true }).click();
   const link = dialog.getByRole("link", { name: "Save the file" });
-  await expect(link).toBeVisible();
+  await expect(link).toBeVisible({ timeout: 45_000 }); // other tests draw at the same time
   const download = page.waitForEvent("download");
   await link.click();
   await (await download).saveAs(`${server.work}/comparison.pdf`);

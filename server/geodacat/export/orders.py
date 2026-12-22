@@ -124,7 +124,7 @@ class Orders:
     def forget_old(self) -> None:
         now = time.monotonic()
         for progress in list(self.known.values()):
-            if progress.state != "running" and now - progress.finished > KEEP:
+            if progress.finished and now - progress.finished > KEEP:
                 self.drop(progress)
 
     def drop(self, progress: Progress) -> None:
@@ -164,12 +164,12 @@ class Orders:
                 progress.problem = str(error) if isinstance(error, Refused) else (
                     "The copy could not be made. The log says why.")  # fmt: skip
         finally:
-            progress.finished = time.monotonic()
+            if progress.state != "ready":
+                shutil.rmtree(folder, ignore_errors=True)
+            progress.finished = time.monotonic()  # only now, when nothing is left lying about
             timer = threading.Timer(KEEP + 1, self.forget_old)
             timer.daemon = True
             timer.start()
-            if progress.state != "ready":
-                shutil.rmtree(folder, ignore_errors=True)
 
     def _write_all(
         self, progress: Progress, datasets: list[int], wishes: Wishes, clip: BaseGeometry | None,

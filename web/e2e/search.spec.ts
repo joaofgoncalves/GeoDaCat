@@ -119,6 +119,7 @@ test("overlapping data and the larger preview", async ({ page }) => {
   const details = page.getByRole("region", { name: "Details" });
   await details.getByTitle("Open a larger preview").click();
   const large = page.getByRole("dialog").getByRole("img", { name: "Preview of Parcels" });
+  await expect(large).toBeVisible({ timeout: 30_000 });
   await expect
     .poll(() => large.evaluate((image: HTMLImageElement) => image.naturalWidth), {
       timeout: 20_000,
