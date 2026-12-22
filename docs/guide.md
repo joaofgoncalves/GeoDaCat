@@ -212,7 +212,7 @@ Open **Date** in the filters. Click a year in the bars to see its months, hold `
 - Some data are known only by their month or year. When you ask for days, they are left out unless the whole month or year fits. A line below the fields says how many, and **Include** adds them.
 - Data that cover a period, such as `cover_2001-2010` or a series of climate data, are found by any day in it.
 
-GeoDaCat reads dates from satellite scenes, climate files and web services, from metadata, and from names of files and folders: `Orthophoto_2023-05-31`, `rain_2019-07`, `campaign_20190701_to_20190812`. The details of a dataset say where its date is from. Names can mislead, so you can correct the date with **Edit**. `03-04-2005` counts only as 2005, because the day and the month cannot be told apart.
+GeoDaCat reads dates from satellite scenes, climate files and web services, from metadata, and from names of files and folders: `Orthophoto_2023-05-31`, `rain_2019-07`, `campaign_20190701_to_20190812`, or folders such as `2019/07/14`. The details of a dataset say where its date is from. Names can mislead, so you can correct the date with **Edit**. `03-04-2005` counts only as 2005, because the day and the month cannot be told apart.
 
 ## Satellite images
 

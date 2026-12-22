@@ -6,14 +6,14 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M25, version 1.0.5. M25 answers what the maintainer met with real folders in 1.0.4: tags for many datasets at once, themes as a page of the settings, problems that can be dismissed, 3D models without a place kept out of the results, faster 3D, a setting for how many files are read at once, and browsing the network. 1.0.0 was installed at the maintainer's; 1.0.1 to 1.0.5 are packed in `dist/`.
-- **Checked:** all twelve checks (896 server tests, 72 browser tests), the installer test, and the times for searching among 100,000 datasets. Not tried: a real NAS and one with a password, the own window on a screen with another scale or on Windows 10, real services with a password, a touch screen, real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the handovers of [M24](../plan/M24.md#handover-notes) and [M25](../plan/M25.md#handover-notes).
-- **Next:** the maintainer tries 1.0.5 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md), "Ideas for later" in [M23](../plan/M23.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
+- **Done:** M0 to M26, version 1.0.6. M26 brings the search by day with a calendar, dates that are read more exactly and can be corrected to the day, a directory of 1,170 web services (DGT and Copernicus as completely as they could be found, other institutions chosen), adding several at once, and ArcGIS servers without WMS. 1.0.0 was installed at the maintainer's; 1.0.1 to 1.0.6 are packed in `dist/`.
+- **Checked:** all twelve checks (980 server tests, 78 browser tests), the installer test, the times for searching among 100,000 datasets, and every address of the directory. Not tried: a real NAS and one with a password, the own window on a screen with another scale or on Windows 10, real services with a password, a touch screen, real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the handovers of [M24](../plan/M24.md#handover-notes), [M25](../plan/M25.md#handover-notes) and [M26](../plan/M26.md#handover-notes).
+- **Next:** the maintainer tries 1.0.6 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md), "Ideas for later" in [M23](../plan/M23.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M25:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M26:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

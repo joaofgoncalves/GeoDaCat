@@ -33,6 +33,10 @@ from geodacat.extract import raster
         ("dtm_2019_10m", "2019"), ("ortho_2019_10cm", "2019"), ("ortho_2019_05_10m", "2019"),
         ("id_120195", None), ("plan_2050", None), ("v2", None),
         ("id_20191399", None),
+        # years that are names
+        ("Natura2000_2021", "2021"), ("N2000", None), ("natura_2000", None),
+        ("roads_ETRS1989_2019", "2019"), ("limites_SIRGAS2000", None), ("plan2000", "2000"),
+        ("NUTS_01M_2021", "2021"), ("CNTR_2020_01M", "2020"),
     ],
 )  # fmt: skip
 def test_names(name: str, expected: str | None) -> None:
@@ -55,6 +59,16 @@ def test_what_counts_first() -> None:
     assert dates.when("dtm", ["2010", "v2"], ["2021-06-30"]) == ("2021", "metadata")
     assert dates.when("dtm", ["2010", "2012-05", "old"], []) == ("2012-05", "folder")
     assert dates.when("dtm", ["maps"], []) is None
+
+
+def test_archives_ordered_by_date() -> None:
+    assert dates.when("dtm", ["photos", "2019", "07", "14", "raw"], []) == (
+        "2019-07-14", "folder",
+    )  # fmt: skip
+    assert dates.when("dtm", ["2019", "07"], []) == ("2019-07", "folder")
+    assert dates.when("dtm", ["2019", "44"], []) == ("2019", "folder")
+    assert dates.when("dtm", ["2019", "02", "31"], []) == ("2019", "folder")
+    assert dates.when("dtm", ["2019", "07", "2012"], []) == ("2012", "folder")  # the closest
 
 
 def test_the_ends_of_a_date() -> None:

@@ -52,8 +52,9 @@ export function DateField(props: Props) {
     const fault = faultOf(text);
     setWrong(fault);
     if (fault) return;
+    // As everybody else writes it. When this leads to another value, its text follows.
+    setText(value ? writeDate(value) : "");
     if (read !== value) onChange(read);
-    else if (read) setText(writeDate(read)); // as everybody else writes it
   };
   const type = (next: string) => {
     setText(next);

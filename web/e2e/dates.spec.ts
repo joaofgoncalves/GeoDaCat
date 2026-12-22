@@ -43,6 +43,8 @@ test("dates are typed as people write them", async ({ page }) => {
   await typeDate(page, "To", "03/2005");
   await expect(field(page, "From")).toHaveValue("01/03/2005");
   await expect(field(page, "To")).toHaveValue("31/03/2005");
+  await typeDate(page, "From", "2005-03"); // the same day in another form
+  await expect(field(page, "From")).toHaveValue("01/03/2005");
   await expect(chips(page)).toContainText("1 Mar 2005 to 31 Mar 2005");
   await expect(page.getByText("3 datasets")).toBeVisible(); // two days, and the period around them
 

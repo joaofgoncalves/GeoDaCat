@@ -11,13 +11,13 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 **Finds and describes**
 
 - Scans folders on this computer, on external drives and on network shares, and the tables of PostGIS databases, on request or on a schedule. Moved and renamed files keep their entry.
-- Lists the layers of web services beside your own data: WMS, WMTS, WFS, OGC API, STAC and map tiles. They lie on the map with order, opacity, date and legend.
+- Lists the layers of web services beside your own data: WMS, WMTS, WFS, OGC API, STAC, ArcGIS servers and map tiles. A directory of more than a thousand services, from Copernicus to national agencies, saves looking for addresses. Layers lie on the map with order, opacity, date and legend.
 - Reads rasters, vector data, point clouds, 3D models, drawings, building models and GIS projects ([formats](docs/guide.md#formats)).
 - Shows a Sentinel or Landsat product as one entry, with date, cloud cover, tile and orbit.
 
 **Searches**
 
-- By words, by place, by an area drawn on the map or taken from a file, by date, and with filters that show how many datasets each choice would leave.
+- By words, by place, by an area drawn on the map or taken from a file, by date to the day with a calendar, and with filters that show how many datasets each choice would leave.
 - Tags, projects, your own titles and descriptions, and saved searches keep a collection in order. Every step can be undone.
 - An overview shows what the collection is made of, and where space or speed is lost.
 

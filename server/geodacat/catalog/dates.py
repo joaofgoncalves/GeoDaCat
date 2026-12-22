@@ -27,6 +27,14 @@ DAYS_FIRST = re.compile(rf"(?<!\d)({DAY})([-_.])({MONTH})\2({YEAR})(?!\d)")
 MONTHS = re.compile(rf"(?<!\d)({YEAR})([-_.])({MONTH})(?!\d)(?!\2\d)(?!{UNIT})", re.IGNORECASE)
 MONTHS_FIRST = re.compile(rf"(?<!\d)(?<!\d[-_.])({MONTH})[-.]({YEAR})(?!\d)")
 SIX_DIGITS = re.compile(rf"(?<!\d)({YEAR})({MONTH})(?!\d)")
+# Years that are part of a name: a network of protected areas, coordinate and height systems.
+NAMES = re.compile(
+    r"(?<![a-z])(?:(?:natura|n)[\s_-]?2000|(?:etrs|itrf|wgs|grs|nad|navd|ngvd|sirgas|egm|cgcs|jgd"
+    r"|gda|nzgd|evrf|datum)[\s_-]?(?:19|20)\d\d)(?!\d)",
+    re.IGNORECASE,
+)
+# How archives are often ordered: `2019/07/14`.
+IN_FOLDERS = re.compile(rf"(?:^|/)({YEAR})/({MONTH})(?:/({DAY}))?(?=/|$)")
 LONGEST_GAP = 4  # signs between the two ends of a period: "-", "_to_"
 
 Found = tuple[int, int, str]  # where it begins and ends in the text, and what it says
@@ -123,6 +131,7 @@ def joined(text: str, found: Iterable[Found]) -> str | None:
 def span_in(text: str, known: Iterable[int] = ()) -> str | None:
     """What a name says. The most exact wins; of several years without order, the latest."""
     known = set(known)
+    text = NAMES.sub(lambda m: "x" * len(m[0]), text)
     years = [(m.start(), m.end(), m[1]) for m in YEARS.finditer(text) if believable(m[1])]
     if found := (
         joined(text, days_in(text)) or joined(text, months_in(text, known)) or joined(text, years)
@@ -145,9 +154,11 @@ def when(
         return found, "name"
     if known := [y[:4] for text in stated if (y := span_in(text))]:
         return max(known), "metadata"
+    ordered = IN_FOLDERS.findall("/".join(folders))
     for folder in reversed(folders):
         if found := span_in(folder, years):
-            return found, "folder"
+            deeper = ["-".join(filter(None, parts)) for parts in ordered if parts[0] == found]
+            return next((d for d in reversed(deeper) if is_right(d)), found), "folder"
     return None
 
 

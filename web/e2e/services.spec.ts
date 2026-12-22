@@ -275,7 +275,7 @@ test("web services can be read in the dark theme", async ({ page, server }) => {
   await panel(page).getByRole("button", { name: "Daily picture on the map" }).click();
   const shown = page.getByRole("region", { name: "Web layers" });
   await shown.getByRole("button", { name: "Settings of Daily picture" }).click();
-  await expect(shown.getByLabel("Date")).toBeVisible();
+  await expect(shown.getByLabel("Date", { exact: true })).toBeVisible();
   await check(page, "a web layer on the map, dark");
   await page.getByRole("button", { name: "Background", exact: true }).click();
   await check(page, "the backgrounds, dark");

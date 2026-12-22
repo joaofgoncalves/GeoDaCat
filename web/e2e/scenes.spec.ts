@@ -24,6 +24,6 @@ test("satellite scenes by date, clouds and mission", async ({ page, server }) =>
   await page.reload();
   await expect(page.getByText("1 dataset", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Clear all" }).click();
-  await page.getByRole("button", { name: "Recorded" }).click();
+  await page.locator(".table-head").getByRole("button", { name: "Date" }).click();
   await expect(page.getByRole("option").first()).toContainText("S2A_MSIL2A_20230818");
 });
