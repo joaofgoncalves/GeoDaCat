@@ -18,14 +18,18 @@ from geodacat import secrets
 from geodacat.databases import Address, is_database
 from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
+from geodacat.paths import extended
 from geodacat.preview.image import Output
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
 # Windows can refuse a process without write access everything on a share (ADR 9).
 FOR_NETWORK = ("--network",)
 TIME_LIMIT = 120.0  # seconds for one asset
+SLOWEST = 4_000_000  # bytes a second; a file that needs longer is taken for one that hangs
+MOST_PATIENCE = 5  # times the limit, however large a file is
 RENEW_AFTER = 2000  # assets; libraries slowly collect memory
 PREVIEW = Output()
+PATIENT = ("read", "draw")  # nobody sits in front of these
 
 
 @dataclass(frozen=True)
@@ -48,6 +52,15 @@ class Drawing:
     facts: dict[str, Any] = field(default_factory=dict)  # better than those of the first look
     looks: dict[str, bytes] = field(default_factory=dict)
     away: bool = False
+
+
+def patience(limit: float, path: Path | str) -> float:
+    """Seconds for one task. A large file may take longer than a small one."""
+    try:
+        file = Path(extended(path)).stat()
+    except (OSError, ValueError):  # not a file, but a layer of a server
+        return limit
+    return max(limit, min(MOST_PATIENCE * limit, file.st_size / SLOWEST))
 
 
 class ReaderProcess:
@@ -122,16 +135,17 @@ class ReaderProcess:
         process = self.process
         assert process.stdin and process.stdout
         expired: list[bool] = []
+        limit = patience(self.limit, task["path"]) if task["do"] in PATIENT else self.limit
 
         def expire() -> None:
             expired.append(True)
             process.kill()
 
-        timer = Timer(self.limit, expire)
+        timer = Timer(limit, expire)
         timer.daemon = True
         timer.start()
         try:
-            process.stdin.write(json.dumps({**task, "limit": self.limit}).encode() + b"\n")
+            process.stdin.write(json.dumps({**task, "limit": limit}).encode() + b"\n")
             process.stdin.flush()
             line = process.stdout.readline()
         except (OSError, ValueError):  # ValueError: closed by abort()
@@ -142,7 +156,7 @@ class ReaderProcess:
         if not line.endswith(b"\n"):
             self.close()
             if expired:
-                problem = f"Reading took longer than {self.limit:g} seconds."
+                problem = f"Reading took longer than {limit:g} seconds."
             else:
                 problem = "The format library crashed on this file."
             return {"status": "unreadable", "problem": problem}

@@ -41,7 +41,7 @@ from geodacat.scenes import FORMAT as SCENE
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 LARGE_DRAWINGS = Semaphore(2)  # of point clouds, which need some hundred MB each and all cores
-READERS = 5  # raise it when files can be read that failed before
+READERS = 6  # raise it when files can be read that failed before
 CLOUDS = 1  # raise it when point clouds are read or drawn better than before
 
 

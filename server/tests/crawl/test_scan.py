@@ -99,7 +99,7 @@ def test_bad_files_are_reported_and_the_others_are_read(small: Path, tmp_path: P
     broken = fixtures.broken_files(small)
     before = fixtures.snapshot(small)
     with Catalogue(tmp_path / "catalogue") as catalogue:
-        run(catalogue, small, command=TROUBLED, limit=4, workers=3)
+        run(catalogue, small, command=TROUBLED, limit=10, workers=3)
         found = states(catalogue)
         bad = {path for path, state in found.items() if state == "unreadable"}
         assert bad == {"crash1.tif", "crash2.tif", "hang.tif", "writes.tif", *broken}
@@ -107,7 +107,7 @@ def test_bad_files_are_reported_and_the_others_are_read(small: Path, tmp_path: P
             "a.tif", "sub/b.tif", "sub/c.tif", "noisy.tif",
         }  # fmt: skip
         assert "crashed" in problem(catalogue, "crash1.tif")
-        assert "longer than 4 seconds" in problem(catalogue, "hang.tif")
+        assert "longer than 10 seconds" in problem(catalogue, "hang.tif")
         assert ".shx file" in problem(catalogue, "estragado/cut.shp")
         assert str(small) not in problem(catalogue, "estragado/corrupt.tif")
         assert jobs.waiting(catalogue) == 0

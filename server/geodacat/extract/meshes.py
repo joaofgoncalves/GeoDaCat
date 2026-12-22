@@ -8,6 +8,7 @@ import json
 import math
 import re
 import struct
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -15,18 +16,19 @@ from typing import Any
 from xml.etree import ElementTree
 
 import numpy as np
-from numpy.typing import NDArray
 from osgeo import osr
 from pyproj import Transformer
 
+from geodacat.extract import stereo, wavefront
+from geodacat.extract.blocks import Unusual
 from geodacat.extract.clouds import corners_of
 from geodacat.extract.crs import read_crs
 from geodacat.extract.model import MAX_TEXT, Crs, Dataset, NotSpatial, placed
+from geodacat.extract.solids import Array, Model, Scene, Survey
 from geodacat.formats import Format
 from geodacat.geometry import place
 from geodacat.paths import extended
 
-Array = NDArray[Any]
 LARGEST = 1_200_000_000  # bytes; larger models need more memory than a reader should take
 LARGEST_JSON = 300_000_000
 Y_UP = ("glTF",)  # formats in which the second axis points to the sky
@@ -40,59 +42,32 @@ class Origin:
     offset: tuple[float, float, float] = (0.0, 0.0, 0.0)
 
 
-@dataclass(frozen=True)
-class Model:
-    """Triangles with a colour for each, ready to be drawn. Points when there are no triangles."""
-
-    corners: NDArray[np.float64]  # n, 3, 3
-    colours: NDArray[np.uint8] | None  # n, 3
-    uv: NDArray[np.float32] | None = None  # n, 3, 2
-    texture: int | None = None  # number in `textures`
-
-
-@dataclass(frozen=True)
-class Scene:
-    models: list[Model]
-    points: NDArray[np.float64]
-    point_colours: NDArray[np.uint8] | None
-    textures: list[Array]
-    vertices: int
-    faces: int
-    parts: int
-
-    @property
-    def bounds(self) -> tuple[Array, Array] | None:
-        places = [m.corners.reshape(-1, 3) for m in self.models if len(m.corners)]
-        if len(self.points):
-            places.append(self.points)
-        if not places:
-            return None
-        places = [p[np.isfinite(p).all(axis=1)] for p in places]
-        if not (places := [p for p in places if len(p)]):
-            return None
-        lows, highs = zip(*((p.min(axis=0), p.max(axis=0)) for p in places), strict=True)
-        return np.min(lows, axis=0), np.max(highs, axis=0)
-
-
-NOTHING = Scene([], np.zeros((0, 3)), None, [], 0, 0, 0)
-
-
 # ---------- reading ----------
 
 
 def read_mesh(path: Path, fmt: Format) -> list[Dataset]:
     check_kind(path, fmt)
     origin = find_origin(path)
-    scene = load(path, fmt.name)
-    bounds = scene.bounds
-    if bounds is None:
+    found = survey(path, fmt.name)
+    if found.bounds is None:
         raise NotSpatial
-    low, high = (tuple(float(v) for v in edge) for edge in bounds)
-    return [describe(path, fmt, scene, low, high, origin)]
+    low, high = (tuple(float(v) for v in edge) for edge in found.bounds)
+    return [describe(path, fmt, found, low, high, origin)]
+
+
+def survey(path: Path, format_name: str) -> Survey:
+    """A first look, without the pictures on the model."""
+    with suppress(Unusual):
+        if format_name == "Wavefront OBJ":
+            return wavefront.survey(path)
+        if format_name == "STL" and stereo.is_text(path):
+            return Survey.of(stereo.scene(path))
+    source, kind = extended(path), path.suffix.lower()[1:]
+    return Survey.of(*load_with_trimesh(source, kind, format_name in Y_UP, only_look=True))
 
 
 def describe(
-    path: Path, fmt: Format, scene: Scene, low: Any, high: Any, origin: Origin, **more: Any
+    path: Path, fmt: Format, scene: Survey, low: Any, high: Any, origin: Origin, **more: Any
 ) -> Dataset:
     low, high = (tuple(v + o for v, o in zip(e, origin.offset, strict=True)) for e in (low, high))
     crs = origin.crs
@@ -108,7 +83,7 @@ def describe(
             "size": [h - b for b, h in zip(low, high, strict=True)],
             "vertices": scene.vertices,
             "parts": scene.parts,
-            "textures": len(scene.textures),
+            "textures": scene.textures,
             "offset": list(origin.offset) if any(origin.offset) else None,
             # Coordinates around zero are those of a desk, not of a map.
             "has_coordinates": crs is not None or looks_like_a_map(low, high),
@@ -147,16 +122,24 @@ def load(path: Path, format_name: str) -> Scene:
 def cached_scene(path: str, format_name: str, changed: int) -> Scene:
     if format_name == "CityJSON":
         return load_city(Path(path))[0]
-    return load_with_trimesh(extended(path), Path(path).suffix.lower()[1:], format_name in Y_UP)
+    with suppress(Unusual):
+        if format_name == "Wavefront OBJ":
+            return wavefront.scene(Path(path))
+        if format_name == "STL" and stereo.is_text(Path(path)):
+            return stereo.scene(Path(path))
+    return load_with_trimesh(extended(path), Path(path).suffix.lower()[1:], format_name in Y_UP)[0]
 
 
-def load_with_trimesh(source: Any, kind: str, y_up: bool) -> Scene:
+def load_with_trimesh(
+    source: Any, kind: str, y_up: bool, only_look: bool = False
+) -> tuple[Scene, int]:
+    """A scene and the number of its pictures, which stay closed when somebody only looks."""
     import trimesh
 
     scene = trimesh.load_scene(source, file_type=kind, process=False)
     models, textures = [], []
     points, point_colours = [], []
-    vertices = faces = parts = 0
+    vertices = faces = parts = pictures = 0
     for node in scene.graph.nodes_geometry:
         matrix, name = scene.graph[node]
         part = scene.geometry[name]
@@ -177,24 +160,31 @@ def load_with_trimesh(source: Any, kind: str, y_up: bool) -> Scene:
             )
             continue
         faces += len(triangles)
-        colours, uv, picture = surface(part, np.asarray(triangles))
+        triangles = np.asarray(triangles, dtype=np.int32)
+        if only_look:
+            pictures += has_picture(part)
+            models.append(Model(places, triangles, None))
+            continue
+        colours, uv, picture = surface(part, len(triangles))
         if picture is not None:
             textures.append(picture)
-        models.append(
-            Model(
-                places[triangles], colours, uv, len(textures) - 1 if picture is not None else None
-            )
-        )
+        number = len(textures) - 1 if picture is not None else None
+        models.append(Model(places, triangles, colours, uv, texture=number))
     all_coloured = bool(points) and all(c is not None for c in point_colours)
     return Scene(
         models,
         np.concatenate(points) if points else np.zeros((0, 3)),
         np.concatenate([c for c in point_colours if c is not None]) if all_coloured else None,
         textures, vertices, faces, parts,
-    )  # fmt: skip
+    ), pictures or len(textures)  # fmt: skip
 
 
-def surface(part: Any, triangles: Array) -> tuple[Array | None, Array | None, Array | None]:
+def has_picture(part: Any) -> bool:
+    material = getattr(part.visual, "material", None)
+    return any(getattr(material, name, None) is not None for name in ("baseColorTexture", "image"))
+
+
+def surface(part: Any, count: int) -> tuple[Array | None, Array | None, Array | None]:
     """Colours of the triangles, or a picture with the place of each corner in it."""
     visual = part.visual
     try:
@@ -205,11 +195,11 @@ def surface(part: Any, triangles: Array) -> tuple[Array | None, Array | None, Ar
                 image.thumbnail((2048, 2048))
                 return (
                     None,
-                    np.asarray(visual.uv, np.float32)[triangles],
+                    np.asarray(visual.uv, np.float32),
                     np.asarray(image.convert("RGB")),
                 )
             colour = np.asarray(material.main_color)[:3]
-            return np.repeat(colour[None, :].astype(np.uint8), len(triangles), axis=0), None, None
+            return np.repeat(colour[None, :].astype(np.uint8), count, axis=0), None, None
         if visual.kind in ("face", "vertex"):
             return np.asarray(visual.face_colors)[:, :3].astype(np.uint8), None, None
     except (AttributeError, IndexError, OSError, ValueError):
@@ -301,7 +291,7 @@ def read_city(path: Path, fmt: Format) -> list[Dataset]:
         kinds[item.get("type", "")] = kinds.get(item.get("type", ""), 0) + 1
     return [
         describe(
-            path, fmt, scene, low, high, Origin(crs),
+            path, fmt, Survey.of(scene), low, high, Origin(crs),
             version=f"CityJSON {city.get('version', '')}".strip(),
             objects=len(objects),
             kinds=[{"name": k, "count": n} for k, n in sorted(kinds.items(), key=lambda x: -x[1])],
@@ -348,7 +338,7 @@ def load_city(path: Path) -> tuple[Scene, dict[str, Any]]:
     up = np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0])
     steep = up[:, 2] / np.maximum(np.linalg.norm(up, axis=1), 1e-12)
     colours = np.where(steep[:, None] > 0.25, ROOF, np.where(steep[:, None] < -0.9, GROUND, WALL))
-    model = Model(faces, colours.astype(np.uint8))
+    model = Model.of(faces, colours.astype(np.uint8))
     city["CityObjects"] = objects
     scene = Scene([model], np.zeros((0, 3)), None, [], vertices, len(faces), len(objects))
     return scene, city
@@ -492,10 +482,7 @@ def load_tiles(path: Path) -> Scene:
             continue
         shift = len(textures)
         textures += part.textures
-        for model in part.models:
-            corners = apply(tile.matrix, model.corners.reshape(-1, 3)).reshape(-1, 3, 3)
-            number = None if model.texture is None else model.texture + shift
-            models.append(Model(corners, model.colours, model.uv, number))
+        models += [m.moved(apply(tile.matrix, m.places), shift) for m in part.models]
         if len(part.points):
             points.append(apply(tile.matrix, part.points))
             colours.append(part.point_colours)
@@ -503,7 +490,7 @@ def load_tiles(path: Path) -> Scene:
     scene = Scene(
         models, np.concatenate(points) if points else np.zeros((0, 3)),
         np.concatenate([c for c in colours if c is not None]) if has_colours else None,
-        textures, 0, sum(len(m.corners) for m in models), len(chosen),
+        textures, 0, sum(len(m.triangles) for m in models), len(chosen),
     )  # fmt: skip
     return upright(scene)
 
@@ -522,17 +509,17 @@ def load_tile(file: Path) -> Scene:
     data = Path(extended(file)).read_bytes()
     kind = file.suffix.lower()
     if kind == ".gltf":
-        return load_with_trimesh(extended(file), "gltf", True)
+        return load_with_trimesh(extended(file), "gltf", True)[0]
     if kind == ".glb" or data[:4] == b"glTF":
-        return load_with_trimesh(io.BytesIO(data), "glb", True)
+        return load_with_trimesh(io.BytesIO(data), "glb", True)[0]
     table, binary, batch, batch_binary = struct.unpack_from("<4I", data, 12)
     features = json.loads(data[28 : 28 + table].decode("utf-8").strip("\0 ") or "{}")
     body = 28 + table + binary
     centre = features.get("RTC_CENTER")
     shift = np.array(centre, dtype=np.float64) if isinstance(centre, list) else np.zeros(3)
     if kind == ".b3dm":
-        scene = load_with_trimesh(io.BytesIO(data[body + batch + batch_binary :]), "glb", True)
-        moved = [Model(m.corners + shift, m.colours, m.uv, m.texture) for m in scene.models]
+        scene, _ = load_with_trimesh(io.BytesIO(data[body + batch + batch_binary :]), "glb", True)
+        moved = [m.moved(m.places + shift) for m in scene.models]
         return Scene(moved, scene.points, scene.point_colours, scene.textures, 0, scene.faces, 1)
     return load_points_tile(features, data[28 + table : body], shift)
 
@@ -582,7 +569,7 @@ def upright(scene: Scene) -> Scene:
         return found
 
     return Scene(
-        [Model(moved(m.corners), m.colours, m.uv, m.texture) for m in scene.models],
+        [m.moved(moved(m.places)) for m in scene.models],
         moved(scene.points), scene.point_colours, scene.textures, scene.vertices, scene.faces,
         scene.parts,
     )  # fmt: skip

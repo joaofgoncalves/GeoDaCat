@@ -21,6 +21,7 @@ from PIL import Image, ImageFilter
 from shapely.geometry.base import BaseGeometry
 
 from geodacat.extract import meshes
+from geodacat.extract.solids import Model, Scene
 from geodacat.geometry import reference
 from geodacat.preview import outline
 from geodacat.preview.image import NoPreview, Output, Picture, encode
@@ -29,12 +30,14 @@ from geodacat.preview.raster import LAND, ramp
 Array = NDArray[Any]
 Stops = tuple[tuple[float, tuple[int, int, int]], ...]
 POINTS = 2_500_000  # of a model that is only points, at most
-SAMPLES = 1.5  # on the surface of a model, for each pixel of the picture
+EDGE = 0.1  # of the size of a triangle that counts even when it is seen from its edge
+SAMPLES = 1.0  # on the surface of a model, for each pixel of the picture
 ENTRIES = 14_000_000  # points times pixels of each; more takes too much memory
 FLAT = 0.3  # height as a share of the width; more is shown from the side
 DEGREE = 111_320.0  # metres along a meridian
 TURN, TILT = math.radians(-32), math.radians(33)  # where the viewer stands
 MARGIN = 0.04
+PIECE = 2_000_000  # triangles looked at in one go
 LARGEST_CANVAS = 2400  # pixels; larger pictures are enlarged from this
 PLAIN = (196, 200, 204)
 STRENGTH = 0.9  # of the shade
@@ -49,7 +52,7 @@ def draw(path: Path, format_name: str, output: Output, crs: str | None) -> Pictu
     is_tiles = format_name == "3D Tiles"
     scene = meshes.load_tiles(path) if is_tiles else meshes.load(path, format_name)
     side = min(output.size * output.detail, LARGEST_CANVAS)
-    places, colours = spread(scene, rng, int(SAMPLES * side * side))
+    places, colours = spread(scene, rng, int(SAMPLES * side * side), crs)
     if not is_tiles and len(places):
         places = places + np.array(meshes.find_origin(path).offset)
     places, colours = usable(places, colours)
@@ -129,7 +132,7 @@ def show(
     room = Room.of(places, crs)
     local = room.inside(places)
     size = np.maximum(np.ptp(local, axis=0), 1e-9)
-    from_above = size[2] < FLAT * max(size[0], size[1]) or room.degrees
+    from_above = is_wide(size, room.degrees)
     if colours is None:
         colours = by_height(local[:, 2], height_range(local[:, 2]))
     canvas = Canvas(local, from_above, output)
@@ -311,54 +314,95 @@ def pour(values: Array, known: Array, wanted: Array) -> Array:
     return np.where(wanted[..., None], found, values)
 
 
+def is_wide(size: Array, degrees: bool) -> bool:
+    """What is flat, or lies on a map, is seen from above."""
+    return bool(degrees or size[2] < FLAT * max(size[0], size[1]))
+
+
+def view_of(scene: Scene, crs: str | None) -> Array:
+    """From where the model will be seen, if no single point far away changes that."""
+    bounds = scene.bounds
+    ref = reference(crs) if crs else None
+    if bounds is None or is_wide(bounds[1] - bounds[0], bool(ref and ref.crs.is_geographic)):
+        return np.array([0.0, 0.0, 1.0])
+    flat = math.cos(TILT)
+    return np.array([-math.sin(TURN) * flat, -math.cos(TURN) * flat, math.sin(TILT)])
+
+
 def spread(
-    scene: meshes.Scene, rng: np.random.Generator, samples: int
+    scene: Scene, rng: np.random.Generator, samples: int, crs: str | None = None
 ) -> tuple[Array, Array | None]:
-    """Points on the surface of a model, more where it is larger, with the colours there."""
+    """Points on the surface of a model, more where it looks larger, with the colours there."""
     if not scene.models:
         if len(scene.points) > POINTS:
             some = rng.choice(len(scene.points), POINTS, replace=False)
             own = scene.point_colours
             return scene.points[some], own[some] if own is not None else None
         return scene.points, scene.point_colours
-    areas = []
-    for model in scene.models:
-        a, b, c = (model.corners[:, i] for i in range(3))
-        areas.append(np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2)
-    total = sum(float(a.sum()) for a in areas)
+    across = [facing_of(model, view_of(scene, crs)) for model in scene.models]
+    total = sum(float(size.sum()) for _, size in across)
     if total <= 0:
         raise NoPreview("The model has no surface.")
     places, colours = [], []
-    for model, area in zip(scene.models, areas, strict=True):
-        size = float(area.sum())
+    for model, (light, area) in zip(scene.models, across, strict=True):
+        along = np.cumsum(area, dtype=np.float64)
+        size = float(along[-1]) if len(along) else 0.0
         if size <= 0:
             continue
         count = max(50, int(samples * size / total))
         # Evenly along the sum of all areas, so that no triangle is missed by chance.
-        along = (np.arange(count) + rng.random(count)) * size / count
-        face = np.searchsorted(np.cumsum(area), along).clip(0, len(area) - 1)
-        u, v = rng.random(count), rng.random(count)
+        at = (np.arange(count) + rng.random(count)) * size / count
+        face = np.searchsorted(along, at).clip(0, len(area) - 1)
+        u, v = rng.random(count, np.float32), rng.random(count, np.float32)
         over = u + v > 1
         u[over], v[over] = 1 - u[over], 1 - v[over]
-        weight = np.column_stack([1 - u - v, u, v])
-        corners = model.corners[face]
-        places.append(np.einsum("ij,ijk->ik", weight, corners))
-        colour = colour_of(model, scene, face, weight)
-        up = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
-        facing = np.abs(up @ LIGHT) / np.maximum(np.linalg.norm(up, axis=1), 1e-12)
-        colours.append((colour * (0.55 + 0.45 * facing[:, None])).astype(np.uint8))
+        weight = (1 - u - v, u, v)
+        numbers = model.triangles[face]
+        places.append(mixed(model.places, numbers, weight))
+        colour = colour_of(model, scene, face, weight) * (0.55 + 0.45 * light[face])[:, None]
+        colours.append(colour.astype(np.uint8))
     return np.concatenate(places), np.concatenate(colours)
 
 
-def colour_of(model: meshes.Model, scene: meshes.Scene, face: Array, weight: Array) -> Array:
+def facing_of(model: Model, view: Array) -> tuple[Array, Array]:
+    """How much light falls on each triangle, and how large it looks. In pieces, to spare memory."""
+    lights, sizes = [], []
+    for begin in range(0, len(model.triangles), PIECE):
+        a, b, c = (model.places[corner] for corner in model.triangles[begin : begin + PIECE].T)
+        b, c = (b - a).astype(np.float32), (c - a).astype(np.float32)
+        x = b[:, 1] * c[:, 2] - b[:, 2] * c[:, 1]
+        y = b[:, 2] * c[:, 0] - b[:, 0] * c[:, 2]
+        z = b[:, 0] * c[:, 1] - b[:, 1] * c[:, 0]
+        size = np.sqrt(x * x + y * y + z * z)
+        size = np.where(np.isfinite(size), size, 0)
+        light = np.abs(x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2]) / np.maximum(size, 1e-30)
+        lights.append(np.nan_to_num(light).astype(np.float32))
+        looks = np.abs(x * view[0] + y * view[1] + z * view[2])
+        # Something of a wall seen from its edge, or a thin model could vanish.
+        sizes.append(np.where(np.isfinite(looks), looks, 0) + EDGE * size)
+    if not sizes:
+        return np.zeros(0, np.float32), np.zeros(0, np.float32)
+    return np.concatenate(lights), np.concatenate(sizes)
+
+
+def mixed(values: Array, numbers: Array, weight: tuple[Array, Array, Array]) -> Array:
+    """Between the three corners of a triangle, nearer to those with more weight."""
+    found: Array = values[numbers[:, 0]] * weight[0][:, None]
+    found += values[numbers[:, 1]] * weight[1][:, None]
+    found += values[numbers[:, 2]] * weight[2][:, None]
+    return found
+
+
+def colour_of(model: Model, scene: Scene, face: Array, weight: tuple[Array, Array, Array]) -> Array:
     if model.texture is not None and model.uv is not None:
         picture = scene.textures[model.texture]
-        uv = np.einsum("ij,ijk->ik", weight, model.uv[face])
+        numbers = model.triangles if model.uv_triangles is None else model.uv_triangles
+        uv = mixed(model.uv, numbers[face], weight)
         uv = np.nan_to_num(uv) % 1.0
-        row = ((1 - uv[:, 1]) * picture.shape[0]).astype(np.int64).clip(0, picture.shape[0] - 1)
-        column = (uv[:, 0] * picture.shape[1]).astype(np.int64).clip(0, picture.shape[1] - 1)
-        found: Array = picture[row, column].astype(np.float64)
+        row = ((1 - uv[:, 1]) * picture.shape[0]).astype(np.int32).clip(0, picture.shape[0] - 1)
+        column = (uv[:, 0] * picture.shape[1]).astype(np.int32).clip(0, picture.shape[1] - 1)
+        found: Array = picture[row, column].astype(np.float32)
         return found
     if model.colours is not None:
-        return model.colours[face].astype(np.float64)
-    return np.tile(np.array(PLAIN, dtype=np.float64), (len(face), 1))
+        return model.colours[face].astype(np.float32)
+    return np.broadcast_to(np.array(PLAIN, dtype=np.float32), (len(face), 3))
