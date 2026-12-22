@@ -4,18 +4,20 @@ The document was fetched by the server process. It comes from a stranger, so not
 taken for granted, and all lists have an end.
 """
 
+import html
 import json
 import math
 import re
 from collections.abc import Iterator
+from datetime import datetime, timedelta
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
 
-from pyproj import CRS
-from pyproj.exceptions import CRSError
+from pyproj import CRS, Transformer
+from pyproj.exceptions import CRSError, ProjError
 
 from geodacat.extract.clean import readable
 
@@ -95,6 +97,8 @@ def plain(value: Any) -> str:
         parser = Words()
         parser.feed(words)
         words = " ".join(parser.words)
+    elif "&" in words:
+        words = html.unescape(words)
     return " ".join(words.split())[:TEXT]
 
 
@@ -275,6 +279,8 @@ def wms(root: Element) -> dict[str, Any]:
                     "from_scale": here["from_scale"], "to_scale": here["to_scale"],
                     "queryable": here["queryable"], "about": link(about),
                     "opaque": element.get("opaque") in ("1", "true"),
+                    # Some services draw all of a group at once, others refuse.
+                    "group": first(element, "Layer") is not None,
                 }
             )  # fmt: skip
         below = folder
@@ -451,6 +457,12 @@ def wfs(root: Element) -> dict[str, Any]:
 def of_json(found: Any) -> dict[str, Any]:
     if not isinstance(found, dict):
         raise NotAService("The answer is not the description of a web service.")
+    if isinstance(error := found.get("error"), dict):  # as ArcGIS servers say it, with status 200
+        if error.get("code") in (401, 403, 498, 499):
+            raise NotAService("The service asks for a user name and password.")
+        raise NotAService(f"The service answers: {plain(error.get('message'))[:300] or 'an error'}")
+    if "currentVersion" in found or ("layers" in found and "tables" in found):
+        return arcgis(found)
     links = [one for one in found.get("links") or [] if isinstance(one, dict)][:1000]
     conforms = " ".join(map(str, found.get("conformsTo") or []))
     is_stac = "stac_version" in found or "stacspec.org" in conforms
@@ -492,10 +504,14 @@ def collection(one: dict[str, Any]) -> Record | None:
     links = [link_ for link_ in one.get("links") or [] if isinstance(link_, dict)]
     said = one.get("extent")
     extent: dict[str, Any] = said if isinstance(said, dict) else {}
-    boxes = ((extent.get("spatial") or {}).get("bbox") or [None])[0] or []
+    boxes = (extent.get("spatial") or {}).get("bbox") or []
+    if boxes and isinstance(boxes[0], list):  # as the standard wants it: a list of boxes
+        boxes = boxes[0]
     if len(boxes) == 6:  # with heights
         boxes = [*boxes[:2], *boxes[3:5]]
-    period = (((extent.get("temporal") or {}).get("interval") or [None])[0]) or []
+    period = (extent.get("temporal") or {}).get("interval") or []
+    if period and isinstance(period[0], list):
+        period = period[0]
     providers = [p for p in one.get("providers") or [] if isinstance(p, dict)]
     is_stac = one.get("type") == "Collection" or "stac_version" in one
     items = [link_ for link_ in links if link_.get("rel") == "items"]
@@ -535,3 +551,185 @@ def tile_json(found: dict[str, Any], address: str) -> dict[str, Any]:
             }
         ],
     }  # fmt: skip
+
+
+# ---------- ArcGIS ----------
+
+STEPS = {
+    "esriTimeUnitsSeconds": "PT{}S", "esriTimeUnitsMinutes": "PT{}M", "esriTimeUnitsHours": "PT{}H",
+    "esriTimeUnitsDays": "P{}D", "esriTimeUnitsWeeks": "P{}W", "esriTimeUnitsMonths": "P{}M",
+    "esriTimeUnitsYears": "P{}Y",
+}  # fmt: skip
+
+
+def arcgis(found: dict[str, Any]) -> dict[str, Any]:
+    """A map (MapServer), pictures (ImageServer), or what `/layers` tells about each layer."""
+    given = [one for one in found.get("layers") or [] if isinstance(one, dict)][:MOST_LAYERS]
+    if "currentVersion" not in found:
+        return {"kind": "arcgis", "layers": [
+            {
+                "name": str(one.get("id")), "bbox": esri_box(one.get("extent"), None),
+                "abstract": plain(one.get("description")),
+                "credit": {"text": plain(one.get("copyrightText")), "url": ""},
+            }
+            for one in given
+        ]}  # fmt: skip
+    if isinstance(services := found.get("services"), list):
+        maps = [one for one in services if isinstance(one, dict)]
+        raise NotAService(listing(maps, list(found.get("folders") or [])))
+    is_images = "pixelType" in found or "bandCount" in found
+    if not is_images and "mapName" not in found:
+        raise NotAService("There is no map at this address of an ArcGIS server.")
+    said = found.get("documentInfo")
+    about: dict[str, Any] = said if isinstance(said, dict) else {}
+    abilities = str(found.get("capabilities") or "")
+    ref = found.get("spatialReference")
+    bbox = esri_box(found.get("fullExtent") or found.get("extent"), ref)
+    title = plain(about.get("Title")) or (plain(found.get("name")) if is_images else "")
+    abstract = plain(found.get("serviceDescription")) or plain(found.get("description"))
+    common: Record = {
+        "abstract": "", "keywords": [], "bbox": bbox, "styles": [], "about": "",
+        "time": esri_times(found.get("timeInfo")), "from_scale": None, "to_scale": None,
+        "credit": {"text": plain(found.get("copyrightText")), "url": ""}, "folder": "",
+        "queryable": is_images or "query" in abilities.lower(), "group": False, "below": [],
+    }  # fmt: skip
+    matrices: list[Record] = []
+    if "tilesonly" in abilities.lower() and isinstance(tiles := found.get("tileInfo"), dict):
+        matrices = esri_matrices(tiles, found.get("fullExtent"))
+        common["queryable"] = False
+    if is_images or matrices:
+        layers = [{**common, "name": "all", "title": title}]
+    else:
+        layers = esri_layers(given, common)
+    return {
+        "kind": "arcgis", "version": str(found.get("currentVersion") or ""), "title": title,
+        "abstract": abstract, "provider": plain(about.get("Author")), "terms": "",
+        "images": is_images, "matrices": matrices, "crs": esri_code(ref) or "",
+        "widest": number(found.get("maxImageWidth")),
+        "highest": number(found.get("maxImageHeight")), "layers": layers,
+    }  # fmt: skip
+
+
+def listing(services: list[dict[str, Any]], folders: list[Any]) -> str:
+    """People copy the address of the server, not that of one of its maps."""
+    maps = [
+        f"{one.get('name')}/{one.get('type')}" for one in services
+        if one.get("type") in ("MapServer", "ImageServer")
+    ]  # fmt: skip
+    if not maps:
+        inside = ", ".join(str(one) for one in folders[:5]) + (" …" if len(folders) > 5 else "")
+        return f"This address of an ArcGIS server lists no maps. It has folders: {inside or 'none'}"
+    some = ", ".join(maps[:3]) + (" …" if len(maps) > 3 else "")
+    return f"This address lists {len(maps)} maps. Give the address of one of them, such as {some}"
+
+
+def esri_layers(given: list[dict[str, Any]], common: Record) -> list[Record]:
+    known = {one.get("id"): one for one in given}
+    below: dict[Any, list[str]] = {}
+    layers = []
+    for one in given:
+        chain: list[dict[str, Any]] = []
+        above = one.get("parentLayerId")
+        while above in known and len(chain) < 30:
+            chain.append(known[above])
+            below.setdefault(above, []).append(str(one.get("id")))
+            above = known[above].get("parentLayerId")
+        scales = [
+            [v for part in (one, *chain) if (v := number(part.get(key)))]
+            for key in ("maxScale", "minScale")
+        ]
+        layers.append(
+            {
+                **common, "name": str(one.get("id")), "title": plain(one.get("name")) or "Layer",
+                "folder": "/".join(folder_name(plain(p.get("name"))) for p in reversed(chain)),
+                "from_scale": max(scales[0], default=None),
+                "to_scale": min(scales[1], default=None),
+                "group": bool(one.get("subLayerIds")),
+            }
+        )  # fmt: skip
+    for layer, one in zip(layers, given, strict=True):
+        layer["below"] = below.get(one.get("id"), [])[:200]
+    return layers
+
+
+def esri_code(ref: Any) -> str | None:
+    if not isinstance(ref, dict):
+        return None
+    for key in ("latestWkid", "wkid"):
+        if isinstance(ref.get(key), int):
+            for code in (code_of(f"EPSG:{ref[key]}"), f"ESRI:{ref[key]}"):
+                if system(code) is not None:
+                    return code
+    return None
+
+
+def esri_box(extent: Any, ref: Any) -> list[float] | None:
+    """In degrees."""
+    if not isinstance(extent, dict):
+        return None
+    corners_ = [number(extent.get(k)) for k in ("xmin", "ymin", "xmax", "ymax")]
+    if any(v is None for v in corners_):
+        return None
+    own = extent.get("spatialReference") or ref
+    code = esri_code(own)
+    source = system(code) if code else None
+    if source is None and isinstance(own, dict) and isinstance(own.get("wkt"), str):
+        try:
+            source = CRS.from_user_input(own["wkt"][:20_000])
+        except CRSError:
+            return None
+    if source is None:
+        return None
+    if source.is_geographic:
+        return box(*corners_)
+    try:
+        turned = Transformer.from_crs(source, "EPSG:4326", always_xy=True)
+        west, south, east, north = (float(v or 0) for v in corners_)
+        return box(*turned.transform_bounds(west, south, east, north, densify_pts=21))
+    except ProjError:
+        return None
+
+
+def esri_times(info: Any) -> dict[str, Any] | None:
+    """Only of maps that come in steps. Where single things happen at any time, the service
+    shows all of them, and one moment would show nearly nothing."""
+    if not isinstance(info, dict) or not isinstance(info.get("timeExtent"), list):
+        return None
+    moments = [number(v) for v in info["timeExtent"][:2]]
+    step, unit = number(info.get("defaultTimeInterval")), info.get("defaultTimeIntervalUnits")
+    if len(moments) != 2 or None in moments or not step or unit not in STEPS:
+        return None
+    try:
+        start, end = (
+            (datetime(1970, 1, 1) + timedelta(milliseconds=float(v or 0))).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
+            for v in moments
+        )
+    except (OverflowError, ValueError):
+        return None
+    return {"default": end, "values": [f"{start}/{end}/{STEPS[unit].format(round(step) or 1)}"]}
+
+
+def esri_matrices(tiles: dict[str, Any], extent: Any) -> list[Record]:
+    origin = tiles.get("origin")
+    corner = [number(origin.get(k)) if isinstance(origin, dict) else None for k in ("x", "y")]
+    wide, high = number(tiles.get("cols")), number(tiles.get("rows"))
+    if None in corner or not wide or not high:
+        return []
+    left, top = (float(v or 0) for v in corner)
+    ends = [number(extent.get(k)) if isinstance(extent, dict) else None for k in ("xmax", "ymin")]
+    found = []
+    for one in (tiles.get("lods") or [])[:40]:
+        if not isinstance(one, dict) or not (pixel := number(one.get("resolution"))):
+            continue
+        columns = math.ceil((ends[0] - left) / pixel / wide) if ends[0] is not None else 2**24
+        rows = math.ceil((top - ends[1]) / pixel / high) if ends[1] is not None else 2**24
+        found.append(
+            {
+                "id": str(one.get("level")), "pixel": pixel, "left": left, "top": top,
+                "width": int(wide), "height": int(high),
+                "columns": max(1, columns), "rows": max(1, rows),
+            }
+        )  # fmt: skip
+    return found

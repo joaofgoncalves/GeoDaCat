@@ -19,8 +19,8 @@ export interface ServiceFacts {
   to_zoom?: number;
 }
 
-export type ServiceKind = "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
-const PICTURES: ReadonlySet<ServiceKind> = new Set(["wms", "wmts", "tiles"]);
+export type ServiceKind = "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis";
+const PICTURES: ReadonlySet<ServiceKind> = new Set(["wms", "wmts", "tiles", "arcgis"]);
 
 /** Whether a service draws its layers itself, instead of handing over shapes. */
 export const isPictures = (kind: ServiceKind) => PICTURES.has(kind);

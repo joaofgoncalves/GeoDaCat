@@ -20,8 +20,15 @@ from geodacat.online.address import Access, with_keys, without_secrets
 
 DOCUMENT = 60_000_000  # bytes; the lists of large services have 20 million
 PICTURE = 30_000_000
-PATIENCE = 12.0  # seconds without a sign of life
+PATIENCE = 12.0  # seconds to reach a server
+# Seconds without a sign of life afterwards. Maps of a whole country are drawn anew when somebody
+# asks for them. The land use map of Portugal takes 25 seconds, and nothing comes before.
+PATIENCE_WITH_MAPS = 45.0
 LONGEST = 60.0  # seconds for one answer
+# For what a service says about itself. Some put that together anew each time.
+PATIENCE_WITH_LISTS = 60.0
+LONGEST_LIST = 120.0
+STUMBLE = 15.0  # seconds; a gateway that gives up sooner may do better at once
 AT_ONCE = 4  # requests to one host
 IDLE = 6  # connections that are kept for the next request
 KEPT = 96_000_000  # bytes of answers in memory
@@ -94,9 +101,11 @@ class Client:
         *,
         limit: int = DOCUMENT,
         fresh: bool = False,
+        patient: bool = False,
         wanted: Callable[[], bool] = lambda: True,
     ) -> Answer:
-        """`fresh` asks again even when the last answer still holds."""
+        """`fresh` asks again even when the last answer still holds. `patient` waits long, for
+        the description of a service that somebody has chosen."""
         access = access or Access()
         key = (url, f"{access.user}\n{access.password}\n{sorted(access.keys.items())}")
         if not fresh and (known := self.remembered(key)):
@@ -109,14 +118,18 @@ class Client:
                 return known  # asked twice at the same moment
             if not wanted():
                 raise Unanswered("No longer needed.", passing=True)
+            begun = time.monotonic()
             try:
                 try:
-                    found = self.follow(with_keys(url, access), access, limit)
+                    found = self.follow(with_keys(url, access), access, limit, patient)
                 except Unanswered as error:
-                    if not 0 < error.pause <= LONGEST_PAUSE:
+                    stumbled = patient and error.status in (502, 503, 504)
+                    pause = error.pause or (2.0 if stumbled else 0.0)
+                    took = time.monotonic() - begun
+                    if not 0 < pause <= LONGEST_PAUSE or (stumbled and took > STUMBLE):
                         raise
-                    time.sleep(error.pause)  # as it has asked for
-                    found = self.follow(with_keys(url, access), access, limit)
+                    time.sleep(pause)  # as it has asked for
+                    found = self.follow(with_keys(url, access), access, limit, patient)
             except Unanswered as error:
                 error.args = (without_secrets(str(error), access),)
                 raise
@@ -152,16 +165,17 @@ class Client:
 
     # ---------- one request ----------
 
-    def follow(self, url: str, access: Access, limit: int) -> Answer:
+    def follow(self, url: str, access: Access, limit: int, patient: bool = False) -> Answer:
         host = urlsplit(url).netloc
-        until = time.monotonic() + LONGEST
+        until = time.monotonic() + (LONGEST_LIST if patient else LONGEST)
+        patience = PATIENCE_WITH_LISTS if patient else PATIENCE_WITH_MAPS
         for _ in range(REDIRECTS + 1):
             at = urlsplit(url)
             if at.scheme not in ("http", "https") or not at.hostname:
                 raise Unanswered("The service leads to an address that is not on the web.")
             # A password belongs to the host it was given for, and to no other.
             mine = access if at.netloc == host else Access()
-            status, headers, data = self.ask(url, mine, limit, until)
+            status, headers, data = self.ask(url, mine, limit, until, patience)
             if status in (301, 302, 303, 307, 308) and (place := headers.get("Location")):
                 url = urljoin(url, place)
                 continue
@@ -177,7 +191,7 @@ class Client:
         raise Unanswered("The service sends every request on to another address.")
 
     def ask(
-        self, url: str, access: Access, limit: int, until: float
+        self, url: str, access: Access, limit: int, until: float, patience: float
     ) -> tuple[int, http.client.HTTPMessage, bytes]:
         at = urlsplit(url)
         assert at.hostname
@@ -193,6 +207,7 @@ class Client:
                 through = getattr(connection, "through_proxy", False)
                 full = f"http://{at.netloc}{path}" if through else path
                 connection.request("GET", full, headers=headers)
+                connection.sock.settimeout(patience)  # to connect takes as long as ever
                 response = connection.getresponse()
                 data = body(response, limit, until)
             except (http.client.HTTPException, OSError, Unanswered, zlib.error) as error:

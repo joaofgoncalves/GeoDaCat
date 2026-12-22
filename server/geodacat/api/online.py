@@ -16,14 +16,14 @@ from geodacat.catalog import indexing
 from geodacat.crawl import scan
 from geodacat.crawl.schedule import Schedule
 from geodacat.errors import NotThere, Refused
-from geodacat.online import client, examples, layers
+from geodacat.online import client, directory, layers
 from geodacat.online.address import KINDS, PICTURES, Access, Address, cleaned, is_service
 from geodacat.online.client import Unanswered
 from geodacat.online.plans import Look, NotPossible, Record
 from geodacat.organise.work import WORKED_WITH
 
 router = APIRouter(prefix="/api/online", tags=["online"])
-Kind = Literal["wms", "wmts", "wfs", "features", "stac", "tiles"]
+Kind = Literal["wms", "wmts", "wfs", "features", "stac", "tiles", "arcgis"]
 MOST_LAYERS = 20_000
 
 
@@ -34,6 +34,7 @@ class ServiceLayer(BaseModel):
     abstract: str
     credit: str
     bounds: list[float] | None  # west, south, east, north
+    is_group: bool  # holds others; not every service can draw all of them at once
 
 
 class FoundService(BaseModel):
@@ -49,13 +50,17 @@ class FoundService(BaseModel):
     layers: list[ServiceLayer]
 
 
-class Question(BaseModel):
+class Where(BaseModel):
     address: str = Field(min_length=1, max_length=8000)
     user: str = Field(default="", max_length=255)
     password: str = Field(default="", max_length=1000)
 
 
-class NewService(Question):
+class Question(Where):
+    kind: Kind | None = None  # known for services of the directory
+
+
+class NewService(Where):
     """The address that was found, and the one that was pasted, which may hold a key."""
 
     pasted: str = Field(default="", max_length=8000)
@@ -113,17 +118,48 @@ class PlaceFacts(BaseModel):
     lines: list[PlaceLine]
 
 
-class Example(BaseModel):
-    name: str
+class ListedWay(BaseModel):
     kind: Kind
     address: str
+    known: int | None  # the source that it is already
+
+
+class ListedService(BaseModel):
+    """A service of the directory (ADR 21)."""
+
+    theme: directory.Theme
+    topic: str  # a heading of its own, or empty
+    name: str
+    original: str
     about: str
+    area: str
+    ways: list[ListedWay]  # the best one first
     terms: str
     terms_url: str
-    subject: str
+    use: directory.Use
+    credit: str  # of map tiles, which cannot say it themselves
+    start: bool
+    slow: bool
+    zoom_in: bool
+    from_zoom: int  # of map tiles too
+    to_zoom: int
+    silent: bool
+    checked: str
 
 
-def checked(question: Question) -> tuple[str, Access]:
+class ListedInstitution(BaseModel):
+    """Those with the same name belong together, a section each."""
+
+    id: str
+    region: str
+    name: str
+    long: str
+    about: str
+    section: str
+    services: list[ListedService]
+
+
+def checked(question: Where) -> tuple[str, Access]:
     url, access = cleaned(question.address)
     if question.user or question.password:
         access = Access(question.user, question.password, access.keys)
@@ -135,16 +171,44 @@ def shown(service: Record) -> list[ServiceLayer]:
         ServiceLayer(
             name=one["name"], title=one["title"], folder=one["folder"],
             abstract=one["abstract"][:400], bounds=one["bbox"],
-            credit=(one.get("credit") or {}).get("text") or "",
+            credit=(one.get("credit") or {}).get("text") or "", is_group=bool(one.get("group")),
         )
         for one in service["layers"]
     ]  # fmt: skip
 
 
-@router.get("/examples", operation_id="listExampleServices")
-def list_examples() -> list[Example]:
-    """Services for the whole world that anybody may use. Looked up by hand, not on the web."""
-    return [Example.model_validate(one) for one in examples.EXAMPLES]
+def known_services(catalogue: OpenCatalogue) -> dict[str, int]:
+    with catalogue.read() as db:
+        rows = db.execute("SELECT id, path FROM source").fetchall()
+    return {row["path"].lower(): row["id"] for row in rows if is_service(row["path"])}
+
+
+@router.get("/directory", operation_id="listDirectory")
+def list_directory(catalogue: OpenCatalogue) -> list[ListedInstitution]:
+    """Services of institutions, to choose from. No service is asked for this."""
+    known = known_services(catalogue)
+
+    def ways(one: directory.Listed) -> list[ListedWay]:
+        return [
+            ListedWay.model_validate(
+                {
+                    "kind": kind, "address": at,
+                    "known": known.get(f"{kind}:{cleaned(at)[0]}".lower()),
+                }
+            )
+            for kind, at in one.ways.items()
+        ]  # fmt: skip
+
+    return [
+        ListedInstitution(
+            id=shelf.file, region=shelf.region, name=shelf.name, long=shelf.long,
+            about=shelf.about, section=shelf.section,
+            services=[
+                ListedService(**{**vars(one), "ways": ways(one)}) for one in shelf.services
+            ],
+        )
+        for shelf in directory.shelves()
+    ]  # fmt: skip
 
 
 @router.post("/find", operation_id="findServices", dependencies=[Depends(host_only)])
@@ -157,18 +221,18 @@ def find_services(
     if not access:  # perhaps it is known already, and with it its password
         access = next((a for kind in KINDS if (a := client.access_to(f"{kind}:{url}"))), access)
     try:
-        found = online.find(question.address, url, access, crawler.lookers.ask_next)
+        found = online.find(
+            question.address, url, access, crawler.lookers.ask_next, question.kind or ""
+        )
     except Unanswered as error:
         raise Refused(str(error)) from error
-    with catalogue.read() as db:
-        known = {
-            row["path"].lower(): row["id"] for row in db.execute("SELECT id, path FROM source")
-        }
+    known = known_services(catalogue)
     services = []
     for service in found:
         if not service["layers"]:
             continue
         address = f"{service['kind']}:{given(service, url)}"
+        online.recall(address, access, service)
         services.append(
             FoundService(
                 kind=service["kind"], address=given(service, url), known=known.get(address.lower()),
@@ -210,7 +274,9 @@ def add_service(new: NewService, catalogue: OpenCatalogue, crawler: RunningCrawl
             service = client.with_options(client.tiles_at(url), new.options)
             online.reach(service, access)
         else:
-            service = online.ask_service(new.kind, url, access, crawler.lookers.ask_next)
+            service = online.just_said(root, access) or online.ask_service(
+                new.kind, url, access, crawler.lookers.ask_next
+            )
     except Unanswered as error:
         raise Refused(str(error)) from error
     client.keep_access(root, access)

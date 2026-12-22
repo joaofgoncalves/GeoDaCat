@@ -237,7 +237,7 @@ def prepared(task: Task) -> dict[str, Any]:
     )
 
 
-WEB = ("service", "web-picture", "web-shapes", "web-words")
+WEB = ("service", "web-picture", "web-shapes", "web-words", "web-legend")
 
 
 def from_web(task: Task) -> dict[str, Any]:
@@ -249,9 +249,11 @@ def from_web(task: Task) -> dict[str, Any]:
             return {"status": "read", "service": services.read(Path(task["path"]))}
         except services.NotAService as error:
             return {"status": "unknown", "problem": str(error)}
-    if task["do"] == "web-picture":
-        return gathered.picture(task)
-    return gathered.shapes(task) if task["do"] == "web-shapes" else gathered.words(task)
+    own = {
+        "web-picture": gathered.picture, "web-shapes": gathered.shapes,
+        "web-words": gathered.words, "web-legend": gathered.legend,
+    }  # fmt: skip
+    return own[task["do"]](task)
 
 
 def answer(task: Task, read: Read) -> dict[str, Any]:

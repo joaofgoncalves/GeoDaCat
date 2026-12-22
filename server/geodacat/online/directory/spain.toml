@@ -1,0 +1,134 @@
+name = "Spain"
+long = "IGN, Catastro, IGME, ICGC"
+about = "Aerial photos, maps, terrain, cadastre and geology."
+area = "Spain"
+terms = "CC BY 4.0"
+terms_url = "https://centrodedescargas.cnig.es/CentroDescargas/politica-datos"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos (PNOA)"
+original = "Ortofotos PNOA máxima actualidad"
+wms = "https://www.ign.es/wms-inspire/pnoa-ma"
+wmts = "https://www.ign.es/wmts/pnoa-ma"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of earlier years"
+original = "PNOA histórico"
+about = "Since 1945."
+wms = "https://www.ign.es/wms/pnoa-historico"
+
+[[service]]
+theme = "maps"
+name = "Background map"
+original = "IGN Base"
+wms = "https://www.ign.es/wms-inspire/ign-base"
+wmts = "https://www.ign.es/wmts/ign-base"
+
+[[service]]
+theme = "maps"
+name = "Topographic maps"
+original = "Mapa ráster"
+wms = "https://www.ign.es/wms-inspire/mapa-raster"
+wmts = "https://www.ign.es/wmts/mapa-raster"
+
+[[service]]
+theme = "heights"
+name = "Terrain"
+original = "Modelo digital del terreno"
+wms = "https://servicios.idee.es/wms-inspire/mdt"
+wmts = "https://servicios.idee.es/wmts/mdt"
+
+[[service]]
+theme = "heights"
+name = "Laser scan"
+original = "Mapa LiDAR"
+wms = "https://wms-mapa-lidar.idee.es/lidar"
+wmts = "https://wmts-mapa-lidar.idee.es/lidar"
+
+[[service]]
+theme = "landcover"
+name = "Land cover"
+original = "Ocupación del suelo (CORINE, SIOSE)"
+wms = "https://servicios.idee.es/wms-inspire/ocupacion-suelo"
+wmts = "https://servicios.idee.es/wmts/ocupacion-suelo"
+wfs = "https://servicios.idee.es/wfs-inspire/ocupacion-suelo"
+
+[[service]]
+theme = "water"
+name = "Rivers and lakes"
+original = "Hidrografía"
+wms = "https://servicios.idee.es/wms-inspire/hidrografia"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries"
+original = "Unidades administrativas"
+wms = "https://www.ign.es/wms-inspire/unidades-administrativas"
+wfs = "https://www.ign.es/wfs-inspire/unidades-administrativas"
+
+[[service]]
+theme = "heights"
+name = "Survey marks"
+original = "Redes geodésicas"
+wfs = "https://www.ign.es/wfs/redes-geodesicas"
+
+[[service]]
+theme = "maps"
+name = "Maps of the country, as shapes"
+original = "API Features IDEE"
+about = "38 layers."
+features = "https://api-features.idee.es/"
+
+[[service]]
+theme = "maps"
+name = "Maps of the IGN, as shapes"
+original = "API Features IGN"
+features = "https://api-features.ign.es/"
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels"
+original = "Catastro"
+wms = "https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx"
+terms = "See the licence of Catastro"
+terms_url = "https://www.catastro.hacienda.gob.es/webinspire/index.html"
+use = "unstated"
+zoom_in = true
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels, European format"
+original = "Catastro (INSPIRE)"
+wms = "https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx"
+wfs = "https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx"
+terms = "See the licence of Catastro"
+terms_url = "https://www.catastro.hacienda.gob.es/webinspire/index.html"
+use = "unstated"
+zoom_in = true
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:1 000 000"
+original = "Mapa Geológico de España"
+wms = "https://mapas.igme.es/gis/services/Cartografia_Geologica/IGME_Geologico_1M/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Active faults of Iberia"
+original = "QAFI"
+area = "Iberia"
+wms = "http://mapas.igme.es/gis/services/BasesDatos/IGME_QAFI/MapServer/WMSServer"
+
+[[service]]
+theme = "maps"
+name = "Background map of Catalonia"
+original = "ICGC"
+area = "Catalonia"
+wmts = "https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts"
+terms = "See the terms of ICGC"
+terms_url = "https://www.icgc.cat/"
+use = "unstated"

@@ -1,0 +1,618 @@
+# The aerial photos stand on two servers. geo.dgterritorio.gov.pt draws them at every scale, cartografia.dgterritorio.gov.pt only when zoomed in.
+name = "DGT"
+long = "Direção-Geral do Território"
+about = "The mapping agency of Portugal: aerial photos, land cover, boundaries, maps and planning."
+area = "Mainland Portugal"
+terms = "CC BY 4.0"
+terms_url = "https://www.dgterritorio.gov.pt/dados-abertos"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2025"
+original = "Ortofotos 2025"
+about = "25 cm, natural colour and infrared."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2025"
+start = true
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2021"
+original = "Ortofotos 2021"
+about = "25 cm, natural colour and infrared. Northern Portugal only."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2021"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2018"
+original = "Ortofotos 2018"
+about = "25 cm, natural colour and infrared."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2018"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2015"
+original = "Ortofotos 2015"
+about = "50 cm, natural colour and infrared."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2015"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2012"
+original = "Ortofotos 2012"
+about = "50 cm, natural and false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2012"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2010"
+original = "Ortofotos 2010"
+about = "50 cm, natural and false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2010"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2007"
+original = "Ortofotos 2007"
+about = "50 cm, natural and false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2007"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004 to 2006"
+original = "Ortofotos 2004-2006"
+about = "50 cm, natural and false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos2004-2006"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 1995"
+original = "Ortofotos 1995"
+about = "1 m, false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortos1995"
+
+[[service]]
+theme = "imagery"
+name = "Satellite photo 2023, 30 cm"
+original = "OrtoSat 2023"
+about = "Natural and false colour."
+wms = "https://geo.dgterritorio.gov.pt/wms/ortosat2023"
+terms = "CC BY 4.0, credit DGT and © Airbus DS (2023)"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of the coast 2014 to 2015"
+original = "Ortofotos das zonas costeiras 2014-2015"
+about = "10 cm, a strip along the coast."
+wms = "https://cartografia.dgterritorio.gov.pt/wms/ortos2014-2015-litoral"
+zoom_in = true
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of the coast 2008"
+original = "Ortofotos das zonas costeiras 2008"
+about = "10 cm, a strip along the coast."
+wms = "https://cartografia.dgterritorio.gov.pt/wms/ortos2008-litoral"
+zoom_in = true
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2026, month by month"
+original = "Mosaicos mensais Sentinel-2 2026"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2026"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2025, month by month"
+original = "Mosaicos mensais Sentinel-2 2025"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2025"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2024, month by month"
+original = "Mosaicos mensais Sentinel-2 2024"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2024"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2023, month by month"
+original = "Mosaicos mensais Sentinel-2 2023"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2023"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2022, month by month"
+original = "Mosaicos mensais Sentinel-2 2022"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2022"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2021, month by month"
+original = "Mosaicos mensais Sentinel-2 2021"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2021"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2020, month by month"
+original = "Mosaicos mensais Sentinel-2 2020"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2020"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2019, month by month"
+original = "Mosaicos mensais Sentinel-2 2019"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2019"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2018, month by month"
+original = "Mosaicos mensais Sentinel-2 2018"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2018"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures 2017, month by month"
+original = "Mosaicos mensais Sentinel-2 2017"
+about = "10 m, natural colour and infrared for each month."
+wms = "https://ortos.dgterritorio.gov.pt/wms/IPSentinel2PT-2017"
+
+[[service]]
+theme = "imagery"
+name = "Index of old aerial photos"
+original = "Fototeca"
+about = "Where the photos of earlier flights were taken."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/fototeca/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/fototeca/wfs"
+terms = "Not stated"
+use = "unstated"
+
+[[service]]
+theme = "landcover"
+name = "Land use maps 2018, 2023 and 2025"
+original = "Carta de Uso e Ocupação do Solo (COS), série 2"
+about = "The detailed land use map in its new series."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/COS-S2/wms"
+start = true
+
+[[service]]
+theme = "landcover"
+name = "Land use maps 1995, 2007, 2010, 2015 and 2018"
+original = "Carta de Uso e Ocupação do Solo (COS), série 1"
+about = "The detailed land use map in its first series."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/COS-S1/wms"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2025"
+original = "COS conjuntural (COSc) 2025"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2025"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2024"
+original = "COS conjuntural (COSc) 2024"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2024"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2023"
+original = "COS conjuntural (COSc) 2023"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2023"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2022"
+original = "COS conjuntural (COSc) 2022"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2022"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2021"
+original = "COS conjuntural (COSc) 2021"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2021"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2020"
+original = "COS conjuntural (COSc) 2020"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2020"
+
+[[service]]
+theme = "landcover"
+name = "Yearly land cover 2018"
+original = "COS conjuntural (COSc) 2018"
+about = "10 m, from satellite pictures."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc2018"
+
+[[service]]
+theme = "landcover"
+name = "Land cover before summer, 2023 to 2026"
+original = "COSc pré-verão"
+about = "10 m, from satellite pictures. Shows what may burn."
+wms = "https://geo2.dgterritorio.gov.pt/wms/COSc_preverao"
+
+[[service]]
+theme = "landcover"
+name = "CORINE land cover 1990 to 2012"
+original = "Corine Land Cover"
+about = "1990, 2000, 2006 and 2012."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/CLC/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/CLC/wfs"
+
+[[service]]
+theme = "landcover"
+name = "Urban Atlas 2012"
+original = "Atlas Urbano 2012"
+about = "Land use of larger towns, and their street trees."
+wms = "https://geo2.dgterritorio.gov.pt/wms/atlasurbano2012"
+slow = true
+
+[[service]]
+theme = "landcover"
+name = "Urban Atlas 2006"
+original = "Atlas Urbano 2006"
+about = "Land use of larger towns."
+wms = "https://geo2.dgterritorio.gov.pt/wms/atlasurbano2006"
+slow = true
+
+[[service]]
+theme = "landcover"
+name = "Built-up areas and their edge to the countryside"
+original = "Áreas edificadas e interface urbano-rural"
+about = "2018 and 2025."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/AE/wms"
+
+[[service]]
+theme = "landcover"
+name = "Yearly map of field crops"
+original = "Mapa anual de culturas temporárias (MACAT)"
+about = "Since 2020."
+wms = "https://geo2.dgterritorio.gov.pt/wms/macat"
+
+[[service]]
+theme = "landcover"
+name = "Farm and forest map 1951 to 1980"
+original = "Carta Agrícola e Florestal"
+about = "The land use of two generations ago."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/maf/wms"
+slow = true
+
+[[service]]
+theme = "nature"
+name = "Loss of vegetation in forest and scrub"
+original = "Perda de vegetação (DRFloresta)"
+about = "Seen from satellites, by season."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/DRFloresta/wms"
+
+[[service]]
+theme = "nature"
+name = "State of the vegetation 2026, month by month"
+original = "MIAEV 2026"
+about = "How green it is, against other years."
+wms = "https://geo2.dgterritorio.gov.pt/wms/miaev2026"
+
+[[service]]
+theme = "nature"
+name = "State of the vegetation 2025, month by month"
+original = "MIAEV 2025"
+about = "How green it is, against other years."
+wms = "https://geo2.dgterritorio.gov.pt/wms/miaev2025"
+
+[[service]]
+theme = "nature"
+name = "State of the vegetation 2024, month by month"
+original = "MIAEV 2024"
+about = "How green it is, against other years."
+wms = "https://geo2.dgterritorio.gov.pt/wms/miaev2024"
+
+[[service]]
+theme = "nature"
+name = "State of the vegetation 2023, month by month"
+original = "MIAEV 2023"
+about = "How green it is, against other years."
+wms = "https://geo2.dgterritorio.gov.pt/wms/miaev2023"
+
+[[service]]
+theme = "nature"
+name = "State of the vegetation 2022, month by month"
+original = "MIAEV 2022"
+about = "How green it is, against other years."
+wms = "https://geo2.dgterritorio.gov.pt/wms/miaev2022"
+
+[[service]]
+theme = "nature"
+name = "Natura 2000 sites 2012"
+original = "Sítios Natura 2000"
+about = "Land cover of the protected sites."
+wms = "https://geo2.dgterritorio.gov.pt/wms/natura2000"
+
+[[service]]
+theme = "nature"
+name = "Land along rivers 2012"
+original = "Zonas ripícolas"
+about = "Land cover beside rivers."
+wms = "https://geo2.dgterritorio.gov.pt/wms/zonasripicolas"
+
+[[service]]
+theme = "boundaries"
+name = "Official boundaries (CAOP) 2025, mainland"
+original = "Carta Administrativa Oficial de Portugal"
+about = "Parishes, municipalities, districts and NUTS regions."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs"
+start = true
+
+[[service]]
+theme = "boundaries"
+name = "Official boundaries (CAOP) 2025, Azores"
+original = "Carta Administrativa Oficial de Portugal"
+about = "Parishes, municipalities, islands and NUTS regions."
+area = "Azores"
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs"
+
+[[service]]
+theme = "boundaries"
+name = "Official boundaries (CAOP) 2025, Madeira"
+original = "Carta Administrativa Oficial de Portugal"
+about = "Parishes, municipalities, islands and NUTS regions."
+area = "Madeira"
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs"
+
+[[service]]
+theme = "boundaries"
+name = "Administrative units, European format"
+original = "Unidades Administrativas (INSPIRE)"
+about = "All levels in one table, with the islands."
+area = "Portugal"
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/au/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/au/wfs"
+
+[[service]]
+theme = "maps"
+name = "Topographic maps 1:50 000 to 1:1 500 000"
+original = "Séries cartográficas"
+about = "Four scales in one service."
+wms = "https://geo2.dgterritorio.gov.pt/wms/scartograficas"
+terms = "The service speaks of limited access"
+use = "limited"
+
+[[service]]
+theme = "maps"
+name = "Topographic map 1:500 000"
+original = "Carta 1:500 000"
+wms = "https://geo2.dgterritorio.gov.pt/wms/sc500k"
+
+[[service]]
+theme = "maps"
+name = "Topographic map 1:1 500 000"
+original = "Carta 1:1 500 000"
+wms = "https://geo2.dgterritorio.gov.pt/wms/sc1500k"
+
+[[service]]
+theme = "maps"
+name = "Topographic map 1:2 500 000"
+original = "Carta 1:2 500 000"
+wms = "https://geo2.dgterritorio.gov.pt/wms/sc2500k"
+
+[[service]]
+theme = "maps"
+name = "Roads, water and places 1:200 000"
+original = "Temas de referência"
+about = "Each in a layer of its own."
+wms = "https://geo2.dgterritorio.gov.pt/wms/200k"
+
+[[service]]
+theme = "maps"
+name = "Mountains and their peaks"
+original = "Serras e cumes"
+about = "Outlines of ranges, and main peaks."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/serras_contributos/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/serras_contributos/wfs"
+terms = "Not stated"
+use = "unstated"
+
+[[service]]
+theme = "heights"
+name = "Contour lines and spot heights 1:50 000"
+original = "Altimetria 1:50 000"
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/altimetria/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/altimetria/wfs"
+
+[[service]]
+theme = "heights"
+name = "Heights in colours"
+original = "Hipsometria"
+wms = "https://geo2.dgterritorio.gov.pt/wms/hipsometria"
+
+[[service]]
+theme = "heights"
+name = "Terrain model, 50 m"
+original = "Modelo digital do terreno (MDT 50 m)"
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/MDT50m/wms"
+terms = "Not stated"
+use = "unstated"
+
+[[service]]
+theme = "heights"
+name = "Hillshade of the coast 2014 to 2015, 2 m"
+original = "Sombreado das zonas costeiras 2014-2015"
+wms = "https://geo2.dgterritorio.gov.pt/wms/sombreadoMDT2014-2015-litoral"
+zoom_in = true
+
+[[service]]
+theme = "heights"
+name = "Hillshade of the coast 2011, 2 m"
+original = "Sombreado das zonas costeiras 2011"
+wms = "https://geo2.dgterritorio.gov.pt/wms/sombreadoMDT2M-2011-litoral"
+zoom_in = true
+
+[[service]]
+theme = "heights"
+name = "Survey marks, levelling, tide gauges and GNSS stations"
+original = "Redes geodésicas nacionais"
+about = "The networks that measurements rest on."
+wms = "https://geo2.dgterritorio.gov.pt/geoserver/RGN/wms"
+wfs = "https://geo2.dgterritorio.gov.pt/geoserver/RGN/wfs"
+
+[[service]]
+theme = "heights"
+name = "Geoid model GeodPT08"
+original = "Modelo do geoide"
+about = "Between GNSS heights and heights above sea level."
+wms = "https://geo2.dgterritorio.gov.pt/wms/geoide"
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels"
+original = "Cadastro predial"
+about = "Where a cadastre exists."
+wms = "https://snicws.dgterritorio.gov.pt/geoserver/inspire/ows"
+wfs = "https://snicws.dgterritorio.gov.pt/geoserver/inspire/ows"
+zoom_in = true
+
+[[service]]
+theme = "planning"
+name = "Restrictions, plans, land cover and more, as shapes"
+original = "OGC API da DGT"
+about = "Almost a hundred layers: farm and nature reserves, protected areas, fire hazard, power lines, roads, rivers, land use."
+features = "https://ogcapi.dgterritorio.gov.pt"
+
+[[service]]
+theme = "planning"
+name = "Land use rules of all municipal plans"
+original = "Carta do Regime de Uso do Solo (CRUS)"
+about = "Zoning of every municipality."
+wms = "https://servicos.dgterritorio.pt/SDISNITWMSCRUS/WMService.aspx"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSCRUS/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Landscape units"
+original = "Carta das Unidades de Paisagem (CUP)"
+wms = "https://servicos.dgterritorio.pt/SDISNITWMSCUP/WMService.aspx"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSCUP/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Areas of joint landscape management"
+original = "Áreas Integradas de Gestão da Paisagem (AIGP)"
+wms = "https://servicos.dgterritorio.pt/SDISNITWMSAIGP/WMService.aspx"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSAIGP/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Joint landscape management works"
+original = "Operações Integradas de Gestão da Paisagem (OIGP)"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSOIGP/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Vulnerable parishes"
+original = "Freguesias vulneráveis"
+about = "Where fire hazard and few people meet."
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSFV/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Classified public reservoirs"
+original = "SRUP: Albufeiras de águas públicas"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSSRUP_AAPC_PT1/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Protection of airports and beacons"
+original = "SRUP: Aeroportos e aeródromos"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSSRUP_AA_PT1/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Protection of military sites"
+original = "SRUP: Defesa nacional"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSSRUP_DN_PT1/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Public water domain"
+original = "SRUP: Domínio público hídrico"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSSRUP_DPH_PT1/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "planning"
+name = "Protection of prisons"
+original = "SRUP: Estabelecimentos prisionais"
+wfs = "https://servicos.dgterritorio.pt/SDISNITWFSSRUP_EPTM_PT1/WFService.aspx"
+terms = "Often for viewing only; see the record of each plan"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+slow = true
+
+[[service]]
+theme = "hazards"
+name = "Forest fire risk 2011"
+original = "Carta de Risco de Incêndio Florestal (CRIF)"
+about = "With water points and lookouts."
+wms = "https://geo2.dgterritorio.gov.pt/wms/crif"
+terms = "No limits stated"
+use = "unstated"
+
+[[service]]
+theme = "people"
+name = "Universities"
+original = "Estabelecimentos de ensino superior"
+about = "Data of DGEEC."
+area = "Portugal"
+wms = "https://geo2.dgterritorio.gov.pt/wms/dgeec"

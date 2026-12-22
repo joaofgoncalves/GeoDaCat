@@ -1,0 +1,151 @@
+name = "Madeira"
+long = "Infraestrutura Regional de Informação Geográfica (IRIG)"
+about = "Madeira, Porto Santo, Desertas and Selvagens: photos, maps, geology, nature and plans."
+area = "Madeira"
+terms = "The services do not state their terms"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos, latest"
+original = "Ortofotomosaico"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_orto_mosaico"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2018"
+original = "Ortofotomosaico 2018"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_Orto_mosaico_2018"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2007"
+original = "Ortofotomosaico 2007"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_Orto_Mosaico_2007"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004"
+original = "Ortofotomosaico 2004"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_Orto_Mosaico_2004"
+
+[[service]]
+theme = "imagery"
+name = "Satellite pictures"
+original = "Imagem de satélite"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/FIS_Imagem_Satelite"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "Cartografia topográfica"
+about = "49 layers."
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_cartografia_topografica_Nd2"
+
+[[service]]
+theme = "maps"
+name = "Roads"
+original = "Eixos de via"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_eixos_de_via"
+
+[[service]]
+theme = "boundaries"
+name = "Municipalities and parishes"
+original = "Base administrativa (BARAM)"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_baram"
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels"
+original = "Cadastro"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_cadastro"
+zoom_in = true
+
+[[service]]
+theme = "heights"
+name = "Terrain model"
+original = "Modelo digital do terreno"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_modelo_digital_terreno"
+
+[[service]]
+theme = "heights"
+name = "Survey marks"
+original = "Rede geodésica"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_redegeodesica"
+
+[[service]]
+theme = "landcover"
+name = "Land cover 2018"
+original = "Carta de Ocupação do Solo (COSRAM) 2018"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/DIR_cosram_2018"
+
+[[service]]
+theme = "landcover"
+name = "Land cover 2007"
+original = "Carta de Ocupação do Solo (COSRAM) 2007"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/FIS_Cosram2007"
+
+[[service]]
+theme = "landcover"
+name = "CORINE land cover 1990 to 2018"
+original = "Corine Land Cover"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/FIS_CorineLandCover"
+
+[[service]]
+theme = "geology"
+name = "Geological map"
+original = "Carta geológica"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/FIS_CartaGeologica_Ram"
+
+[[service]]
+theme = "geology"
+name = "Soil map"
+original = "Carta de solos"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/TEM_CartaSolos_Ram"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "Áreas classificadas"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/TEM_Areas_Classificadas"
+
+[[service]]
+theme = "nature"
+name = "Biosphere reserve of Santana"
+original = "Reserva da Biosfera de Santana"
+area = "Santana"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/TEM_biosferasantana"
+
+[[service]]
+theme = "nature"
+name = "Biosphere reserve of Porto Santo"
+original = "Reserva da Biosfera do Porto Santo"
+area = "Porto Santo"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/TEM_biosferaportosanto"
+
+[[service]]
+theme = "hazards"
+name = "Flood risk plan"
+original = "Plano de Gestão de Riscos de Inundações (PGRI)"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/ORD_PGRI"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan"
+original = "Programa da Orla Costeira (POCMAD)"
+about = "100 layers."
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/ORD_POCMAD_DRAM"
+
+[[service]]
+theme = "planning"
+name = "Regional plan"
+original = "Programa Regional de Ordenamento do Território (PROTRAM)"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/ORD_PROTRAM"
+
+[[service]]
+theme = "planning"
+name = "Public land at the coast"
+original = "Domínio público marítimo"
+wms = "https://irig-sig.madeira.gov.pt/ows/pg/qwc_config/TEM_DPM_DRAM"

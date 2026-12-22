@@ -16,7 +16,8 @@ export type Service = Schemas["Service"];
 export type ServiceLayer = Schemas["ServiceLayer"];
 export type ShelvedLayer = Schemas["ShelvedLayer"];
 export type FoundService = Schemas["FoundService"];
-export type Example = Schemas["Example"];
+export type ListedInstitution = Schemas["ListedInstitution"];
+export type ListedService = Schemas["ListedService"];
 export type Question = Partial<Schemas["Question"]> & { address: string };
 export type NewService = Partial<Schemas["NewService"]> &
   Pick<Schemas["NewService"], "kind" | "address">;

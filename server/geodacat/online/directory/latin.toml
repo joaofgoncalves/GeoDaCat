@@ -1,0 +1,38 @@
+name = "Argentina, Uruguay, Mexico and Ecuador"
+long = "IGN, IDEuy, INEGI, IGM"
+about = "Maps and photos."
+area = "Argentina"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Maps of Argentina"
+original = "IGN"
+about = "192 layers."
+wms = "https://wms.ign.gob.ar/geoserver/wms"
+wfs = "https://wms.ign.gob.ar/geoserver/wfs"
+terms_url = "https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/ServiciosOGC"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Uruguay"
+original = "IDEuy"
+area = "Uruguay"
+wms = "https://mapas.ide.uy/geoserver-raster/ortofotos/ows"
+slow = true
+
+[[service]]
+theme = "maps"
+name = "Maps of Mexico"
+original = "INEGI"
+area = "Mexico"
+wms = "https://gaia.inegi.org.mx/NLB/tunnel/wms/wms61"
+
+[[service]]
+theme = "maps"
+name = "Maps of Ecuador"
+original = "IGM"
+area = "Ecuador"
+wms = "https://www.geoportaligm.gob.ec/nacional/wms"

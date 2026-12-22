@@ -1,19 +1,22 @@
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import type { Example, FoundService, Source } from "../api/client";
+import type { FoundService, Source } from "../api/client";
 import { useSources } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
 import { Fold } from "../ui/Fold";
-import { shelvesOf } from "./choosing";
+import { Directory, useBrowsing } from "./Directory";
+import { ShelfField, TileFields } from "./fields";
 import { allOf, firstChoice, LayerChooser } from "./LayerChooser";
-import { useAddService, useExamples, useFindServices } from "./queries";
+import { useAddService, useFindServices } from "./queries";
+import { Review } from "./Review";
 import { ServiceDialog } from "./ServiceDialog";
 
 const t = en.services.dialog;
 
-/** One address is enough. GeoDaCat says what answers there, and the user picks the layers. */
+/** Services from the directory, or any address. GeoDaCat says what answers, and the user picks the
+ * layers. */
 export function AddServiceDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const [address, setAddress] = useState("");
@@ -21,7 +24,9 @@ export function AddServiceDialog({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [known, setKnown] = useState<Source | null>(null);
   const find = useFindServices();
-  const examples = useExamples();
+  const browsing = useBrowsing();
+  const [reviewing, setReviewing] = useState(false);
+  const { chosen, setChosen } = browsing;
   const look = (where: string) => find.mutate({ address: where.trim(), user, password });
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -41,8 +46,24 @@ export function AddServiceDialog({ onClose }: { onClose: () => void }) {
       </Dialog>
     );
   }
+  if (reviewing && chosen.size > 0) {
+    return (
+      <Dialog title={en.services.review.title} open onClose={onClose} wide>
+        <Review
+          offers={[...chosen.values()]}
+          onLeaveOut={(offer) => {
+            const next = new Map(chosen);
+            next.delete(offer.key);
+            setChosen(next);
+          }}
+          onBack={() => setReviewing(false)}
+          onClose={onClose}
+        />
+      </Dialog>
+    );
+  }
   return (
-    <Dialog title={t.title} open onClose={onClose} wide>
+    <Dialog title={t.title} open onClose={onClose} wide tall>
       <form onSubmit={submit} autoComplete="off">
         <div className="field">
           <label htmlFor={`${id}-address`}>{t.address}</label>
@@ -92,47 +113,21 @@ export function AddServiceDialog({ onClose }: { onClose: () => void }) {
           <small className="quiet">{en.database.passwordHint}</small>
         </Fold>
       </form>
-      <section className="examples" aria-labelledby={`${id}-examples`}>
-        <h3 id={`${id}-examples`}>{t.examples}</h3>
-        <p className="quiet">{t.examplesText}</p>
-        <ul>
-          {examples?.map((one) => (
-            <ExampleCard
-              key={one.address}
-              example={one}
-              isBusy={find.isPending}
-              onChoose={() => {
-                setAddress(one.address);
-                look(one.address);
-              }}
-            />
-          ))}
-        </ul>
-      </section>
+      <Directory browsing={browsing} />
+      <footer className="staying">
+        <span className="quiet" role="status">
+          {en.services.directory.chosen(chosen.size)}
+        </span>
+        {chosen.size > 0 && (
+          <button type="button" className="text-button" onClick={() => setChosen(new Map())}>
+            {en.services.directory.chooseNone}
+          </button>
+        )}
+        <button type="button" disabled={chosen.size === 0} onClick={() => setReviewing(true)}>
+          {en.services.directory.next}
+        </button>
+      </footer>
     </Dialog>
-  );
-}
-
-function ExampleCard({
-  example,
-  isBusy,
-  onChoose,
-}: {
-  example: Example;
-  isBusy: boolean;
-  onChoose: () => void;
-}) {
-  const { name, kind, about, terms, terms_url } = example;
-  return (
-    <li>
-      <button type="button" disabled={isBusy} onClick={onChoose}>
-        <strong>{name}</strong> <abbr className="kind-label">{en.services.kinds[kind].short}</abbr>
-        <span>{about}</span>
-      </button>
-      <a href={terms_url} target="_blank" rel="noreferrer">
-        {terms} <ExternalLink size={11} />
-      </a>
-    </li>
   );
 }
 
@@ -294,89 +289,3 @@ const Back = ({ onBack }: { onBack: () => void }) => (
     <ArrowLeft size={14} /> {t.back}
   </button>
 );
-
-export function ShelfField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const id = useId();
-  const shelves = shelvesOf(useSources().data);
-  return (
-    <div className="field">
-      <label htmlFor={id}>{en.services.shelf.field}</label>
-      <input
-        id={id}
-        value={value}
-        list={`${id}-list`}
-        maxLength={100}
-        placeholder={en.services.shelf.none}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <datalist id={`${id}-list`}>
-        {shelves.map((one) => (
-          <option key={one} value={one} />
-        ))}
-      </datalist>
-    </div>
-  );
-}
-
-/** Map tiles cannot say by themselves who made them and how far they go. */
-export function TileFields({
-  credit,
-  onCredit,
-  zooms,
-  onZooms,
-}: {
-  credit: string;
-  onCredit: (credit: string) => void;
-  zooms: number[];
-  onZooms: (zooms: number[]) => void;
-}) {
-  const id = useId();
-  const [from = 0, to = 19] = zooms;
-  const zoom = (which: "from" | "to", value: number, set: (value: number) => void) => (
-    <div className="field">
-      <label htmlFor={`${id}-${which}`}>{t.zoom[which]}</label>
-      <input
-        id={`${id}-${which}`}
-        type="number"
-        min={0}
-        max={24}
-        required
-        value={Number.isNaN(value) ? "" : value}
-        onChange={(event) => set(event.target.valueAsNumber)}
-      />
-    </div>
-  );
-  return (
-    <>
-      <CreditField value={credit} onChange={onCredit} hint={t.creditOfTiles} />
-      <div className="two-columns">
-        {zoom("from", from, (value) => onZooms([value, to]))}
-        {zoom("to", to, (value) => onZooms([from, value]))}
-      </div>
-    </>
-  );
-}
-
-export function CreditField({
-  value,
-  onChange,
-  hint,
-}: {
-  value: string;
-  onChange: (credit: string) => void;
-  hint: string;
-}) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{t.credit}</label>
-      <input
-        id={id}
-        value={value}
-        maxLength={500}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <small>{hint}</small>
-    </div>
-  );
-}

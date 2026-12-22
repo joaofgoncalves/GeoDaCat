@@ -5,7 +5,7 @@ import { en } from "../i18n/en";
 import { onRequest, ScheduleFields } from "../sources/ScheduleFields";
 import { Dialog } from "../ui/Dialog";
 import { Fold } from "../ui/Fold";
-import { CreditField, ShelfField, TileFields } from "./AddServiceDialog";
+import { CreditField, ShelfField, TileFields } from "./fields";
 import { allOf, LayerChooser } from "./LayerChooser";
 import { useChangeService, useOffer, useService, useTouched } from "./queries";
 

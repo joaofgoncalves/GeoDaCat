@@ -1,0 +1,432 @@
+name = "LNEG"
+long = "Laboratório Nacional de Energia e Geologia"
+about = "Geology, groundwater, minerals and energy."
+area = "Mainland Portugal"
+terms = "CC BY for many maps, others keep their rights"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:1 000 000"
+original = "Carta Geológica de Portugal 1:1 000 000"
+about = "Land, sea floor and islands."
+area = "Portugal"
+wms = "https://sig.lneg.pt/server/services/CGP1M/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:500 000"
+original = "Carta Geológica de Portugal 1:500 000"
+wms = "https://sig.lneg.pt/server/services/CGP500k/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/CGP500k/MapServer/WFSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:200 000, scanned sheets"
+original = "Carta Geológica 1:200 000"
+wms = "https://sig.lneg.pt/server/services/CGP200k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:200 000, drawn anew"
+original = "Carta Geológica 1:200 000, vetor"
+wms = "https://sig.lneg.pt/server/services/CGP200k_vetor/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:200 000, one legend"
+original = "Geologia única 1:200 000"
+wms = "https://sig.lneg.pt/server/services/GeologiaUnica200k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:50 000, scanned sheets"
+original = "Carta Geológica 1:50 000"
+wms = "https://sig.lneg.pt/server/services/CGP50k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of the Algarve 1:100 000"
+original = "Carta Geológica do Algarve"
+area = "Algarve"
+wms = "https://sig.lneg.pt/server/services/CGP100k_Algarve/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of the Azores"
+original = "Carta Geológica dos Açores"
+area = "Azores"
+wms = "https://sig.lneg.pt/server/services/CGAcores/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Madeira, scanned sheets"
+original = "Carta Geológica da Madeira"
+area = "Madeira"
+wms = "https://sig.lneg.pt/server/services/CGMadeira/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Madeira"
+original = "Carta Geológica da Ilha da Madeira"
+area = "Madeira"
+wms = "https://sig.lneg.pt/server/services/CartaMadeira/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/CartaMadeira/MapServer/WFSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Lisbon"
+original = "Carta Geológica de Lisboa"
+area = "Lisbon"
+wms = "https://sig.lneg.pt/server/services/CartaLisboa/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology of Góis"
+original = "Geologia de Góis"
+area = "Góis"
+wms = "https://sig.lneg.pt/server/services/GeologiaGois/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology of the coast"
+original = "Geologia costeira"
+wms = "https://sig.lneg.pt/server/services/GeologiaCosteira/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "South Portuguese Zone"
+original = "Carta da Zona Sul Portuguesa"
+wms = "https://sig.lneg.pt/server/services/CartaZonaSulPortuguesa/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology of the Douro wine region"
+original = "Carta do Douro Vinhateiro"
+area = "Douro"
+wms = "https://sig.lneg.pt/server/services/CartaDouroVinhateiro/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology of the Serra da Estrela nature park"
+original = "Carta do Parque Natural da Serra da Estrela"
+area = "Serra da Estrela"
+wms = "https://sig.lneg.pt/server/services/CartaParqueNaturalSerraEstrela/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology of the Estremoz marble"
+original = "Carta do Anticlinal de Estremoz"
+area = "Estremoz"
+wms = "https://sig.lneg.pt/server/services/CartaAnticlinalEstremoz/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Guinea-Bissau"
+original = "Carta Geológica da Guiné"
+area = "Guinea-Bissau"
+wms = "https://sig.lneg.pt/server/services/CartaGuine/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Spain and Portugal 1:1 000 000"
+original = "Mapa Geológico de España y Portugal"
+area = "Iberia"
+wms = "https://sig.lneg.pt/server/services/MGEP_1M/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Border areas of Spain and Portugal 1:200 000"
+original = "Zonas transfronteiriças Espanha-Portugal"
+wms = "https://sig.lneg.pt/server/services/MGZTEP_200k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Rocks and their age 1:1 000 000"
+original = "Geologia (INSPIRE)"
+about = "In European terms and English words."
+wms = "https://inspire.lneg.pt/arcgis/services/CartografiaGeologica/CGP1M/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Rocks and their age 1:200 000"
+original = "Geologia (INSPIRE)"
+about = "In European terms and English words."
+wms = "https://inspire.lneg.pt/arcgis/services/CartografiaGeologica/CGP200k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Rocks and their age 1:50 000"
+original = "Geologia (INSPIRE)"
+about = "In European terms and English words."
+wms = "https://inspire.lneg.pt/arcgis/services/CartografiaGeologica/CGP50k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Rocks and their age 1:100 000, Algarve"
+original = "Geologia (INSPIRE)"
+about = "In European terms and English words."
+area = "Algarve"
+wms = "https://inspire.lneg.pt/arcgis/services/CartografiaGeologica/CGP100k/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Rocks and their age 1:1 000 000, Spain and Portugal"
+original = "Geologia (INSPIRE)"
+about = "In European terms and English words."
+area = "Iberia"
+wms = "https://inspire.lneg.pt/arcgis/services/CartografiaGeologica/PortugalEspanha1M/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Gravity map"
+original = "Carta gravimétrica"
+wms = "https://sig.lneg.pt/server/services/CartaGravimetrica/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Magnetic map"
+original = "Carta magnética"
+wms = "https://sig.lneg.pt/server/services/CartaMagnetica/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Natural radiation"
+original = "Carta radiométrica"
+wms = "https://sig.lneg.pt/server/services/CartaRadiometrica/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Active faults and quakes"
+original = "Mapa neotectónico e sismicidade (NEPS)"
+wms = "https://sig.lneg.pt/server/services/MapaNEPS/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "How fast metal rusts"
+original = "Mapa de corrosão atmosférica"
+wms = "https://sig.lneg.pt/server/services/MapaCorrosao/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Boreholes"
+original = "Sondabase"
+wms = "https://sig.lneg.pt/server/services/Sondabase/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/Sondabase/MapServer/WFSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological sites"
+original = "Geossítios"
+wms = "https://sig.lneg.pt/server/services/Geositios/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Arouca geopark"
+original = "Geoparque Arouca"
+area = "Arouca"
+wms = "https://sig.lneg.pt/server/services/Geoparque_Arouca/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Noudar geopark"
+original = "Geoparque de Noudar"
+area = "Barrancos"
+wms = "https://sig.lneg.pt/server/services/Geoparque_Noudar/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Hydrogeological map 1:200 000, scanned sheets"
+original = "Carta Hidrogeológica 1:200 000"
+wms = "https://sig.lneg.pt/server/services/CHP200k/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Hydrogeological map 1:200 000, drawn anew"
+original = "Carta Hidrogeológica 1:200 000, vetor"
+wms = "https://sig.lneg.pt/server/services/CHP200k_vetor/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/CHP200k_vetor/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Groundwater: springs, wells and aquifers"
+original = "Recursos hidrogeológicos"
+wms = "https://sig.lneg.pt/server/services/RecursosHidro/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/RecursosHidro/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Hot springs"
+original = "Termalbase"
+wms = "https://sig.lneg.pt/server/services/Termalbase/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Wind atlas"
+original = "Atlas eólico"
+wms = "https://sig.lneg.pt/server/services/AtlasEolico/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Geothermal atlas"
+original = "Atlas geotérmico"
+wms = "https://sig.lneg.pt/server/services/AtlasGeotermico/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Geothermal resources"
+original = "Recursos geotérmicos"
+wms = "https://sig.lneg.pt/server/services/RecursosGeotermicos/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Biomethane atlas"
+original = "Atlas do biometano"
+wms = "https://sig.lneg.pt/server/services/AtlasBiometano/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Natural hydrogen"
+original = "Atlas do hidrogénio natural"
+wms = "https://sig.lneg.pt/server/services/AtlasH2Natural/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Green hydrogen"
+original = "Atlas do hidrogénio verde"
+wms = "https://sig.lneg.pt/server/services/AtlasH2Verde/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Acceleration areas for renewable energy"
+original = "Áreas de aceleração de energias renováveis"
+wms = "https://sig.lneg.pt/server/services/AreasAceleracaoEnergiasRenovaveis/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Areas with few conflicts for renewable energy"
+original = "Áreas candidatas a renováveis"
+wms = "https://sig.lneg.pt/server/services/AreasCandidatasRenovaveis/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Where carbon dioxide could be stored"
+original = "Locais potenciais de armazenamento de CO₂"
+wms = "https://sig.lneg.pt/server/services/LocaisPotenciaisArmazenamentoCO2/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Mineral occurrences"
+original = "Ocorrências minerais (SIORMINP)"
+wms = "https://sig.lneg.pt/server/services/OcorrenciasMinerais/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Mineral occurrences 1:500 000"
+original = "Ocorrências minerais 1:500 000"
+wms = "https://sig.lneg.pt/server/services/OcorrenciasMinerais_500k/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Ore deposits"
+original = "Jazigos minerais"
+wms = "https://sig.lneg.pt/server/services/JazigosMinerais/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Map of mineral deposits 1:200 000"
+original = "Carta de depósitos minerais 1:200 000"
+wms = "https://sig.lneg.pt/server/services/CartaDepositosMinerais200k/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Mineral deposits of the north"
+original = "Carta de depósitos minerais, norte"
+wms = "https://sig.lneg.pt/server/services/CartaDepositosMinerais_Norte/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Mining concessions"
+original = "Concessões mineiras"
+wms = "https://sig.lneg.pt/server/services/ConcessoesMineiras/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/ConcessoesMineiras/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Areas of mineral exploration"
+original = "Áreas de prospeção e pesquisa"
+wms = "https://sig.lneg.pt/server/services/AreasProspecaoPesquisa/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/AreasProspecaoPesquisa/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Areas that may hold minerals"
+original = "Áreas potenciais em recursos minerais"
+wms = "https://sig.lneg.pt/server/services/AreasPotenciaisRecursosMinerais/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Critical raw materials 2023"
+original = "Matérias-primas críticas"
+wms = "https://sig.lneg.pt/server/services/CRM2023/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Ores of the South Portuguese Zone"
+original = "Mapa metalogenético da Zona Sul Portuguesa"
+wms = "https://sig.lneg.pt/server/services/MapaMetalogeneticoZSP/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Minerals of the sea floor"
+original = "Minerais offshore"
+area = "Sea of Portugal"
+wms = "https://sig.lneg.pt/server/services/MapaMineraisOffshore/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Industrial rocks of the South Portuguese Zone"
+original = "Rochas e minerais industriais da ZSP"
+wms = "https://sig.lneg.pt/server/services/RochasMineraisIndustriaisZSP/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Clay resources"
+original = "Carta de recursos argilosos"
+wms = "https://sig.lneg.pt/server/services/CartaRecursosArgilosos/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Ornamental stone"
+original = "Rochas ornamentais portuguesas"
+wms = "https://sig.lneg.pt/server/services/ROP/MapServer/WMSServer"
+wfs = "https://sig.lneg.pt/server/services/ROP/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Marble of Viana do Alentejo and Alvito"
+original = "Mármores de Viana e Alvito"
+area = "Alentejo"
+wms = "https://sig.lneg.pt/server/services/MarmoresVianaAlvito/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Marble quarries of Estremoz"
+original = "Núcleos de mármore do Anticlinal de Estremoz"
+area = "Estremoz"
+wms = "https://sig.lneg.pt/server/services/NucleosMarmoreAnticlinalEstremoz/MapServer/WMSServer"
+
+[[service]]
+theme = "energy"
+name = "Mineral indices"
+original = "Índices mineralógicos"
+wms = "https://sig.lneg.pt/server/services/%C3%8Dndices_Mineral%C3%B3gicos/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geology and energy, as shapes"
+original = "OGC API do LNEG"
+about = "65 layers of geology, minerals and energy."
+features = "https://ogcapi.lneg.pt"

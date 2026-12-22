@@ -1,0 +1,69 @@
+name = "Norway"
+long = "Kartverket, NIBIO, NGU"
+about = "Maps, boundaries, terrain, geology and nature."
+area = "Norway"
+terms = "CC BY 4.0"
+terms_url = "https://www.kartverket.no/en/api-and-data/terms-of-use"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "Kartverket"
+wms = "https://wms.geonorge.no/skwms1/wms.topo"
+wmts = "https://cache.kartverket.no/v1/wmts/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries"
+original = "Administrative enheter"
+wms = "https://wms.geonorge.no/skwms1/wms.adm_enheter2"
+wfs = "https://wfs.geonorge.no/skwms1/wfs.administrative_enheter"
+
+[[service]]
+theme = "heights"
+name = "Terrain"
+original = "Nasjonal høydemodell"
+wms = "https://wms.geonorge.no/skwms1/wms.hoyde-dtm-nhm-25833"
+
+[[service]]
+theme = "landcover"
+name = "Farm and forest land"
+original = "AR5, NIBIO"
+wms = "https://wms.nibio.no/cgi-bin/ar5"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "geology"
+name = "Bedrock"
+original = "Berggrunn, NGU"
+wms = "https://geo.ngu.no/mapserver/BerggrunnWMS3"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "geology"
+name = "Loose deposits"
+original = "Løsmasser, NGU"
+wms = "https://geo.ngu.no/mapserver/LosmasserWMS3"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "Miljødirektoratet"
+wms = "https://kart.miljodirektoratet.no/arcgis/services/vern/MapServer/WMSServer"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "geology"
+name = "Geological map of Svalbard"
+original = "Norsk Polarinstitutt"
+area = "Svalbard"
+wms = "https://geodata.npolar.no/arcgis/services/Temadata/G_Geologi_Svalbard_S250_S750/MapServer/WMSServer"
+terms = "Not checked; see the service"
+use = "unstated"

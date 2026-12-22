@@ -90,11 +90,15 @@ export function LayerChooser({ layers, chosen, onChange }: Props) {
                 <input
                   type="checkbox"
                   checked={chosen.has(layer.name)}
-                  aria-describedby={layer.abstract ? `${id}-${row.index}` : undefined}
+                  aria-describedby={
+                    layer.abstract || layer.is_group ? `${id}-${row.index}` : undefined
+                  }
                   onChange={(event) => tick([layer.name], event.target.checked)}
                 />
                 <span className="name">{layer.title}</span>
-                <small id={`${id}-${row.index}`}>{layer.abstract || layer.name}</small>
+                <small id={`${id}-${row.index}`}>
+                  {layer.is_group ? t.group : layer.abstract || layer.name}
+                </small>
               </label>
             );
           })}
@@ -110,5 +114,9 @@ export const allOf = (layers: ServiceLayer[]) => new Set(layers.map((one) => one
 
 /** All of a small service. Of a large one, the user picks what is wanted. */
 export const FEW = 30;
-export const firstChoice = (layers: ServiceLayer[]): ReadonlySet<string> =>
-  layers.length <= FEW ? allOf(layers) : new Set();
+export function firstChoice(layers: ServiceLayer[]): ReadonlySet<string> {
+  if (layers.length > FEW) return new Set();
+  // A group shows again what its layers show, and not every service can draw it.
+  const single = layers.filter((one) => !one.is_group);
+  return allOf(single.length ? single : layers);
+}

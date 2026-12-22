@@ -1,0 +1,422 @@
+name = "APA"
+long = "Agência Portuguesa do Ambiente"
+about = "Environment and water: rivers, groundwater, floods, coast, air, waste and industry."
+area = "Mainland Portugal"
+terms = "No restrictions, as the services say"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "water"
+name = "Rivers, with codes"
+original = "Rede hidrográfica GeoCodificada"
+about = "Rivers and lakes in four layers."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/RdHidrografica_GeoCodificada/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/RdHidrografica_GeoCodificada/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "River basins, with codes"
+original = "Bacias GeoCodificadas"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Bacias_Trocos_Lagua_GeoCod/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Bacias_Trocos_Lagua_GeoCod/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "River network, European format"
+original = "Rede hidrográfica (INSPIRE)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/HY_Network_WatercourseLink/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Drainage basins"
+original = "Bacias hidrográficas (INSPIRE)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/HY_PhysicalWaters_Catchments_Drainage_Basin/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Main river basins"
+original = "Bacias principais, Diretiva-Quadro da Água"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/HY_PhysicalWaters_BaciasDQA/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Basins of the surface water bodies"
+original = "Bacias das massas de água"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/HY_PhysicalWaters_Bacias_MassasAgua/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "River basin districts"
+original = "Regiões hidrográficas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_RiverBasinDistrict/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Offices that manage river basins"
+original = "Administrações de Região Hidrográfica (ARH)"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ARH_UnGestao/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ARH_UnGestao/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "State of rivers, lakes and groundwater"
+original = "Massas de água, 3.º ciclo dos PGRH"
+about = "Ecological and chemical state, third river basin plans."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/MA_PtCont_MA_PGRH_3/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/MA_PtCont_MA_PGRH_3/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "River water bodies"
+original = "Massas de água: rios"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_WaterBodyForWFD_WFDRiver/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Lakes, estuaries and coastal water bodies"
+original = "Massas de água: áreas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_WaterBodyForWFD_WFD_Area/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Groundwater bodies"
+original = "Massas de água subterrânea"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_WaterBodyForWFD_GroundWaterbody/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Hydrogeological units"
+original = "Unidades hidrogeológicas"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Unid_Hidrogeologicas/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Unid_Hidrogeologicas/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Protection of drinking water sources"
+original = "Proteção das captações de água para consumo humano"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ProtCaptacoes_AgConsHumano/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ProtCaptacoes_AgConsHumano/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Drinking water protection areas, European format"
+original = "Zonas protegidas para água de consumo"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_DrinkingWaterProtectionArea/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Waters for fish and shellfish"
+original = "Águas designadas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_DesignatedWaters/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Zones at risk from nitrates"
+original = "Zonas vulneráveis aos nitratos"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Nitratos_ZnVulneraveis/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Nitratos_ZnVulneraveis/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Waste water: sensitive zones and treatment plants"
+original = "Zonas sensíveis e menos sensíveis"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ZnSensiveis_MenosSens_ArInfl/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ZnSensiveis_MenosSens_ArInfl/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Waste water: basins of sensitive zones"
+original = "Bacias das zonas sensíveis"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_SensitiveArea_catchments/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Waste water: less sensitive zones"
+original = "Zonas menos sensíveis"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_SensitiveArea_lessSensitiveArea/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "River gauges"
+original = "Estações hidrométricas"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_hidrometricas/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_hidrometricas/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "River gauges, European format"
+original = "Estações hidrométricas (INSPIRE)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_Hidrometricas/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Stations for the quality of rivers"
+original = "Estações de qualidade das águas superficiais"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_monitorizacao_qualidade_aguas_superficias/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_monitorizacao_qualidade_aguas_superficias/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Stations for groundwater"
+original = "Estações de águas subterrâneas"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_monitorizacao_aguas_subterraneas/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_monitorizacao_aguas_subterraneas/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Water directive: stations for surface water"
+original = "Rede de qualidade, águas superficiais"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_DQA_QUALSUP/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Water directive: stations for groundwater quality"
+original = "Rede de qualidade, águas subterrâneas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_DQA_QUALSUB/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Water directive: stations for groundwater levels"
+original = "Rede de quantidade, águas subterrâneas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_DQA_QUANSUB/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Nitrates: stations for groundwater"
+original = "Diretiva Nitratos: águas subterrâneas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_NITRATOS_QUALSUB/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Nitrates: stations for surface water"
+original = "Diretiva Nitratos: águas superficiais"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_NITRATOS_QUALSUP/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Water atlas"
+original = "Atlas da Água"
+about = "Rain, runoff, aquifers and more in about 40 layers."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/Atlas/Atlas_Agua/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/Atlas/Atlas_Agua/MapServer/WFSServer"
+
+[[service]]
+theme = "hazards"
+name = "Flood maps, once in 20 years"
+original = "Cartas de zonas inundáveis e de riscos, 20 anos"
+about = "Hazard and what lies in it."
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/NZ_Diretiva200760CE_ptcont_20/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Flood maps, second round"
+original = "Diretiva 2007/60/CE, 2.º ciclo"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Diretiva200760CE_2c/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Flood marks"
+original = "Marcas de cheias"
+about = "How high the water once stood."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Marcas_cheias/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Marcas_cheias/MapServer/WFSServer"
+
+[[service]]
+theme = "hazards"
+name = "Flood zones with building rules"
+original = "Zonas adjacentes"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ZonasAdjacentes_PubDR/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/ZonasAdjacentes_PubDR/MapServer/WFSServer"
+
+[[service]]
+theme = "sea"
+name = "Beaches"
+original = "Praias"
+about = "With lifeguards, Blue Flag and access for all."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Praias/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Praias/MapServer/WFSServer"
+
+[[service]]
+theme = "sea"
+name = "Bathing waters"
+original = "Águas balneares"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_BathingWaters/MapServer/WMSServer"
+
+[[service]]
+theme = "planning"
+name = "Coastal plans"
+original = "Programas da Orla Costeira (POC)"
+about = "Protection zones, beaches and hazard at the coast."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/POC/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/POC/MapServer/WFSServer"
+
+[[service]]
+theme = "planning"
+name = "Coastal plans, earlier ones"
+original = "Planos de Ordenamento da Orla Costeira (POOC)"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/POOC/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/POOC/MapServer/WFSServer"
+
+[[service]]
+theme = "sea"
+name = "Structures and surveys at the coast"
+original = "SNIRLit"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIRLit/SNIRLit_Estruturas_e_Levantamentos/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIRLit/SNIRLit_Estruturas_e_Levantamentos/MapServer/WFSServer"
+
+[[service]]
+theme = "planning"
+name = "Limits of the public water domain"
+original = "Domínio público hídrico: demarcação"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/Visualizador/DPH_DEM/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/Visualizador/DPH_DEM/MapServer/WFSServer"
+
+[[service]]
+theme = "planning"
+name = "Plans of reservoirs"
+original = "Planos de Ordenamento de Albufeiras (POAAP)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/LU_ZoningElement_POAAP/MapServer/WMSServer"
+
+[[service]]
+theme = "planning"
+name = "Public reservoirs"
+original = "Albufeiras de águas públicas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/LU_SupplementaryRegulation_AlbufeirasAguasPublicas/MapServer/WMSServer"
+
+[[service]]
+theme = "planning"
+name = "Public lakes and ponds"
+original = "Lagoas de águas públicas"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/LU_SupplementaryRegulation_LagoasAguasPublicas/MapServer/WMSServer"
+
+[[service]]
+theme = "weather"
+name = "Weather stations"
+original = "Estações meteorológicas"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_meteorologicas/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Estacoes_meteorologicas/MapServer/WFSServer"
+
+[[service]]
+theme = "environment"
+name = "Air quality stations"
+original = "Estações de qualidade do ar"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_Qualidade_do_Ar/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Radioactivity stations"
+original = "Rede de alerta de radioatividade (RADNET)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/EF_EstRADNET/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Plants in the emissions trade"
+original = "Comércio Europeu de Licenças de Emissão (CELE)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/PF_CELE/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Industry that reports its emissions"
+original = "Registo de emissões e transferências de poluentes (PRTR)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/PF_Licenciamento/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Plants with a risk of major accidents"
+original = "Prevenção de acidentes graves"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/PF_Prevencao_Acidentes_Graves/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Environmental management"
+original = "Gestão ambiental"
+about = "Organisations in the EMAS scheme."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Gestao_Ambiental/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Gestao_Ambiental/MapServer/WFSServer"
+
+[[service]]
+theme = "environment"
+name = "Waste collection and treatment"
+original = "Resíduos"
+about = "Eight kinds of places."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Residuos_306/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Residuos_306/MapServer/WFSServer"
+
+[[service]]
+theme = "environment"
+name = "Areas of waste management"
+original = "Sistemas de gestão de resíduos"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/AM_Residuos/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Plants for household waste"
+original = "Infraestruturas de resíduos urbanos"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_Residuos_MRRU/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Companies that handle waste"
+original = "Operadores de gestão de resíduos (SILOGR)"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_Residuos_SILOGR/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Used cooking oil"
+original = "Óleos alimentares usados"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_Residuos_OAU/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Used batteries"
+original = "Pilhas e acumuladores"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_PilhasRedeElectrao/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Used tyres"
+original = "Recolha de pneus usados"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_PontosRecolhaPneus/MapServer/WMSServer"
+
+[[service]]
+theme = "people"
+name = "Centres for environmental education"
+original = "Centros de educação ambiental"
+wms = "https://inspire.apambiente.pt/getogc/services/INSPIRE/US_EnvironmentalEdCentre/MapServer/WMSServer"
+
+[[service]]
+theme = "people"
+name = "Environmental education and Blue Flag schools"
+original = "Promoção e cidadania ambiental"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Promocao_e_Cidadania_Ambiental/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Promocao_e_Cidadania_Ambiental/MapServer/WFSServer"
+
+[[service]]
+theme = "people"
+name = "Mineral springs and their use"
+original = "Ambiente e saúde: nascentes minerais"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Ambiente_e_Saude/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Ambiente_e_Saude/MapServer/WFSServer"
+
+[[service]]
+theme = "people"
+name = "Cycle paths and sustainable mobility"
+original = "Mobilidade sustentável"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Mobilidade_Sustentavel/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/SNIAmb/Mobilidade_Sustentavel/MapServer/WFSServer"
+
+[[service]]
+theme = "nature"
+name = "Environment atlas"
+original = "Atlas do Ambiente"
+about = "The classic atlas: climate, soil, water, geology, nature in 47 layers."
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/Atlas/Atlas_Ambiente/MapServer/WMSServer"
+wfs = "https://sniambgeoogc.apambiente.pt/getogc/services/Atlas/Atlas_Ambiente/MapServer/WFSServer"
+
+[[service]]
+theme = "maps"
+name = "Atlas of Portuguese-speaking countries"
+original = "Atlas dos países lusófonos"
+area = "Portuguese-speaking countries"
+wms = "https://sniambgeoogc.apambiente.pt/getogc/services/Atlas/Atlas_Lusof/MapServer/WMSServer"

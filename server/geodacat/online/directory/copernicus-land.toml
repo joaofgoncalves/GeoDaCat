@@ -1,0 +1,1620 @@
+name = "Copernicus"
+long = "The Earth observation programme of the European Union"
+about = "Land, sea, air, climate, emergencies and satellite scenes. Free for everybody."
+section = "Land"
+area = "Europe"
+terms = "Free, with credit to the Copernicus Land Monitoring Service"
+terms_url = "https://land.copernicus.eu/en/data-policy"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE land cover 2018"
+about = "What covers the ground, in 44 classes and 100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2018_WM/MapServer/WmsServer"
+start = true
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE land cover 2012"
+about = "What covers the ground, in 44 classes and 100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2012_WM/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE land cover 2006"
+about = "What covers the ground, in 44 classes and 100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2006_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE land cover 2000"
+about = "What covers the ground, in 44 classes and 100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC2000_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE land cover 1990"
+about = "What covers the ground, in 44 classes and 100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CLC1990_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE changes 2012 to 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CHA2012_2018_WM/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE changes 2006 to 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CHA2006_2012_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE changes 2000 to 2006"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CHA2000_2006_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE changes 1990 to 2000"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Corine/CHA1990_2000_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE pilot for neighbouring countries 2018"
+about = "Countries east and south of the EU."
+area = "Neighbours of the EU"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/ENI_CLC_Pilot/ENI_CLC_Pilot_2018_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CORINE land cover"
+name = "CORINE pilot for neighbouring countries 2000"
+about = "Countries east and south of the EU."
+area = "Neighbours of the EU"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/ENI_CLC_Pilot/ENI_CLC_Pilot_2000_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CLCplus land cover, 10 m"
+name = "CLCplus land cover 2023"
+about = "11 classes in 10 m."
+wms = "https://geoserver.geoville.com/geoserver/clcp/ows"
+
+[[service]]
+theme = "landcover"
+topic = "CLCplus land cover, 10 m"
+name = "CLCplus land cover 2021"
+about = "11 classes in 10 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/CLC_plus/CLMS_CLCplus_RASTER_2021_010m_eu/ImageServer/WMSServer"
+slow = true
+
+[[service]]
+theme = "landcover"
+topic = "CLCplus land cover, 10 m"
+name = "CLCplus land cover 2018"
+about = "11 classes in 10 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/CLC_plus/CLMS_CLCplus_RASTER_2018_010m_eu/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CLCplus land cover, 10 m"
+name = "CLCplus land cover 2018, as areas"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/CLC_plus/CLCplus2018_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "CLCplus land cover, 10 m"
+name = "CLCplus land use for climate reports, since 2018, 100 m"
+original = "CLCplus LULUCF Instance 2018-present (raster 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/LULUCF_2018_present_100m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2024, and changes since 2021"
+original = "Imperviousness and built-up 2024"
+wms = "https://geoserver.geoville.com/geoserver/nvlcc_2024/wms"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2021, and changes since 2018"
+original = "Imperviousness and built-up 2021"
+wms = "https://geoserver.geoville.com/geoserver/nvlcc_2021/wms"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2018, percent"
+original = "Imperviousness Density 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessDensity_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2015, percent"
+original = "Imperviousness Density 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessDensity_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2012, percent"
+original = "Imperviousness Density 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Imperviousness_Density_2012/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2009, percent"
+original = "Imperviousness Density 2009"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessDensity_2009/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil 2006, percent"
+original = "Imperviousness Density 2006"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessDensity_2006/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Buildings 2018"
+original = "Impervious Built-Up 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_BuiltUp_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2015 to 2018"
+original = "Imperviousness Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessChange_15_18/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2015 to 2018 in classes"
+original = "Imperviousness Classified Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessClassifiedChange_15_18/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2012 to 2015"
+original = "Imperviousness Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessChange_12_15/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2012 to 2015 in classes"
+original = "Imperviousness Classified Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessClassifiedChange_12_15/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2009 to 2012"
+original = "Imperviousness Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessChange_09_12/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2009 to 2012 in classes"
+original = "Imperviousness Classified Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessClassifiedChange_09_12/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2006 to 2012"
+original = "Imperviousness Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessChange_06_12/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2006 to 2012 in classes"
+original = "Imperviousness Classified Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessClassifiedChange_06_12/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2006 to 2009"
+original = "Imperviousness Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessChange_06_09/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, change 2006 to 2009 in classes"
+original = "Imperviousness Classified Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ImperviousnessClassifiedChange_06_09/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Sealed soil: buildings, roads, paving"
+name = "Sealed soil, first map"
+original = "Soil Sealing"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/SoilSealing/SoilSealingV2_Image_LAEA/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover 2018, percent"
+original = "Tree Cover Density 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_TreeCoverDensity_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover 2015, percent"
+original = "Tree Cover Density 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_TreeCoverDensity_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover 2012, percent"
+original = "Tree Cover Density 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Tree_Cover_Density_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, gain and loss 2015 to 2018"
+original = "Tree Cover Change Mask"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_TreeCoverChangeMask_15_18/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, gain and loss 2012 to 2015"
+original = "Tree Cover Change Mask"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_TreeCoverChangeMask_12_15/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, change in percent 2012 to 2015"
+original = "Tree Cover Density Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_TreeCoverDensityChange_12_15/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Forest type 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ForestType_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Forest type 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ForestType_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Forest type 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Forest_Cover_Type_2012/MapServer/WmsServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer 2018"
+original = "Dominant Leaf Type 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_DominanteLeafType_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer 2015"
+original = "Dominant Leaf Type 2015"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_DominantLeafType_2015/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer 2012"
+original = "Dominant Leaf Type 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_DominantLeafType_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer, change 2015 to 2018"
+original = "Dominant Leaf Type Change"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_DominantLeafTypeChange_15_18/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Trees outside forests 2015"
+original = "Forest Additional Support Layer"
+about = "Trees in towns and on farms, to tell them from forest."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ForestAdditionalSupportLayer_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Trees outside forests 2012"
+original = "Forest Additional Support Layer"
+about = "Trees in towns and on farms, to tell them from forest."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_ForestAdditionalSupportLayer_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Hedges and small woods 2021"
+original = "Small Woody Features 2021"
+about = "5 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_SmallWoodyFeatures_2021/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Hedges and small woods 2021, density"
+original = "Small Woody Features 2021"
+about = "100 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_SmallWoodyFeaturesDensity_2021_100m/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Hedges and small woods 2018"
+original = "Small Woody Features 2018"
+about = "5 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_SmallWoodyFeatures_2018_005m/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Hedges and small woods 2015"
+original = "Small Woody Features 2015"
+about = "5 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_SmallWoodyFeatures_2015_005m/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "All woody plants 2021"
+original = "Woody Vegetation Layer 2021"
+about = "5 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_WoodyVegetationLayer_2021/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "All woody plants 2018"
+original = "Woody Vegetation Layer 2018"
+about = "5 m."
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_WoodyVegetationLayer_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer, since 2018, 10 m"
+original = "Dominant Leaf Type 2018-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/dlt_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, gain and loss in 3 years, since 2018, 20 m"
+original = "Tree Cover Presence Change over 3 years 2018-present (raster 20 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/tc_cha_europe_20m_3yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Conifers, percent, since 2018, 100 m"
+original = "Coniferous Cover Density 2018-present (raster 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/coniferous_europe_100m_yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, percent, since 2018, 10 m"
+original = "Tree Cover Density 2018-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/tcd_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Forest type, since 2018, 100 m"
+original = "Forest Type 2018-present (raster 100 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/fty_europe_100m_3yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved trees, percent, since 2018, 100 m"
+original = "Broadleaved Cover Density 2018-present (raster 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/broadleaved_europe_100m_yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Forest type, since 2018, 10 m"
+original = "Forest Type 2018-present (raster 10 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/fty_europe_10m_3yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, percent, since 2018, 100 m"
+original = "Tree Cover Density 2018-present (raster 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/tcd_europe_100m_yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Broadleaved or conifer, change in 3 years, since 2018, 20 m"
+original = "Dominant Leaf Type Change over 3 years 2018-present (raster 20 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/dlt_cha_europe_20m_3yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Trees outside forests, since 2018, 10 m"
+original = "Forest Additional Support Layer 2018-present (raster 10 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/fadsl_europe_10m_3yearly"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Trees and forests"
+name = "Tree cover, percent, 2020, 10 m, tropics"
+original = "Tree Cover Density 2020 (raster 10 m), pantropical, annual - version 1"
+about = "Every year."
+area = "Tropics"
+wmts = "https://land.copernicus.eu/cdse/tcd_pantropical_10m_yearly_v1"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Grassland_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Grassland_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, change 2015 to 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_GrasslandChange_15_18/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, how likely 2015"
+original = "Grassland Probability Index"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_GrasslandProbabilityIndex_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Years since ploughing 2015"
+original = "Ploughing Indicator"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_PloughingIndicator_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, when it is mown, since 2017, 10 m"
+original = "Grassland Mowing Dates 2017-present (raster 10 m), Europe, yearly – 4 layers"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/gramd_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Years since ploughing, since 2017, 10 m"
+original = "Ploughing Indicator 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/plough_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, how often it is mown, since 2017, 10 m"
+original = "Grassland Mowing Events 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/grame_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grass and herbs, since 2017, 10 m"
+original = "Herbaceous Cover 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/her_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, since 2017, 100 m"
+original = "Grassland 2017-present (raster 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/gra_europe_100m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, since 2017, 10 m"
+original = "Grassland 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/gra_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Grassland"
+name = "Grassland, change in 3 years, since 2018, 20 m"
+original = "Grassland Change over 3 years 2018-present (raster 20 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/gra_cha_europe_20m_3yearly"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Rivers and lakes (EU-Hydro)"
+original = "EU-Hydro River Network Database"
+about = "The river network of Europe."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/EUHydro/EUHydro_RiverNetworkDatabase/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "River basins (EU-Hydro)"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/EUHydro/RiverBasine/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+topic = "Water, ice and wet land"
+name = "Coastline (EU-Hydro)"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/EUHydro/EUHydro_Coastline/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+topic = "Water, ice and wet land"
+name = "Coastal waters (EU-Hydro)"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/EUHydro/Coastal/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water and wet land 2018"
+original = "Water and Wetness 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_WaterWetness_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water and wet land 2015"
+original = "Water and Wetness 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_WaterWetness_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water and wet land, how likely 2015"
+original = "Water and Wetness Probability Index"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_WaterWetnessProbabilityIndex_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Wetlands 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/HRL_Wetlands_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water quality of lakes, since 2024, 100 m, world"
+original = "Lake Water Quality 2024-present (raster 100 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lwq_nrt_global_100m_10daily_v2"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water quality of lakes, since 2024, 300 m, world"
+original = "Lake Water Quality 2024-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lwq_nrt_global_300m_10daily_v2"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Ice on lakes, since 2024, 250 m"
+original = "Lake Ice Extent 2024-present (raster 250 m), Europe, daily – version 2"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/lie_europe_250m_daily_v2"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Ice on lakes, 2017 to 2024, 250 m, Baltic Sea region"
+original = "Lake Ice Extent 2017-2024 (raster 250 m), Baltic, daily – version 1"
+about = "Every day."
+area = "Baltic Sea region"
+wmts = "https://land.copernicus.eu/cdse/lie_baltic_250m_daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Temperature of lakes, since 2016, 1 km, world"
+original = "Lake Surface Water Temperature 2016-present (raster 1 km), global, 10-daily, Near Real Time – version 1"
+about = "Every 10 days. Current data."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lswt_global_1km_10daily_NRT_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Temperature of lakes, 2002 to 2012, 1 km, world"
+original = "Lake Surface Water Temperature 2002-2012 (raster 1 km), global, 10-daily, Offline – version 1"
+about = "Every 10 days. Checked data."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lswt_global_1km_10daily_OFFLINE_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water on the ground, since 2020, 100 m, world"
+original = "Water Bodies 2020-present (raster 100 m), global, monthly – version 1"
+about = "Every month."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/wb_global_100m_monthly_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water on the ground, 2014 to 2020, 300 m, world"
+original = "Water Bodies 2014-2020 (raster 300 m), global, 10-daily – version 1"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/wb_global_300m_10daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water on the ground, since 2020, 300 m, world"
+original = "Water Bodies 2020-present (raster 300 m), global, monthly – version 2"
+about = "Every month."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/wb_global_300m_monthly_v2"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water quality of lakes, 2019 to 2024, 100 m, world"
+original = "Lake Water Quality 2019-2024 (raster 100 m), global, 10-daily – version 1"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lwq_nrt_global_100m_10daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water quality of lakes, 2016 to 2024, 300 m, world"
+original = "Lake Water Quality 2016-2024 (raster 300 m), global, 10-daily – version 1"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lwq_nrt_global_300m_10daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Water quality of lakes, 2002 to 2012, 300 m, world"
+original = "Lake Water Quality 2002-2012 (raster 300 m), global, 10-daily – version 1"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lwq_reproc_global_300m_10daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Ice on lakes, 2021 to 2025, 500 m, Northern Hemisphere"
+original = "Lake Ice Extent 2021-2025 (raster 500 m), Northern Hemisphere, daily – version 1"
+about = "Every day."
+area = "Northern Hemisphere"
+wmts = "https://land.copernicus.eu/cdse/lie_northernhemisphere_500m_daily_v1"
+silent = true
+
+[[service]]
+theme = "water"
+topic = "Water, ice and wet land"
+name = "Ice on lakes, since 2025, 500 m, world"
+original = "Lake Ice Extent 2025-present (raster 500 m), global, daily – version 2"
+about = "Every day."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lie_global_500m_daily_v2"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Urban Atlas 2018 and 2021, with street trees and protected areas"
+about = "Land use of about 800 cities, and of protected areas in 2021."
+wms = "https://mapserver.dataspace.copernicus.eu/ogc"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Urban Atlas 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/UA_UrbanAtlas_2012/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Urban Atlas 2006"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/UA_UrbanAtlas_2006/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Urban Atlas, change 2012 to 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/UA_UrbanAtlasChange_2012_2018/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Urban Atlas, change 2006 to 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/UA_UrbanAtlasChange_2006_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Street trees 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/UA_StreetTreeLayer_2018/MapServer/WmsServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Street trees 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/STL/MapServer/WMSServer"
+
+[[service]]
+theme = "maps"
+topic = "Cities (Urban Atlas)"
+name = "Heights of buildings 2012"
+about = "Capital cities, 10 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/UrbanAtlas/Building_Height_UA2012_WM_10m/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Cities (Urban Atlas)"
+name = "Heights of building blocks, 2021, 10 m"
+original = "Urban Atlas Building Block Height 2021 (raster 10 m), Europe, 3-yearly"
+about = "Every 3 years."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/UA_BBH_2021_10ml_3yearly_v1"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover at the coast 2018"
+original = "Coastal Zones"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/CoastalZones/CZ_CoastalZones_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover at the coast 2012"
+original = "Coastal Zones"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/CoastalZones/CZ_CoastalZones_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover at the coast, change 2012 to 2018"
+original = "Coastal Zones"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/CoastalZones/CZ_CoastalZonesChange_2012_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover along rivers 2018"
+original = "Riparian Zones"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/RiparianZones/RZ_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover along rivers 2012"
+original = "Riparian Zones"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/RiparianZones/RZ_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover along rivers, change 2012 to 2018"
+original = "Riparian Zones"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/RiparianZones/RZ_Change/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of Natura 2000 sites 2018"
+original = "N2K"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/Natura2000/N2K_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of Natura 2000 sites 2012"
+original = "N2K"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/Natura2000/N2K_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of Natura 2000 sites 2006"
+original = "N2K"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/Natura2000/N2K_2006/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of Natura 2000 sites, change 2012 to 2018"
+original = "N2K"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/Natura2000/N2K_Change_2012_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of Natura 2000 sites, change 2006 to 2012"
+original = "N2K"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/Natura2000/N2K_Change_2006_2012/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Coasts, river banks and Natura 2000"
+name = "Land cover of protected landscapes of the world"
+original = "CLMS Hot Spot Monitoring"
+area = "Africa, Caribbean, Pacific"
+wms = "https://geospatial.jrc.ec.europa.eu/geoserver/hotspots/wms"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "When plants grow, and how much, since 2017"
+original = "High Resolution Vegetation Phenology and Productivity"
+about = "10 m, from Sentinel-2."
+wmts = "https://phenology.vgt.vito.be/wmts"
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Start of the growing season 2000 to 2019"
+about = "500 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/MR_VPP/Start_of_season_2000_2019/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "End of the growing season 2000 to 2019"
+about = "500 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/MR_VPP/End_of_season_2000_2019/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Length of the growing season 2000 to 2019"
+about = "500 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/MR_VPP/Length_of_season_2000_2019/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Plant growth in the season 2000 to 2019"
+about = "500 m."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/MR_VPP/Large_integral_productivity_2000_2019/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Plant growth (dry matter), since 2014, 300 m, world"
+original = "Dry Matter Productivity 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/dmp_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Carbon that plants take up, gross, since 2014, 300 m, world"
+original = "Gross Primary Production 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/gpp_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Plant growth, gross (dry matter), since 2014, 300 m, world"
+original = "Gross Dry Matter Productivity 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/gdmp_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Carbon that plants take up, net, since 2014, 300 m, world"
+original = "Net Primary Production 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/npp_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Greenness (NDVI), 1999 to 2020, 1 km, world"
+original = "Normalised Difference Vegetation Index 1999-2020 (raster 1 km), global, 10-daily – version 3"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/ndvi_global_1km_10daily_v3"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Leaf area, 1999 to 2020, 1 km, world"
+original = "Leaf Area Index 1999-2020 (raster 1 km), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lai_global_1km_10daily_v2_RT6"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Green cover, percent, 1999 to 2020, 1 km, world"
+original = "Fraction of Green Vegetation Cover 1999-2020 (raster 1 km), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/fcover_global_1km_10daily_v2_RT6"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Sunlight that plants take up (FAPAR), 1999 to 2020, 1 km, world"
+original = "Fraction of Absorbed Photosynthetically Active Radiation 1999-2020 (raster 1 km), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/fapar_global_1km_10daily_v2_RT6"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Plant growth (dry matter), 1999 to 2020, 1 km, world"
+original = "Dry Matter Productivity 1999-2020 (raster 1 km), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/dmp_global_1km_10daily_v2_RT6"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Plant growth, gross (dry matter), 1999 to 2020, 1 km, world"
+original = "Gross Dry Matter Productivity 1999-2020 (raster 1 km), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/gdmp_global_1km_10daily_v2_RT6"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Greenness (NDVI), long-term mean, 1999 to 2019, 1 km, world"
+original = "Normalised Difference Vegetation Index (Long Term Statistics) 1999-2019 (raster 1 km), global, 10-daily – version 3"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/ndvi_lts_global_1km_10daily_v3"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Start and end of the growing season, since 2014, 300 m, world"
+original = "Land Surface Phenology 2014-present (raster 300 m), global, yearly – version 2"
+about = "Every year."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lsp_global_300m_yearly_v2"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Sunlight that plants take up (FAPAR), since 2014, 300 m, world"
+original = "Fraction of Absorbed Photosynthetically Active Radiation 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/fapar_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Greenness (NDVI), since 2014, 300 m, world"
+original = "Normalised Difference Vegetation Index 2014-present (raster 300 m), global, 10-daily – version 3"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/ndvi_global_300m_10daily_v3"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Leaf area, since 2014, 300 m, world"
+original = "Leaf Area Index 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lai_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "nature"
+topic = "Vegetation through the year"
+name = "Green cover, percent, since 2014, 300 m, world"
+original = "Fraction of Green Vegetation Cover 2014-present (raster 300 m), global, 10-daily – version 2"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/fcover_global_300m_10daily_v2_RT0"
+silent = true
+
+[[service]]
+theme = "heights"
+topic = "Heights, settlements and field survey"
+name = "Heights of Europe (EU-DEM)"
+about = "25 m, with hillshade."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/DEM/MapServer/WMSServer"
+
+[[service]]
+theme = "people"
+topic = "Heights, settlements and field survey"
+name = "Settlements 2015"
+original = "European Settlement Map 2015"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/ESM2015_R2019_WM/ImageServer/WMSServer"
+
+[[service]]
+theme = "people"
+topic = "Heights, settlements and field survey"
+name = "Settlements 2012"
+original = "European Settlement Map 2012"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/ESM2012_Rel2017_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "people"
+topic = "Heights, settlements and field survey"
+name = "Settlements and people, 100 m"
+original = "Global Human Settlement Layer"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLandPublic/GHSL_100m_LAEA/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Heights, settlements and field survey"
+name = "Points of the field survey 2018"
+original = "LUCAS 2018"
+about = "What surveyors saw on the ground, with photos."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/LUCAS/LUCAS_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Heights, settlements and field survey"
+name = "Points of the field survey 2015"
+original = "LUCAS 2015"
+about = "What surveyors saw on the ground, with photos."
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/LUCAS/LUCAS_2015/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2021, 2 m"
+original = "Very High Resolution Image Mosaic 2021"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/VHR2021_WM/ImageServer/WMSServer"
+start = true
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2018, 2 m"
+original = "Very High Resolution Image Mosaic 2018"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/VHR_2018_WM/ImageServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2012, 2.5 m"
+original = "Very High Resolution Image Mosaic 2012"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLand/VeryHighResolution2012/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2018, 10 m, natural colour"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/HRIM_HR_TrueColour_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2018, 10 m, false colour"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/HRIM_HR_FalseColour_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2015, 20 m, false colour, first set"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/HRIM_HR_FalseColour_Cov1_2015/MapServer/WmsServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2015, 20 m, false colour, second set"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/GioLand/HRIM_HR_FalseColour_Cov2_2015/MapServer/WmsServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2012, 5 m"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLand/HRIM2012_C2_5/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2012, 20 m"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLand/Core01Cov2_2012/MapServer/WmsServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2012, 20 m, false colour"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLand/2012_Coverage1_20m/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2009, 20 m, false colour"
+wms = "https://copernicus.discomap.eea.europa.eu/arcgis/services/GioLand/Image2009_Cov1/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2006, 20 m, first set"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Image/Image2006Cov1_201608022051/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+topic = "Satellite pictures of Europe"
+name = "Satellite picture 2006, 20 m, second set"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Image/Image2006Cov2/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Main crop, how long it stands, since 2017, 10 m"
+original = "Main Crop Duration 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/mcd_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Bare soil before the crop, since 2017, 10 m"
+original = "Bare Soil Before 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/bsb_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Crop seasons in a year, since 2017, 10 m"
+original = "Cropping Seasons Yearly 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/cs_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Crop types, since 2017, 10 m"
+original = "Crop Types 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/cty_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Bare soil after the crop, since 2017, 10 m"
+original = "Bare Soil After 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/bsa_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Main crop, when it comes up, since 2017, 10 m"
+original = "Main Crop Emergence 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/mce_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Main crop, when it is harvested, since 2017, 10 m"
+original = "Main Crop Harvest 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/mch_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Fallow land, since 2017, 10 m"
+original = "Fallow Land Presence 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/flp_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Crop seasons in 3 years, since 2017, 10 m"
+original = "Cropping Seasons Types over 3 years 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/cst_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Fallow land, how long, 2017 to 2021, 10 m"
+original = "Fallow Land Duration 2017-2021 (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/fld_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Second crops, type, since 2017, 10 m"
+original = "Secondary Crops Type 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/seccty_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Second crops, how long they stand, since 2017, 10 m"
+original = "Secondary Crops Duration 2017-present (raster 10 m), Europe"
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/secctyd_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Crops"
+name = "Second crops, when they come up, since 2017, 10 m"
+original = "Secondary Crops Emergence 2017-present (raster 10 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/secctye_europe_10m_yearly"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Heat and water in the air"
+name = "Temperature of the ground, since 2018, 3 km, world"
+original = "Land Surface Temperature 2018-present (raster 3km), global, hourly – version 3"
+about = "Every hour."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lst_global_3km_hourly_v3"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Heat and water in the air"
+name = "Temperature of the ground, 10-day summary, since 2018, 3 km, world"
+original = "Land Surface Temperature Synthesis and Thermal Condition Index 2018-present (raster 3km), global, 10-daily – version 3"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lst_tci_global_3km_10daily_v3"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Heat and water in the air"
+name = "Temperature of the ground, daily cycle, since 2018, 3 km, world"
+original = "Land Surface Temperature Daily Cycle 2018-present (raster 3km), global, 10-daily – version 3"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lst_daily_cycle_global_3km_10daily_v3"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Heat and water in the air"
+name = "Evapotranspiration, since 2025, 300 m, world"
+original = "Evapotranspiration 2025-present (raster 300 m), global, 10-daily – version 1"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/eta_global_300m_10daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Heat and water in the air"
+name = "Heat flux, since 2025, 300 m, world"
+original = "Heat Flux 2025-present (raster 300 m), global, daily – version 1"
+about = "Every day."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/hf_global_300m_daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Snow cover, since 2025, 1 km, world"
+original = "Snow Cover Extent 2025-present (raster 1 km), global, daily – version 1"
+about = "Every day."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/sce_global_1km_daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Snow cover, percent, since 2016, 20 m"
+original = "Fractional Snow Cover 2016-present (raster 20 m), Europe, daily"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/fsc_europe_20m_daily"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Snow cover, percent, gaps filled, since 2016, 60 m"
+original = "Gap-filled Fractional Snow Cover 2016-present (raster 60 m), Europe, daily"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/gfsc_europe_60m_daily"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Snow cover, since 2017, 500 m"
+original = "Snow Cover Extent 2017-present (raster 500 m), Europe, daily – version 1"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/sce_europe_500m_daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Snow cover, 2018 to 2026, 1 km, Northern Hemisphere"
+original = "Snow Cover Extent 2018-2026 (raster 1 km), Northern Hemisphere, daily – version 1"
+about = "Every day."
+area = "Northern Hemisphere"
+wmts = "https://land.copernicus.eu/cdse/sce_northernhemisphere_1km_daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Water in the snow, 2006 to 2024, 5 km, Northern Hemisphere"
+original = "Snow Water Equivalent 2006-2024 (raster 5 km), Northern Hemisphere, daily – version 1"
+about = "Every day."
+area = "Northern Hemisphere"
+wmts = "https://land.copernicus.eu/cdse/swe_northernhemisphere_5km_daily_v1"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Water in the snow, since 2024, 5 km, Northern Hemisphere"
+original = "Snow Water Equivalent 2024-present (raster 5 km), Northern Hemisphere, daily – version 2"
+about = "Every day."
+area = "Northern Hemisphere"
+wmts = "https://land.copernicus.eu/cdse/swe_northernhemisphere_5km_daily_v2"
+silent = true
+
+[[service]]
+theme = "weather"
+topic = "Snow"
+name = "Start and end of snow cover, since 2016, 20 m and 100 m"
+original = "Snow Phenology S2 2016-present (raster 20 m and 100 m), Europe, yearly"
+about = "Every year."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/sf_s2_europe_20m_yearly"
+silent = true
+
+[[service]]
+theme = "geology"
+topic = "Soil moisture"
+name = "Moisture at the surface, since 2014, 1 km"
+original = "Surface Soil Moisture 2014-present (raster 1 km), Europe, daily – version 1"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/ssm_europe_1km_daily_v1"
+silent = true
+
+[[service]]
+theme = "geology"
+topic = "Soil moisture"
+name = "Moisture in the soil, since 2025, 1 km"
+original = "Soil Water Index 2025-present (raster 1 km), Europe, daily – version 2"
+about = "Every day."
+area = "Europe"
+wmts = "https://land.copernicus.eu/cdse/swi_europe_1km_daily_v2"
+silent = true
+
+[[service]]
+theme = "geology"
+topic = "Soil moisture"
+name = "Moisture in the soil, since 2007, 12.5 km, world"
+original = "Soil Water Index 2007-present (raster 12.5 km), global, daily – version 4"
+about = "Every day."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/swi_global_12_5km_daily_v4"
+silent = true
+
+[[service]]
+theme = "geology"
+topic = "Soil moisture"
+name = "Moisture in the soil, means of 10 days, since 2007, 12.5 km, world"
+original = "Soil Water Index 2007-present (raster 12.5 km), global, 10-daily – version 4"
+about = "Every 10 days."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/swi_global_12_5km_10daily_v4"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Land cover of the world"
+name = "Land cover, 2020, 10 m, world"
+original = "Land Cover 2020 (raster 10 m), global, annual - version 1"
+about = "Every year."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lcm_global_10m_yearly_v1"
+silent = true
+
+[[service]]
+theme = "landcover"
+topic = "Land cover of the world"
+name = "Land cover, 2015 to 2019, 100 m, world"
+original = "Land Cover 2015-2019 (raster 100 m), global, yearly – version 3"
+about = "Every year."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/lc_global_100m_yearly_v3"
+silent = true
+
+[[service]]
+theme = "hazards"
+topic = "Burnt areas"
+name = "Burnt areas, since 2025, 300 m, world"
+original = "Burnt Area 2025-present (raster 300 m), global, daily – version 4"
+about = "Every day."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/ba_global_300m_daily_v4"
+silent = true
+
+[[service]]
+theme = "hazards"
+topic = "Burnt areas"
+name = "Burnt areas, since 2018, 300 m, world"
+original = "Burnt Area 2018-present (raster 300 m), global, monthly – version 4"
+about = "Every month."
+area = "World"
+wmts = "https://land.copernicus.eu/cdse/ba_global_300m_monthly_v4"
+silent = true

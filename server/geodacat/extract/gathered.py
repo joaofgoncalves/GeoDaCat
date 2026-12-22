@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 from osgeo import gdal, ogr, osr
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 from geodacat.extract.services import plain, system
 
@@ -178,6 +178,8 @@ def words(task: dict[str, Any]) -> dict[str, Any]:
     """What a service says about a place, as lines of a name and a value."""
     data = Path(task["path"]).read_bytes()[:500_000]
     lines: list[list[str]] = []
+    if task["form"] == "arcgis":
+        return {"status": "read", "lines": esri_words(json.loads(data))}
     if "json" in task["form"]:
         found = json.loads(data)
         for feature in (found.get("features") or [])[:10] if isinstance(found, dict) else []:
@@ -197,3 +199,74 @@ def words(task: dict[str, Any]) -> dict[str, Any]:
             continue
         lines.append([name.strip()[:200], value.strip()[:1000]] if sign else ["", line.strip()])
     return {"status": "read", "lines": lines}
+
+
+def esri_words(found: Any) -> list[list[str]]:
+    if not isinstance(found, dict) or "error" in found:
+        return []
+    value = found.get("value")
+    if isinstance(value, (str, int, float)):  # pictures: what is in the pixel
+        return [] if value in ("", "NoData") else [["Value", str(value)[:1000]]]
+    lines: list[list[str]] = []
+    results = [one for one in found.get("results") or [] if isinstance(one, dict)]
+    layers = {one.get("layerName") for one in results}
+    for one in results[:10]:
+        if lines:
+            lines.append(["", ""])
+        if len(layers) > 1:
+            lines.append(["", str(one.get("layerName"))[:200]])
+        said = one.get("attributes")
+        for name, value in list(said.items() if isinstance(said, dict) else [])[:60]:
+            is_empty = value is None or value in ("", "Null")
+            if not is_empty and not isinstance(value, (dict, list)) and name.lower() != "shape":
+                lines.append([str(name)[:200], str(value)[:1000]])
+    return lines
+
+
+FONT = Path(__file__).parents[1] / "composer" / "fonts" / "IBMPlexSansCondensed-Regular.ttf"
+MOST_SIGNS = 80
+
+
+def legend(task: dict[str, Any]) -> dict[str, Any]:
+    """Signs with their words, one below the other, from what an ArcGIS server says."""
+    found = json.loads(Path(task["path"]).read_bytes())
+    wanted = task["layers"]
+    rows: list[tuple[Image.Image | None, str]] = []
+    listed = found.get("layers") if isinstance(found, dict) else None
+    layers = [
+        one for one in listed or []
+        if isinstance(one, dict) and (wanted is None or str(one.get("layerId")) in wanted)
+    ]  # fmt: skip
+    for layer in layers:
+        signs = [one for one in layer.get("legend") or [] if isinstance(one, dict)]
+        name = plain(layer.get("layerName"))[:80]
+        if len(layers) > 1 and len(signs) > 1:
+            rows.append((None, name))
+        for one in signs:
+            data = base64.b64decode(str(one.get("imageData") or "")[:200_000])
+            sign = None
+            if data:
+                with Image.open(io.BytesIO(data), formats=PICTURES) as opened:
+                    if max(opened.size) <= 600:
+                        sign = opened.convert("RGBA")
+            words_ = plain(one.get("label"))[:80] or (name if len(signs) == 1 else "")
+            if sign is not None or words_:
+                rows.append((sign, words_))
+    if not rows:
+        return {"status": "read", "image": None}
+    rows = [*rows[:MOST_SIGNS], *([(None, "…")] if len(rows) > MOST_SIGNS else [])]
+    font = ImageFont.truetype(str(FONT), 13)
+    indent = max((sign.width for sign, _ in rows if sign), default=0) + 6
+    width = round(max(font.getlength(said) + (indent if sign else 0) for sign, said in rows)) + 10
+    heights = [max(18, sign.height + 2 if sign else 0) for sign, _ in rows]
+    picture = Image.new("RGB", (max(width, indent + 4), sum(heights) + 4), "white")
+    pen, top = ImageDraw.Draw(picture), 2
+    for (sign, said), height in zip(rows, heights, strict=True):
+        if sign:
+            picture.paste(sign, (2, top + (height - sign.height) // 2), sign)
+        at = (4 + (indent if sign else 0), top + height / 2)
+        pen.text(at, said, "#222", font=font, anchor="lm")
+        top += height
+    out = io.BytesIO()
+    picture.save(out, "PNG")
+    return {"status": "read", "image": base64.b64encode(out.getvalue()).decode("ascii")}

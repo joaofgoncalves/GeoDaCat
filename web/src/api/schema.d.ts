@@ -2018,7 +2018,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/online/examples": {
+    "/api/online/directory": {
         parameters: {
             query?: never;
             header?: never;
@@ -2026,10 +2026,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Examples
-         * @description Services for the whole world that anybody may use. Looked up by hand, not on the web.
+         * List Directory
+         * @description Services of institutions, to choose from. No service is asked for this.
          */
-        get: operations["listExampleServices"];
+        get: operations["listDirectory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3010,26 +3010,6 @@ export interface components {
              */
             remove_tags?: string[];
         };
-        /** Example */
-        Example: {
-            /** Name */
-            name: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
-            /** Address */
-            address: string;
-            /** About */
-            about: string;
-            /** Terms */
-            terms: string;
-            /** Terms Url */
-            terms_url: string;
-            /** Subject */
-            subject: string;
-        };
         /** ExportProblem */
         ExportProblem: {
             /** Layer */
@@ -3326,7 +3306,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis";
             /** Address */
             address: string;
             /** Known */
@@ -3753,6 +3733,86 @@ export interface components {
              * @enum {string}
              */
             format: "gpkg" | "geojson" | "csv" | "stac" | "qlr";
+        };
+        /**
+         * ListedInstitution
+         * @description Those with the same name belong together, a section each.
+         */
+        ListedInstitution: {
+            /** Id */
+            id: string;
+            /** Region */
+            region: string;
+            /** Name */
+            name: string;
+            /** Long */
+            long: string;
+            /** About */
+            about: string;
+            /** Section */
+            section: string;
+            /** Services */
+            services: components["schemas"]["ListedService"][];
+        };
+        /**
+         * ListedService
+         * @description A service of the directory (ADR 21).
+         */
+        ListedService: {
+            /**
+             * Theme
+             * @enum {string}
+             */
+            theme: "imagery" | "landcover" | "nature" | "boundaries" | "maps" | "heights" | "geology" | "water" | "sea" | "weather" | "hazards" | "environment" | "planning" | "cadastre" | "energy" | "people" | "scenes";
+            /** Topic */
+            topic: string;
+            /** Name */
+            name: string;
+            /** Original */
+            original: string;
+            /** About */
+            about: string;
+            /** Area */
+            area: string;
+            /** Ways */
+            ways: components["schemas"]["ListedWay"][];
+            /** Terms */
+            terms: string;
+            /** Terms Url */
+            terms_url: string;
+            /**
+             * Use
+             * @enum {string}
+             */
+            use: "free" | "limited" | "unstated";
+            /** Credit */
+            credit: string;
+            /** Start */
+            start: boolean;
+            /** Slow */
+            slow: boolean;
+            /** Zoom In */
+            zoom_in: boolean;
+            /** From Zoom */
+            from_zoom: number;
+            /** To Zoom */
+            to_zoom: number;
+            /** Silent */
+            silent: boolean;
+            /** Checked */
+            checked: string;
+        };
+        /** ListedWay */
+        ListedWay: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis";
+            /** Address */
+            address: string;
+            /** Known */
+            known: number | null;
         };
         /** Location */
         Location: {
@@ -4259,7 +4319,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis";
             /**
              * Name
              * @default
@@ -4900,6 +4960,8 @@ export interface components {
              * @default
              */
             password?: string;
+            /** Kind */
+            kind?: ("wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis") | null;
         };
         /** Range */
         Range: {
@@ -5506,6 +5568,8 @@ export interface components {
             credit: string;
             /** Bounds */
             bounds: number[] | null;
+            /** Is Group */
+            is_group: boolean;
         };
         /** Share */
         Share: {
@@ -5575,7 +5639,7 @@ export interface components {
             /** Is Database */
             is_database: boolean;
             /** Service */
-            service: ("wms" | "wmts" | "wfs" | "features" | "stac" | "tiles") | null;
+            service: ("wms" | "wmts" | "wfs" | "features" | "stac" | "tiles" | "arcgis") | null;
             /** Shelf */
             shelf: string;
             /** Network Path */
@@ -10229,7 +10293,7 @@ export interface operations {
             };
         };
     };
-    listExampleServices: {
+    listDirectory: {
         parameters: {
             query?: never;
             header?: never;
@@ -10244,7 +10308,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Example"][];
+                    "application/json": components["schemas"]["ListedInstitution"][];
                 };
             };
         };

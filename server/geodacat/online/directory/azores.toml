@@ -1,0 +1,612 @@
+name = "Azores"
+long = "Infraestrutura de Dados Espaciais dos Açores (IDEiA)"
+about = "All islands: aerial photos, land cover, nature, water, hazards and plans."
+area = "Azores"
+terms = "Mostly CC BY"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Corvo"
+original = "Ortofotomapa 2024"
+area = "Corvo"
+wms = "https://ambiente.azores.gov.pt/qgisserver/cor/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Faial"
+original = "Ortofotomapa 2024"
+area = "Faial"
+wms = "https://ambiente.azores.gov.pt/qgisserver/fai/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Flores"
+original = "Ortofotomapa 2024"
+area = "Flores"
+wms = "https://ambiente.azores.gov.pt/qgisserver/flo/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Graciosa"
+original = "Ortofotomapa 2024"
+area = "Graciosa"
+wms = "https://ambiente.azores.gov.pt/qgisserver/gra/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Pico"
+original = "Ortofotomapa 2024"
+area = "Pico"
+wms = "https://ambiente.azores.gov.pt/qgisserver/pic/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, São Jorge"
+original = "Ortofotomapa 2024"
+area = "São Jorge"
+wms = "https://ambiente.azores.gov.pt/qgisserver/sjo/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Santa Maria"
+original = "Ortofotomapa 2024"
+area = "Santa Maria"
+wms = "https://ambiente.azores.gov.pt/qgisserver/sma/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, São Miguel"
+original = "Ortofotomapa 2024"
+area = "São Miguel"
+wms = "https://ambiente.azores.gov.pt/qgisserver/smg/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2024, Terceira"
+original = "Ortofotomapa 2024"
+area = "Terceira"
+wms = "https://ambiente.azores.gov.pt/qgisserver/ter/orto2024/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2008, Corvo"
+original = "Ortofotos"
+area = "Corvo"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2008_cor/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004, Faial"
+original = "Ortofotos"
+area = "Faial"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2004_fai/wms"
+
+[[service]]
+theme = "imagery"
+name = "Satellite picture 2004, Flores"
+original = "Ortoimagem"
+area = "Flores"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortoimagem_2004_flo/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2007, Graciosa"
+original = "Ortofotos"
+area = "Graciosa"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2007_gra/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2007, Pico"
+original = "Ortofotos"
+area = "Pico"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2007_pic/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004, São Jorge"
+original = "Ortofotos"
+area = "São Jorge"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2004_sjo/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2005, Santa Maria"
+original = "Ortofotos"
+area = "Santa Maria"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2005_sma/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004, São Miguel"
+original = "Ortofotos"
+area = "São Miguel"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2004_smg/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2004, Terceira"
+original = "Ortofotos"
+area = "Terceira"
+wms = "https://wssig4.azores.gov.pt/geoserver/ortofoto_2004_ter/wms"
+
+[[service]]
+theme = "landcover"
+name = "Land cover 2007 and 2018"
+original = "Carta de Ocupação do Solo dos Açores (COS.A)"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/cosa/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/cosa/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "landcover"
+name = "Land cover, CORINE and others"
+original = "Ocupação do solo (INSPIRE)"
+about = "Since 1990."
+wms = "https://wssig3.azores.gov.pt/geoserver/lc/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/lc/wfs"
+
+[[service]]
+theme = "nature"
+name = "Habitats and plants of LIFE Azores Natura"
+original = "LIFE IP Azores Natura"
+about = "72 layers."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/lifenatura/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "Sítios protegidos (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/ps/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/ps/wfs"
+
+[[service]]
+theme = "nature"
+name = "Spread of protected habitats"
+original = "Distribuição de habitats"
+wms = "https://wssig3.azores.gov.pt/geoserver/hbd/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/hbd/wfs"
+
+[[service]]
+theme = "nature"
+name = "CORINE biotopes"
+original = "Biótopos Corine"
+wms = "https://wssig3.azores.gov.pt/geoserver/hb/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/hb/wfs"
+
+[[service]]
+theme = "nature"
+name = "Spread of species"
+original = "Distribuição de espécies"
+wms = "https://wssig3.azores.gov.pt/geoserver/sd/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/sd/wfs"
+
+[[service]]
+theme = "nature"
+name = "Stranded and injured animals"
+original = "SOS Fauna"
+about = "Cory's shearwaters and others."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/sosfauna/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/sosfauna/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "nature"
+name = "Termites"
+original = "Térmitas"
+about = "Where they are and where they may come."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/termitas/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Landscape units and viewpoints"
+original = "Gestão da Paisagem dos Açores (SIAGPA)"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/siagpa/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/siagpa/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "water"
+name = "River basins, lakes and weirs"
+original = "Bacias hidrográficas (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/hy-p/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/hy-p/wfs"
+
+[[service]]
+theme = "water"
+name = "Protected waters"
+original = "Zonas de proteção de águas (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/am/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/am/wfs"
+
+[[service]]
+theme = "water"
+name = "Rain and river stations"
+original = "Rede hidrometeorológica (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/ef/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/ef/wfs"
+
+[[service]]
+theme = "water"
+name = "Water resources"
+original = "Sistema de Recursos Hídricos (SRIA)"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/sria/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/sria/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "water"
+name = "River basin plan 2022 to 2027"
+original = "Plano de Gestão da Região Hidrográfica"
+about = "309 layers."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgrh_2022_2027/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgrh_2022_2027/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "hazards"
+name = "Flood risk plan 2022 to 2027"
+original = "Plano de Gestão de Riscos de Inundações"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgria_2022_2027/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgria_2022_2027/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "hazards"
+name = "Natural hazards"
+original = "Cartografia de riscos naturais"
+about = "Landslides, floods, quakes and volcanoes."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/riscosnaturais/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/riscosnaturais/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "hazards"
+name = "Flood risk zones"
+original = "Zonas de risco de inundação (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/nz/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/nz/wfs"
+
+[[service]]
+theme = "hazards"
+name = "Landslides"
+original = "LREC: movimentos de vertente"
+wms = "http://wssiglrec.azores.gov.pt/geoserver/observedEvent/wms"
+wfs = "http://wssiglrec.azores.gov.pt/geoserver/observedEvent/wfs"
+terms = "The service asks for permission before data are passed on"
+use = "limited"
+
+[[service]]
+theme = "geology"
+name = "Boreholes"
+original = "LREC: sondagens geotécnicas"
+wms = "http://wssiglrec.azores.gov.pt/geoserver/borehole/wms"
+wfs = "http://wssiglrec.azores.gov.pt/geoserver/borehole/wfs"
+terms = "The service asks for permission before data are passed on"
+use = "limited"
+
+[[service]]
+theme = "geology"
+name = "Aquifers, faults and land forms"
+original = "Geologia (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/ge/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/ge/wfs"
+
+[[service]]
+theme = "geology"
+name = "Soils"
+original = "Solo (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/so/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/so/wfs"
+
+[[service]]
+theme = "geology"
+name = "Volcanic caves"
+original = "Cavidades vulcânicas"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/sigcava/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "energy"
+name = "Areas for quarries"
+original = "Gestão de recursos minerais"
+wms = "https://wssig4.azores.gov.pt/geoserver/GestaoRecursosMinerais/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/GestaoRecursosMinerais/wfs"
+
+[[service]]
+theme = "energy"
+name = "Quarries and pits"
+original = "Extração de inertes"
+wms = "https://wssig4.azores.gov.pt/geoserver/extracaoinertes/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/extracaoinertes/wfs"
+
+[[service]]
+theme = "heights"
+name = "Hillshade"
+original = "Relevo sombreado"
+about = "One layer for each island."
+wms = "https://wssig4.azores.gov.pt/geoserver/relevo/azo/wms"
+
+[[service]]
+theme = "sea"
+name = "Depth lines of coast and lakes"
+original = "Batimetria (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/el-bat/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/el-bat/wfs"
+
+[[service]]
+theme = "weather"
+name = "Climate change"
+original = "Programa Regional para as Alterações Climáticas"
+about = "Temperature and rain to the end of the century, in 104 layers."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/prac_azo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/prac_azo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "weather"
+name = "Evapotranspiration"
+original = "Evapotranspiração real"
+about = "One layer for each island."
+wms = "https://wssig4.azores.gov.pt/geoserver/evapotranspiracao/azo/wms"
+
+[[service]]
+theme = "maps"
+name = "Addresses and buildings"
+original = "Endereços dos Açores"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/enderecos_raa/cgi-bin/qgis_mapserv.fcgi"
+zoom_in = true
+
+[[service]]
+theme = "maps"
+name = "Walking trails"
+original = "Percursos pedestres"
+about = "Trails of every island."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/percursospedestres_azo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/percursospedestres_azo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "people"
+name = "Tourism"
+original = "Informação turística"
+about = "Hotels, tourist offices, crafts and more."
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/turismo_raa/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "people"
+name = "Listed heritage"
+original = "Património classificado"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/patrimonio_classificado/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/patrimonio_classificado/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "people"
+name = "Old cart ruts"
+original = "Relheiras"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/externos/public/relheiras/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "people"
+name = "Health services"
+original = "Cuidados de saúde"
+about = "Health centres, pharmacies and more."
+wms = "https://wssig4.azores.gov.pt/geoserver/cuidadossaude/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/cuidadossaude/wfs"
+
+[[service]]
+theme = "people"
+name = "Schools"
+original = "Escolas"
+wms = "https://wssig4.azores.gov.pt/geoserver/escolas/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/escolas/wfs"
+
+[[service]]
+theme = "people"
+name = "Public service desks"
+original = "Agências RIAC"
+wms = "https://wssig4.azores.gov.pt/geoserver/riac/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/riac/wfs"
+
+[[service]]
+theme = "environment"
+name = "Waste plants"
+original = "Instalações de processamento de resíduos"
+wms = "https://wssig4.azores.gov.pt/geoserver/Residuos/infr_proc_residuos_instalacoes/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/Residuos/infr_proc_residuos_instalacoes/wfs"
+
+[[service]]
+theme = "environment"
+name = "Closed waste tips"
+original = "Lixeiras seladas"
+wms = "https://wssig4.azores.gov.pt/geoserver/Residuos/lixeirasseladas/wms"
+wfs = "https://wssig4.azores.gov.pt/geoserver/Residuos/lixeirasseladas/wfs"
+
+[[service]]
+theme = "environment"
+name = "Companies that handle waste"
+original = "Operadores de gestão de resíduos (INSPIRE)"
+wms = "https://wssig3.azores.gov.pt/geoserver/us/wms"
+wfs = "https://wssig3.azores.gov.pt/geoserver/us/wfs"
+
+[[service]]
+theme = "planning"
+name = "Regional plan"
+original = "Plano Regional de Ordenamento do Território (PROTA)"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/prota_azo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/prota_azo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Plan for quarries"
+original = "Plano setorial das atividades extrativas (PAE)"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pae/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pae/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Plan of the Pico vineyards"
+original = "POPPVIP"
+area = "Pico"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/poppvip/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Corvo"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Corvo"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_cor/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_cor/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Faial"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Faial"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_fai/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_fai/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Flores"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Flores"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_flo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_flo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Graciosa"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Graciosa"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_gra/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_gra/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Pico"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Pico"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_pic/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_pic/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, São Jorge"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "São Jorge"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_sjo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_sjo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Santa Maria"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Santa Maria"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_sma/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_sma/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, São Miguel"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "São Miguel"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_smg/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_smg/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Coastal plan, Terceira"
+original = "Plano de Ordenamento da Orla Costeira"
+area = "Terceira"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_ter/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pooc_ter/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Plans of lakes, Flores"
+original = "Planos das bacias hidrográficas de lagoas"
+area = "Flores"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_flo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_flo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Plans of lakes, Pico"
+original = "Planos das bacias hidrográficas de lagoas"
+area = "Pico"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_pic/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_pic/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Plans of lakes, São Miguel"
+original = "Planos das bacias hidrográficas de lagoas"
+area = "São Miguel"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_smg/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pobhl_smg/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Corvo"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Corvo"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_cor/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_cor/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Faial"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Faial"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_fai/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_fai/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Flores"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Flores"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_flo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_flo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Graciosa"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Graciosa"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_gra/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_gra/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Pico"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Pico"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_pic/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_pic/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, São Jorge"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "São Jorge"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_sjo/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_sjo/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Santa Maria"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Santa Maria"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_sma/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_sma/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, São Miguel"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "São Miguel"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_smg/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_smg/cgi-bin/qgis_mapserv.fcgi"
+
+[[service]]
+theme = "planning"
+name = "Nature park plan, Terceira"
+original = "Plano de Gestão do Parque Natural de Ilha"
+area = "Terceira"
+wms = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_ter/cgi-bin/qgis_mapserv.fcgi"
+wfs = "https://visualizador-idea.ambiente.azores.gov.pt/postgresql/idea/public/pgpni_ter/cgi-bin/qgis_mapserv.fcgi"

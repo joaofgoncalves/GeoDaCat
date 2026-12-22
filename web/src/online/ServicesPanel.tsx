@@ -12,13 +12,14 @@ import {
 import { type FormEvent, useId, useState } from "react";
 import type { ShelvedLayer, Source } from "../api/client";
 import { useScanSource, useSources } from "../api/queries";
-import { en } from "../i18n/en";
+import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useLayout } from "../shell/layout";
 import { RemoveDialog } from "../sources/SourceDialogs";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
 import { Dialog } from "../ui/Dialog";
+import { useFold } from "../ui/Fold";
 import { KindIcon } from "../ui/KindIcon";
 import { PanelSection } from "../ui/PanelSection";
 import { TreeRow } from "../ui/TreeRow";
@@ -62,7 +63,7 @@ export function ServicesPanel() {
             </button>
           </p>
         ) : (
-          <ul className="tree">
+          <ul className="tree services">
             {shelved(services).map(({ shelf, services: members }) => (
               <Shelf key={shelf} name={shelf} services={members} />
             ))}
@@ -76,12 +77,22 @@ export function ServicesPanel() {
 
 function Shelf({ name, services }: { name: string; services: Source[] }) {
   const [renaming, setRenaming] = useState(false);
+  const [open, setOpen] = useFold(`shelf.${name}`);
   const { is_host } = useAccess();
   return (
     <>
       {name && (
         <li className="place shelf">
-          <span className="name">{name}</span>
+          <button
+            type="button"
+            className="shelf-name"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <ChevronRight size={13} />
+            <span className="name">{name}</span>
+            {!open && <span className="count">{number(services.length)}</span>}
+          </button>
           {is_host && (
             <button
               type="button"
@@ -95,9 +106,8 @@ function Shelf({ name, services }: { name: string; services: Source[] }) {
           )}
         </li>
       )}
-      {services.map((service) => (
-        <ServiceNode key={service.id} service={service} />
-      ))}
+      {(open || !name) &&
+        services.map((service) => <ServiceNode key={service.id} service={service} />)}
       {renaming && (
         <ShelfDialog name={name} services={services} onClose={() => setRenaming(false)} />
       )}

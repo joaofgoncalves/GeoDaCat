@@ -1,0 +1,29 @@
+name = "Património Cultural"
+long = "Património Cultural, I. P."
+about = "Monuments and archaeology."
+area = "Mainland Portugal"
+terms = "CC BY"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "people"
+name = "Listed monuments and their protection zones"
+original = "Património classificado e em vias de classificação"
+wms = "https://geo.patrimoniocultural.gov.pt/arcgis/services/PatrimonioClassificadoEmViasClassificacao/Atlas_Patrimonio_Servicos/MapServer/WMSServer"
+wfs = "https://geo.patrimoniocultural.gov.pt/arcgis/services/PatrimonioClassificadoEmViasClassificacao/Atlas_Patrimonio_Servicos/MapServer/WFSServer"
+
+[[service]]
+theme = "people"
+name = "Archaeological sites"
+original = "Sítios arqueológicos"
+wms = "https://geo.patrimoniocultural.gov.pt/arcgis/services/PatrimonioArqueologico/Sitios_Arqueologicos/MapServer/WMSServer"
+wfs = "https://geo.patrimoniocultural.gov.pt/arcgis/services/PatrimonioArqueologico/Sitios_Arqueologicos/MapServer/WFSServer"
+
+[[service]]
+theme = "people"
+name = "Where the sea may hold remains"
+original = "Áreas de sensibilidade arqueológica marítima e subaquática"
+wms = "https://geo.patrimoniocultural.gov.pt/arcgis/services/PatrimonoArqueologicoSub/Map_Sensi/MapServer/WMSServer"
+terms = "Not stated"
+use = "unstated"

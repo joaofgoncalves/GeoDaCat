@@ -1,0 +1,22 @@
+name = "Switzerland"
+long = "swisstopo"
+about = "Everything of the federal geoportal."
+area = "Switzerland"
+terms = "Free, with credit to swisstopo"
+terms_url = "https://www.geo.admin.ch/en/general-terms-of-use-fsdi"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Everything of the geoportal"
+original = "geo.admin.ch"
+about = "Photos, maps, geology, hazards and more: about a thousand layers."
+wms = "https://wms.geo.admin.ch/"
+wmts = "https://wmts.geo.admin.ch/EPSG/3857/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "scenes"
+name = "Data for download"
+original = "data.geo.admin.ch"
+stac = "https://data.geo.admin.ch/api/stac/v1/"

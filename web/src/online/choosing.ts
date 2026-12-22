@@ -12,7 +12,7 @@ export function matching(layers: ServiceLayer[], text: string): ServiceLayer[] {
   });
 }
 
-function grouped<T>(items: T[], keyOf: (item: T) => string): [string, T[]][] {
+export function grouped<T>(items: T[], keyOf: (item: T) => string): [string, T[]][] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
     const members = groups.get(keyOf(item));
@@ -22,7 +22,8 @@ function grouped<T>(items: T[], keyOf: (item: T) => string): [string, T[]][] {
   return [...groups];
 }
 
-const plain = (text: string) =>
+/** Without accents and capitals. */
+export const plain = (text: string) =>
   text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

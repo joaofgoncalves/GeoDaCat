@@ -10,6 +10,7 @@ Nothing here asks Windows for rights.
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 import demo_clouds
 import demo_data
@@ -20,6 +21,7 @@ from geodacat.api import browse
 from geodacat.api.security import Rules
 from geodacat.config import Settings, default_web_dir
 from geodacat.network import firewall, neighbours, service
+from geodacat.online import directory
 from geodacat.serve import serve
 
 GUESTS = "127.0.0.2"
@@ -51,6 +53,29 @@ def invent_network(work: Path) -> None:
     browse.folders_in = folders_in
 
 
+def invent_directory(url: str) -> None:
+    """An office whose services run here, before those of the real directory."""
+    office: dict[str, Any] = {
+        "area": "Portugal",
+        "terms": "CC BY 4.0",
+        "use": "free",
+        "checked": "2026-12-22",
+    }
+    offers = [
+        directory.Listed("landcover", "Invented maps", {"wms": f"{url}/wms"}, **office),
+        directory.Listed("water", "Invented wells",
+                         {"wmts": f"{url}/wmts", "wfs": f"{url}/wfs"}, original="Poços", **office),
+        directory.Listed("nature", "Invented parks",
+                         {"arcgis": f"{url}/arcgis/rest/services/Nature/MapServer"},
+                         **{**office, "use": "limited", "terms": "For schools only"}),
+        directory.Listed("sea", "Lost service", {"wms": f"{url}/nothing"}, silent=True, **office),
+    ]  # fmt: skip
+    own = directory.Shelf("office", "Portugal", "Office of Inventions", "Nothing here is real",
+                          "Maps and wells.", services=offers)  # fmt: skip
+    others = directory.shelves()
+    directory.shelves = lambda: (own, *others)  # type: ignore[assignment]
+
+
 if __name__ == "__main__":
     work, port = Path(sys.argv[1]).resolve(), int(sys.argv[2])
     if work.exists() and not (work / "made-by-e2e").exists():
@@ -66,5 +91,6 @@ if __name__ == "__main__":
     invent_network(work)
     rules = Rules(is_host=lambda client, server: server != GUESTS)
     settings = Settings(data_dir=work / "catalogue", web_dir=default_web_dir(), port=port)
-    with demo_services.running(port + 10):  # invented web services
+    with demo_services.running(port + 10) as web:  # invented web services
+        invent_directory(web.url)
         serve(settings, rules=rules)

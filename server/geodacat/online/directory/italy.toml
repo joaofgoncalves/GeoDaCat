@@ -1,0 +1,37 @@
+name = "Italy"
+long = "Agenzia delle Entrate, MASE, ISPRA"
+about = "Cadastre, photos, landslides and floods."
+area = "Italy"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels"
+original = "Catasto"
+wms = "https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php"
+wfs = "https://wfs.cartografia.agenziaentrate.gov.it/inspire/wfs/owfs01.php"
+terms = "CC BY 4.0"
+terms_url = "https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale/servizio-consultazione-cartografia"
+use = "free"
+zoom_in = true
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos 2012"
+original = "Ortofoto a colori"
+wms = "https://wms.pcn.minambiente.it/ogc?map=/ms_ogc/WMS_v1.3/raster/ortofoto_colore_12.map"
+
+[[service]]
+theme = "water"
+name = "River basins"
+original = "Bacini idrografici"
+wms = "http://wms.pcn.minambiente.it/ogc?map=/ms_ogc/WMS_v1.3/Vettoriali/Bacini_idrografici.map"
+
+[[service]]
+theme = "hazards"
+name = "Landslides and floods"
+original = "IdroGEO, ISPRA"
+about = "99 layers."
+wms = "https://idrogeo.isprambiente.it/geoserver/wms"

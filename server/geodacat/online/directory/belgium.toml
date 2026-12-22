@@ -1,0 +1,41 @@
+name = "Belgium"
+long = "NGI, Flanders, Wallonia"
+about = "Maps and photos."
+area = "Belgium"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "CartoWeb"
+wmts = "https://cartoweb.wmts.ngi.be/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos"
+original = "NGI"
+wms = "https://wms.ngi.be/inspire/ortho/service"
+wmts = "https://wmts.ngi.be/inspire/ortho/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Flanders"
+original = "OMWRGBMRVL"
+area = "Flanders"
+wms = "https://geo.api.vlaanderen.be/OMWRGBMRVL/wms"
+
+[[service]]
+theme = "maps"
+name = "Detailed map of Flanders"
+original = "GRB"
+area = "Flanders"
+wms = "https://geo.api.vlaanderen.be/GRB/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Wallonia"
+original = "ORTHO LAST"
+area = "Wallonia"
+wms = "https://geoservices.wallonie.be/arcgis/services/IMAGERIE/ORTHO_LAST/MapServer/WMSServer"

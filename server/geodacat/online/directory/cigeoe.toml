@@ -1,0 +1,37 @@
+name = "CIGeoE"
+long = "Centro de Informação Geoespacial do Exército"
+about = "Maps of the army."
+area = "Mainland Portugal"
+terms = "CC BY-NC 4.0: not for commercial use"
+use = "limited"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Roads and railways 1:500 000"
+original = "Carta itinerária: rede de transportes"
+wfs = "https://webservices.igeoe.pt/geoserver/carta_itineraria_rede_transportes/wfs"
+
+[[service]]
+theme = "maps"
+name = "Buildings 1:500 000"
+original = "Carta itinerária: edifícios"
+wfs = "https://webservices.igeoe.pt/geoserver/carta_itineraria_edificios/wfs"
+
+[[service]]
+theme = "maps"
+name = "Place names 1:500 000"
+original = "Carta itinerária: toponímia"
+wfs = "https://webservices.igeoe.pt/geoserver/carta_itineraria_toponimia/wfs"
+
+[[service]]
+theme = "water"
+name = "Rivers and lakes 1:500 000"
+original = "Carta itinerária: hidrografia"
+wfs = "https://webservices.igeoe.pt/geoserver/carta_itineraria_hidrografia/wfs"
+
+[[service]]
+theme = "heights"
+name = "Heights 1:500 000"
+original = "Carta itinerária: altimetria"
+wfs = "https://webservices.igeoe.pt/geoserver/carta_itineraria_altimetria/wfs"

@@ -3,10 +3,12 @@
 Nothing here goes to the internet. A record is what `extract/services.py` says about a layer.
 """
 
+import json
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Any
 
@@ -110,6 +112,8 @@ def plan(service: Record, layer: Record, crs: str, bounds: Bounds, size: tuple[i
         return of_wmts(service, layer, crs, bounds, size, look)
     if service["kind"] == "tiles":
         return of_tiles(layer, crs, bounds, size)
+    if service["kind"] == "arcgis":
+        return of_arcgis(service, layer, crs, bounds, size, look)
     raise NotPossible("This service hands over shapes, not pictures.")
 
 
@@ -151,6 +155,17 @@ def of_wms(
 ) -> Plan:
     offered = service["systems"][layer["systems"]] if service["systems"] else []
     source = system_for(offered, crs)
+    return in_pieces(
+        service, source, crs, bounds, size,
+        lambda part, shape: map_url(service, layer, source, part, shape, look),
+    )  # fmt: skip
+
+
+def in_pieces(
+    service: Record, source: str, crs: str, bounds: Bounds, size: tuple[int, int],
+    url: Callable[[Bounds, tuple[int, int]], str],
+) -> Plan:  # fmt: skip
+    """Pictures of any size, none larger than the service allows."""
     width, height = size
     if source == crs:
         area: Bounds | None = bounds
@@ -183,7 +198,7 @@ def of_wms(
                 area[3] - (area[3] - area[1]) * top / height,
             )
             shape = (right - left, bottom - top)
-            pieces.append(Piece(map_url(service, layer, source, part, shape, look), part, shape))
+            pieces.append(Piece(url(part, shape), part, shape))
     return Plan(source, tuple(pieces))
 
 
@@ -222,13 +237,17 @@ def map_url(
 def info_url(service: Record, layer: Record, bounds: Bounds, size: tuple[int, int],
              at: tuple[int, int], look: Look) -> tuple[str, str] | None:  # fmt: skip
     """What the service knows about a place, and in which form it will say it."""
+    if service["kind"] == "arcgis" and layer.get("queryable"):
+        return arcgis_info_url(service, layer, bounds, size, look), "arcgis"
+    if service["kind"] != "wms":
+        return None
     offered = service["systems"][layer["systems"]] if service["systems"] else []
     known = service.get("info_formats") or []
     form = next(
         (f for f in ("application/json", "application/geo+json", "application/geojson",
                      "text/plain", "text/html") if f in known), None,
     )  # fmt: skip
-    if service["kind"] != "wms" or not layer.get("queryable") or not form:
+    if not layer.get("queryable") or not form:
         return None
     crs = system_for(offered, WEB)
     area = seen_from(WEB, bounds, crs)
@@ -242,6 +261,96 @@ def info_url(service: Record, layer: Record, bounds: Bounds, size: tuple[int, in
         ("QUERY_LAYERS", layer["name"]), ("INFO_FORMAT", form), ("FEATURE_COUNT", "10"),
         (column, str(at[0])), (row, str(at[1])),
     ]), form  # fmt: skip
+
+
+# ---------- ArcGIS ----------
+
+
+def of_arcgis(
+    service: Record, layer: Record, crs: str, bounds: Bounds, size: tuple[int, int], look: Look
+) -> Plan:
+    if service["matrices"]:
+        code = service["crs"] or WEB
+        area = seen_from(crs, bounds, code)
+        if area is None:
+            raise NotPossible("This part of the map cannot be asked from the service.")
+        wanted = pixel(crs, bounds, size, code, area)
+        return tiled(
+            code, service["matrices"], area, wanted,
+            lambda m, x, y: f"{service['address']}/tile/{m['id']}/{y}/{x}",
+        )  # fmt: skip
+    # These servers know the numbers of EPSG and draw in any system.
+    source = crs if crs.startswith("EPSG:") else "EPSG:4326" if crs == "CRS:84" else WEB
+    plan = in_pieces(
+        service, source, crs, bounds, size,
+        lambda part, shape: arcgis_url(service, layer, source, fitting(part, shape), shape, look),
+    )  # fmt: skip
+    return Plan(
+        plan.crs, tuple(Piece(p.url, fitting(p.bounds, p.size), p.size) for p in plan.pieces)
+    )
+
+
+def fitting(bounds: Bounds, size: tuple[int, int]) -> Bounds:
+    """What an ArcGIS server shows: square pixels, so sometimes a little more than asked for."""
+    x, y = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
+    side = max((bounds[2] - bounds[0]) / size[0], (bounds[3] - bounds[1]) / size[1])
+    return (
+        x - side * size[0] / 2, y - side * size[1] / 2,
+        x + side * size[0] / 2, y + side * size[1] / 2,
+    )  # fmt: skip
+
+
+def moment(time: str) -> str:
+    """Milliseconds since 1970, as ArcGIS servers count."""
+    try:
+        found = datetime.fromisoformat(time)
+    except ValueError:
+        return ""
+    found = found if found.tzinfo else found.replace(tzinfo=UTC)
+    return str(round(found.timestamp() * 1000))
+
+
+def when(layer: Record, look: Look) -> list[tuple[str, str]]:
+    if not layer.get("time") or not (ms := moment(look.time or layer["time"]["default"])):
+        return []
+    return [("time", ms)]
+
+
+def arcgis_url(
+    service: Record, layer: Record, crs: str, bounds: Bounds, size: tuple[int, int], look: Look
+) -> str:
+    number = crs.partition(":")[2]
+    items = [
+        ("bbox", ",".join(f"{v:.10g}" for v in bounds)), ("bboxSR", number), ("imageSR", number),
+        ("size", f"{size[0]},{size[1]}"), ("f", "image"), *when(layer, look),
+    ]  # fmt: skip
+    if service["images"]:
+        return with_query(f"{service['address']}/exportImage", [*items, ("format", "jpgpng")])
+    return with_query(f"{service['address']}/export", [
+        *items, ("format", "png32"), ("transparent", "true"), ("layers", f"show:{layer['name']}"),
+    ])  # fmt: skip
+
+
+def arcgis_info_url(
+    service: Record, layer: Record, bounds: Bounds, size: tuple[int, int], look: Look
+) -> str:
+    """About the middle of a small map in the system of web maps."""
+    x, y = (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2
+    items = [
+        ("geometryType", "esriGeometryPoint"), ("returnGeometry", "false"), ("f", "json"),
+        *when(layer, look),
+    ]  # fmt: skip
+    if service["images"]:
+        place = json.dumps({"x": x, "y": y, "spatialReference": {"wkid": 3857}})
+        more = [("geometry", place), ("returnCatalogItems", "false")]
+    else:
+        ids = ",".join([layer["name"], *layer["below"]])
+        more = [
+            ("geometry", f"{x:.10g},{y:.10g}"), ("sr", "3857"), ("layers", f"all:{ids}"),
+            ("tolerance", "4"), ("mapExtent", ",".join(f"{v:.10g}" for v in bounds)),
+            ("imageDisplay", f"{size[0]},{size[1]},96"),
+        ]  # fmt: skip
+    return with_query(f"{service['address']}/identify", [*items, *more])
 
 
 # ---------- tiles ----------

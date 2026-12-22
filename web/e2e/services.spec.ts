@@ -11,7 +11,7 @@ const panel = (page: Page) => page.getByRole("region", { name: "Web services" })
 
 async function add(page: Page, address: string, group = "") {
   await panel(page).getByRole("button", { name: "Add a web service" }).click();
-  await page.getByLabel("Address", { exact: true }).fill(address);
+  await page.getByLabel("Paste an address").fill(address);
   await page.getByRole("button", { name: "Look", exact: true }).click();
   await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
   if (group) await page.getByLabel("Group", { exact: true }).fill(group);
@@ -33,7 +33,7 @@ test("a web service comes into the catalogue, onto the map and into a group", as
 
   // Adding: one address, and the user picks the layers.
   await services.getByRole("button", { name: "Add a web service" }).click();
-  await expect(page.getByText("ESA WorldCover")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^DGT/ })).toBeVisible();
   await check(page, "the dialog for web services");
   await page.keyboard.press("Escape");
   await add(page, `${servicesOf(server.url)}/wms`, "Land");
@@ -110,7 +110,7 @@ test("shapes of a service lie on the map, and an address twice is noticed", asyn
     "true",
   );
   await services.getByRole("button", { name: "Add a web service" }).click();
-  await page.getByLabel("Address", { exact: true }).fill(`${servicesOf(server.url)}/wfs`);
+  await page.getByLabel("Paste an address").fill(`${servicesOf(server.url)}/wfs`);
   await page.getByRole("button", { name: "Look", exact: true }).click();
   await expect(page.getByText(/is in the catalogue already/)).toBeVisible();
   await page.getByRole("button", { name: "Edit it" }).click();
@@ -118,9 +118,83 @@ test("shapes of a service lie on the map, and an address twice is noticed", asyn
   await page.keyboard.press("Escape");
 
   await services.getByRole("button", { name: "Add a web service" }).click();
-  await page.getByLabel("Address", { exact: true }).fill(`${servicesOf(server.url)}/page`);
+  await page.getByLabel("Paste an address").fill(`${servicesOf(server.url)}/page`);
   await page.getByRole("button", { name: "Look", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
+});
+
+test("several services come from the directory at once", async ({ page, server }) => {
+  await openWithData(page, server);
+  const services = panel(page);
+  const open = () => services.getByRole("button", { name: "Add a web service" }).click();
+  await open();
+  const directory = page.getByRole("region", { name: "Or choose from the directory" });
+  const ticks = directory.getByRole("checkbox");
+  const office = directory.getByRole("button", { name: /^Office of Inventions/ });
+
+  // Any words find a service, without accents, and the theme narrows it down.
+  const search = directory.getByLabel("Search the directory");
+  await search.fill("pocos office");
+  await expect(ticks).toHaveCount(1);
+  await directory.getByRole("checkbox", { name: "Invented wells" }).check();
+  await search.fill("office of inventions");
+  await expect(ticks).toHaveCount(4);
+  await directory.getByLabel("Theme").selectOption("sea");
+  await expect(ticks).toHaveCount(1);
+  await directory.getByLabel("Theme").selectOption("");
+  await search.fill("nothing has these words");
+  await expect(directory.getByText(/No service has these words/)).toBeVisible();
+  await search.fill("");
+
+  // By keyboard, and as cards.
+  await expect(directory.getByRole("button", { name: /^Good to start with/ })).toBeVisible();
+  await expect(office).toHaveAttribute("aria-expanded", "false");
+  await office.focus();
+  await page.keyboard.press("Enter");
+  await expect(office).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(directory.getByRole("checkbox", { name: "Invented maps" })).toBeChecked();
+  await directory.getByRole("button", { name: "Cards" }).click();
+  await directory.getByRole("checkbox", { name: "Invented parks" }).check();
+  await directory.getByRole("checkbox", { name: "Lost service" }).check();
+  await directory.getByRole("button", { name: "About Invented parks" }).click();
+  await expect(directory.getByText("For schools only")).toBeVisible();
+  await check(page, "the directory as cards");
+
+  // Each says what it has. One of them does not answer, and does not hold up the others.
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("alert")).toContainText("There is nothing at this address");
+  await expect(page.getByText("Limited use: For schools only")).toBeVisible();
+  await page.getByLabel("Add Invented wells as").selectOption({ label: "Shapes (WFS)" });
+  await page.getByRole("button", { name: "All 3 layers: Invented maps" }).click();
+  await page.getByRole("checkbox", { name: /Roads/ }).uncheck();
+  await check(page, "the review of chosen services");
+  await page.getByRole("button", { name: "Add 3 services" }).click();
+  await expect(page.getByText("3 services were added.")).toBeVisible();
+  await page.getByRole("button", { name: "Leave out Lost service" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  // They stand in the group of their institution, which can be folded.
+  const group = services.getByRole("button", { name: /^Office of Inventions/ });
+  await expect(services.getByText("Invented wells")).toBeVisible();
+  await expect(services.getByText("Invented parks")).toBeVisible();
+  await group.click();
+  await expect(services.getByText("Invented wells")).toHaveCount(0);
+  await page.reload();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await group.click();
+  await expect(page.getByRole("option", { name: /Land cover 2020/ })).toBeVisible();
+  await services.getByRole("button", { name: "Show the layers of Invented maps" }).click();
+  await expect(services.getByRole("button", { name: "Rain on the map" })).toBeVisible();
+  await expect(services.getByRole("button", { name: "Roads on the map" })).toHaveCount(0);
+
+  // The directory knows them, and remembers the cards.
+  await open();
+  await office.click();
+  await expect(directory.locator(".cards")).toBeVisible();
+  await expect(directory.getByRole("checkbox", { name: "Invented parks" })).toBeDisabled();
+  await expect(directory.getByText("Added", { exact: true })).toHaveCount(3);
 });
 
 test("another computer sees web services but cannot change them", async ({ page, server }) => {
@@ -191,7 +265,7 @@ test("web services can be read in the dark theme", async ({ page, server }) => {
   await openWithData(page, server);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await panel(page).getByRole("button", { name: "Add a web service" }).click();
-  await expect(page.getByText("ESA WorldCover")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^DGT/ })).toBeVisible();
   await check(page, "the dialog for web services, dark");
   await page.keyboard.press("Escape");
   await add(page, `${servicesOf(server.url)}/wmts`, "Pictures");

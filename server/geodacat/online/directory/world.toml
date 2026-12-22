@@ -1,0 +1,389 @@
+name = "World maps"
+long = "OpenStreetMap, NASA, ISRIC, FAO and others"
+about = "Maps of the whole world: streets, satellites, soil, geology, sea and hazards."
+area = "World"
+terms = "Free, with credit"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "OpenStreetMap"
+original = "OpenStreetMap by terrestris"
+about = "Street map in several looks."
+wms = "https://ows.terrestris.de/osm/service"
+terms = "Free, with credit to OpenStreetMap contributors"
+terms_url = "https://terrestris.de/en/openstreetmap-wms-usage-map/"
+start = true
+
+[[service]]
+theme = "maps"
+name = "TopPlusOpen"
+original = "BKG, Germany"
+about = "Street map of the world, in detail for Europe."
+wms = "https://sgx.geodatenzentrum.de/wms_topplus_open"
+wmts = "https://sgx.geodatenzentrum.de/wmts_topplus_open/1.0.0/WMTSCapabilities.xml"
+terms = "Free, with credit to BKG"
+terms_url = "https://gdz.bkg.bund.de/index.php/default/wms-topplusopen-wms-topplus-open.html"
+
+[[service]]
+theme = "maps"
+name = "OpenTopoMap"
+about = "Map with contour lines, for walking."
+tiles = "https://tile.opentopomap.org/{z}/{x}/{y}.png"
+credit = "© OpenStreetMap contributors, SRTM, © OpenTopoMap (CC BY-SA)"
+to_zoom = 17
+terms = "CC BY-SA, light use only"
+terms_url = "https://opentopomap.org/about"
+
+[[service]]
+theme = "maps"
+name = "CyclOSM"
+about = "Map for cycling."
+tiles = "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png"
+credit = "© OpenStreetMap contributors, CyclOSM"
+to_zoom = 20
+terms = "Light use only, with credit to OpenStreetMap contributors"
+terms_url = "https://www.cyclosm.org/"
+
+[[service]]
+theme = "maps"
+name = "Map of the United Nations"
+original = "UN ClearMap"
+wms = "https://geoservices.un.org/arcgis/services/ClearMap_WebTopo/MapServer/WMSServer"
+terms = "Not stated"
+use = "unstated"
+
+[[service]]
+theme = "maps"
+name = "Map of the United Nations, dark"
+original = "UN ClearMap"
+wms = "https://geoservices.un.org/arcgis/services/ClearMap_WebDark/MapServer/WMSServer"
+terms = "Not stated"
+use = "unstated"
+slow = true
+
+[[service]]
+theme = "imagery"
+name = "NASA satellites, new every day"
+original = "NASA GIBS"
+about = "More than a thousand layers."
+wms = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
+wmts = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml"
+terms_url = "https://science.data.nasa.gov/about/license"
+start = true
+
+[[service]]
+theme = "imagery"
+name = "Satellite pictures of DLR"
+original = "German Aerospace Center (DLR)"
+wms = "https://geoservice.dlr.de/eoc/imagery/wms"
+terms = "Free, with credit to DLR"
+terms_url = "https://geoservice.dlr.de/web/about"
+
+[[service]]
+theme = "landcover"
+name = "Land and settlements of DLR"
+original = "German Aerospace Center (DLR)"
+wms = "https://geoservice.dlr.de/eoc/land/wms"
+terms = "Free, with credit to DLR"
+terms_url = "https://geoservice.dlr.de/web/about"
+
+[[service]]
+theme = "heights"
+name = "Heights from TanDEM-X"
+original = "German Aerospace Center (DLR)"
+wms = "https://geoservice.dlr.de/eoc/elevation/wms"
+terms = "Free, with credit to DLR"
+terms_url = "https://geoservice.dlr.de/web/about"
+
+[[service]]
+theme = "weather"
+name = "Atmosphere of DLR"
+original = "German Aerospace Center (DLR)"
+wms = "https://geoservice.dlr.de/eoc/atmosphere/wms"
+terms = "Free, with credit to DLR"
+terms_url = "https://geoservice.dlr.de/web/about"
+
+[[service]]
+theme = "maps"
+name = "Background maps of DLR"
+original = "German Aerospace Center (DLR)"
+wms = "https://geoservice.dlr.de/eoc/basemap/wms"
+terms = "Free, with credit to DLR"
+terms_url = "https://geoservice.dlr.de/web/about"
+
+[[service]]
+theme = "sea"
+name = "Depth of the oceans and heights of the land"
+original = "GEBCO"
+about = "Not for navigation."
+wms = "https://wms.gebco.net/mapserv"
+terms = "Public domain"
+terms_url = "https://www.gebco.net/data-products/gridded-bathymetry-data"
+start = true
+
+[[service]]
+theme = "sea"
+name = "Depth of the Arctic Ocean"
+original = "GEBCO"
+about = "Not for navigation."
+area = "Arctic"
+wms = "https://wms.gebco.net/north-polar/mapserv"
+terms = "Public domain"
+terms_url = "https://www.gebco.net/data-products/gridded-bathymetry-data"
+
+[[service]]
+theme = "sea"
+name = "Depth of the oceans in detail"
+original = "Global Multi-Resolution Topography (GMRT)"
+wms = "https://www.gmrt.org/services/mapserver/wms_merc"
+terms_url = "https://www.gmrt.org/about/terms_of_use.php"
+
+[[service]]
+theme = "heights"
+name = "Heights of the world"
+original = "NOAA DEM Global Mosaic"
+wms = "https://gis.ngdc.noaa.gov/arcgis/services/DEM_mosaics/DEM_global_mosaic/ImageServer/WMSServer"
+terms = "Public domain"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: acidity"
+original = "ISRIC SoilGrids, phh2o"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/phh2o.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: organic carbon"
+original = "ISRIC SoilGrids, soc"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/soc.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: clay"
+original = "ISRIC SoilGrids, clay"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/clay.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: sand"
+original = "ISRIC SoilGrids, sand"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/sand.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: silt"
+original = "ISRIC SoilGrids, silt"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/silt.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: nitrogen"
+original = "ISRIC SoilGrids, nitrogen"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/nitrogen.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: density"
+original = "ISRIC SoilGrids, bdod"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/bdod.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: how well it holds nutrients"
+original = "ISRIC SoilGrids, cec"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/cec.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: stones"
+original = "ISRIC SoilGrids, cfvo"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/cfvo.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: carbon density"
+original = "ISRIC SoilGrids, ocd"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/ocd.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: carbon stock"
+original = "ISRIC SoilGrids, ocs"
+about = "250 m."
+wms = "https://maps.isric.org/mapserv?map=/map/ocs.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: water it holds"
+original = "ISRIC SoilGrids, wv0033"
+about = "250 m, in several depths."
+wms = "https://maps.isric.org/mapserv?map=/map/wv0033.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil of the world: soil types"
+original = "ISRIC SoilGrids, wrb"
+about = "250 m."
+wms = "https://maps.isric.org/mapserv?map=/map/wrb.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil samples of the world"
+original = "ISRIC WoSIS"
+wms = "https://maps.isric.org/mapserv?map=/map/wosis_latest.map"
+wfs = "https://maps.isric.org/mapserv?map=/map/wosis_latest.map"
+terms = "CC BY 4.0"
+terms_url = "https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html"
+
+[[service]]
+theme = "geology"
+name = "Soil, land cover and climate"
+original = "OpenLandMap"
+about = "135 layers."
+wms = "https://geoserver.openlandmap.org/geoserver/wms"
+terms = "See the terms of OpenLandMap"
+terms_url = "https://openlandmap.org/"
+use = "unstated"
+
+[[service]]
+theme = "geology"
+name = "Geological map of the world"
+original = "CGMW"
+wms = "https://mapsref.brgm.fr/wxs/1GG/CGMW_Bedrock_and_Structural_Geology"
+terms = "Not stated"
+use = "unstated"
+
+[[service]]
+theme = "geology"
+name = "Geological maps put together"
+original = "Macrostrat"
+tiles = "https://tiles.macrostrat.org/carto/{z}/{x}/{y}.png"
+credit = "Macrostrat and the original sources (CC BY 4.0)"
+to_zoom = 13
+terms = "CC BY 4.0"
+terms_url = "https://macrostrat.org/about"
+
+[[service]]
+theme = "water"
+name = "Groundwater of the world"
+original = "WHYMAP"
+wms = "https://services.bgr.de/wms/grundwasser/whymap_gwr/"
+terms = "Free, with credit to BGR"
+terms_url = "https://www.bgr.bund.de/AGB"
+use = "free"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries at sea"
+original = "Marine Regions"
+about = "Exclusive economic zones, seas and oceans."
+wms = "https://geo.vliz.be/geoserver/MarineRegions/wms"
+wfs = "https://geo.vliz.be/geoserver/MarineRegions/wfs"
+terms = "CC BY 4.0"
+terms_url = "https://www.marineregions.org/disclaimer.php"
+start = true
+
+[[service]]
+theme = "boundaries"
+name = "Country boundaries of the FAO"
+original = "FAO"
+wfs = "https://data.apps.fao.org/map/gsrv/gsrv1/boundaries/wfs"
+terms = "CC BY 4.0, but not to promote a business"
+terms_url = "https://www.fao.org/contact-us/terms/db-terms-of-use/en"
+use = "limited"
+
+[[service]]
+theme = "landcover"
+name = "Farming, land and water of the FAO"
+original = "FAO"
+about = "622 layers."
+wms = "https://data.apps.fao.org/map/gsrv/gsrv1/geonetwork/wms"
+terms = "CC BY 4.0, but not to promote a business"
+terms_url = "https://www.fao.org/contact-us/terms/db-terms-of-use/en"
+use = "limited"
+
+[[service]]
+theme = "sea"
+name = "Sea surface temperature, every day"
+original = "NASA MUR, by NOAA CoastWatch"
+wms = "https://coastwatch.pfeg.noaa.gov/erddap/wms/jplMURSST41/request"
+terms = "Free, with credit to NASA and NOAA"
+slow = true
+
+[[service]]
+theme = "hazards"
+name = "Volcanoes"
+original = "Global Volcanism Program, Smithsonian"
+wms = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/ows"
+wfs = "https://webservices.volcano.si.edu/geoserver/GVP-VOTW/wfs"
+terms = "See the terms of the Smithsonian"
+terms_url = "https://volcano.si.edu/"
+use = "unstated"
+
+[[service]]
+theme = "nature"
+name = "Where plants and animals were seen"
+original = "GBIF"
+tiles = "https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?style=classic.point"
+credit = "GBIF"
+to_zoom = 14
+terms = "See the terms of GBIF"
+terms_url = "https://www.gbif.org/developer/maps"
+use = "unstated"
+
+[[service]]
+theme = "nature"
+name = "Loss of forest"
+original = "Global Forest Watch"
+about = "Since 2001, from Landsat."
+tiles = "https://tiles.globalforestwatch.org/umd_tree_cover_loss/latest/dynamic/{z}/{x}/{y}.png"
+credit = "Hansen/UMD/Google/USGS/NASA, Global Forest Watch"
+to_zoom = 12
+terms = "See the terms of the World Resources Institute"
+terms_url = "https://globalnaturewatch.org/terms/"
+use = "unstated"
+
+[[service]]
+theme = "nature"
+name = "Maps of biodiversity"
+original = "GEO BON"
+stac = "https://stac.geobon.org/"
+terms = "The terms stand with each collection"

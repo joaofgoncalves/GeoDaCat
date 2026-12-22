@@ -1,0 +1,96 @@
+name = "Copernicus"
+long = "The Earth observation programme of the European Union"
+about = "Land, sea, air, climate, emergencies and satellite scenes. Free for everybody."
+section = "Satellite scenes"
+area = "World"
+terms = "Free, with credit to Copernicus"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "scenes"
+name = "All Sentinel scenes"
+original = "Copernicus Data Space Ecosystem"
+about = "Outlines, dates and clouds. Downloads need a free account."
+stac = "https://stac.dataspace.copernicus.eu/v1/"
+terms = "The terms stand with each collection"
+terms_url = "https://dataspace.copernicus.eu/terms-and-conditions"
+start = true
+
+[[service]]
+theme = "scenes"
+name = "Sentinel scenes in the new Zarr format"
+original = "EOPF Explorer"
+about = "A trial of the European Space Agency."
+stac = "https://api.explorer.eopf.copernicus.eu/stac/"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "scenes"
+name = "Samples in the new Zarr format"
+original = "EOPF Sentinel Zarr Samples"
+about = "A trial of the European Space Agency."
+stac = "https://stac.core.eopf.eodc.eu/"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "scenes"
+name = "Sentinel scenes at EODC, Austria"
+original = "EODC"
+stac = "https://stac.eodc.eu/api/v1"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "scenes"
+name = "Sentinel scenes and products at Terrascope, Belgium"
+original = "Terrascope"
+stac = "https://stac.terrascope.be/"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "scenes"
+name = "Collections of openEO at VITO, Belgium"
+original = "openEO"
+stac = "https://stac.openeo.vito.be/"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "scenes"
+name = "Destination Earth"
+original = "Destination Earth Data Lake"
+about = "Downloads need an account."
+stac = "https://hda.data.destination-earth.eu/stac/v2"
+terms = "The terms stand with each collection"
+
+[[service]]
+theme = "landcover"
+name = "Land cover of the world 2020 and 2021, 10 m"
+original = "ESA WorldCover"
+about = "With Sentinel-2 pictures of both years, and heights."
+wms = "https://mapproxy.terrascope.be/mapproxy/service"
+wmts = "https://mapproxy.terrascope.be/mapproxy/wmts/1.0.0/WMTSCapabilities.xml"
+terms = "CC BY 4.0"
+terms_url = "https://esa-worldcover.org/en/data-access"
+start = true
+
+[[service]]
+theme = "imagery"
+name = "Weather satellites and Sentinel-3"
+original = "EUMETSAT View"
+about = "Clouds and storms, new every few minutes."
+wms = "https://view.eumetsat.int/geoserver/wms"
+wfs = "https://view.eumetsat.int/geoserver/wfs"
+terms = "Free for most data, with credit to EUMETSAT"
+terms_url = "https://www.eumetsat.int/legal-framework/data-policy"
+start = true
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 without clouds"
+original = "EOX Sentinel-2 cloudless"
+about = "A picture of the world for each year."
+wms = "https://tiles.maps.eox.at/wms"
+wmts = "https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml"
+terms = "Not for commercial use, with credit to EOX"
+terms_url = "https://cloudless.eox.at/documentation/license"
+use = "limited"

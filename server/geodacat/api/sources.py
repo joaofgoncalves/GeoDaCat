@@ -52,7 +52,7 @@ class Source(BaseModel):
     name: str
     path: str
     is_database: bool
-    service: Literal["wms", "wmts", "wfs", "features", "stac", "tiles"] | None
+    service: Literal["wms", "wmts", "wfs", "features", "stac", "tiles", "arcgis"] | None
     shelf: str  # the group in which the user has put a web service
     network_path: str | None  # the same folder for other computers
     own_network_path: str | None  # where the user gave it

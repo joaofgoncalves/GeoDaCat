@@ -1,0 +1,46 @@
+name = "Europe as a whole"
+long = "European Commission, geological surveys and others"
+about = "Maps, geology and groundwater of all countries."
+area = "Europe"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Background maps of the European Commission"
+original = "GISCO"
+about = "Many looks and languages."
+area = "World"
+wms = "https://gisco-services.ec.europa.eu/maps/service"
+wmts = "https://gisco-services.ec.europa.eu/maps/wmts/1.0.0/WMTSCapabilities.xml"
+terms = "See the terms of GISCO"
+terms_url = "https://ec.europa.eu/eurostat/web/gisco/geodata"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:5 000 000"
+original = "IGME 5000"
+wms = "https://services.bgr.de/wms/geologie/igme5000/"
+terms = "Free, with credit to BGR"
+terms_url = "https://www.bgr.bund.de/AGB"
+use = "free"
+
+[[service]]
+theme = "water"
+name = "Groundwater map 1:1 500 000"
+original = "IHME 1500"
+wms = "https://services.bgr.de/wms/grundwasser/ihme1500/"
+terms = "Free, with credit to BGR"
+terms_url = "https://www.bgr.bund.de/AGB"
+use = "free"
+
+[[service]]
+theme = "geology"
+name = "Data of the geological surveys"
+original = "European Geological Data Infrastructure (EGDI)"
+about = "More than 800 layers."
+wms = "https://data.geus.dk/egdi/wms/"
+terms = "See the terms of EGDI"
+terms_url = "https://www.europe-geology.eu/"
+slow = true

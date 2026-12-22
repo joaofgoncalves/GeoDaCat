@@ -1,0 +1,1478 @@
+# Never the general address of the service: its description has more than 80 MB.
+name = "Copernicus"
+long = "The Earth observation programme of the European Union"
+about = "Land, sea, air, climate, emergencies and satellite scenes. Free for everybody."
+section = "Marine"
+area = "World"
+terms = "Free, with credit to the Copernicus Marine Service"
+terms_url = "https://marine.copernicus.eu/user-corner/service-commitments-and-licence"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, world"
+original = "Global Ocean Physics Analysis and Forecast (GLOBAL_ANALYSISFORECAST_PHY_001_024)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_ANALYSISFORECAST_PHY_001_024"
+start = true
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, world"
+original = "Global Ocean Physics Reanalysis (GLOBAL_MULTIYEAR_PHY_001_030)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_PHY_001_030"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years from several models, world"
+original = "Global Ocean Ensemble Physics Reanalysis (GLOBAL_MULTIYEAR_PHY_ENS_001_031)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_PHY_ENS_001_031"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years from several models, coarse, world"
+original = "Global Ocean Low Resolution Ensemble Physics Reanalysis (GLOBAL_MULTIYEAR_PHY_LR-ENS_001_034)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_PHY_LR-ENS_001_034"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, Iberia, Biscay and Ireland"
+original = "Atlantic-Iberian Biscay Irish- Ocean Physics Analysis and Forecast (IBI_ANALYSISFORECAST_PHY_005_001)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_ANALYSISFORECAST_PHY_005_001"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, Iberia, Biscay and Ireland"
+original = "Atlantic-Iberian Biscay Irish- Ocean Physics Reanalysis (IBI_MULTIYEAR_PHY_005_002)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_MULTIYEAR_PHY_005_002"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, north-west shelf"
+original = "Atlantic- European North West Shelf- Ocean Physics Reanalysis (NWSHELF_MULTIYEAR_PHY_004_009)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_MULTIYEAR_PHY_004_009"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, north-west shelf"
+original = "Atlantic - European North West Shelf - Ocean Physics Analysis and Forecast (NWSHELF_ANALYSISFORECAST_PHY_004_013)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_ANALYSISFORECAST_PHY_004_013"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, coarse, north-west shelf"
+original = "Atlantic - European North West Shelf - Ocean Physics Analysis and Forecast (Low Resolution) (NWSHELF_ANALYSISFORECAST_PHY_LR_004_001)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_ANALYSISFORECAST_PHY_LR_004_001"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature, salt and ice, forecast, north-west Atlantic"
+original = "Northwestern Atlantic Ocean Physics and Ice Analysis and Forecast (NWATL_ANALYSISFORECAST_PHY_ICE_017_001)"
+area = "North-West Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWATL_ANALYSISFORECAST_PHY_ICE_017_001"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, Mediterranean"
+original = "Mediterranean Sea Physics Analysis and Forecast (MEDSEA_ANALYSISFORECAST_PHY_006_013)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_ANALYSISFORECAST_PHY_006_013"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, Mediterranean"
+original = "Mediterranean Sea Physics Reanalysis (MEDSEA_MULTIYEAR_PHY_006_004)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_MULTIYEAR_PHY_006_004"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, Baltic Sea"
+original = "Baltic Sea Physics Analysis and Forecast (BALTICSEA_ANALYSISFORECAST_PHY_003_006)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_ANALYSISFORECAST_PHY_003_006"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, Baltic Sea"
+original = "Baltic Sea Physics Reanalysis (BALTICSEA_MULTIYEAR_PHY_003_011)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_MULTIYEAR_PHY_003_011"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, Black Sea"
+original = "Black Sea Physics Analysis and Forecast (BLKSEA_ANALYSISFORECAST_PHY_007_001)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_ANALYSISFORECAST_PHY_007_001"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, Black Sea"
+original = "Black Sea Physics Reanalysis (BLKSEA_MULTIYEAR_PHY_007_004)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_MULTIYEAR_PHY_007_004"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, past years, Arctic"
+original = "Arctic Ocean Physics Reanalysis (ARCTIC_MULTIYEAR_PHY_002_003)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_MULTIYEAR_PHY_002_003"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Sea ice, forecast, Arctic"
+original = "Arctic Ocean Sea Ice Analysis and Forecast (ARCTIC_ANALYSISFORECAST_PHY_ICE_002_011)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_ANALYSISFORECAST_PHY_ICE_002_011"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Tides, forecast, Arctic"
+original = "Arctic Ocean Tidal Analysis and Forecast (ARCTIC_ANALYSISFORECAST_PHY_TIDE_002_015)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_ANALYSISFORECAST_PHY_TIDE_002_015"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Currents, temperature and salt, forecast, Arctic"
+original = "Arctic Ocean Physics Analysis and Forecast (ARCTIC_ANALYSISFORECAST_PHY_002_001)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_ANALYSISFORECAST_PHY_002_001"
+
+[[service]]
+theme = "sea"
+topic = "Currents, temperature and salt"
+name = "Sea ice, past years, Arctic"
+original = "Arctic Ocean Sea Ice Reanalysis (ARCTIC_MULTIYEAR_PHY_ICE_002_016)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_MULTIYEAR_PHY_ICE_002_016"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, as measured, world"
+original = "ODYSSEA Global Ocean - Sea Surface Temperature Multi-sensor L3 Observations (SST_GLO_SST_L3S_NRT_OBSERVATIONS_010_010)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_SST_L3S_NRT_OBSERVATIONS_010_010"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature and ice (OSTIA), current, world"
+original = "Global Ocean OSTIA Sea Surface Temperature and Sea Ice Analysis (SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001"
+start = true
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature and ice (OSTIA), past years, world"
+original = "Global Ocean OSTIA Sea Surface Temperature and Sea Ice Reprocessed (SST_GLO_SST_L4_REP_OBSERVATIONS_010_011)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_SST_L4_REP_OBSERVATIONS_010_011"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature for climate research, past years, world"
+original = "ESA SST CCI and C3S reprocessed sea surface temperature analyses (SST_GLO_SST_L4_REP_OBSERVATIONS_010_024)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_SST_L4_REP_OBSERVATIONS_010_024"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, as measured, world"
+original = "Global High Resolution ODYSSEA Sea Surface Temperature Multi-sensor L3 Observations (SST_GLO_PHY_L3S_MY_010_039)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_PHY_L3S_MY_010_039"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, mean of several products, current, world"
+original = "Global Ocean GMPE Sea Surface Temperature Multi Product Ensemble (SST_GLO_PHY_L4_NRT_010_005)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_GLO_PHY_L4_NRT_010_005"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, as measured, north-east Atlantic"
+original = "European North West Shelf/Iberia Biscay Irish Seas – High Resolution ODYSSEA Sea Surface Temperature Multi-sensor L3 Observations (SST_ATL_PHY_L3S_NRT_010_037)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_ATL_PHY_L3S_NRT_010_037"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, gaps filled, north-east Atlantic"
+original = "European North West Shelf/Iberia Biscay Irish Seas - High Resolution L4 Sea Surface Temperature Reprocessed (SST_ATL_SST_L4_REP_OBSERVATIONS_010_026)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_ATL_SST_L4_REP_OBSERVATIONS_010_026"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, gaps filled, north-east Atlantic"
+original = "European North West Shelf/Iberia Biscay Irish Seas – High Resolution ODYSSEA L4 Sea Surface Temperature Analysis (SST_ATL_SST_L4_NRT_OBSERVATIONS_010_025)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_ATL_SST_L4_NRT_OBSERVATIONS_010_025"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, as measured, north-east Atlantic"
+original = "European North West Shelf/Iberia Biscay Irish Seas – High Resolution ODYSSEA Sea Surface Temperature Multi-sensor L3 Observations Reprocessed (SST_ATL_PHY_L3S_MY_010_038)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_ATL_PHY_L3S_MY_010_038"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, gaps filled, Mediterranean"
+original = "Mediterranean Sea - High Resolution L4 Sea Surface Temperature Reprocessed (SST_MED_SST_L4_REP_OBSERVATIONS_010_021)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_MED_SST_L4_REP_OBSERVATIONS_010_021"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, as measured, Mediterranean"
+original = "Mediterranean Sea - High Resolution L3S Sea Surface Temperature Reprocessed (SST_MED_PHY_L3S_MY_010_042)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_MED_PHY_L3S_MY_010_042"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature by the hour, current, gaps filled, Mediterranean"
+original = "Mediterranean Sea - High Resolution Diurnal Subskin Sea Surface Temperature Analysis (SST_MED_PHY_SUBSKIN_L4_NRT_010_036)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_MED_PHY_SUBSKIN_L4_NRT_010_036"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, as measured, Mediterranean"
+original = "Mediterranean Sea - High Resolution and Ultra High Resolution L3S Sea Surface Temperature (SST_MED_PHY_L3S_NRT_010_012)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_MED_PHY_L3S_NRT_010_012"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, gaps filled, Mediterranean"
+original = "Mediterranean Sea High Resolution and Ultra High Resolution Sea Surface Temperature Analysis (SST_MED_PHY_L4_NRT_010_004)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_MED_PHY_L4_NRT_010_004"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature by the hour, current, gaps filled, Baltic Sea"
+original = "Baltic Sea - Diurnal Subskin Sea Surface Temperature Analysis (SST_BAL_PHY_SUBSKIN_L4_NRT_010_034)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BAL_PHY_SUBSKIN_L4_NRT_010_034"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, as measured, Baltic Sea"
+original = "North Sea/Baltic Sea - Sea Surface Temperature Analysis L3S (SST_BAL_SST_L3S_NRT_OBSERVATIONS_010_032)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BAL_SST_L3S_NRT_OBSERVATIONS_010_032"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, as measured, Baltic Sea"
+original = "Baltic Sea - L3S Sea Surface Temperature Reprocessed (SST_BAL_PHY_L3S_MY_010_040)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BAL_PHY_L3S_MY_010_040"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, gaps filled, Baltic Sea"
+original = "Baltic Sea- Sea Surface Temperature Analysis L4 (SST_BAL_SST_L4_NRT_OBSERVATIONS_010_007_b)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BAL_SST_L4_NRT_OBSERVATIONS_010_007_b"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, gaps filled, Baltic Sea"
+original = "Baltic Sea- Sea Surface Temperature Reprocessed (SST_BAL_PHY_L4_MY_010_016)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BAL_PHY_L4_MY_010_016"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, as measured, Black Sea"
+original = "Black Sea - High Resolution L3S Sea Surface Temperature Reprocessed (SST_BS_PHY_L3S_MY_010_041)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BS_PHY_L3S_MY_010_041"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature by the hour, current, gaps filled, Black Sea"
+original = "Black Sea - High Resolution Diurnal Subskin Sea Surface Temperature Analysis (SST_BS_PHY_SUBSKIN_L4_NRT_010_035)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BS_PHY_SUBSKIN_L4_NRT_010_035"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, past years, gaps filled, Black Sea"
+original = "Black Sea - High Resolution L4 Sea Surface Temperature Reprocessed (SST_BS_SST_L4_REP_OBSERVATIONS_010_022)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BS_SST_L4_REP_OBSERVATIONS_010_022"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, as measured, Black Sea"
+original = "Black Sea - High Resolution and Ultra High Resolution L3S Sea Surface Temperature (SST_BLK_PHY_L3S_NRT_010_013)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BLK_PHY_L3S_NRT_010_013"
+
+[[service]]
+theme = "sea"
+topic = "Sea surface temperature"
+name = "Sea surface temperature, current, gaps filled, Black Sea"
+original = "Black Sea High Resolution and Ultra High Resolution Sea Surface Temperature Analysis (SST_BLK_PHY_L4_NRT_010_006)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SST_BLK_PHY_L4_NRT_010_006"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, past years, as a grid, world"
+original = "Global ocean gridded l4 sea surface heights and derived variables reprocessed (1993-ongoing) (SEALEVEL_GLO_PHY_L4_MY_008_047)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_L4_MY_008_047"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level for climate research, past years, world"
+original = "Global ocean gridded l4 sea surface heights and derived variables reprocessed (copernicus climate service) (SEALEVEL_GLO_PHY_CLIMATE_L4_MY_008_057)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_CLIMATE_L4_MY_008_057"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, noise of the measurements, world"
+original = "Global ocean gridded normalized measurement noise of sea level anomalies (SEALEVEL_GLO_PHY_NOISE_L4_STATIC_008_033)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_NOISE_L4_STATIC_008_033"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, past years, along the tracks, world"
+original = "Global ocean along-track l3 sea surface heights reprocessed (1993-ongoing) tailored for data assimilation (SEALEVEL_GLO_PHY_L3_MY_008_062)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_L3_MY_008_062"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, current, along the tracks, world"
+original = "Global ocean along-track l3 sea surface heights nrt (SEALEVEL_GLO_PHY_L3_NRT_008_044)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_L3_NRT_008_044"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, current, as a grid, world"
+original = "Global ocean gridded l4 sea surface heights and derived variables nrt (SEALEVEL_GLO_PHY_L4_NRT_008_046)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_L4_NRT_008_046"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Mean height of the sea surface, world"
+original = "Global ocean mean dynamic topography (SEALEVEL_GLO_PHY_MDT_008_063)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_GLO_PHY_MDT_008_063"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, past years, as a grid, European seas"
+original = "European seas gridded l4 sea surface heights and derived variables reprocessed (1993-ongoing) (SEALEVEL_EUR_PHY_L4_MY_008_068)"
+area = "European seas"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_EUR_PHY_L4_MY_008_068"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, past years, along the tracks, European seas"
+original = "European seas along-track l3 sea surface heights reprocessed (1993-ongoing) tailored for data assimilation (SEALEVEL_EUR_PHY_L3_MY_008_061)"
+area = "European seas"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_EUR_PHY_L3_MY_008_061"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, current, along the tracks, European seas"
+original = "European seas along-track l3 sea level anomalies nrt (SEALEVEL_EUR_PHY_L3_NRT_008_059)"
+area = "European seas"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_EUR_PHY_L3_NRT_008_059"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Sea level, current, as a grid, European seas"
+original = "European seas gridded l4 sea surface heights and derived variables nrt (SEALEVEL_EUR_PHY_L4_NRT_008_060)"
+area = "European seas"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_EUR_PHY_L4_NRT_008_060"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Mean height of the sea surface, European seas"
+original = "European seas mean dynamic topography (SEALEVEL_EUR_PHY_MDT_L4_STATIC_008_070)"
+area = "European seas"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_EUR_PHY_MDT_L4_STATIC_008_070"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Mean height of the sea surface, Mediterranean"
+original = "Mediterranean sea mean dynamic topography (SEALEVEL_MED_PHY_MDT_L4_STATIC_008_066)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_MED_PHY_MDT_L4_STATIC_008_066"
+
+[[service]]
+theme = "sea"
+topic = "Sea level"
+name = "Mean height of the sea surface, Black Sea"
+original = "Black sea mean dynamic topography (SEALEVEL_BLK_PHY_MDT_L4_STATIC_008_067)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEALEVEL_BLK_PHY_MDT_L4_STATIC_008_067"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, world"
+original = "Global Ocean Waves Analysis and Forecast (GLOBAL_ANALYSISFORECAST_WAV_001_027)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_ANALYSISFORECAST_WAV_001_027"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, world"
+original = "Global Ocean Waves Reanalysis (GLOBAL_MULTIYEAR_WAV_001_032)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_WAV_001_032"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Height of waves, past years, gaps filled, world"
+original = "Global ocean l4 significant wave height from reprocessed satellite measurements (WAVE_GLO_PHY_SWH_L4_MY_014_007)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SWH_L4_MY_014_007"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Height of waves, current, gaps filled, world"
+original = "Global ocean l4 significant wave height from nrt satellite measurements (WAVE_GLO_PHY_SWH_L4_NRT_014_003)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SWH_L4_NRT_014_003"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Height of waves, past years, as measured, world"
+original = "Global ocean l3 significant wave height from reprocessed satellite measurements (WAVE_GLO_PHY_SWH_L3_MY_014_005)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SWH_L3_MY_014_005"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Height of waves, current, as measured, world"
+original = "Global ocean l3 significant wave height from nrt satellite measurements (WAVE_GLO_PHY_SWH_L3_NRT_014_001)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SWH_L3_NRT_014_001"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves by length and direction, current, gaps filled, world"
+original = "Global ocean l4 spectral parameters from nrt satellite measurements (WAVE_GLO_PHY_SPC-FWK_L4_NRT_014_004)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SPC-FWK_L4_NRT_014_004"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, Iberia, Biscay and Ireland"
+original = "Atlantic -Iberian Biscay Irish- Ocean Wave Reanalysis (IBI_MULTIYEAR_WAV_005_006)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_MULTIYEAR_WAV_005_006"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, Iberia, Biscay and Ireland"
+original = "Atlantic-Iberian Biscay Irish- Ocean Wave Analysis and Forecast (IBI_ANALYSISFORECAST_WAV_005_005)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_ANALYSISFORECAST_WAV_005_005"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, north-west shelf"
+original = "Atlantic - European North West Shelf - Ocean Wave Analysis and Forecast (NWSHELF_ANALYSISFORECAST_WAV_004_014)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_ANALYSISFORECAST_WAV_004_014"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, north-west shelf"
+original = "Atlantic - European North West Shelf - Wave Physics Reanalysis (NWSHELF_MULTIYEAR_WAV_004_015)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_MULTIYEAR_WAV_004_015"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, Mediterranean"
+original = "Mediterranean Sea Waves Reanalysis (MEDSEA_MULTIYEAR_WAV_006_012)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_MULTIYEAR_WAV_006_012"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, Mediterranean"
+original = "Mediterranean Sea Waves Analysis and Forecast (MEDSEA_ANALYSISFORECAST_WAV_006_017)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_ANALYSISFORECAST_WAV_006_017"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, Baltic Sea"
+original = "Baltic Sea Wave Analysis and Forecast (BALTICSEA_ANALYSISFORECAST_WAV_003_010)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_ANALYSISFORECAST_WAV_003_010"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, Baltic Sea"
+original = "Baltic Sea Wave Hindcast (BALTICSEA_MULTIYEAR_WAV_003_015)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_MULTIYEAR_WAV_003_015"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, Black Sea"
+original = "Black Sea Waves Analysis and Forecast (BLKSEA_ANALYSISFORECAST_WAV_007_003)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_ANALYSISFORECAST_WAV_007_003"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, Black Sea"
+original = "Black Sea Waves Reanalysis (BLKSEA_MULTIYEAR_WAV_007_006)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_MULTIYEAR_WAV_007_006"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, forecast, Arctic"
+original = "Arctic Ocean Wave Analysis and Forecast (ARCTIC_ANALYSIS_FORECAST_WAV_002_014)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_ANALYSIS_FORECAST_WAV_002_014"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves, past years, Arctic"
+original = "Arctic Ocean Wave Hindcast (ARCTIC_MULTIYEAR_WAV_002_013)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_MULTIYEAR_WAV_002_013"
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves by length and direction, past years, as measured, world"
+original = "Global ocean l3 spectral parameters from reprocessed satellite measurements (WAVE_GLO_PHY_SPC_L3_MY_014_006)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SPC_L3_MY_014_006"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves by length and direction, current, as measured, world"
+original = "Global ocean l3 spectral parameters from nrt satellite measurements (WAVE_GLO_PHY_SPC_L3_NRT_014_009)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SPC_L3_NRT_014_009"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Waves"
+name = "Waves by length and direction followed on their way, current, world"
+original = "Global ocean l3 spectral parameters from nrt satellite measurements (WAVE_GLO_PHY_SPC-FWK_L3_NRT_014_002)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WAVE_GLO_PHY_SPC-FWK_L3_NRT_014_002"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea, current, gaps filled, world"
+original = "Global Ocean Hourly Sea Surface Wind and Stress from Scatterometer and Model (WIND_GLO_PHY_L4_NRT_012_004)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_GLO_PHY_L4_NRT_012_004"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea, past years, gaps filled, world"
+original = "Global Ocean Hourly Reprocessed Sea Surface Wind and Stress from Scatterometer and Model (WIND_GLO_PHY_L4_MY_012_006)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_GLO_PHY_L4_MY_012_006"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea, monthly means, world"
+original = "Global Ocean Monthly Mean Sea Surface Wind and Stress from Scatterometer and Model (WIND_GLO_PHY_CLIMATE_L4_MY_012_003)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_GLO_PHY_CLIMATE_L4_MY_012_003"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea, past years, as measured, world"
+original = "Global Ocean Daily Gridded Reprocessed L3 Sea Surface Winds from Scatterometer (WIND_GLO_PHY_L3_MY_012_005)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_GLO_PHY_L3_MY_012_005"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea, current, as measured, world"
+original = "Global Ocean Daily Gridded Sea Surface Winds from Scatterometer (WIND_GLO_PHY_L3_NRT_012_002)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_GLO_PHY_L3_NRT_012_002"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, current, as measured, north-east Atlantic"
+original = "High-resolution L3 Sea Surface Wind from NRT Satellite Measurements over the Atlantic Sea (WIND_ATL_PHY_HR_L3_NRT_012_101)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_ATL_PHY_HR_L3_NRT_012_101"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, past years, as measured, north-east Atlantic"
+original = "High-resolution L3 Sea Surface Wind from MY Satellite Measurements over the Atlantic Sea (WIND_ATL_PHY_HR_L3_MY_012_106)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_ATL_PHY_HR_L3_MY_012_106"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, current, as measured, Mediterranean"
+original = "High-resolution L3 Sea Surface Wind from NRT Satellite Measurements over the Mediterranean Sea (WIND_MED_PHY_HR_L3_NRT_012_104)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_MED_PHY_HR_L3_NRT_012_104"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, past years, as measured, Mediterranean"
+original = "High-resolution L3 Sea Surface Wind from MY Satellite Measurements over the Mediterranean Sea (WIND_MED_PHY_HR_L3_MY_012_109)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_MED_PHY_HR_L3_MY_012_109"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, current, as measured, Baltic Sea"
+original = "High-resolution L3 Sea Surface Wind from NRT Satellite Measurements over the Baltic Sea (WIND_BAL_PHY_HR_L3_NRT_012_102)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_BAL_PHY_HR_L3_NRT_012_102"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, past years, as measured, Baltic Sea"
+original = "High-resolution L3 Sea Surface Wind from MY Satellite Measurements over the Baltic Sea (WIND_BAL_PHY_HR_L3_MY_012_107)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_BAL_PHY_HR_L3_MY_012_107"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, current, as measured, Black Sea"
+original = "High-resolution L3 Sea Surface Wind from NRT Satellite Measurements over the Black Sea (WIND_BLK_PHY_HR_L3_NRT_012_103)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_BLK_PHY_HR_L3_NRT_012_103"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, past years, as measured, Black Sea"
+original = "High-resolution L3 Sea Surface Wind from MY Satellite Measurements over the Black Sea (WIND_BLK_PHY_HR_L3_MY_012_108)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_BLK_PHY_HR_L3_MY_012_108"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, current, as measured, Arctic"
+original = "High-resolution L3 Sea Surface Wind from NRT Satellite Measurements over the Arctic Sea (WIND_ARC_PHY_HR_L3_NRT_012_100)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_ARC_PHY_HR_L3_NRT_012_100"
+
+[[service]]
+theme = "sea"
+topic = "Wind"
+name = "Wind over the sea in detail, past years, as measured, Arctic"
+original = "High-resolution L3 Sea Surface Wind from MY Satellite Measurements over the Arctic Sea (WIND_ARC_PHY_HR_L3_MY_012_105)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/WIND_ARC_PHY_HR_L3_MY_012_105"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice cover, edge, type and drift, current, world"
+original = "Global Ocean - Arctic and Antarctic - Sea Ice Concentration, Edge, Type and Drift (OSI-SAF) (SEAICE_GLO_SEAICE_L4_NRT_OBSERVATIONS_011_001)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_SEAICE_L4_NRT_OBSERVATIONS_011_001"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Drift of sea ice in detail, current, world"
+original = "Global Ocean - High Resolution SAR Sea Ice Drift (SEAICE_GLO_SEAICE_L4_NRT_OBSERVATIONS_011_006)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_SEAICE_L4_NRT_OBSERVATIONS_011_006"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice cover, past years, world"
+original = "Global Ocean Sea Ice Concentration CDRs and ICDRs from PMW data (OSI-SAF) (SEAICE_GLO_SEAICE_L4_REP_OBSERVATIONS_011_009)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_SEAICE_L4_REP_OBSERVATIONS_011_009"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Thickness of sea ice, past years, Arctic"
+original = "Arctic Ocean - Sea Ice Thickness REPROCESSED (SEAICE_GLO_PHY_CLIMATE_L3_MY_011_013)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_PHY_CLIMATE_L3_MY_011_013"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Thickness of sea ice, current, world"
+original = "Sea Ice Thickness derived from merging of L-Band radiometry and radar altimeter derived sea ice thickness (SEAICE_GLO_PHY_L4_NRT_011_014)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_PHY_L4_NRT_011_014"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Drift of sea ice in detail, past years, world"
+original = "Global Ocean - High Resolution SAR Sea Ice Drift Time Series (SEAICE_GLO_PHY_L4_MY_011_020)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_GLO_PHY_L4_MY_011_020"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice cover and class, past years, Baltic Sea"
+original = "Baltic Sea ice concentration, extent, and classification time series (SEAICE_BAL_PHY_L4_MY_011_019)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_BAL_PHY_L4_MY_011_019"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Ice charts, current, Baltic Sea"
+original = "Baltic Sea - Sea Ice Concentration and Thickness Charts (SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_004)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_004"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Drift of sea ice, past years, Arctic"
+original = "Arctic Ocean Sea Ice Drift REPROCESSED (SEAICE_ARC_SEAICE_L3_REP_OBSERVATIONS_011_010)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_SEAICE_L3_REP_OBSERVATIONS_011_010"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Temperature of sea and ice, past years, Arctic"
+original = "Arctic Ocean - Sea and Ice Surface Temperature L4 REPROCESSED (SEAICE_ARC_PHY_CLIMATE_L4_MY_011_016)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_CLIMATE_L4_MY_011_016"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Temperature of sea and ice, current, Arctic"
+original = "Arctic Ocean - Sea and Ice Surface Temperature (SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_008)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_008"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Ice charts of Svalbard and Greenland, current"
+original = "Arctic Ocean - Sea Ice Concentration Charts - Svalbard and Greenland (SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_002)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_002"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Icebergs, current, Arctic"
+original = "SAR Sea Ice Berg Concentration and Individual Icebergs Observed with Sentinel-1 & RCM (SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_007)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_007"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice in detail, as measured, Arctic"
+original = "Arctic Ocean - High Resolution Sea Ice Information L3 (SEAICE_ARC_PHY_AUTO_L3_MYNRT_011_023)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_AUTO_L3_MYNRT_011_023"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice in detail, gaps filled, Arctic"
+original = "Arctic Ocean - High Resolution Sea Ice Information L4 (SEAICE_ARC_PHY_AUTO_L4_MYNRT_011_024)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_AUTO_L4_MYNRT_011_024"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Temperature of sea and ice, past years, as measured, Arctic"
+original = "Arctic Ocean - Sea and Ice Surface Temperature L3S REPROCESSED (SEAICE_ARC_PHY_CLIMATE_L3_MY_011_021)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_CLIMATE_L3_MY_011_021"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Temperature of sea and ice, current, as measured, Arctic"
+original = "Arctic Ocean - Sea and Ice Surface Temperature (SEAICE_ARC_PHY_SST-IST_L3S_NRT_011_022)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_SST-IST_L3S_NRT_011_022"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Age of sea ice, Arctic"
+original = "Arctic Sea Ice Age (SEAICE_ARC_PHY_AUTO_L4_MY_011_025)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ARC_PHY_AUTO_L4_MY_011_025"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Drift of sea ice, past years, Antarctic"
+original = "Antarctic Ocean Sea Ice Drift REPROCESSED (SEAICE_ANT_PHY_L3_MY_011_018)"
+area = "Antarctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ANT_PHY_L3_MY_011_018"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Sea ice in detail, current, Antarctic"
+original = "Antarctic Ocean - High Resolution Sea Ice Information (SEAICE_ANT_PHY_AUTO_L3_NRT_011_012)"
+area = "Antarctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_ANT_PHY_AUTO_L3_NRT_011_012"
+
+[[service]]
+theme = "sea"
+topic = "Sea ice"
+name = "Thickness and drift of sea ice, current, Baltic Sea"
+original = "Baltic Sea - SAR Sea Ice Thickness and Drift, Multisensor Sea Ice Concentration (SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_011)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_011"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour for climate research, past years, as measured, world"
+original = "Global Ocean Colour Plankton and Reflectances MY L3 daily observations (OCEANCOLOUR_GLO_BGC_L3_MY_009_107)"
+about = "By the ocean colour climate group."
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L3_MY_009_107"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, world"
+original = "Global Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L3 (daily) from Satellite Observations (Near Real Time) (OCEANCOLOUR_GLO_BGC_L3_NRT_009_101)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L3_NRT_009_101"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour for climate research, past years, gaps filled, world"
+original = "Global Ocean Colour Plankton MY L4 monthly observations (OCEANCOLOUR_GLO_BGC_L4_MY_009_108)"
+about = "By the ocean colour climate group."
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L4_MY_009_108"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, world"
+original = "Global Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L4 (monthly and interpolated) from Satellite Observations (Near Real Time) (OCEANCOLOUR_GLO_BGC_L4_NRT_009_102)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L4_NRT_009_102"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, world"
+original = "Global Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L3 (daily) from Satellite Observations (1997-ongoing) (OCEANCOLOUR_GLO_BGC_L3_MY_009_103)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L3_MY_009_103"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, world"
+original = "Global Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L4 (monthly and interpolated) from Satellite Observations (1997-ongoing) (OCEANCOLOUR_GLO_BGC_L4_MY_009_104)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_GLO_BGC_L4_MY_009_104"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, Iberia, Biscay and Ireland"
+original = "Iberic Sea, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_IBI_BGC_HR_L3_NRT_009_204)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_IBI_BGC_HR_L3_NRT_009_204"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, Iberia, Biscay and Ireland"
+original = "Iberic Sea, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_IBI_BGC_HR_L4_NRT_009_210)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_IBI_BGC_HR_L4_NRT_009_210"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, north-east Atlantic"
+original = "North Atlantic Ocean Colour Plankton, Reflectance, Transparency and Optics L3 NRT daily observations (OCEANCOLOUR_ATL_BGC_L3_NRT_009_111)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ATL_BGC_L3_NRT_009_111"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, north-east Atlantic"
+original = "Atlantic Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L4 (daily interpolated) from Satellite Observations (1997-ongoing) (OCEANCOLOUR_ATL_BGC_L4_MY_009_118)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ATL_BGC_L4_MY_009_118"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, north-east Atlantic"
+original = "Atlantic Ocean Colour (Copernicus-GlobColour), Bio-Geo-Chemical, L4 (daily interpolated) from Satellite Observations (Near Real Time) (OCEANCOLOUR_ATL_BGC_L4_NRT_009_116)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ATL_BGC_L4_NRT_009_116"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, north-east Atlantic"
+original = "North Atlantic Ocean Colour Plankton, Reflectance, Transparency and Optics MY L3 daily observations (OCEANCOLOUR_ATL_BGC_L3_MY_009_113)"
+area = "North-East Atlantic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ATL_BGC_L3_MY_009_113"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, north-west shelf"
+original = "North West Shelf Region, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_NWS_BGC_HR_L3_NRT_009_203)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_NWS_BGC_HR_L3_NRT_009_203"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, north-west shelf"
+original = "North West Shelf Region, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_NWS_BGC_HR_L4_NRT_009_209)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_NWS_BGC_HR_L4_NRT_009_209"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L3, daily Satellite Observations (1997-ongoing) (OCEANCOLOUR_MED_BGC_L3_MY_009_143)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_L3_MY_009_143"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L3, daily Satellite Observations (Near Real Time) (OCEANCOLOUR_MED_BGC_L3_NRT_009_141)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_L3_NRT_009_141"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L4, monthly means, daily gapfree and climatology Satellite Observations (1997-ongoing) (OCEANCOLOUR_MED_BGC_L4_MY_009_144)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_L4_MY_009_144"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L4, monthly means, daily gapfree and climatology Satellite Observations (Near Real Time) (OCEANCOLOUR_MED_BGC_L4_NRT_009_142)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_L4_NRT_009_142"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_MED_BGC_HR_L3_NRT_009_205)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_HR_L3_NRT_009_205"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, Mediterranean"
+original = "Mediterranean Sea, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_MED_BGC_HR_L4_NRT_009_211)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_MED_BGC_HR_L4_NRT_009_211"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, Baltic Sea"
+original = "Baltic Sea Ocean Colour Plankton, Reflectances, Transparency and Optics L3 NRT daily observations (OCEANCOLOUR_BAL_BGC_L3_NRT_009_131)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_L3_NRT_009_131"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, Baltic Sea"
+original = "Baltic Sea Multiyear Ocean Colour Plankton monthly observations (OCEANCOLOUR_BAL_BGC_L4_MY_009_134)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_L4_MY_009_134"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, Baltic Sea"
+original = "Baltic Sea Surface Ocean Colour Plankton from Sentinel-3 OLCI L4 monthly observations (OCEANCOLOUR_BAL_BGC_L4_NRT_009_132)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_L4_NRT_009_132"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, Baltic Sea"
+original = "Baltic Sea, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_BAL_BGC_HR_L3_NRT_009_202)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_HR_L3_NRT_009_202"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, Baltic Sea"
+original = "Baltic Sea, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_BAL_BGC_HR_L4_NRT_009_208)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_HR_L4_NRT_009_208"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, Baltic Sea"
+original = "Baltic Sea Multiyear Ocean Colour Plankton, Reflectances and Transparency L3 daily observations (OCEANCOLOUR_BAL_BGC_L3_MY_009_133)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BAL_BGC_L3_MY_009_133"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L3, daily Satellite Observations (1997-ongoing) (OCEANCOLOUR_BLK_BGC_L3_MY_009_153)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_L3_MY_009_153"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L3, daily Satellite Observations (Near Real Time) (OCEANCOLOUR_BLK_BGC_L3_NRT_009_151)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_L3_NRT_009_151"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L4, monthly means, daily gapfree and climatology Satellite Observations (1997-ongoing) (OCEANCOLOUR_BLK_BGC_L4_MY_009_154)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_L4_MY_009_154"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_BLK_BGC_HR_L3_NRT_009_206)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_HR_L3_NRT_009_206"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_BLK_BGC_HR_L4_NRT_009_212)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_HR_L4_NRT_009_212"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, Black Sea"
+original = "Black Sea, Bio-Geo-Chemical, L4, monthly means, daily gapfree and climatology Satellite Observations (Near Real Time) (OCEANCOLOUR_BLK_BGC_L4_NRT_009_152)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_BLK_BGC_L4_NRT_009_152"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, as measured, Arctic"
+original = "Arctic Ocean Colour Plankton, Reflectance, Transparency and Optics MY L3 daily observations (OCEANCOLOUR_ARC_BGC_L3_MY_009_123)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_L3_MY_009_123"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, as measured, Arctic"
+original = "Arctic Ocean Colour Plankton, Reflectance, Transparency and Optics L3 NRT daily observations (OCEANCOLOUR_ARC_BGC_L3_NRT_009_121)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_L3_NRT_009_121"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, past years, gaps filled, Arctic"
+original = "Arctic Ocean Colour Plankton MY L4 daily climatology and monthly observations (OCEANCOLOUR_ARC_BGC_L4_MY_009_124)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_L4_MY_009_124"
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, as measured, Arctic"
+original = "Arctic Region, Bio-Geo-Chemical, L3, daily observation (OCEANCOLOUR_ARC_BGC_HR_L3_NRT_009_201)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_HR_L3_NRT_009_201"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour in detail near the coast, current, gaps filled, Arctic"
+original = "Arctic Region, Bio-Geo-Chemical, L4, monthly means and interpolated daily observation (OCEANCOLOUR_ARC_BGC_HR_L4_NRT_009_207)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_HR_L4_NRT_009_207"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Plankton and water colour"
+name = "Plankton and water colour, current, gaps filled, Arctic"
+original = "Arctic Ocean Colour Plankton and Transparency L4 NRT monthly observations (OCEANCOLOUR_ARC_BGC_L4_NRT_009_122)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/OCEANCOLOUR_ARC_BGC_L4_NRT_009_122"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, world"
+original = "Global Ocean Biogeochemistry Hindcast (GLOBAL_MULTIYEAR_BGC_001_029)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_BGC_001_029"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, world"
+original = "Global Ocean Biogeochemistry Analysis and Forecast (GLOBAL_ANALYSISFORECAST_BGC_001_028)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_ANALYSISFORECAST_BGC_001_028"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Small sea animals as food for fish, past years, world"
+original = "Global ocean low and mid trophic levels biomass content hindcast (GLOBAL_MULTIYEAR_BGC_001_033)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/GLOBAL_MULTIYEAR_BGC_001_033"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, Iberia, Biscay and Ireland"
+original = "Atlantic-Iberian Biscay Irish- Ocean Biogeochemical Analysis and Forecast (IBI_ANALYSISFORECAST_BGC_005_004)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_ANALYSISFORECAST_BGC_005_004"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, Iberia, Biscay and Ireland"
+original = "Atlantic-Iberian Biscay Irish- Ocean BioGeoChemistry NON ASSIMILATIVE Hindcast (IBI_MULTIYEAR_BGC_005_003)"
+area = "Iberia, Biscay and Ireland"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/IBI_MULTIYEAR_BGC_005_003"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, north-west shelf"
+original = "Atlantic- European North West Shelf- Ocean Biogeochemistry Reanalysis (NWSHELF_MULTIYEAR_BGC_004_011)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_MULTIYEAR_BGC_004_011"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, north-west shelf"
+original = "Atlantic - European North West Shelf - Ocean Biogeochemistry Analysis and Forecast (NWSHELF_ANALYSISFORECAST_BGC_004_002)"
+area = "North-West European Shelf"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/NWSHELF_ANALYSISFORECAST_BGC_004_002"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, Mediterranean"
+original = "Mediterranean Sea Biogeochemistry Analysis and Forecast (MEDSEA_ANALYSISFORECAST_BGC_006_014)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_ANALYSISFORECAST_BGC_006_014"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, Mediterranean"
+original = "Mediterranean Sea Biogeochemistry Reanalysis (MEDSEA_MULTIYEAR_BGC_006_008)"
+area = "Mediterranean"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MEDSEA_MULTIYEAR_BGC_006_008"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, Baltic Sea"
+original = "Baltic Sea Biogeochemistry Analysis and Forecast (BALTICSEA_ANALYSISFORECAST_BGC_003_007)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_ANALYSISFORECAST_BGC_003_007"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, Baltic Sea"
+original = "Baltic Sea Biogeochemistry Reanalysis (BALTICSEA_MULTIYEAR_BGC_003_012)"
+area = "Baltic Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BALTICSEA_MULTIYEAR_BGC_003_012"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, Black Sea"
+original = "Black Sea Biogeochemistry Analysis and Forecast (BLKSEA_ANALYSISFORECAST_BGC_007_010)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_ANALYSISFORECAST_BGC_007_010"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, Black Sea"
+original = "Black Sea Biogeochemistry Reanalysis (BLKSEA_MULTIYEAR_BGC_007_005)"
+area = "Black Sea"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BLKSEA_MULTIYEAR_BGC_007_005"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, past years, Arctic"
+original = "Arctic Ocean Biogeochemistry Reanalysis (ARCTIC_MULTIYEAR_BGC_002_005)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_MULTIYEAR_BGC_002_005"
+
+[[service]]
+theme = "sea"
+topic = "Life and chemistry of the sea"
+name = "Plankton, nutrients and oxygen, forecast, Arctic"
+original = "Arctic Ocean Biogeochemistry Analysis and Forecast (ARCTIC_ANALYSISFORECAST_BGC_002_004)"
+area = "Arctic"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/ARCTIC_ANALYSISFORECAST_BGC_002_004"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Salt and density at the surface, world"
+original = "Multi Observation Global Ocean Sea Surface Salinity and Sea Surface Density (MULTIOBS_GLO_PHY_S_SURFACE_MYNRT_015_013)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_S_SURFACE_MYNRT_015_013"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Temperature, salt and currents at depth, world"
+original = "Multi Observation Global Ocean 3D Temperature Salinity Height Geostrophic Current and MLD (MULTIOBS_GLO_PHY_TSUV_3D_MYNRT_015_012)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_TSUV_3D_MYNRT_015_012"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Salt at the surface, gaps filled, world"
+original = "SSS SMOS/SMAP L4 OI - LOPS-v2025 (MULTIOBS_GLO_PHY_SSS_L4_MY_015_015)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_SSS_L4_MY_015_015"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Salt at the surface, as measured by SMOS, world"
+original = "SMOS CATDS Qualified (L2Q) Sea Surface Salinity product (MULTIOBS_GLO_PHY_SSS_L3_MYNRT_015_014)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_SSS_L3_MYNRT_015_014"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Floating Sargassum algae, world"
+original = "Floating Sargassum algae detection Index from satellite observations (MULTIOBS_GLO_BGC_SURFACE_NRT_015_016)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_BGC_SURFACE_NRT_015_016"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Currents at depth, up and down too, world"
+original = "Global Observed Ocean Physics 3D Quasi-Geostrophic Currents (OMEGA3D) (MULTIOBS_GLO_PHY_UVW_3D_MYNRT_015_007)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_UVW_3D_MYNRT_015_007"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Carbon and acidity at the surface, world"
+original = "Surface ocean carbon fields (MULTIOBS_GLO_BGC_CARBON_SURFACE_MYNRT_015_008)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_BGC_CARBON_SURFACE_MYNRT_015_008"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Plankton and carbon at depth, world"
+original = "Global Ocean 3D biogeochemical properties (MULTIOBS_GLO_BGC_3D_MY_015_010)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_BGC_3D_MY_015_010"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Currents at the surface and at 15 m, world"
+original = "Global Total (COPERNICUS-GLOBCURRENT), Ekman and Geostrophic currents at the Surface and 15m (MULTIOBS_GLO_PHY_UV_3D_MYNRT_015_003)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_PHY_UV_3D_MYNRT_015_003"
+
+[[service]]
+theme = "sea"
+topic = "Measurements from several sources"
+name = "Nutrients and carbon at depth, world"
+original = "Nutrient and carbon profiles vertical distribution (MULTIOBS_GLO_BGC_NUTRIENTS_CARBON_PROFILES_MYNRT_015_009)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/MULTIOBS_GLO_BGC_NUTRIENTS_CARBON_PROFILES_MYNRT_015_009"
+silent = true
+
+[[service]]
+theme = "sea"
+topic = "Depth"
+name = "Depth near coasts, seen from satellites, world"
+original = "Global coastal satellite derived bathymetry static (BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001)"
+area = "World"
+wmts = "https://wmts.marine.copernicus.eu/teroWmts/BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001"

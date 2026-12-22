@@ -1,0 +1,40 @@
+name = "Farming"
+long = "IFAP and DGADR"
+about = "Farm parcels, soils and irrigation."
+area = "Mainland Portugal"
+terms = "No conditions stated"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "cadastre"
+name = "Farm parcels, crops and common land"
+original = "IFAP: Sistema de Identificação Parcelar (iSIP)"
+about = "Year by year, in about 60 layers."
+area = "Portugal"
+wms = "https://www.ifap.pt/isip/ows/isip.data/ows"
+wfs = "https://www.ifap.pt/isip/ows/isip.data/ows"
+terms = "CC BY, or free to view with rights kept on downloads"
+use = "limited"
+zoom_in = true
+
+[[service]]
+theme = "geology"
+name = "Soil map"
+original = "DGADR: Carta de Solos de Portugal"
+about = "Scanned sheets."
+wms = "http://geoservices.dgadr.pt:8080/geoserver/Carta_Solos/wms"
+
+[[service]]
+theme = "water"
+name = "Irrigation schemes"
+original = "DGADR: Aproveitamentos hidroagrícolas"
+wms = "http://geoservices.dgadr.pt:8080/geoserver/ahportugal/wms"
+
+[[service]]
+theme = "water"
+name = "Zones at risk from nitrates"
+original = "DGADR: Zonas vulneráveis aos nitratos"
+wms = "http://geoservices.dgadr.pt:8080/geoserver/zvnitratos/wms"
+wfs = "http://geoservices.dgadr.pt:8080/geoserver/zvnitratos/wfs"

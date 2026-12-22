@@ -1,0 +1,59 @@
+name = "Canada"
+long = "NRCan, ECCC, British Columbia"
+about = "Maps, heights, land cover and climate."
+area = "Canada"
+terms = "Open Government Licence"
+terms_url = "https://open.canada.ca/en/open-government-licence-canada"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "Toporama"
+wms = "https://maps.geogratis.gc.ca/wms/toporama_en"
+
+[[service]]
+theme = "maps"
+name = "Topographic themes"
+original = "CanVec"
+wms = "https://maps.geogratis.gc.ca/wms/canvec_en"
+
+[[service]]
+theme = "heights"
+name = "Heights"
+original = "NRCan"
+wms = "https://datacube.services.geo.ca/ows/elevation"
+
+[[service]]
+theme = "landcover"
+name = "Land cover"
+original = "NRCan"
+wms = "https://datacube.services.geo.ca/wrapper/ogc/landcover"
+
+[[service]]
+theme = "scenes"
+name = "Data cube"
+original = "NRCan"
+stac = "https://datacube.services.geo.ca/stac/api"
+
+[[service]]
+theme = "weather"
+name = "Climate, past and future"
+original = "GeoMet-Climate"
+about = "More than ten thousand layers."
+wms = "https://geo.weather.gc.ca/geomet-climate"
+
+[[service]]
+theme = "weather"
+name = "Weather and climate, as shapes"
+original = "GeoMet OGC API"
+features = "https://api.weather.gc.ca/"
+
+[[service]]
+theme = "maps"
+name = "British Columbia"
+original = "BC Geographic Warehouse"
+about = "903 layers."
+area = "British Columbia"
+wms = "https://openmaps.gov.bc.ca/geo/pub/wms"

@@ -1,0 +1,22 @@
+name = "Austria"
+long = "basemap.at"
+about = "Street map, photos and water."
+area = "Austria"
+terms = "CC BY 4.0"
+terms_url = "https://basemap.at/en/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "basemap.at"
+about = "Street map, photos and relief."
+wmts = "https://mapsneu.wien.gv.at/basemapneu/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "water"
+name = "Water"
+original = "INSPIRE"
+wms = "https://inspire.lfrz.gv.at/000801/wms"
+terms = "Not checked; see the service"
+use = "unstated"

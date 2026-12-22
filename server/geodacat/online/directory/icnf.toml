@@ -1,0 +1,339 @@
+name = "ICNF"
+long = "Instituto da Conservação da Natureza e das Florestas"
+about = "Nature conservation and forests: protected areas, burnt areas, species, hunting and fishing."
+area = "Mainland Portugal"
+terms = "Free, with credit to ICNF"
+terms_url = "https://geocatalogo.icnf.pt/catalogo.html"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "hazards"
+name = "Burnt areas, year by year"
+original = "Áreas ardidas"
+about = "One layer for each year."
+wms = "https://si.icnf.pt/wms/areas_ardidas"
+wfs = "https://si.icnf.pt/wfs/areas_ardidas"
+start = true
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "Rede Nacional de Áreas Protegidas"
+about = "National and nature parks, reserves and monuments."
+wms = "https://si.icnf.pt/wms/rnap"
+wfs = "https://si.icnf.pt/wfs/rnap"
+
+[[service]]
+theme = "nature"
+name = "Natura 2000: special areas of conservation"
+original = "Zonas Especiais de Conservação (ZEC)"
+wms = "https://si.icnf.pt/wms/zec"
+wfs = "https://si.icnf.pt/wfs/zec"
+
+[[service]]
+theme = "nature"
+name = "Natura 2000: areas for birds"
+original = "Zonas de Proteção Especial (ZPE)"
+wms = "https://si.icnf.pt/wms/zpe"
+wfs = "https://si.icnf.pt/wfs/zpe"
+
+[[service]]
+theme = "nature"
+name = "Habitats in Natura 2000 areas"
+original = "Habitats das ZEC"
+about = "One layer for each region."
+wms = "https://si.icnf.pt/wms/habitats_zec"
+
+[[service]]
+theme = "nature"
+name = "Habitats reported to the EU"
+original = "Habitats, relatório da diretiva"
+about = "2007 to 2012 and 2013 to 2018."
+wms = "https://si.icnf.pt/wms/habitats_diretiva"
+wfs = "https://si.icnf.pt/wfs/habitats_diretiva"
+
+[[service]]
+theme = "nature"
+name = "Habitats of the Natura 2000 plan"
+original = "PSRN2000: habitats"
+wms = "https://si.icnf.pt/wms/psrn2000_habitats_nacional"
+wfs = "https://si.icnf.pt/wfs/psrn2000_habitats_nacional"
+
+[[service]]
+theme = "nature"
+name = "Habitats of the Natura 2000 plan, narrow ones"
+original = "PSRN2000: habitats, linhas"
+wms = "https://si.icnf.pt/wms/psrn2000_habitats_nacional_l"
+wfs = "https://si.icnf.pt/wfs/psrn2000_habitats_nacional_l"
+
+[[service]]
+theme = "nature"
+name = "National forest inventory 1995 to 2015"
+original = "Inventário Florestal Nacional"
+about = "Land use at its points in four rounds."
+wms = "https://si.icnf.pt/wms/ifn"
+wfs = "https://si.icnf.pt/wfs/ifn"
+
+[[service]]
+theme = "nature"
+name = "Regional forest plans"
+original = "Programas Regionais de Ordenamento Florestal"
+about = "With ecological corridors."
+wms = "https://si.icnf.pt/wms/prof_total"
+wfs = "https://si.icnf.pt/wfs/prof_total"
+
+[[service]]
+theme = "nature"
+name = "Forest under state management"
+original = "Regime florestal"
+wms = "https://si.icnf.pt/wms/refloa_rf"
+wfs = "https://si.icnf.pt/wfs/refloa_rf"
+
+[[service]]
+theme = "nature"
+name = "Joint forest management areas"
+original = "Zonas de Intervenção Florestal (ZIF)"
+wms = "https://si.icnf.pt/wms/zif"
+wfs = "https://si.icnf.pt/wfs/zif"
+
+[[service]]
+theme = "nature"
+name = "Listed trees"
+original = "Arvoredo classificado"
+wms = "https://si.icnf.pt/wms/arv_class"
+wfs = "https://si.icnf.pt/wfs/arv_class"
+
+[[service]]
+theme = "nature"
+name = "Wetlands of world importance"
+original = "Sítios Ramsar"
+wms = "https://si.icnf.pt/wms/ramsar_continente"
+wfs = "https://si.icnf.pt/wfs/ramsar_continente"
+
+[[service]]
+theme = "nature"
+name = "Biosphere reserves"
+original = "Reservas da Biosfera"
+wms = "https://si.icnf.pt/wms/biosfera"
+wfs = "https://si.icnf.pt/wfs/biosfera"
+
+[[service]]
+theme = "nature"
+name = "Zones of the biosphere reserves"
+original = "Zonamento das Reservas da Biosfera"
+wms = "https://si.icnf.pt/wms/zonamento_biosfera"
+wfs = "https://si.icnf.pt/wfs/zonamento_biosfera"
+
+[[service]]
+theme = "nature"
+name = "Biogenetic reserves"
+original = "Reservas biogenéticas"
+wms = "https://si.icnf.pt/wms/reservas_biogeneticas"
+wfs = "https://si.icnf.pt/wfs/reservas_biogeneticas"
+
+[[service]]
+theme = "nature"
+name = "Protected sites, European format"
+original = "Sítios protegidos (INSPIRE)"
+about = "Protected areas and Natura 2000 in one form."
+wms = "https://si.icnf.pt/wms/inspire"
+wfs = "https://si.icnf.pt/wfs/inspire"
+
+[[service]]
+theme = "nature"
+name = "Geological sites"
+original = "Geossítios"
+wms = "https://si.icnf.pt/wms/geossitios"
+wfs = "https://si.icnf.pt/wfs/geossitios"
+
+[[service]]
+theme = "nature"
+name = "Atlas of breeding birds"
+original = "Atlas das aves nidificantes"
+wms = "https://si.icnf.pt/wms/atlas_aves"
+wfs = "https://si.icnf.pt/wfs/atlas_aves"
+
+[[service]]
+theme = "nature"
+name = "Birds reported to the EU"
+original = "Aves, relatório da diretiva"
+wms = "https://si.icnf.pt/wms/dir_aves"
+wfs = "https://si.icnf.pt/wfs/dir_aves"
+
+[[service]]
+theme = "nature"
+name = "Important places for birds"
+original = "PSRN2000: valores da diretiva aves"
+wms = "https://si.icnf.pt/wms/psrn2000_dir_aves_valores"
+wfs = "https://si.icnf.pt/wfs/psrn2000_dir_aves_valores"
+
+[[service]]
+theme = "nature"
+name = "Bird ringing"
+original = "Anilhagem de aves"
+wms = "https://si.icnf.pt/wms/anilhagem_aves"
+wfs = "https://si.icnf.pt/wfs/anilhagem_aves"
+
+[[service]]
+theme = "nature"
+name = "Atlas of amphibians and reptiles"
+original = "Atlas dos anfíbios e répteis"
+wms = "https://si.icnf.pt/wms/atlas_anfibios_repteis_obs"
+wfs = "https://si.icnf.pt/wfs/atlas_anfibios_repteis_obs"
+
+[[service]]
+theme = "nature"
+name = "Atlas of bats"
+original = "Atlas dos morcegos"
+wms = "https://si.icnf.pt/wms/atlas_morcegos"
+wfs = "https://si.icnf.pt/wfs/atlas_morcegos"
+
+[[service]]
+theme = "nature"
+name = "Atlas of river mussels 2007"
+original = "Atlas dos bivalves de água doce"
+wms = "https://si.icnf.pt/wms/atlas_bivalves_2007"
+wfs = "https://si.icnf.pt/wfs/atlas_bivalves_2007"
+
+[[service]]
+theme = "nature"
+name = "Iberian wolf census"
+original = "Censo do lobo-ibérico"
+about = "Packs and presence."
+wms = "https://si.icnf.pt/wms/censo_lobo_iberico"
+wfs = "https://si.icnf.pt/wfs/censo_lobo_iberico"
+
+[[service]]
+theme = "nature"
+name = "Species reported to the EU"
+original = "Espécies, relatório da diretiva"
+about = "2007 to 2012 and 2013 to 2018."
+wms = "https://si.icnf.pt/wms/especies_diretiva_habitats"
+wfs = "https://si.icnf.pt/wfs/especies_diretiva_habitats"
+
+[[service]]
+theme = "nature"
+name = "Animals of the Natura 2000 plan"
+original = "PSRN2000: fauna"
+wms = "https://si.icnf.pt/wms/psrn2000_fauna"
+wfs = "https://si.icnf.pt/wfs/psrn2000_fauna"
+
+[[service]]
+theme = "nature"
+name = "Plants of the Natura 2000 plan"
+original = "PSRN2000: flora"
+wms = "https://si.icnf.pt/wms/psrn2000_flora"
+wfs = "https://si.icnf.pt/wfs/psrn2000_flora"
+
+[[service]]
+theme = "nature"
+name = "Red list of plants, 10 km squares"
+original = "Lista Vermelha da flora"
+wms = "https://si.icnf.pt/wms/lv_flora10k"
+wfs = "https://si.icnf.pt/wfs/lv_flora10k"
+
+[[service]]
+theme = "nature"
+name = "Pine wilt disease: parishes affected"
+original = "Nemátodo da madeira do pinheiro: locais de intervenção"
+wms = "https://si.icnf.pt/wms/freg_locais_inter_nematodo"
+wfs = "https://si.icnf.pt/wfs/freg_locais_inter_nematodo"
+
+[[service]]
+theme = "nature"
+name = "Pine wilt disease: buffer zone"
+original = "Nemátodo da madeira do pinheiro: zona tampão"
+wms = "https://si.icnf.pt/wms/freg_zonas_tampao_nematodo"
+wfs = "https://si.icnf.pt/wfs/freg_zonas_tampao_nematodo"
+
+[[service]]
+theme = "nature"
+name = "Hunting zones"
+original = "Zonas de caça"
+wms = "https://si.icnf.pt/wms/zonas_caca"
+wfs = "https://si.icnf.pt/wfs/zonas_caca"
+
+[[service]]
+theme = "water"
+name = "Fishing concessions in rivers and lakes"
+original = "Concessões de pesca"
+wms = "https://si.icnf.pt/wms/concessoes_pesca"
+wfs = "https://si.icnf.pt/wfs/concessoes_pesca"
+
+[[service]]
+theme = "water"
+name = "Free fishing waters"
+original = "Águas livres"
+wms = "https://si.icnf.pt/wms/zpp_aguaslivres"
+wfs = "https://si.icnf.pt/wfs/zpp_aguaslivres"
+
+[[service]]
+theme = "water"
+name = "Professional fishing in rivers"
+original = "Zonas de pesca profissional"
+wms = "https://si.icnf.pt/wms/zpp_profissional"
+wfs = "https://si.icnf.pt/wfs/zpp_profissional"
+
+[[service]]
+theme = "water"
+name = "Reserved fishing"
+original = "Zonas de pesca reservada"
+wms = "https://si.icnf.pt/wms/zpr_pesca_reservada"
+wfs = "https://si.icnf.pt/wfs/zpr_pesca_reservada"
+
+[[service]]
+theme = "water"
+name = "Fish farms in rivers and lakes"
+original = "Aquicultura em águas interiores"
+wms = "https://si.icnf.pt/wms/aquicultura_aguas_interiores"
+wfs = "https://si.icnf.pt/wfs/aquicultura_aguas_interiores"
+
+[[service]]
+theme = "water"
+name = "Counts of water birds"
+original = "Contagens de aves aquáticas"
+wms = "https://si.icnf.pt/wms/cont_aquaticas"
+wfs = "https://si.icnf.pt/wfs/cont_aquaticas"
+
+[[service]]
+theme = "geology"
+name = "Carbon in the soil"
+original = "Carbono orgânico do solo"
+wms = "https://si.icnf.pt/wms/carbono_organico_solo"
+wfs = "https://si.icnf.pt/wfs/carbono_organico_solo"
+
+[[service]]
+theme = "weather"
+name = "Aridity"
+original = "Índice de aridez"
+wms = "https://si.icnf.pt/wms/indice_aridez"
+wfs = "https://si.icnf.pt/wfs/indice_aridez"
+
+[[service]]
+theme = "nature"
+name = "Quality of the vegetation 1990 and 2000"
+original = "Índice de qualidade da vegetação"
+wms = "https://si.icnf.pt/wms/iqv"
+wfs = "https://si.icnf.pt/wfs/iqv"
+
+[[service]]
+theme = "geology"
+name = "Land degradation"
+original = "Land Degradation Index (LDI)"
+wms = "https://si.icnf.pt/wms/ldi"
+wfs = "https://si.icnf.pt/wfs/ldi"
+
+[[service]]
+theme = "geology"
+name = "Land degradation, state"
+original = "LDI: estado"
+wms = "https://si.icnf.pt/wms/ldi_estado"
+wfs = "https://si.icnf.pt/wfs/ldi_estado"
+
+[[service]]
+theme = "geology"
+name = "Land degradation, trend"
+original = "LDI: tendências"
+wms = "https://si.icnf.pt/wms/ldi_tendencias"
+wfs = "https://si.icnf.pt/wfs/ldi_tendencias"

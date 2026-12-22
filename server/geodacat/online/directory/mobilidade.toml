@@ -1,0 +1,64 @@
+name = "Transport"
+long = "Infraestruturas de Portugal, DGRM and TML"
+about = "Roads, public transport around Lisbon, and fish farms at sea."
+area = "Lisbon region"
+terms = "Not stated"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Road network"
+original = "Infraestruturas de Portugal: rede rodoviária (INSPIRE)"
+area = "Mainland Portugal"
+wfs = "https://dservices3.arcgis.com/0g3MTQbTPQUjziIf/arcgis/services/Road_Network_INSPIRE/WFSServer"
+
+[[service]]
+theme = "sea"
+name = "Fish farms"
+original = "DGRM: e-Aquicultura"
+area = "Portugal"
+wms = "https://webgis.dgrm.mm.gov.pt/arcgis/services/DA/e_aquicultura/MapServer/WMSServer"
+wfs = "https://webgis.dgrm.mm.gov.pt/arcgis/services/DA/e_aquicultura/MapServer/WFSServer"
+
+[[service]]
+theme = "maps"
+name = "Public transport, cycling and parking, as shapes"
+original = "TML: OGC API"
+about = "182 layers of the Lisbon region."
+features = "https://geoportal.tmlmobilidade.pt/ogc-api"
+
+[[service]]
+theme = "maps"
+name = "Bus lines of Carris Metropolitana"
+original = "TML: Rede Carris Metropolitana"
+wms = "https://geoportal.tmlmobilidade.pt/geoserver/tml/redes_transporte_publico_passageiros_rede_carris_metropolitana/wms"
+wfs = "https://geoportal.tmlmobilidade.pt/geoserver/tml/redes_transporte_publico_passageiros_rede_carris_metropolitana/wfs"
+
+[[service]]
+theme = "maps"
+name = "Bus stops of Carris Metropolitana"
+original = "TML: Paragens da Carris Metropolitana"
+wms = "https://geoportal.tmlmobilidade.pt/geoserver/tml/interfaces_paragens_cm/wms"
+wfs = "https://geoportal.tmlmobilidade.pt/geoserver/tml/interfaces_paragens_cm/wfs"
+
+[[service]]
+theme = "maps"
+name = "Cycle paths"
+original = "TML: Rede ciclável existente"
+wms = "https://geoportal.tmlmobilidade.pt/geoserver/tml/rede_ciclavel_existente/wms"
+wfs = "https://geoportal.tmlmobilidade.pt/geoserver/tml/rede_ciclavel_existente/wfs"
+
+[[service]]
+theme = "maps"
+name = "Car parks"
+original = "TML: Oferta de estacionamento"
+wms = "https://geoportal.tmlmobilidade.pt/geoserver/tml/transporte_individual_oferta_estacionamento_aml/wms"
+wfs = "https://geoportal.tmlmobilidade.pt/geoserver/tml/transporte_individual_oferta_estacionamento_aml/wfs"
+
+[[service]]
+theme = "maps"
+name = "Density of bus stops by parish"
+original = "TML: Densidade de paragens por freguesia"
+wms = "https://geoportal.tmlmobilidade.pt/geoserver/tml/interfaces_densidade_paragens_por_freguesia/wms"
+wfs = "https://geoportal.tmlmobilidade.pt/geoserver/tml/interfaces_densidade_paragens_por_freguesia/wfs"

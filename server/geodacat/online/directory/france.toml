@@ -1,0 +1,47 @@
+name = "France"
+long = "IGN, BRGM, Sandre"
+about = "The Géoplateforme with hundreds of layers, geology, hazards and water."
+area = "France"
+terms = "Mostly the open licence Etalab 2.0"
+terms_url = "https://cartes.gouv.fr/cgu"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Everything of the IGN: photos, maps, terrain, plots"
+original = "Géoplateforme"
+about = "750 layers as tiles."
+wmts = "https://data.geopf.fr/wmts"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos and scanned maps"
+original = "Géoplateforme, raster"
+wms = "https://data.geopf.fr/wms-r"
+
+[[service]]
+theme = "maps"
+name = "Drawn maps, also as shapes"
+original = "Géoplateforme, vecteur"
+wms = "https://data.geopf.fr/wms-v/ows"
+wfs = "https://data.geopf.fr/wfs/ows"
+
+[[service]]
+theme = "geology"
+name = "Geological maps"
+original = "BRGM"
+wms = "https://geoservices.brgm.fr/geologie"
+
+[[service]]
+theme = "hazards"
+name = "Natural hazards"
+original = "BRGM"
+wms = "https://geoservices.brgm.fr/risques"
+
+[[service]]
+theme = "water"
+name = "Rivers and water data"
+original = "Sandre"
+about = "722 layers."
+wms = "https://services.sandre.eaufrance.fr/geo/sandre"

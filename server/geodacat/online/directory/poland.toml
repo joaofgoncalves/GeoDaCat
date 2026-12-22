@@ -1,0 +1,33 @@
+name = "Poland"
+long = "GUGiK"
+about = "Photos, relief and boundaries."
+area = "Poland"
+terms = "Free, as the services say"
+terms_url = "https://www.geoportal.gov.pl/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos"
+original = "Ortofotomapa"
+wmts = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos in detail"
+original = "Ortofotomapa, wysoka rozdzielczość"
+wms = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution"
+zoom_in = true
+
+[[service]]
+theme = "heights"
+name = "Hillshade"
+original = "NMT"
+wms = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WMS/ShadedRelief"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries"
+original = "PRG"
+wms = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WMS/AdministrativeBoundaries"

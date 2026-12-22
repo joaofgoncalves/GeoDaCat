@@ -1,0 +1,55 @@
+name = "Japan"
+long = "GSI, GSJ"
+about = "Maps, photos, relief and geology."
+area = "Japan"
+terms = "Free, with credit to GSI"
+terms_url = "https://maps.gsi.go.jp/development/ichiran.html"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Map"
+original = "標準地図"
+tiles = "https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png"
+credit = "国土地理院 (GSI, Japan)"
+from_zoom = 2
+to_zoom = 18
+
+[[service]]
+theme = "maps"
+name = "Map, pale"
+original = "淡色地図"
+tiles = "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png"
+credit = "国土地理院 (GSI, Japan)"
+from_zoom = 2
+to_zoom = 18
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos"
+original = "全国最新写真"
+tiles = "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg"
+credit = "国土地理院 (GSI, Japan)"
+from_zoom = 2
+to_zoom = 18
+
+[[service]]
+theme = "heights"
+name = "Heights in colours"
+original = "色別標高図"
+tiles = "https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png"
+credit = "国土地理院 (GSI, Japan)"
+from_zoom = 5
+to_zoom = 15
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:200 000"
+original = "シームレス地質図"
+tiles = "https://gbank.gsj.jp/seamless/v2/api/1.2/tiles/{z}/{y}/{x}.png"
+credit = "Geological Survey of Japan, AIST"
+from_zoom = 3
+to_zoom = 13
+terms = "Free, with credit to GSJ"
+terms_url = "https://gbank.gsj.jp/seamless/agreement.html"

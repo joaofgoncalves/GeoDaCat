@@ -1,0 +1,62 @@
+name = "IPMA"
+long = "Instituto Português do Mar e da Atmosfera"
+about = "Weather, climate, earthquakes and the life of the sea."
+area = "Portugal"
+terms = "Not for profit-making use; credit IPMA"
+terms_url = "https://snig.dgterritorio.gov.pt"
+use = "limited"
+checked = "2026-12-22"
+
+[[service]]
+theme = "weather"
+name = "Climate 1971 to 2000"
+original = "Normais climatológicas 1971-2000"
+about = "Temperature, rain and climate zones."
+wms = "http://mapservices.ipma.pt/observations/climate/normals/7100/wms"
+
+[[service]]
+theme = "weather"
+name = "Rain, 30-year mean 1971 to 2000"
+original = "Portal do Clima"
+about = "One of the maps of the climate portal."
+wms = "http://portaldoclima.pt/thredds/wms/ipmadt/ho/PT100-ho19712000-aaa-avgr-pravgr.nc"
+
+[[service]]
+theme = "weather"
+name = "Weather stations"
+original = "Estações meteorológicas"
+wms = "http://mapservices.ipma.pt/observations/meteorology/wms"
+
+[[service]]
+theme = "weather"
+name = "Areas of the weather forecast at sea"
+original = "Áreas meteorológicas"
+wms = "http://mapservices.ipma.pt/observations/meteorology/meteo.areas/wms"
+
+[[service]]
+theme = "hazards"
+name = "Earthquake stations"
+original = "Estações sísmicas"
+wms = "http://mapservices.ipma.pt/observations/seismology/wms"
+
+[[service]]
+theme = "geology"
+name = "Geology of the sea floor"
+original = "Geologia marinha"
+about = "Faults, volcanoes and gas in the sea floor."
+area = "Sea of Portugal"
+wms = "http://mapservices.ipma.pt/observations/geology/wms"
+
+[[service]]
+theme = "sea"
+name = "Fish surveys"
+original = "Campanhas de pesca"
+area = "Sea of Portugal"
+wms = "http://mapservices.ipma.pt/observations/biology/wms"
+
+[[service]]
+theme = "sea"
+name = "Shellfish waters and reefs"
+original = "Áreas de monitorização"
+area = "Sea of Portugal"
+wms = "http://mapservices.ipma.pt/observations/biology/monitoring.areas/wms"

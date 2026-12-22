@@ -127,6 +127,8 @@ def for_others(service: Record, layer: Record) -> dict[str, Any]:
     """What other programs need to be told to open the same layer."""
     if service["kind"] == "wms":
         return {"format": plans.picture_format(service["formats"])}
+    if service["kind"] == "arcgis":
+        return {"format": "JPGPNG" if service["images"] else "PNG32", "single": is_single(service)}
     if service["kind"] != "wmts" or not (names := layer["sets"]):
         return {}
     sets = service["sets"]
@@ -137,9 +139,17 @@ def for_others(service: Record, layer: Record) -> dict[str, Any]:
     }  # fmt: skip
 
 
+def is_single(service: Record) -> bool:
+    """Whether an ArcGIS server has one picture, and no layers with numbers."""
+    return bool(service["images"] or service["matrices"])
+
+
 def picture_layer(service: Record, layer: Record) -> Dataset:
     if service["kind"] == "tiles":
         offered = [plans.WEB]
+    elif service["kind"] == "arcgis":
+        code = service["crs"] or plans.WEB
+        return Dataset("", "", "raster", "", "placed", crs_code=code, facts={"systems": [code]})
     elif service["kind"] == "wmts":
         offered = [service["sets"][name]["crs"] for name in layer["sets"]]
     else:

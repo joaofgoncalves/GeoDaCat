@@ -1,0 +1,63 @@
+name = "United Kingdom"
+long = "BGS, Environment Agency, NatureScot"
+about = "Geology, floods, terrain and protected sites."
+area = "United Kingdom"
+terms = "Open Government Licence"
+terms_url = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:625 000"
+original = "BGS"
+wms = "https://ogc.bgs.ac.uk/cgi-bin/BGS_Bedrock_and_Superficial_Geology/wms"
+terms = "Open Government Licence, with credit to BGS"
+terms_url = "https://www.bgs.ac.uk/technologies/web-map-services-wms/"
+
+[[service]]
+theme = "geology"
+name = "Geological map 1:50 000"
+original = "BGS"
+wms = "https://map.bgs.ac.uk/arcgis/services/BGS_Detailed_Geology/MapServer/WMSServer"
+terms = "Open Government Licence, with credit to BGS"
+terms_url = "https://www.bgs.ac.uk/technologies/web-map-services-wms/"
+zoom_in = true
+
+[[service]]
+theme = "geology"
+name = "Data of the geological survey, as shapes"
+original = "BGS"
+about = "On trial."
+features = "https://ogcapi.bgs.ac.uk/"
+terms = "Open Government Licence, with credit to BGS"
+terms_url = "https://www.bgs.ac.uk/technologies/web-map-services-wms/"
+
+[[service]]
+theme = "hazards"
+name = "Flood zones of England"
+original = "Flood Map for Planning"
+area = "England"
+wms = "https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wms"
+wfs = "https://environment.data.gov.uk/spatialdata/flood-map-for-planning-flood-zones/wfs"
+
+[[service]]
+theme = "heights"
+name = "Terrain of England, 1 m"
+original = "LIDAR Composite DTM"
+area = "England"
+wms = "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wms"
+
+[[service]]
+theme = "nature"
+name = "Protected sites of England"
+original = "Sites of Special Scientific Interest"
+area = "England"
+wms = "https://environment.data.gov.uk/spatialdata/sites-of-special-scientific-interest-england/wms"
+
+[[service]]
+theme = "nature"
+name = "Protected areas of Scotland"
+original = "NatureScot"
+area = "Scotland"
+wms = "https://ogc.nature.scot/geoserver/protectedareas/wms"

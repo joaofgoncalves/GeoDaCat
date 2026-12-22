@@ -19,9 +19,10 @@ KINDS = {
     "features": "OGC API Features",
     "stac": "STAC",
     "tiles": "Map tiles",
+    "arcgis": "ArcGIS",  # MapServer or ImageServer
 }
 FORMATS = {name: kind for kind, name in KINDS.items()}
-PICTURES = ("wms", "wmts", "tiles")  # the others hand over shapes
+PICTURES = ("wms", "wmts", "tiles", "arcgis")  # the others hand over shapes
 SERVICE = re.compile(rf"({'|'.join(KINDS)}):(https?://.+)", re.IGNORECASE | re.DOTALL)
 # Parts of an address that open a door. They go to the Windows Credential Manager.
 KEYS = re.compile(

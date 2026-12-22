@@ -1,0 +1,76 @@
+name = "Germany"
+long = "BKG, DWD, BfN, BfG"
+about = "Maps, boundaries, land cover, weather and nature."
+area = "Germany"
+terms = "Free, with credit to BKG"
+terms_url = "https://basemap.de/open-data/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "basemap.de"
+about = "Official street map."
+wms = "https://sgx.geodatenzentrum.de/wms_basemapde"
+wmts = "https://sgx.geodatenzentrum.de/wmts_basemapde/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries 1:250 000"
+original = "VG250"
+wms = "https://sgx.geodatenzentrum.de/wms_vg250"
+wfs = "https://sgx.geodatenzentrum.de/wfs_vg250"
+
+[[service]]
+theme = "landcover"
+name = "Land cover 2018"
+original = "CLC5"
+wms = "https://sgx.geodatenzentrum.de/wms_clc5_2018"
+
+[[service]]
+theme = "imagery"
+name = "Sentinel-2 pictures"
+wms = "https://sgx.geodatenzentrum.de/wms_sentinel2_de"
+
+[[service]]
+theme = "heights"
+name = "Terrain, 200 m"
+original = "DGM200"
+wms = "https://sgx.geodatenzentrum.de/wms_dgm200"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "Schutzgebiete, BfN"
+wms = "https://geodienste.bfn.de/ogc/wms/schutzgebiet"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "water"
+name = "Protected waters"
+original = "BfG"
+wms = "https://geoportal.bafg.de/arcgis1/services/INSPIRE/AM/MapServer/WMSServer"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of North Rhine-Westphalia"
+original = "DOP NRW"
+area = "North Rhine-Westphalia"
+wms = "https://www.wms.nrw.de/geobasis/wms_nw_dop"
+terms = "See the terms of Geobasis NRW"
+terms_url = "https://www.bezreg-koeln.nrw.de/geobasis-nrw"
+use = "unstated"
+
+[[service]]
+theme = "weather"
+name = "Weather: radar, warnings and forecast"
+original = "Deutscher Wetterdienst (DWD)"
+about = "207 layers."
+wms = "https://maps.dwd.de/geoserver/ows"
+wfs = "https://maps.dwd.de/geoserver/dwd/wfs"
+terms = "CC BY 4.0"
+terms_url = "https://www.dwd.de/copyright"
+slow = true

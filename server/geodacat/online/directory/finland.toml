@@ -1,0 +1,50 @@
+name = "Finland"
+long = "Paituli, Luke, GTK, FMI, Statistics Finland"
+about = "Research data, forests, geology, weather and statistics."
+area = "Finland"
+terms = "Mostly CC BY 4.0"
+terms_url = "https://creativecommons.org/licenses/by/4.0/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Data for research and teaching"
+original = "Paituli"
+about = "640 layers."
+wms = "https://paituli.csc.fi/geoserver/paituli/wms"
+stac = "https://paituli.csc.fi/geoserver/ogc/stac/v1"
+
+[[service]]
+theme = "nature"
+name = "Forests"
+original = "MVMI, Luke"
+about = "362 layers."
+wms = "https://kartta.luke.fi/geoserver/MVMI/wms"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "SYKE"
+wms = "https://paikkatiedot.ymparisto.fi/geoserver/inspire_ps/wms"
+
+[[service]]
+theme = "geology"
+name = "Bedrock"
+original = "GTK"
+wms = "https://gtkdata.gtk.fi/arcgis/services/Rajapinnat/GTK_Kalliopera_WMS/MapServer/WMSServer"
+
+[[service]]
+theme = "weather"
+name = "Weather"
+original = "FMI"
+wms = "https://openwms.fmi.fi/geoserver/wms"
+wfs = "https://opendata.fmi.fi/wfs"
+
+[[service]]
+theme = "people"
+name = "Statistics"
+original = "Tilastokeskus"
+about = "420 layers."
+wms = "https://geo.stat.fi/geoserver/wms"
+wfs = "https://geo.stat.fi/geoserver/wfs"

@@ -1,0 +1,73 @@
+name = "Brazil"
+long = "IBGE, INPE, SGB, ICMBio"
+about = "Maps, deforestation, geology and nature."
+area = "Brazil"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Maps of the IBGE"
+original = "IBGE, CCAR"
+about = "More than a thousand layers."
+wms = "https://geoservicos.ibge.gov.br/geoserver/CCAR/wms"
+
+[[service]]
+theme = "nature"
+name = "Deforestation of the Amazon, yearly"
+original = "PRODES Amazônia Legal"
+wms = "https://terrabrasilis.dpi.inpe.br/geoserver/prodes-legal-amz/wms"
+terms = "CC BY-SA 4.0"
+terms_url = "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+use = "free"
+
+[[service]]
+theme = "nature"
+name = "Deforestation of the Cerrado, yearly"
+original = "PRODES Cerrado"
+wms = "https://terrabrasilis.dpi.inpe.br/geoserver/prodes-cerrado-nb/wms"
+terms = "CC BY-SA 4.0"
+terms_url = "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+use = "free"
+
+[[service]]
+theme = "nature"
+name = "Deforestation of the Amazon, alerts"
+original = "DETER"
+wms = "https://terrabrasilis.dpi.inpe.br/geoserver/deter-amz/wms"
+terms = "CC BY-SA 4.0"
+terms_url = "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+use = "free"
+
+[[service]]
+theme = "nature"
+name = "Deforestation, all maps"
+original = "TerraBrasilis"
+about = "102 layers."
+wms = "https://terrabrasilis.dpi.inpe.br/geoserver/ows"
+terms = "CC BY-SA 4.0"
+terms_url = "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+use = "free"
+slow = true
+
+[[service]]
+theme = "geology"
+name = "Geology"
+original = "Serviço Geológico do Brasil"
+wms = "https://geoservicos.sgb.gov.br/geoserver/wms"
+
+[[service]]
+theme = "nature"
+name = "Protected areas"
+original = "ICMBio"
+wms = "https://geoservicos.inde.gov.br/geoserver/ICMBio/wms"
+
+[[service]]
+theme = "scenes"
+name = "Data cube"
+original = "Brazil Data Cube"
+stac = "https://data.inpe.br/bdc/stac/v1/"
+terms = "CC BY-SA 4.0"
+terms_url = "https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/"
+use = "free"

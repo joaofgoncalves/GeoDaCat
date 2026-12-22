@@ -1,0 +1,38 @@
+name = "Copernicus"
+long = "The Earth observation programme of the European Union"
+about = "Land, sea, air, climate, emergencies and satellite scenes. Free for everybody."
+section = "Atmosphere and climate"
+area = "World"
+terms = "Free, with credit to Copernicus"
+terms_url = "https://cds.climate.copernicus.eu/licences/licence-to-use-copernicus-products"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "weather"
+name = "Air quality, dust, pollen, fires and weather, forecast"
+original = "Copernicus Atmosphere Monitoring Service (CAMS) and ECMWF"
+about = "About 150 maps, new every day."
+wms = "https://eccharts.ecmwf.int/wms/?token=public"
+start = true
+
+[[service]]
+theme = "weather"
+name = "Climate Data Store: list of collections"
+original = "CDS"
+about = "What there is, with period and area. Downloads need an account."
+stac = "https://cds.climate.copernicus.eu/api/catalogue/v1/"
+
+[[service]]
+theme = "weather"
+name = "Atmosphere Data Store: list of collections"
+original = "ADS"
+about = "What there is, with period and area. Downloads need an account."
+stac = "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/"
+
+[[service]]
+theme = "hazards"
+name = "Early Warning Data Store: list of collections"
+original = "EWDS"
+about = "Floods and fire. What there is, with period and area. Downloads need an account."
+stac = "https://ewds.climate.copernicus.eu/api/catalogue/v1/"

@@ -1,0 +1,40 @@
+name = "Africa and Antarctica"
+long = "Digital Earth Africa, British Antarctic Survey"
+about = "Satellite data and maps."
+area = "Africa"
+terms = "CC BY 4.0"
+terms_url = "https://www.digitalearthafrica.org/"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Satellite data: water, crops, vegetation"
+original = "Digital Earth Africa"
+wms = "https://ows.digitalearth.africa/wms"
+wmts = "https://ows.digitalearth.africa/wmts"
+
+[[service]]
+theme = "scenes"
+name = "Satellite scenes"
+original = "Digital Earth Africa"
+stac = "https://explorer.digitalearth.africa/stac"
+silent = true
+
+[[service]]
+theme = "maps"
+name = "Map of Antarctica"
+original = "British Antarctic Survey"
+area = "Antarctica"
+wms = "https://maps.bas.ac.uk/antarctic/wms"
+terms = "Not checked; see the service"
+use = "unstated"
+
+[[service]]
+theme = "maps"
+name = "Antarctic coast, rock and ice"
+original = "Antarctic Digital Database"
+area = "Antarctica"
+wms = "https://add.data.bas.ac.uk/ogc/64/wms"
+terms = "CC BY 4.0"
+terms_url = "https://www.scar.org/library-data/maps/add-digital-database/"

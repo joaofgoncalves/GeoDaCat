@@ -1,0 +1,275 @@
+name = "Turismo de Portugal"
+long = "National tourism authority"
+about = "Hotels, trails, beaches, golf, spas and figures about tourism."
+area = "Portugal"
+terms = "Not stated"
+terms_url = "https://dadosabertos.turismodeportugal.pt/"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "people"
+topic = "Places to stay"
+name = "Hotels, camp sites and other registered places"
+original = "Empreendimentos turísticos existentes"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_ETExistentes/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Places to stay"
+name = "Holiday homes and guest houses"
+original = "Alojamento local"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_AL/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Places to stay"
+name = "Resorts"
+original = "Conjuntos turísticos existentes"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_CTExistentes/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Places to stay"
+name = "Planned hotels with a favourable opinion"
+original = "Empreendimentos turísticos com parecer favorável"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_ET_PF/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Places to stay"
+name = "Planned resorts with a favourable opinion"
+original = "Conjuntos turísticos com parecer favorável"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_CT_PF/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Tourism in figures"
+name = "Beds, hotels and agencies by municipality and parish"
+original = "Indicadores da oferta"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/SIGTUR_Indicadores/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Tourism in figures"
+name = "Nights spent, seasons and density"
+original = "Indicadores da procura"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/SIGTUR_Indicadores_Procura/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Long routes, on foot"
+original = "Grandes rotas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_GrandesRotasWalking/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Greenways, on foot"
+original = "Ecopistas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_EcopistasWalking/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Other routes, on foot"
+original = "Outras rotas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_OutrasRotasWalking/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Long routes, by bicycle"
+original = "Grandes rotas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_GrandesRotasCycling/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Greenways, by bicycle"
+original = "Ecopistas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_EcopistasCycling/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Other routes, by bicycle"
+original = "Outras rotas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_OutrasRotasCycling/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "EuroVelo"
+original = "EuroVelo"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_Eurovelo/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Mountain bike centres"
+original = "Centros de BTT"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_CentrosBTT/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Ways of Saint James"
+original = "Caminhos de Santiago"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_CaminhosSantiago/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Trails and cycle routes"
+name = "Ways to Fátima"
+original = "Caminhos de Fátima"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_CaminhosFatima/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Blue Flag beaches"
+original = "Praias com Bandeira Azul"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_PraiasBA/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Blue Flag marinas"
+original = "Portos e marinas com Bandeira Azul"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_PortosMarinasBA/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Marinas, harbours and docks"
+original = "Marinas, portos e docas de recreio"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_MarinasPortosDocas/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Nautical stations"
+original = "Estações náuticas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_EstacoesNauticas/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Cruise terminals"
+original = "Terminais de cruzeiros"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_TerminaisCruzeiros/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Surf spots"
+original = "Spots de surf"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_SpotsSurf/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "World Surfing Reserve"
+original = "Reserva mundial de surf"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_ReservaSurf/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Golf courses"
+original = "Campos de golfe"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_Golfe/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Sea and sports"
+name = "Ski resorts"
+original = "Estâncias de esqui"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/SIGTUR_EstanciasEsqui/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "World heritage sites"
+original = "Património mundial da UNESCO"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_PatrimonioMundialUNESCO/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Village networks"
+original = "Rede de aldeias"
+about = "Historic, schist, mountain and wine villages."
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/SIGTUR_RedeAldeias/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Jewish heritage"
+original = "Herança judaica"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_HerancaJudaica/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Islamic heritage"
+original = "Legado islâmico"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_LegadoIslamico/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Marian shrines"
+original = "Altares marianos"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_AltaresMarianos/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Industrial heritage to visit"
+original = "Turismo industrial"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/SIGTUR_TurismoIndustrial/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Public buildings to be restored for tourism"
+original = "Programa REVIVE"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/Programa_REVIVE/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Culture and wellbeing"
+name = "Thermal spas"
+original = "Termas"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_Termas/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Businesses and schools"
+name = "Travel agencies"
+original = "Agências de viagens e turismo"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_AVT/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Businesses and schools"
+name = "Activity companies"
+original = "Agentes de animação turística"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_AAT/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Businesses and schools"
+name = "Schools for tourism"
+original = "Escolas do Turismo de Portugal"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_EscolasTdP/MapServer"
+
+[[service]]
+theme = "people"
+topic = "Businesses and schools"
+name = "Casinos"
+original = "Casinos"
+arcgis = "https://geo.turismodeportugal.pt/server/rest/services/TDP/OpenData_Casinos/MapServer"

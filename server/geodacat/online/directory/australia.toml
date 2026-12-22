@@ -1,0 +1,56 @@
+name = "Australia, New Zealand and the Pacific"
+long = "Geoscience Australia, GNS, Digital Earth"
+about = "Maps, heights, geology and satellite data."
+area = "Australia"
+terms = "CC BY 4.0"
+terms_url = "https://www.ga.gov.au/copyright"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "Geoscience Australia"
+wms = "https://services.ga.gov.au/gis/services/Topographic_Base_Map/MapServer/WMSServer"
+
+[[service]]
+theme = "heights"
+name = "Heights, 30 m"
+original = "SRTM"
+wms = "https://services.ga.gov.au/gis/services/DEM_SRTM_1Second_2024/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Geological map"
+original = "Surface Geology"
+wms = "https://services.ga.gov.au/gis/services/GA_Surface_Geology/MapServer/WMSServer"
+
+[[service]]
+theme = "imagery"
+name = "Satellite data: water, vegetation, fire"
+original = "Digital Earth Australia"
+wms = "https://ows.dea.ga.gov.au/wms"
+wmts = "https://ows.dea.ga.gov.au/wmts"
+terms_url = "https://knowledge.dea.ga.gov.au/"
+
+[[service]]
+theme = "scenes"
+name = "Satellite scenes"
+original = "Digital Earth Australia"
+stac = "https://explorer.dea.ga.gov.au/stac"
+
+[[service]]
+theme = "scenes"
+name = "Satellite scenes of the Pacific"
+original = "Digital Earth Pacific"
+area = "Pacific"
+stac = "https://stac.digitalearthpacific.org"
+
+[[service]]
+theme = "geology"
+name = "Geology of New Zealand"
+original = "GNS Science"
+area = "New Zealand"
+wms = "https://maps.gns.cri.nz/geology/wms"
+terms = "Not checked; see the service"
+use = "unstated"

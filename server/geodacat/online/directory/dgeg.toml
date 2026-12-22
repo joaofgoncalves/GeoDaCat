@@ -1,0 +1,147 @@
+name = "DGEG"
+long = "Direção-Geral de Energia e Geologia"
+about = "Power plants, fuel stations, mines, quarries and mineral waters."
+area = "Mainland Portugal"
+terms = "CC BY 4.0"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "energy"
+name = "Wind farms"
+original = "Centrais eólicas"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CE/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CE/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Solar power plants"
+original = "Centrais solares"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CS/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CS/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Hydropower plants"
+original = "Centrais hídricas"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CH/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CH/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Thermal power plants"
+original = "Centrais térmicas"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CT/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CT/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Plants for heat and power"
+original = "Centrais de cogeração"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CC/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CC/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Fuel stations"
+original = "Postos de abastecimento de combustível"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PACVR/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PACVR/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Mining concessions"
+original = "Concessões mineiras"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CMDP/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CMDP/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Mines on trial"
+original = "Período de exploração experimental"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PEE/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PEE/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Exploration for minerals"
+original = "Prospeção e pesquisa de depósitos minerais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPDP/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPDP/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Areas asked for mineral exploration"
+original = "Áreas com pedidos (APM)"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/APM/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/APM/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Quarries"
+original = "Exploração de massas minerais (pedreiras)"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/EMM/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/EMM/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Exploration for quarries"
+original = "Prospeção e pesquisa de massas minerais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPMM/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPMM/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Areas reserved for quarries"
+original = "Áreas de reserva e cativas"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/ARC/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/ARC/MapServer/WFSServer"
+
+[[service]]
+theme = "energy"
+name = "Safeguarded uranium areas"
+original = "Áreas de salvaguarda de exploração de urânio"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/SEU/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/SEU/MapServer/WFSServer"
+
+[[service]]
+theme = "environment"
+name = "Old mines under repair"
+original = "Recuperação ambiental das áreas mineiras degradadas"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/RADM/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/RADM/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Mineral water wells"
+original = "Captações de águas minerais naturais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CAMN/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CAMN/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Spring water wells"
+original = "Captações de água de nascente"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CAN/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/CAN/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Mineral water concessions"
+original = "Concessões de águas minerais naturais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/EAMN/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/EAMN/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Exploration for mineral water"
+original = "Prospeção e pesquisa de águas minerais naturais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPAMN/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPAMN/MapServer/WFSServer"
+
+[[service]]
+theme = "water"
+name = "Protection of mineral waters"
+original = "Perímetros de proteção de águas minerais naturais"
+wms = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPROTAMN/MapServer/WMSServer"
+wfs = "https://servergeo.dgeg.gov.pt/arcgis/services/Visualizadores/PPROTAMN/MapServer/WFSServer"

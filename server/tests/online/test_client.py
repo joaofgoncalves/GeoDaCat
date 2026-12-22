@@ -101,6 +101,21 @@ def test_addresses_lose_their_secrets_and_what_belongs_to_one_request() -> None:
     assert str(Address.parse("wfs:https://example.org/ows#a:b")) == "wfs:https://example.org/ows"
 
 
+def test_a_stored_description_leads_to_the_server_that_it_names(
+    web: Server, online: Online, reader: ReaderProcess
+) -> None:
+    other = web.url.replace("127.0.0.1", "localhost")
+    assert found(online, reader, f"{web.url}/stored")[0]["address"] == f"{other}/wms"
+    # A living service may name an address that works only for its owner.
+    web.asked.clear()
+    assert found(online, reader, f"{other}/wms")[0]["address"] == f"{other}/wms"
+    assert any("REQUEST=GetMap" in one for one in web.asked)
+    # A password stays with the server that it was given for.
+    url, _ = cleaned(f"{web.url}/stored")
+    kept = online.ask_service("wms", url, Access("ana", "pw"), reader.ask)
+    assert kept["address"] == url
+
+
 def test_a_wms_is_described(web: Server, online: Online, reader: ReaderProcess) -> None:
     service = found(online, reader, f"{web.url}/wms")[0]
     assert service["title"] == "Invented maps" and service["provider"] == "Office of Inventions"

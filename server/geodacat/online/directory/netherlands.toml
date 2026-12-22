@@ -1,0 +1,71 @@
+name = "Netherlands"
+long = "PDOK, KNMI"
+about = "Photos, maps, heights, buildings, soil and crops."
+area = "Netherlands"
+terms = "Mostly CC0 or CC BY, stated in each service"
+terms_url = "https://www.pdok.nl/copyright"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos"
+original = "Luchtfoto"
+wms = "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0"
+wmts = "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0"
+
+[[service]]
+theme = "maps"
+name = "Background map"
+original = "BRT-Achtergrondkaart"
+wmts = "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0"
+
+[[service]]
+theme = "heights"
+name = "Heights"
+original = "Actueel Hoogtebestand (AHN)"
+wms = "https://service.pdok.nl/rws/ahn/wms/v1_0"
+
+[[service]]
+theme = "maps"
+name = "Buildings and addresses"
+original = "BAG"
+wfs = "https://service.pdok.nl/lv/bag/wfs/v2_0"
+zoom_in = true
+
+[[service]]
+theme = "geology"
+name = "Soil map"
+original = "Bodemkaart"
+wms = "https://service.pdok.nl/bzk/bro-bodemkaart/wms/v1_0"
+
+[[service]]
+theme = "landcover"
+name = "Fields and their crops"
+original = "Gewaspercelen"
+wms = "https://service.pdok.nl/rvo/gewaspercelen/wms/v1_0"
+features = "https://api.pdok.nl/rvo/gewaspercelen/ogc/v1"
+
+[[service]]
+theme = "nature"
+name = "Natura 2000 sites"
+wms = "https://service.pdok.nl/rvo/natura2000/wms/v1_0"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries"
+original = "Bestuurlijke gebieden"
+features = "https://api.pdok.nl/kadaster/brk-bestuurlijke-gebieden/ogc/v1"
+
+[[service]]
+theme = "maps"
+name = "Detailed map"
+original = "BGT"
+features = "https://api.pdok.nl/lv/bgt/ogc/v1"
+zoom_in = true
+
+[[service]]
+theme = "weather"
+name = "Rain radar"
+original = "KNMI"
+wms = "https://geoservices.knmi.nl/wms?dataset=RADAR"

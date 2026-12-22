@@ -83,17 +83,27 @@ def from_web(record: Record, service: dict[str, Any]) -> tuple[str, str, str, st
         if kind == "wmts":
             parts["tileMatrixSet"] = service.get("matrix_set")
         return "raster", "wms", urlencode(parts, quote_via=quote), crs
+    if kind == "arcgis":
+        crs = record.crs or "EPSG:3857"
+        said = {
+            "crs": crs, "format": service.get("format") or "PNG32",
+            "layer": "" if service.get("single") else record.layer, "url": url,
+        }  # fmt: skip
+        return "raster", "arcgismapserver", quoted(said), crs
     if kind in ("wfs", "features"):
         said = {"pagingEnabled": "true", "restrictToRequestBBOX": "1",
                 "typename": record.layer, "url": url}  # fmt: skip
         if kind == "wfs":
             said["version"] = "auto"
-        source = " ".join(
-            "{}='{}'".format(key, str(value).replace("\\", "\\\\").replace("'", "\\'"))
-            for key, value in said.items()
-        )
-        return "vector", "WFS" if kind == "wfs" else "OAPIF", source, "EPSG:4326"
+        return "vector", "WFS" if kind == "wfs" else "OAPIF", quoted(said), "EPSG:4326"
     return None
+
+
+def quoted(said: dict[str, Any]) -> str:
+    return " ".join(
+        "{}='{}'".format(key, str(value).replace("\\", "\\\\").replace("'", "\\'"))
+        for key, value in said.items()
+    )
 
 
 def raster_source(one: Listed) -> str:

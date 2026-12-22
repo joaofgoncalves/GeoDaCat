@@ -1,0 +1,24 @@
+name = "BUPi"
+long = "Balcão Único do Prédio"
+about = "Land that owners have drawn on the map."
+area = "Mainland Portugal"
+terms = "Not stated"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "cadastre"
+name = "Parcels drawn by their owners, mainland"
+original = "RGG, Continente"
+wms = "https://geo.bupi.gov.pt/gisbupi/services/opendata/RGG_DadosGovPT/MapServer/WMSServer"
+wfs = "https://geo.bupi.gov.pt/gisbupi/services/opendata/RGG_DadosGovPT/MapServer/WFSServer"
+zoom_in = true
+
+[[service]]
+theme = "cadastre"
+name = "Parcels drawn by their owners, Madeira"
+original = "RGG, Madeira"
+area = "Madeira"
+wms = "https://geo.bupi.gov.pt/arcgis/services/opendata/RGG_DadosGovPT_Madeira/MapServer/WMSServer"
+wfs = "https://geo.bupi.gov.pt/arcgis/services/opendata/RGG_DadosGovPT_Madeira/MapServer/WFSServer"
+zoom_in = true

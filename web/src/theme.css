@@ -796,6 +796,22 @@ button.way:hover:not(:disabled) {
   }
 }
 
+.turning {
+  animation: turn 1.2s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning {
+    animation: none;
+  }
+}
+
 /* ---------- sources ---------- */
 
 .tree {
@@ -3079,6 +3095,22 @@ input[type="range"] {
   overflow-wrap: anywhere;
   white-space: normal;
   line-height: 1.35;
+}
+
+/* Names of services are sentences, and many begin with the same words. */
+.tree.services > li > .row > .row-name {
+  height: auto;
+  padding-block: 3px;
+}
+
+.tree.services > li > .row > .row-name .name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* ---------- network ---------- */
@@ -5722,50 +5754,365 @@ abbr.kind-label {
 
 /* The two steps of the dialog. */
 
-.examples {
-  padding-bottom: 16px;
+.dialog footer.staying {
+  align-items: center;
+  margin: 0 -20px;
+  padding: 10px 20px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
 
-.examples ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
+/* The address and the footer keep their place, the list between them takes the rest. */
+.dialog.tall:has(> .directory) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: min(760px, calc(100vh - 48px));
 }
 
-.examples li {
+.directory {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin-top: 14px;
+}
+
+.directory h3 {
+  margin: 0;
+}
+
+.directory .chooser-tools {
+  gap: 8px;
+}
+
+.directory .chooser-tools select {
+  flex: none;
+  width: auto;
+  max-width: 260px;
+}
+
+.view-choice {
+  display: flex;
+}
+
+.view-choice .toggle {
+  min-height: var(--control);
+}
+
+.view-choice .toggle:first-of-type {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.view-choice .toggle:last-of-type {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.view-choice .toggle[aria-pressed="true"] {
+  z-index: 1;
+}
+
+.directory-list {
+  flex: 1;
+  min-height: 180px;
+  padding: 2px 0 12px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+}
+
+.directory-list h4 {
+  margin: 12px 0 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-quiet);
+}
+
+.branch .branch {
+  padding-left: 18px;
+}
+
+.branch-head {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px 0 4px;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+  background: none;
+}
+
+.branch-head:hover {
+  background: var(--hover);
+}
+
+.branch-head strong {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch .branch .branch-head strong {
+  max-width: none;
+  font-weight: 500;
+}
+
+.branch-head .note {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-head svg,
+.shelf-name svg {
+  flex: none;
+  color: var(--text-quiet);
+}
+
+.branch-head[aria-expanded="true"] svg,
+.shelf-name[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.listed {
+  padding: 0 0 6px 22px;
+}
+
+.listed-one {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 6px;
+  border-radius: var(--radius);
+}
+
+.listed-one:hover {
+  background: var(--hover);
+}
+
+.listed-one > label {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 0 4px 6px;
+  cursor: pointer;
+}
+
+.listed-one.added > label {
+  cursor: default;
+}
+
+.listed-one small {
+  grid-column: 2;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-quiet);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.offer-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.offer-mark {
+  font-size: 11px;
+  color: var(--text-quiet);
+}
+
+.offer-mark.warn {
+  color: var(--warn);
+}
+
+.offer-marks .offer-mark {
+  margin-right: 4px;
+}
+
+.offer-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 3px;
+  margin: 2px 8px 8px 30px;
+  padding: 8px 10px;
+  font-size: 12px;
+  background: var(--canvas);
+  border-radius: var(--radius);
+}
+
+.offer-facts div {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.offer-facts dt {
+  color: var(--text-quiet);
+}
+
+.listed.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  padding: 4px 6px 10px 24px;
+}
+
+.listed.cards .listed-one {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: space-between;
+  align-items: end;
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+
+.listed.cards .listed-one:hover {
+  background: none;
+  border-color: var(--accent);
+}
+
+.listed.cards .listed-one:has(input:checked:enabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.listed.cards .listed-one > label {
+  grid-column: 1 / -1;
+  align-items: start;
+}
+
+/* Its facts need the width, and would leave its neighbours half empty. */
+.listed.cards .listed-one:has(.offer-facts) {
+  grid-column: 1 / -1;
+}
+
+.listed.cards .listed-one .name {
+  font-weight: 600;
+}
+
+.listed.cards .listed-one small {
+  font-size: 12px;
+  white-space: normal;
+}
+
+.listed.cards .offer-marks {
+  justify-content: flex-start;
+  padding: 0 0 4px 6px;
+}
+
+.listed.cards .offer-facts {
+  margin: 4px;
+}
+
+/* The second step: what the chosen services have. */
+
+.review {
+  outline: none;
+}
+
+.review > section {
+  margin-top: 14px;
+}
+
+.review .field {
+  grid-template-columns: auto minmax(0, 260px);
+  align-items: center;
+  justify-content: start;
+}
+
+.review ul {
+  margin-top: 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
 
-.examples li:hover {
-  border-color: var(--accent);
+.review li {
+  display: grid;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
 }
 
-.examples li button {
-  display: block;
-  padding: 8px 10px 4px;
-  font-weight: 400;
+.review li + li {
+  border-top: 1px solid var(--line);
+}
+
+.review-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: var(--control);
+}
+
+.review-line strong {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.review-line select {
+  flex: none;
+  width: auto;
+}
+
+.review-state {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  font-size: 12px;
+}
+
+.review-state > span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.review footer {
+  position: sticky;
+  bottom: -20px;
+  align-items: center;
+  margin: 16px -20px -20px;
+  padding: 10px 20px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.shelf-name {
+  flex: 1;
+  gap: 3px;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  font: inherit;
   color: inherit;
-  text-align: left;
-  white-space: normal;
   background: none;
 }
 
-.examples li button span {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--text-quiet);
+.shelf-name:hover {
+  color: var(--text);
+  background: none;
 }
 
-.examples li a {
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 0 10px 8px;
-  font-size: 11px;
+.shelf-name .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf-name .count {
+  margin-left: 4px;
+  font-weight: 400;
 }
 
 .kind-choice {

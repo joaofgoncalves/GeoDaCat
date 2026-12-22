@@ -1,0 +1,136 @@
+name = "Copernicus"
+long = "The Earth observation programme of the European Union"
+about = "Land, sea, air, climate, emergencies and satellite scenes. Free for everybody."
+section = "Emergency"
+area = "World"
+terms = "Free, with credit to Copernicus"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "hazards"
+name = "Wildfires in Europe: danger and burnt areas"
+original = "European Forest Fire Information System (EFFIS)"
+area = "Europe"
+wms = "https://maps.effis.emergency.copernicus.eu/effis"
+wfs = "https://maps.effis.emergency.copernicus.eu/effis"
+terms = "CC BY 4.0"
+terms_url = "https://forest-fire.emergency.copernicus.eu/about-effis/data-license"
+start = true
+
+[[service]]
+theme = "hazards"
+name = "Wildfires worldwide: danger and burnt areas"
+original = "Global Wildfire Information System (GWIS)"
+wms = "https://maps.effis.emergency.copernicus.eu/gwis"
+wfs = "https://maps.effis.emergency.copernicus.eu/gwis"
+terms = "CC BY 4.0"
+terms_url = "https://gwis.jrc.ec.europa.eu/about-gwis/data-license"
+
+[[service]]
+theme = "hazards"
+name = "Flood forecasts for Europe"
+original = "European Flood Awareness System (EFAS)"
+about = "Some layers do not answer without an account."
+area = "Europe"
+wms = "https://european-flood.emergency.copernicus.eu/api/wms/"
+terms = "See the terms of the service"
+terms_url = "https://european-flood.emergency.copernicus.eu/terms-and-conditions"
+use = "unstated"
+
+[[service]]
+theme = "hazards"
+name = "Flood forecasts worldwide"
+original = "Global Flood Awareness System (GloFAS)"
+wms = "https://ows.globalfloods.eu/glofas-ows/ows.py"
+terms = "See the terms of the service"
+terms_url = "https://global-flood.emergency.copernicus.eu/technical-information/glofas-web-services/"
+use = "unstated"
+
+[[service]]
+theme = "hazards"
+name = "Floods seen by radar"
+original = "Global Flood Monitoring (GFM)"
+about = "From Sentinel-1, a few hours after it has passed."
+wms = "https://geoserver.gfm.eodc.eu/geoserver/gfm/wms"
+terms_url = "https://global-flood.emergency.copernicus.eu/technical-information/glofas-gfm/"
+
+[[service]]
+theme = "hazards"
+name = "Drought in Europe and the world"
+original = "European and Global Drought Observatories"
+wms = "https://drought.emergency.copernicus.eu/api/wms"
+terms_url = "https://drought.emergency.copernicus.eu/data/wms-service"
+
+[[service]]
+theme = "water"
+name = "Water on the ground 1984 to 2024: how often"
+original = "Global Surface Water"
+about = "From Landsat, 30 m."
+tiles = "https://storage.googleapis.com/water-world/tiles2024/occurrence/{z}/{x}/{y}.png"
+credit = "EC JRC/Google"
+to_zoom = 13
+terms_url = "https://global-surface-water.appspot.com/download"
+
+[[service]]
+theme = "water"
+name = "Water on the ground 1984 to 2024: gain and loss"
+original = "Global Surface Water"
+about = "From Landsat, 30 m."
+tiles = "https://storage.googleapis.com/water-world/tiles2024/change/{z}/{x}/{y}.png"
+credit = "EC JRC/Google"
+to_zoom = 13
+terms_url = "https://global-surface-water.appspot.com/download"
+
+[[service]]
+theme = "water"
+name = "Water on the ground 1984 to 2024: months in a year"
+original = "Global Surface Water"
+about = "From Landsat, 30 m."
+tiles = "https://storage.googleapis.com/water-world/tiles2024/seasonality/{z}/{x}/{y}.png"
+credit = "EC JRC/Google"
+to_zoom = 13
+terms_url = "https://global-surface-water.appspot.com/download"
+
+[[service]]
+theme = "water"
+name = "Water on the ground 1984 to 2024: how reliably it returns"
+original = "Global Surface Water"
+about = "From Landsat, 30 m."
+tiles = "https://storage.googleapis.com/water-world/tiles2024/recurrence/{z}/{x}/{y}.png"
+credit = "EC JRC/Google"
+to_zoom = 13
+terms_url = "https://global-surface-water.appspot.com/download"
+
+[[service]]
+theme = "water"
+name = "Water on the ground 1984 to 2024: from one kind to another"
+original = "Global Surface Water"
+about = "From Landsat, 30 m."
+tiles = "https://storage.googleapis.com/water-world/tiles2024/transitions/{z}/{x}/{y}.png"
+credit = "EC JRC/Google"
+to_zoom = 13
+terms_url = "https://global-surface-water.appspot.com/download"
+
+[[service]]
+theme = "people"
+name = "Settlements and people of the world"
+original = "Global Human Settlement Layer (GHSL)"
+wms = "https://ies-ows.jrc.ec.europa.eu/ghsl"
+silent = true
+
+[[service]]
+theme = "nature"
+name = "Forest of the world 2020"
+original = "Global Forest Cover 2020"
+about = "10 m."
+wms = "https://ies-ows.jrc.ec.europa.eu/iforce/gfc2020/wms.py"
+silent = true
+
+[[service]]
+theme = "nature"
+name = "Tropical moist forest and its loss"
+original = "Tropical Moist Forest (TMF)"
+area = "Tropics"
+wms = "https://ies-ows.jrc.ec.europa.eu/iforce/tmf_v1/wms.py"
+silent = true

@@ -1,0 +1,248 @@
+name = "EEA"
+long = "European Environment Agency"
+about = "Nature, water, air and climate, as the countries of Europe report them."
+area = "Europe"
+terms = "Free, with credit to the EEA"
+terms_url = "https://www.eea.europa.eu/en/legal-notice"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "nature"
+name = "Natura 2000 sites"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/ProtectedSites/Natura2000Sites/MapServer/WMSServer"
+start = true
+
+[[service]]
+theme = "nature"
+name = "Natura 2000 sites, birds and habitats apart"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/ProtectedSites/Natura2000_Dyna_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Protected areas of the countries"
+original = "Nationally designated areas (NatDA), version 24"
+arcgis = "https://bio.discomap.eea.europa.eu/arcgis/rest/services/ProtectedSites/NatDAv24_Dyna_WM/MapServer"
+
+[[service]]
+theme = "nature"
+name = "Farmland of high nature value 2018"
+original = "High Nature Value farmland"
+arcgis = "https://bio.discomap.eea.europa.eu/arcgis/rest/services/HNV/WMS_HNV_2018_LAEA/MapServer"
+silent = true
+
+[[service]]
+theme = "hazards"
+name = "Flood risk zones 2024"
+original = "Floods Directive"
+about = "As the countries report them."
+arcgis = "https://water.discomap.eea.europa.eu/arcgis/rest/services/FloodsDirective/Floods2024_RiskZone_WM/MapServer"
+
+[[service]]
+theme = "hazards"
+name = "Flood hazard areas 2024"
+original = "Floods Directive"
+about = "As the countries report them."
+arcgis = "https://water.discomap.eea.europa.eu/arcgis/rest/services/FloodsDirective/Floods2024_HazardArea_WM/MapServer"
+
+[[service]]
+theme = "nature"
+name = "Emerald Network"
+about = "Protected sites outside the EU."
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/ProtectedSites/EmeraldSites/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Biogeographical regions"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/BioRegions/BiogeographicalRegions_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Ecosystems, land and sea"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/Ecosystem/EcosystemTypeMap_v3_1_FullMap/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Ecosystems, land only"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/Ecosystem/EcosystemTypeMap_v3_1_Terrestrial/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Habitats and species reported 2019 to 2024"
+original = "Habitats Directive, article 17"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/Article17/ART17_2019_2024_public/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Birds reported 2019 to 2024"
+original = "Birds Directive, article 12"
+wms = "https://bio.discomap.eea.europa.eu/arcgis/services/Article_12/ART12_birds_2019_2024_public/MapServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Forest biomass 2020"
+wms = "https://air.discomap.eea.europa.eu/arcgis/services/FISE/Biomass_2020/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Core and edge of forests 2018"
+wms = "https://air.discomap.eea.europa.eu/arcgis/services/Forest_spatial_pattern/MSPA_forest_2018/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "State of rivers and lakes 2022"
+original = "Water Framework Directive"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/WISE_WFD/WFD2022_SurfaceWaterBody_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "State of groundwater 2022"
+original = "Water Framework Directive"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/WISE_WFD/WFD2022_GroundWaterBody_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "River basin districts 2022"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/WISE_WFD/WFD2022_RiverBasinDistrict_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "River network"
+original = "ECRINS"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/Ecrins/ECRINS_EuropeanDrainageNetwork/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Water monitoring stations"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/WISE_SoE/EIONET_MonitoringSite_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Waste water treatment"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/UrbanWasteWater/UWWT_Dyna_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Zones at risk from nitrates"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/Nitrates/NitratesVulnerableZones_LAEA/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+name = "Quality of bathing water, all years"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/BathingWater/BathingWater_Dyna_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+name = "Quality of bathing water 2025"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/BathingWater/BathingWater_Dyna_WM_2025/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+name = "Marine protected areas 2021"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/Marine/MPA_networks_in_EEA_marine_assessment_areas_2021/MapServer/WMSServer"
+
+[[service]]
+theme = "sea"
+name = "Marine regions of the EU"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/Marine/MSFD_regions_and_subregions/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Areas that floods can reach"
+wms = "https://water.discomap.eea.europa.eu/arcgis/services/Flood/Potential_flood_prone_area/MapServer/WMSServer"
+
+[[service]]
+theme = "hazards"
+name = "Impact of drought 2000 to 2024"
+wms = "https://climate.discomap.eea.europa.eu/arcgis/services/Preparedness_2026/drought_impact_area10km_2000_2024/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+name = "Sealed soil 2024, comparable with earlier years"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Imperviousness/HarmonisedImperviousnessLayer2024v2026/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+name = "Land take"
+about = "Land that was built on."
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/LandTake/LandTakeraster/MapServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+name = "What land cover turned into 2000 to 2018"
+original = "Land cover flows"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/LCFs/LandCoverFlows_2000_2018_v2020/ImageServer/WMSServer"
+
+[[service]]
+theme = "landcover"
+name = "Land cut up by roads and towns 2018"
+original = "Landscape fragmentation"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Fragmentation/Fragmentation_2018_mesh_density/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Growth of plants, mean 2000 to 2019"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Phenology/Productivity_2000_2019_long_term_mean/ImageServer/WMSServer"
+
+[[service]]
+theme = "nature"
+name = "Environmental zones"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Land/Environmental_Zones_2018/ImageServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Soil moisture in the growing season 2000 to 2019"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Drought/Growing_Season_Mean_Soil_Moisture_2000_2019/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Trend of soil moisture"
+wms = "https://climate.discomap.eea.europa.eu/arcgis/services/Drought/SoilMoistureTrends/MapServer/WMSServer"
+
+[[service]]
+theme = "people"
+name = "Cities, towns and countryside"
+original = "Degree of urbanisation"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/Land/Refined_degree_of_urbanisation/MapServer/WMSServer"
+
+[[service]]
+theme = "boundaries"
+name = "Statistical regions 2024"
+original = "NUTS 2024"
+wms = "https://land.discomap.eea.europa.eu/arcgis/services/GISCO/GISCO_NUTS_01M_2024/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Air quality stations"
+wms = "https://air.discomap.eea.europa.eu/arcgis/services/Airbase/AirBase_Stations_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Fine dust (PM2.5)"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Airbase/PM2_5_interpolated_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Coarse dust (PM10)"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Airbase/PM10_interpolated_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Ozone"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/Airbase/O3_interpolated_WM/MapServer/WMSServer"
+
+[[service]]
+theme = "environment"
+name = "Noise of roads"
+wms = "https://image.discomap.eea.europa.eu/arcgis/services/noiseStoryMap/NoiseContours_road_lden/ImageServer/WMSServer"
+
+[[service]]
+theme = "weather"
+name = "Heat in cities, model"
+wms = "https://climate.discomap.eea.europa.eu/arcgis/services/UAMV/Urban_Heat_Island_modelling/MapServer/WMSServer"
+
+[[service]]
+theme = "weather"
+name = "Heat in cities, effect"
+original = "Urban heat island"
+wms = "https://climate.discomap.eea.europa.eu/arcgis/services/EUROGEO/Urban_Heat_Island_Effect/MapServer/WMSServer"

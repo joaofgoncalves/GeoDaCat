@@ -1,0 +1,134 @@
+name = "Satellite scenes"
+long = "NASA, USGS, Microsoft and others"
+about = "Search for scenes by place and date."
+area = "World"
+terms = "The terms stand with each collection"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "scenes"
+name = "Sentinel and Landsat at Amazon"
+original = "Earth Search"
+about = "With the Copernicus heights."
+stac = "https://earth-search.aws.element84.com/v1"
+terms_url = "https://element84.com/earth-search/"
+start = true
+
+[[service]]
+theme = "scenes"
+name = "Planetary Computer"
+original = "Microsoft"
+about = "144 collections. Files need a signed link."
+stac = "https://planetarycomputer.microsoft.com/api/stac/v1"
+terms_url = "https://planetarycomputer.microsoft.com/terms"
+
+[[service]]
+theme = "scenes"
+name = "Landsat"
+original = "USGS"
+stac = "https://landsatlook.usgs.gov/stac-server"
+
+[[service]]
+theme = "scenes"
+name = "NASA: land"
+original = "LP DAAC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/LPCLOUD"
+slow = true
+
+[[service]]
+theme = "scenes"
+name = "NASA: oceans"
+original = "PO.DAAC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/POCLOUD"
+
+[[service]]
+theme = "scenes"
+name = "NASA: snow and ice"
+original = "NSIDC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/NSIDC_CPRD"
+slow = true
+
+[[service]]
+theme = "scenes"
+name = "NASA: vegetation and carbon"
+original = "ORNL DAAC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/ORNL_CLOUD"
+slow = true
+
+[[service]]
+theme = "scenes"
+name = "NASA: atmosphere and rain"
+original = "GES DISC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/GES_DISC"
+slow = true
+
+[[service]]
+theme = "scenes"
+name = "NASA: MODIS and VIIRS"
+original = "LAADS"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/LAADS"
+
+[[service]]
+theme = "scenes"
+name = "NASA: colour of the ocean"
+original = "OB.DAAC"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/OB_CLOUD"
+
+[[service]]
+theme = "scenes"
+name = "NASA: radar"
+original = "ASF"
+about = "Downloads need an account."
+stac = "https://cmr.earthdata.nasa.gov/stac/ASF"
+
+[[service]]
+theme = "scenes"
+name = "NASA: climate stories"
+original = "VEDA"
+stac = "https://openveda.cloud/api/stac"
+
+[[service]]
+theme = "scenes"
+name = "Greenhouse gases"
+original = "US Greenhouse Gas Center"
+stac = "https://earth.gov/ghgcenter/api/stac"
+
+[[service]]
+theme = "scenes"
+name = "Radar of Alaska"
+original = "Alaska Satellite Facility"
+stac = "https://stac.asf.alaska.edu"
+
+[[service]]
+theme = "scenes"
+name = "Environmental data of the United Kingdom"
+original = "CEDA"
+stac = "https://api.stac.ceda.ac.uk"
+
+[[service]]
+theme = "scenes"
+name = "Pictures from drones and aircraft"
+original = "OpenAerialMap"
+stac = "https://api.imagery.hotosm.org/stac"
+terms_url = "https://openaerialmap.org/"
+
+[[service]]
+theme = "scenes"
+name = "Biomass of NASA and ESA"
+original = "MAAP"
+about = "A service under development."
+stac = "https://stac.maap-project.org"
+
+[[service]]
+theme = "scenes"
+name = "Moon and planets"
+original = "USGS Astrogeology"
+stac = "https://stac.astrogeology.usgs.gov/api"

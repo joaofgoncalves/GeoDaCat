@@ -1,0 +1,38 @@
+name = "Sweden"
+long = "SGU, Naturvårdsverket, SCB, Lantmäteriet"
+about = "Geology, nature, statistics and photos."
+area = "Sweden"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "geology"
+name = "Bedrock"
+original = "Berggrund, SGU"
+wms = "https://resource.sgu.se/service/wms/130/berggrund-50-250-tusen"
+
+[[service]]
+theme = "nature"
+name = "Protected nature"
+original = "Naturvårdsverket"
+wms = "https://geodata.naturvardsverket.se/naturvardsregistret/wms/v2"
+
+[[service]]
+theme = "people"
+name = "Statistics"
+original = "SCB"
+wms = "https://geodata.scb.se/geoserver/stat/wms"
+slow = true
+
+[[service]]
+theme = "scenes"
+name = "Index of aerial photos"
+original = "Lantmäteriet"
+stac = "https://api.lantmateriet.se/stac-bild/v1/"
+
+[[service]]
+theme = "scenes"
+name = "Index of height data"
+original = "Lantmäteriet"
+stac = "https://api.lantmateriet.se/stac-hojd/v1/"

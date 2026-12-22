@@ -27,8 +27,9 @@ from weakref import WeakKeyDictionary
 from geodacat import secrets
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.protection import make_temporary_folder, remove_old_folders
+from geodacat.errors import Refused
 from geodacat.online import plans
-from geodacat.online.address import KINDS, Access, Address, layer_in, with_query
+from geodacat.online.address import KINDS, Access, Address, cleaned, layer_in, with_query
 from geodacat.online.fetch import PICTURE, Answer, Client, Unanswered
 from geodacat.online.plans import Bounds, Look, NotPossible, Record
 
@@ -39,6 +40,7 @@ HOLDS = 86_400 * 30  # seconds, for the description of a service that a scan has
 PAGE = 1000  # shapes asked for at once
 PAGES = 100  # of collections, for services that list a few at a time
 AT_ONCE = 4
+RECENT = 600  # seconds in which nobody asks a service again that has just described itself
 IMAGES = {
     b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"GIF8": "image/gif",
     b"RIFF": "image/webp",
@@ -89,6 +91,7 @@ class Online:
         self.folder: Path | None = None
         self.services: dict[str, tuple[float, Record]] = {}
         self.known: dict[str, tuple[float, Local]] = {}
+        self.recent: dict[str, tuple[float, Record]] = {}
         self.making = [threading.Lock() for _ in range(32)]
 
     # ---------- files ----------
@@ -131,16 +134,25 @@ class Online:
 
     # ---------- what a service says about itself ----------
 
-    def find(self, text: str, url: str, access: Access, ask: Ask) -> list[Record]:
+    def find(
+        self, text: str, url: str, access: Access, ask: Ask, kind: str = ""
+    ) -> list[Record]:  # fmt: skip
         """What answers at an address that somebody pasted. Tried side by side, because an
-        address does not say what it leads to. The first is the most likely one."""
-        kinds = guesses(text)
+        address does not say what it leads to. The first is the most likely one. When the kind
+        is known, a slow service gets the time it needs."""
+        kinds = [kind] if kind else guesses(text)
         if kinds == ["tiles"]:
             return [tiles_at(url)]
+        if kinds == ["arcgis"] and not kind:
+            # Its WMS is better: other programs know it, and it says more about its layers.
+            with suppress(Unanswered):
+                other = arcgis_wms(url)
+                service = self.ask_service("wms", other, access, ask, patient=False)
+                return [service | {"address": other, "found_elsewhere": True}]
 
         def attempt(kind: str) -> Record | Unanswered:
             try:
-                return self.ask_service(kind, url, access, ask)
+                return self.ask_service(kind, url, access, ask, patient=len(kinds) == 1)
             except Unanswered as error:
                 return error
 
@@ -150,19 +162,36 @@ class Online:
         for answer in answers:
             if isinstance(answer, dict):
                 found.setdefault(answer["kind"], answer)
-        if not found and (other := arcgis_wms(url)) and other != url:
-            with suppress(Unanswered):
-                service = self.ask_service("wms", other, access, ask)
-                return [service | {"address": other, "found_elsewhere": True}]
         if not found:
             errors = [answer for answer in answers if isinstance(answer, Unanswered)]
             # A name that is asked for, or a wrong password, says more than "not found".
             raise max(errors, key=lambda e: (e.status in (401, 403), not e.status, e.status == 0))
         return list(found.values())
 
-    def ask_service(self, kind: str, url: str, access: Access, ask: Ask) -> Record:
+    def recall(self, root: str, access: Access, service: Record) -> None:
+        """Somebody looks at a service, and may add it. A slow one is asked only once for the
+        look, for adding it and for the first scan."""
+        now = time.monotonic()
+        with self.lock:
+            self.recent = {k: v for k, v in self.recent.items() if v[0] > now}
+            self.recent[digest(root.lower(), asdict(access))] = now + RECENT, service
+
+    def just_said(self, root: str, access: Access, *, last: bool = False) -> Record | None:
+        """`last`: the next time, the service is asked again."""
+        key = digest(root.lower(), asdict(access))
+        with self.lock:
+            until, service = self.recent.get(key, (0.0, None))
+            if last:
+                self.recent.pop(key, None)
+        return service if until > time.monotonic() else None
+
+    def ask_service(
+        self, kind: str, url: str, access: Access, ask: Ask, patient: bool = True
+    ) -> Record:
         """`address` in the answer is where to send questions."""
-        answer = self.client.get(described_at(kind, url), access, fresh=True)
+        if kind == "arcgis":
+            url = arcgis_map(url)
+        answer = self.client.get(described_at(kind, url), access, fresh=True, patient=patient)
         service = self.read_service(answer, ask)
         if collections := service.pop("collections", None):
             first = self.collections(urljoin(answer.url, collections), access, ask)
@@ -172,14 +201,18 @@ class Online:
         elif service.get("next") and service["kind"] in ("features", "stac"):
             service["layers"] = self.collections(answer.url, access, ask)["layers"]
         service.pop("next", None)
+        if service["kind"] == "arcgis":
+            self.more_about_layers(service, url, access, ask)
         address = url
         if service["kind"] in ("wms", "wmts") and (named := service.get("url")):
             # Many services give an address that only works inside their own network. It is used
-            # only where the user's address is a file, or where both are on one host.
+            # only where the user's address is a file, or where both are on one host. A password
+            # never goes to another host.
             same = urlsplit(named).hostname == urlsplit(url).hostname
             is_file = re.search(r"\.xml$", urlsplit(url).path, re.I) is not None
-            if same or is_file:
-                address = secure(named, url)
+            if same or is_file or (not access and self.is_stored(url, service["kind"])):
+                with suppress(Refused):
+                    address = secure(cleaned(named)[0], url)
         if service["kind"] == "tiles":  # a TileJSON file, which names the tiles
             address = secure(urljoin(answer.url, service["layers"][0]["template"]), url)
             service["layers"][0]["template"] = address
@@ -192,14 +225,39 @@ class Online:
             service["title"] = urlsplit(url).hostname or url
         return service
 
+    def is_stored(self, url: str, kind: str) -> bool:
+        """Whether only the description lies at this address, which comes whatever one asks."""
+        question = with_query(url, [("SERVICE", kind.upper()), ("REQUEST", "GetMap")])
+        with suppress(Unanswered):
+            return b"_Capabilities" in self.client.get(question, Access()).data[:2000]
+        return False
+
+    def more_about_layers(self, service: Record, url: str, access: Access, ask: Ask) -> None:
+        """Where each layer lies. The description of an ArcGIS map knows only their names."""
+        if not service["title"] or UNNAMED.search(service["title"]):
+            service["title"] = url.split("/")[-2].replace("_", " ")
+        for layer in service["layers"]:
+            layer["title"] = layer["title"] or service["title"]
+        if service["images"] or service["matrices"]:
+            return
+        with suppress(Unanswered):
+            answer = self.client.get(f"{url}/layers?f=json", access, patient=True)
+            found = {one["name"]: one for one in self.read_service(answer, ask)["layers"]}
+            for layer in service["layers"]:
+                if more := found.get(layer["name"]):
+                    layer["bbox"] = more["bbox"] or layer["bbox"]
+                    layer["abstract"] = more["abstract"]
+                    if more["credit"]["text"]:
+                        layer["credit"] = more["credit"]
+
     def collections(self, url: str, access: Access, ask: Ask) -> Record:
         kind, layers = "features", []
         if "limit=" not in url and "?" not in url:  # or some hand over ten at a time
             with suppress(Unanswered):
-                self.client.get(many := f"{url}?limit=1000", access)
+                self.client.get(many := f"{url}?limit=1000", access, patient=True)
                 url = many
         for _ in range(PAGES):
-            answer = self.client.get(url, access)
+            answer = self.client.get(url, access, patient=True)
             page = self.read_service(answer, ask)
             layers += page["layers"]
             kind = "stac" if page["kind"] == "stac" else kind
@@ -248,7 +306,10 @@ class Online:
             self.reach(found, access_to(root))
             self.remember(root, found)
             return found
-        found = self.ask_service(address.kind, address.url, access_to(root), ask)
+        access = access_to(root)
+        found = self.just_said(root, access, last=True) or self.ask_service(
+            address.kind, address.url, access, ask
+        )
         if found["kind"] != address.kind and {found["kind"], address.kind} != {"features", "stac"}:
             raise Unanswered(f"This is no {KINDS[address.kind]} any more.")
         self.remember(root, found)
@@ -454,6 +515,8 @@ class Online:
 
     def legend(self, path: str, look: Look, ask: Ask) -> tuple[bytes, str] | None:
         service, layer = self.layer(path, ask)
+        if service["kind"] == "arcgis":
+            return self.arcgis_legend(service, layer, access_to(str(Address.parse(path))), ask)
         styles = {style["name"]: style for style in layer["styles"]}
         style = styles.get(look.style) or next(iter(styles.values()), None)
         url = style["legend"] if style else ""
@@ -476,10 +539,27 @@ class Online:
         kind = media_type(data)
         return (data, kind) if kind else None
 
+    def arcgis_legend(
+        self, service: Record, layer: Record, access: Access, ask: Ask
+    ) -> tuple[bytes, str] | None:
+        """The server hands over signs and words, so a reader puts the picture together."""
+        if service["matrices"]:
+            return None
+        url = f"{service['address']}/legend?f=json"
+        file = self.place(f"{uuid4().hex}.legend")
+        file.write_bytes(self.client.get(url, access, limit=PICTURE).data)
+        layers = None if service["images"] else [layer["name"], *layer["below"]]
+        try:
+            found = ask({"do": "web-legend", "path": str(file), "layers": layers})
+        finally:
+            file.unlink(missing_ok=True)
+        image = found.get("image")
+        return (base64.b64decode(image), "image/png") if image else None
+
     def about_place(
         self, path: str, longitude: float, latitude: float, zoom: int, look: Look, ask: Ask
     ) -> list[list[str]] | None:
-        """What a WMS says about a place. None when it cannot be asked."""
+        """What the service says about a place. None when it cannot be asked."""
         service, layer = self.layer(path, ask)
         x, y = plans.between("EPSG:4326", plans.WEB).transform(longitude, latitude)
         half = plans.EDGE / 2**zoom / 256 * 101  # a small map with the place in the middle
@@ -521,8 +601,11 @@ def digest(*parts: Any) -> str:
 
 
 def complaint(data: bytes) -> str:
-    """Services explain themselves in XML, with the status of an answer that worked."""
+    """Services explain themselves in XML or JSON, with the status of an answer that worked."""
     text = data[:20_000].decode("utf-8", "replace")
+    if text.lstrip().startswith("{"):
+        found = re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+        text = found[1] if found else ""
     said = " ".join(re.sub(r"<[^>]*>", " ", text).split())[:300]
     return f"The service answers: {said}" if said else "The service hands over no picture."
 
@@ -545,20 +628,39 @@ def guesses(text: str) -> list[str]:
     path = urlsplit(low).path
     if path.endswith((".xml", ".json")):
         return ["file"]
+    if "/rest/services" in path and "/wmts" not in path:
+        return ["arcgis"]
     order = ["wms", "wmts", "wfs", "features"]
     return sorted(order, key=lambda kind: kind not in path)
 
 
 def described_at(kind: str, url: str) -> str:
+    if kind == "arcgis":
+        return f"{url}?f=json"
     if kind in ("file", "features", "stac", "tiles") or urlsplit(url).path.lower().endswith(".xml"):
         return url
     return with_query(url, [("SERVICE", kind.upper()), ("REQUEST", "GetCapabilities")])
 
 
-def arcgis_wms(url: str) -> str | None:
+# What ArcGIS calls a map that nobody has named: "Map1", "Layers", or the file on somebody's disk.
+UNNAMED = re.compile(r"^(map|layers|mapa|camadas|capas)\s*\d*$|\\|\.(aprx|mxd)$", re.IGNORECASE)
+ARCGIS = re.compile(r"(.*?)/rest/services/(.+?)/(Map|Image|Feature)Server\b", re.IGNORECASE)
+
+
+def arcgis_map(url: str) -> str:
+    """The map that holds a layer or answer whose address somebody pasted. Shapes of a
+    FeatureServer are mostly drawn by a map of the same name."""
+    if not (found := ARCGIS.match(url)):
+        return url.partition("?")[0].rstrip("/")
+    kind = "Image" if found[3].lower() == "image" else "Map"
+    return f"{found[1]}/rest/services/{found[2]}/{kind}Server"
+
+
+def arcgis_wms(url: str) -> str:
     """ArcGIS servers keep their WMS at another address than the one people know."""
-    found = re.match(r"(.*?)/rest/services/(.+?)/(MapServer|ImageServer)\b", url, re.I)
-    return f"{found[1]}/services/{found[2]}/{found[3]}/WMSServer" if found else None
+    if not (found := ARCGIS.match(url)) or found[3].lower() == "feature":
+        raise Unanswered("There is no WMS beside this address.")
+    return f"{found[1]}/services/{found[2]}/{found[3]}Server/WMSServer"
 
 
 def tiles_at(template: str) -> Record:

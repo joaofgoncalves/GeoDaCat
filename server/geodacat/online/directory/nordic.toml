@@ -1,0 +1,48 @@
+name = "Denmark, Iceland and Estonia"
+long = "Miljøportal, Natt, Maa-amet"
+about = "Nature, maps and photos."
+area = "Denmark"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "environment"
+name = "Environment of Denmark"
+original = "Danmarks Miljøportal"
+wms = "https://arealeditering-dist-geo.miljoeportal.dk/geoserver/wms"
+
+[[service]]
+theme = "nature"
+name = "Nature of Iceland"
+original = "Náttúrufræðistofnun"
+about = "582 layers."
+area = "Iceland"
+wms = "https://gis.natt.is/geoserver/wms"
+wfs = "https://gis.natt.is/geoserver/wfs"
+terms = "CC BY 4.0"
+terms_url = "https://www.natt.is/en/resources/open-data"
+use = "free"
+
+[[service]]
+theme = "maps"
+name = "Maps of Estonia"
+original = "Maa-amet"
+area = "Estonia"
+wms = "https://kaart.maaamet.ee/wms/alus"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Estonia"
+original = "Maa-amet"
+area = "Estonia"
+wms = "https://kaart.maaamet.ee/wms/fotokaart"
+
+[[service]]
+theme = "environment"
+name = "Environment of Estonia"
+original = "Keskkonnaagentuur"
+about = "About a thousand layers."
+area = "Estonia"
+wms = "https://gsavalik.envir.ee/geoserver/wms"
+wfs = "https://gsavalik.envir.ee/geoserver/wfs"

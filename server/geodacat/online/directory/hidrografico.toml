@@ -1,0 +1,254 @@
+name = "Instituto Hidrográfico"
+long = "Marinha Portuguesa"
+about = "The sea: depths, coastline, charts, buoys, currents and warnings."
+area = "Sea of Portugal"
+terms = "Creative Commons, mostly CC BY"
+terms_url = "https://faq.hidrografico.pt/books/hidrografico/page/termos-de-utilizacao-da-hidrografico"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "sea"
+name = "Depth of the coastal sea, 25 m"
+original = "Batimetria (25 m)"
+about = "Mainland coast in 42 layers."
+wms = "https://webgeo1.hidrografico.pt/geoserver/mbat25m/wms"
+
+[[service]]
+theme = "sea"
+name = "Depth of the whole economic zone"
+original = "Modelo batimétrico da ZEE"
+about = "Mainland, Azores and Madeira."
+wms = "https://webgeo1.hidrografico.pt/geoserver/mbat/wms"
+
+[[service]]
+theme = "sea"
+name = "Depth of the oceanic test zone, 50 m"
+original = "Batimetria (50 m), ZLT oceânica"
+wms = "https://webgeo1.hidrografico.pt/geoserver/mbat_50m/wms"
+
+[[service]]
+theme = "sea"
+name = "Depth lines: 8, 16 and 30 m"
+original = "Linhas isobatimétricas"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_8_16_30/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_8_16_30/ows"
+
+[[service]]
+theme = "sea"
+name = "Depth lines: 400 and 800 m"
+original = "Linhas isobatimétricas"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_400_800/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_400_800/ows"
+
+[[service]]
+theme = "sea"
+name = "Depth lines near the coast"
+original = "Linhas isobatimétricas costeiras"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_coast/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/depcnt_coast/ows"
+
+[[service]]
+theme = "sea"
+name = "Coastline 1:150 000"
+original = "Linha de costa"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/coalne_150k/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/coalne_150k/ows"
+
+[[service]]
+theme = "sea"
+name = "Inner border of the coastal sea"
+original = "Fronteira interna da zona marítima"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/coalne_150k_inner_border/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/coalne_150k_inner_border/ows"
+
+[[service]]
+theme = "sea"
+name = "Closing lines of the Minho and Guadiana"
+original = "Linhas de fecho"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/river_mouth/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/river_mouth/ows"
+
+[[service]]
+theme = "geology"
+name = "Sediments of the continental shelf"
+original = "Cobertura dos sedimentos superficiais"
+wms = "https://webgeo4.hidrografico.pt/geoserver/geology/sed_fish_chart/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/geology/sed_fish_chart/ows"
+
+[[service]]
+theme = "sea"
+name = "Names of the sea floor: points"
+original = "Toponímia do relevo submarino"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_point/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_point/ows"
+
+[[service]]
+theme = "sea"
+name = "Names of the sea floor: lines"
+original = "Toponímia do relevo submarino"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_line/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_line/ows"
+
+[[service]]
+theme = "sea"
+name = "Names of the sea floor: areas"
+original = "Toponímia do relevo submarino"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_polygon/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/gazetteer_polygon/ows"
+
+[[service]]
+theme = "heights"
+name = "Levelling marks"
+original = "Rede de marcas de nivelamento"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/benchmark/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/benchmark/ows"
+
+[[service]]
+theme = "heights"
+name = "Surveyed points"
+original = "Rede de pontos coordenados"
+wms = "https://webgeo4.hidrografico.pt/geoserver/hydrography/landmark/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/hydrography/landmark/ows"
+
+[[service]]
+theme = "sea"
+name = "Lights and buoys"
+original = "Ajudas à navegação"
+wms = "https://webgeo4.hidrografico.pt/geoserver/navigation/aton/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/navigation/aton/ows"
+
+[[service]]
+theme = "sea"
+name = "Navigation warnings: coast"
+original = "Avisos à navegação costeiros"
+wms = "https://webgeo4.hidrografico.pt/geoserver/navigation/nav_warning_coastal/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/navigation/nav_warning_coastal/ows"
+
+[[service]]
+theme = "sea"
+name = "Navigation warnings: ports"
+original = "Avisos à navegação locais"
+wms = "https://webgeo4.hidrografico.pt/geoserver/navigation/nav_warning_local/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/navigation/nav_warning_local/ows"
+
+[[service]]
+theme = "sea"
+name = "Notices to mariners"
+original = "Avisos aos navegantes, temporários"
+wms = "https://webgeo4.hidrografico.pt/geoserver/navigation/notice_mariners/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/navigation/notice_mariners/ows"
+
+[[service]]
+theme = "sea"
+name = "Wave buoys"
+original = "Rede de boias Datawell Waverider"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/buoys_datawell/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/buoys_datawell/ows"
+
+[[service]]
+theme = "sea"
+name = "Ocean buoys"
+original = "Rede de boias Fugro Oceanor Wavescan"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/buoys_fugro/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/buoys_fugro/ows"
+
+[[service]]
+theme = "sea"
+name = "Coastal radars"
+original = "Rede de radares costeiros de alta frequência"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_stations/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_stations/ows"
+
+[[service]]
+theme = "sea"
+name = "Surface currents seen by radar: Lisbon"
+original = "Rede HFR-Lisboa"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_lisboa/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_lisboa/ows"
+
+[[service]]
+theme = "sea"
+name = "Surface currents seen by radar: Algarve"
+original = "Rede HFR-South"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_south/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_south/ows"
+
+[[service]]
+theme = "sea"
+name = "Surface currents seen by radar: Galicia"
+original = "Rede HFR-Galicia"
+wms = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_galicia/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/oceanography/hfr_galicia/ows"
+
+[[service]]
+theme = "environment"
+name = "Loud noise under water"
+original = "Ruído submarino impulsivo"
+wms = "https://webgeo4.hidrografico.pt/geoserver/seamind/impulsive_noise/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/seamind/impulsive_noise/ows"
+
+[[service]]
+theme = "maps"
+name = "Index of electronic charts"
+original = "Catálogo de cartas eletrónicas"
+wms = "https://webgeo4.hidrografico.pt/geoserver/cartography/catalog_enc/wms"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/cartography/catalog_enc/wfs"
+
+[[service]]
+theme = "maps"
+name = "Index of paper charts"
+original = "Catálogo de cartas em papel"
+wms = "https://webgeo4.hidrografico.pt/geoserver/cartography/catalog_pc/wms"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/cartography/catalog_pc/wfs"
+
+[[service]]
+theme = "sea"
+name = "Shipwrecks"
+original = "Navios naufragados"
+wms = "https://webgeo4.hidrografico.pt/geoserver/cartography/wreck/wms"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/cartography/wreck_point/ows"
+
+[[service]]
+theme = "nature"
+name = "Meetings with orcas"
+original = "Eventos com orcas"
+about = "Reported by crews."
+wms = "https://webgeo4.hidrografico.pt/geoserver/biology/orca_anavnet/wms"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/biology/orca_anavnet_point/ows"
+
+[[service]]
+theme = "sea"
+name = "Search and rescue regions"
+original = "Regiões de busca e salvamento"
+wms = "https://webgeo2.hidrografico.pt/geoserver/administrative/srr/ows"
+wfs = "https://webgeo2.hidrografico.pt/geoserver/administrative/srr/ows"
+
+[[service]]
+theme = "sea"
+name = "Traffic lanes at sea"
+original = "Esquemas de separação de tráfego"
+wms = "https://webgeo2.hidrografico.pt/geoserver/ctraf/wms"
+wfs = "https://webgeo2.hidrografico.pt/geoserver/ctraf/wfs"
+
+[[service]]
+theme = "sea"
+name = "Test zone at sea: Infante D. Henrique"
+original = "Zona Livre Tecnológica"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/zlt_henrique_polygon/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/zlt_henrique_polygon/ows"
+
+[[service]]
+theme = "sea"
+name = "Test zone at sea: Viana do Castelo"
+original = "Zona Livre Tecnológica"
+wms = "https://webgeo4.hidrografico.pt/geoserver/administrative/zlt_vcastelo_polygon/ows"
+wfs = "https://webgeo4.hidrografico.pt/geoserver/administrative/zlt_vcastelo_polygon/ows"
+
+[[service]]
+theme = "sea"
+name = "All data of the institute, as shapes"
+original = "OGC API do Hidrográfico"
+about = "48 layers."
+features = "https://ogcapi.hidrografico.pt"
+slow = true

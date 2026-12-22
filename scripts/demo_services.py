@@ -215,6 +215,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(as_json([(7, -8.0, 40.0)]), "application/json")
             else:
                 self.reply(b"", "text/plain", 400)
+        elif name[0] == "stored":  # a description on a server of its own, whatever one asks
+            other = own.replace("127.0.0.1", "localhost")
+            self.reply(wms(f"{other}/wms", "EPSG:3857").encode(), "text/xml")
         elif name[-1] == "legend.png":
             self.reply(picture("CRS:84", (WEST, SOUTH, EAST, NORTH), 20, 40), "image/png")
         elif name[0] == "wmts":
@@ -228,10 +231,60 @@ class Handler(BaseHTTPRequestHandler):
             self.shapes(name[0], what, query)
         elif name[0] in ("api", "stac"):
             self.api(name, query)
+        elif name[0] == "arcgis":
+            self.arcgis(name, query)
         elif name[0] == "page":
             self.reply(b"<!DOCTYPE html><html><body>Welcome</body></html>", "text/html")
         else:
             self.reply(b"", "text/plain", 404)
+
+    def arcgis(self, name: list[str], query: dict[str, str]) -> None:
+        """`rest/services` lists maps. Nature is a map, Relief is pictures, Cache is tiles."""
+        name = name[3:]
+        if len(name) < 2:
+            page: Any = {"currentVersion": 11.1, "folders": [], "services": [
+                {"name": "Nature", "type": "MapServer"}, {"name": "Relief", "type": "ImageServer"},
+            ]}  # fmt: skip
+        elif name[0] not in ("Nature", "Relief", "Cache"):
+            page = {"error": {"code": 404, "message": "Service not found", "details": []}}
+        elif len(name) == 2:
+            page = esri_service(name[0])
+        elif name[2] == "layers":
+            page = {"layers": [
+                {"id": 1, "name": "Parks", "description": "Green &amp; quiet", "copyrightText": "Parks office",
+                 "extent": esri_extent(WEST, SOUTH, (WEST + EAST) / 2, NORTH)},
+            ], "tables": []}  # fmt: skip
+        elif name[2] in ("export", "exportImage"):
+            box = [float(v) for v in query["bbox"].split(",")]
+            width, height = (int(v) for v in query["size"].split(","))
+            if query.get("layers") == "show:9":
+                page = {"error": {"code": 400, "message": "Unknown layer", "details": []}}
+            else:
+                # Square pixels, whatever was asked for.
+                side = max((box[2] - box[0]) / width, (box[3] - box[1]) / height)
+                x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+                across, up = side * width / 2, side * height / 2
+                seen = (x - across, y - up, x + across, y + up)
+                data = picture(f"EPSG:{query['imagesr']}", seen, width, height)
+                self.reply(data, "image/png")
+                return
+        elif name[2] == "tile":
+            self.square(int(name[3]), int(name[5]), int(name[4]))
+            return
+        elif name[2] == "identify":
+            page = {"value": "412", "name": "Pixel"} if name[1] == "ImageServer" else {"results": [
+                {"layerId": 1, "layerName": "Parks",
+                 "attributes": {"NAME": "Old wood", "Shape": "Polygon", "OWNER": "Null", "SIZE": "12"}},
+            ]}  # fmt: skip
+        else:
+            sign = base64.b64encode(picture("CRS:84", (WEST, SOUTH, EAST, NORTH), 20, 20)).decode()
+            page = {"layers": [
+                {"layerId": 1, "layerName": "Parks", "legend": [
+                    {"label": text, "imageData": sign, "contentType": "image/png"}
+                    for text in ("National", "Local")]},
+                {"layerId": 2, "layerName": "Hidden", "legend": [{"label": "", "imageData": sign}]},
+            ]}  # fmt: skip
+        self.reply(json.dumps(page).encode(), "application/json")
 
     def map(self, query: dict[str, str]) -> None:
         crs = query["crs"]
@@ -312,6 +365,48 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(as_json(found[start:after], links=links), "application/geo+json")
             return
         self.reply(json.dumps(page).encode(), "application/json")
+
+
+def esri_extent(west: float, south: float, east: float, north: float) -> dict[str, Any]:
+    turn = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True).transform
+    (x0, y0), (x1, y1) = turn(west, south), turn(east, north)
+    return {"xmin": x0, "ymin": y0, "xmax": x1, "ymax": y1,
+            "spatialReference": {"wkid": 102100, "latestWkid": 3857}}  # fmt: skip
+
+
+def esri_service(name: str) -> dict[str, Any]:
+    extent = esri_extent(WEST, SOUTH, EAST, NORTH)
+    page: dict[str, Any] = {
+        "currentVersion": 11.1, "serviceDescription": "<p>Nothing here is real.</p>",
+        "copyrightText": "Office of Inventions", "fullExtent": extent, "maxImageWidth": 300,
+        "maxImageHeight": 300, "spatialReference": extent["spatialReference"],
+    }  # fmt: skip
+    if name == "Relief":  # one picture for each year
+        years = [946684800000, 1262304000000]  # 2000 and 2010
+        return page | {
+            "name": "Relief", "extent": extent, "pixelType": "U8", "bandCount": 1,
+            "capabilities": "Image",
+            "timeInfo": {"timeExtent": years, "defaultTimeInterval": 1,
+                         "defaultTimeIntervalUnits": "esriTimeUnitsYears"},
+        }  # fmt: skip
+    page |= {"mapName": "Layers", "documentInfo": {"Title": "", "Author": "Office"}}
+    if name == "Cache":
+        lods = [{"level": z, "resolution": 2 * EDGE / 256 / 2**z, "scale": 1} for z in range(12)]
+        return page | {
+            "capabilities": "Map,TilesOnly", "singleFusedMapCache": True, "layers": [], "tables": [],
+            "tileInfo": {"rows": 256, "cols": 256, "origin": {"x": -EDGE, "y": EDGE}, "lods": lods},
+        }  # fmt: skip
+    return page | {
+        "capabilities": "Map,Query,Data", "tables": [],
+        "layers": [
+            {"id": 0, "name": "Protected", "parentLayerId": -1, "subLayerIds": [1, 2],
+             "minScale": 5000000, "maxScale": 0},
+            {"id": 1, "name": "Parks", "parentLayerId": 0, "subLayerIds": None, "minScale": 0,
+             "maxScale": 1000},
+            {"id": 2, "name": "Hidden", "parentLayerId": 0, "subLayerIds": None, "minScale": 1000000,
+             "maxScale": 0},
+        ],
+    }  # fmt: skip
 
 
 class Server(ThreadingHTTPServer):

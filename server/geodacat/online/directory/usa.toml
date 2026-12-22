@@ -1,0 +1,98 @@
+name = "United States"
+long = "USGS, NOAA, Census, USDA"
+about = "Maps, photos, heights, land cover, weather and soils."
+area = "United States"
+terms = "Public domain"
+terms_url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+use = "free"
+checked = "2026-12-22"
+
+[[service]]
+theme = "maps"
+name = "Topographic map"
+original = "USGS Topo"
+wms = "https://basemap.nationalmap.gov/arcgis/services/USGSTopo/MapServer/WMSServer"
+wmts = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/WMTS/1.0.0/WMTSCapabilities.xml"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos"
+original = "USGS Imagery"
+wms = "https://basemap.nationalmap.gov/arcgis/services/USGSImageryOnly/MapServer/WMSServer"
+
+[[service]]
+theme = "heights"
+name = "Heights"
+original = "USGS 3DEP"
+wms = "https://elevation.nationalmap.gov/arcgis/services/3DEPElevation/ImageServer/WMSServer"
+
+[[service]]
+theme = "water"
+name = "Rivers and lakes"
+original = "National Hydrography Dataset"
+wms = "https://hydro.nationalmap.gov/arcgis/services/nhd/MapServer/WMSServer"
+slow = true
+
+[[service]]
+theme = "landcover"
+name = "Land cover"
+original = "NLCD"
+about = "183 layers."
+wms = "https://www.mrlc.gov/geoserver/mrlc_display/wms"
+
+[[service]]
+theme = "landcover"
+name = "Land cover, year by year"
+original = "Annual NLCD"
+wms = "https://dmsdata.cr.usgs.gov/geoserver/mrlc_Land-Cover-Native_conus_year_data/wms"
+
+[[service]]
+theme = "boundaries"
+name = "Boundaries and census areas"
+original = "TIGERweb"
+wms = "https://tigerweb.geo.census.gov/arcgis/services/TIGERweb/tigerWMS_Current/MapServer/WMSServer"
+
+[[service]]
+theme = "geology"
+name = "Soils"
+original = "USDA Soil Data Access"
+wms = "https://sdmdataaccess.sc.egov.usda.gov/Spatial/SDM.wms"
+zoom_in = true
+
+[[service]]
+theme = "geology"
+name = "Geological map"
+original = "State Geologic Map Compilation"
+wms = "https://mrdata.usgs.gov/services/sgmc2"
+silent = true
+
+[[service]]
+theme = "energy"
+name = "Mineral deposits"
+original = "Mineral Resources Data System"
+wms = "https://mrdata.usgs.gov/services/mrds"
+silent = true
+
+[[service]]
+theme = "water"
+name = "River gauges and water data"
+original = "USGS Water Data"
+features = "https://api.waterdata.usgs.gov/ogcapi/v0/"
+
+[[service]]
+theme = "weather"
+name = "Weather and sea, now"
+original = "NOAA nowCOAST"
+wms = "https://nowcoast.noaa.gov/geoserver/ows"
+
+[[service]]
+theme = "weather"
+name = "Rain radar, now"
+original = "NOAA nowCOAST"
+wms = "https://nowcoast.noaa.gov/geoserver/observations/weather_radar/wms"
+
+[[service]]
+theme = "weather"
+name = "Rain radar since 1995"
+original = "Iowa Environmental Mesonet"
+wms = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi"

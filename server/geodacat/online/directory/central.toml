@@ -1,0 +1,63 @@
+name = "Czechia, Slovakia, Slovenia and Croatia"
+long = "ČÚZK, ÚGKK, GURS, DGU"
+about = "Photos, maps and land parcels."
+area = "Czechia"
+terms = "Not checked; see the service"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Czechia"
+original = "Ortofoto"
+wms = "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer"
+terms = "Free, with credit to ČÚZK"
+terms_url = "https://geoportal.cuzk.gov.cz/Dokumenty/Podminky.pdf"
+use = "free"
+
+[[service]]
+theme = "maps"
+name = "Map of Czechia"
+original = "ZTM"
+wms = "https://ags.cuzk.gov.cz/arcgis1/services/ZTM/MapServer/WMSServer"
+terms = "Free, with credit to ČÚZK"
+terms_url = "https://geoportal.cuzk.gov.cz/Dokumenty/Podminky.pdf"
+use = "free"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Slovakia"
+original = "ZBGIS"
+area = "Slovakia"
+wms = "https://zbgisws.skgeodesy.sk/zbgis_ortofoto_wms/service.svc/get"
+terms = "CC BY 4.0"
+use = "free"
+
+[[service]]
+theme = "maps"
+name = "Maps of Slovenia"
+original = "GURS"
+area = "Slovenia"
+wms = "https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms"
+
+[[service]]
+theme = "cadastre"
+name = "Land parcels of Slovenia"
+original = "GURS, kataster nepremičnin"
+area = "Slovenia"
+wms = "https://ipi.eprostor.gov.si/wms-si-gurs-kn/wms"
+zoom_in = true
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Croatia 2021 to 2022"
+original = "DGU"
+area = "Croatia"
+wms = "https://geoportal.dgu.hr/services/inspire/orthophoto_2021_2022/wms"
+
+[[service]]
+theme = "imagery"
+name = "Aerial photos of Croatia 2019 to 2020"
+original = "DGU"
+area = "Croatia"
+wms = "https://geoportal.dgu.hr/services/inspire/orthophoto_2019_2020/wms"

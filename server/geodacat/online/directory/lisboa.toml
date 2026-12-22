@@ -1,0 +1,56 @@
+name = "Lisbon"
+long = "Câmara Municipal de Lisboa"
+about = "Risks, green spaces, culture and people of the city."
+area = "Lisbon"
+terms = "Not stated, with credit to CM Lisboa"
+terms_url = "https://dados.cm-lisboa.pt/"
+use = "unstated"
+checked = "2026-12-22"
+
+[[service]]
+theme = "hazards"
+name = "Landslides and earthquake risk of the ground"
+original = "Riscos"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/Arcgis_Online/Riscos/MapServer"
+
+[[service]]
+theme = "nature"
+name = "Green corridors and cycle paths"
+original = "Corredores verdes"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/Arcgis_Online/CorredoresVerdes/MapServer"
+
+[[service]]
+theme = "nature"
+name = "Green spaces"
+original = "Espaços verdes"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/SIGU/EVs_Total_ETRS/MapServer"
+
+[[service]]
+theme = "people"
+name = "Museums, theatres, libraries and other culture"
+original = "Oferta cultural"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/Cultura/POI_Oferta_Cultural/MapServer"
+
+[[service]]
+theme = "people"
+name = "Convents 1834 and 2015"
+original = "LxConventos"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/Cultura/LxConventos_PROD/MapServer"
+
+[[service]]
+theme = "people"
+name = "Population by parish 2011"
+original = "Atlas Social: população"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/AtlasSocial/POP_FF/MapServer"
+
+[[service]]
+theme = "maps"
+name = "Streets and their directions"
+original = "Rede viária"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/Mobilidade/Rede_Viaria_Sentidos/MapServer"
+
+[[service]]
+theme = "planning"
+name = "Town plans in force"
+original = "Planos de urbanização e de pormenor"
+arcgis = "https://gisapps.cm-lisboa.pt/arcgis/rest/services/SGPI_Open/LXSGPI_Temas/MapServer"

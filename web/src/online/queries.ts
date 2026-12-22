@@ -1,5 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type NewService, type Question, type ServiceChange, unwrap } from "../api/client";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  api,
+  type FoundService,
+  type ListedService,
+  type NewService,
+  type Question,
+  type ServiceChange,
+  unwrap,
+} from "../api/client";
+
+type ListedWay = ListedService["ways"][number];
 
 /** The addresses of all backgrounds. They change only with a new version of GeoDaCat. */
 export function useBasemaps() {
@@ -10,12 +20,43 @@ export function useBasemaps() {
   }).data;
 }
 
-export const useExamples = () =>
+/** Services of institutions, to choose from. No service is asked for this. */
+export const useDirectory = () =>
   useQuery({
-    queryKey: ["online", "examples"],
-    queryFn: () => unwrap(api.GET("/api/online/examples")),
-    staleTime: Number.POSITIVE_INFINITY,
+    queryKey: ["online", "directory"],
+    queryFn: () => unwrap(api.GET("/api/online/directory")),
   }).data;
+
+const PATIENTS = 4; // services asked side by side
+const FRESH = 10 * 60_000;
+
+const asked = ({ kind, address }: ListedWay) => ["online", "asked", kind, address];
+
+/** What each of the services offers. A few are asked at a time, and answers are kept, so that one
+ * can go back and choose more. */
+export function useAsked(ways: ListedWay[]) {
+  const client = useQueryClient();
+  let running = 0;
+  return useQueries({
+    queries: ways.map((way) => {
+      const state = client.getQueryState(asked(way));
+      const isDone = state !== undefined && state.status !== "pending";
+      return {
+        queryKey: asked(way),
+        queryFn: async () => {
+          const { kind, address } = way;
+          const body = { kind, address, user: "", password: "" };
+          const [service] = await unwrap(api.POST("/api/online/find", { body }));
+          return service as FoundService;
+        },
+        enabled: isDone || running++ < PATIENTS,
+        retry: false,
+        staleTime: FRESH,
+        gcTime: FRESH,
+      };
+    }),
+  });
+}
 
 export const useServiceLayers = (id: number, enabled = true) =>
   useQuery({
@@ -67,6 +108,7 @@ function useServiceMutation<T, R>(run: (input: T) => Promise<R>) {
       for (const key of ["sources", "search", "map", "folders", "dataset"]) {
         client.invalidateQueries({ queryKey: [key] });
       }
+      client.invalidateQueries({ queryKey: ["online", "directory"] }); // it says what is added
     },
   });
 }

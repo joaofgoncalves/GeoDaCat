@@ -1,0 +1,27 @@
+# The files of this folder, in the order in which the window shows them.
+# Files with the same `name` make one institution, with a part for each `section`.
+# What may stand here, and how to add a service: docs/adr/0021-directory-of-services.md
+
+[[region]]
+name = "Portugal"
+files = [
+    "dgt", "icnf", "apa", "lneg", "hidrografico", "dgeg", "ipma", "cigeoe", "patrimonio",
+    "agricultura", "bupi", "mobilidade", "turismo", "lisboa", "azores", "madeira",
+]
+
+[[region]]
+name = "Europe"
+files = [
+    "copernicus-land", "copernicus-marine", "copernicus-climate", "copernicus-emergency",
+    "copernicus-scenes", "eea", "emodnet", "europe",
+    "austria", "belgium", "central", "nordic", "finland", "france", "germany", "italy",
+    "netherlands", "norway", "poland", "spain", "sweden", "switzerland", "uk",
+]
+
+[[region]]
+name = "World"
+files = ["world", "scenes"]
+
+[[region]]
+name = "Other countries"
+files = ["usa", "canada", "brazil", "latin", "australia", "japan", "africa"]

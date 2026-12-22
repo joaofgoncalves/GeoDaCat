@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.0.5"
+    "version": "1.0.6"
   },
   "paths": {
     "/api/health": {
@@ -5651,14 +5651,14 @@
         }
       }
     },
-    "/api/online/examples": {
+    "/api/online/directory": {
       "get": {
         "tags": [
           "online"
         ],
-        "summary": "List Examples",
-        "description": "Services for the whole world that anybody may use. Looked up by hand, not on the web.",
-        "operationId": "listExampleServices",
+        "summary": "List Directory",
+        "description": "Services of institutions, to choose from. No service is asked for this.",
+        "operationId": "listDirectory",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -5666,10 +5666,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Example"
+                    "$ref": "#/components/schemas/ListedInstitution"
                   },
                   "type": "array",
-                  "title": "Response Listexampleservices"
+                  "title": "Response Listdirectory"
                 }
               }
             }
@@ -8501,57 +8501,6 @@
         ],
         "title": "EditChange"
       },
-      "Example": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "wms",
-              "wmts",
-              "wfs",
-              "features",
-              "stac",
-              "tiles"
-            ],
-            "title": "Kind"
-          },
-          "address": {
-            "type": "string",
-            "title": "Address"
-          },
-          "about": {
-            "type": "string",
-            "title": "About"
-          },
-          "terms": {
-            "type": "string",
-            "title": "Terms"
-          },
-          "terms_url": {
-            "type": "string",
-            "title": "Terms Url"
-          },
-          "subject": {
-            "type": "string",
-            "title": "Subject"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "kind",
-          "address",
-          "about",
-          "terms",
-          "terms_url",
-          "subject"
-        ],
-        "title": "Example"
-      },
       "ExportProblem": {
         "properties": {
           "layer": {
@@ -9282,7 +9231,8 @@
               "wfs",
               "features",
               "stac",
-              "tiles"
+              "tiles",
+              "arcgis"
             ],
             "title": "Kind"
           },
@@ -10476,6 +10426,218 @@
           "format"
         ],
         "title": "ListRequest"
+      },
+      "ListedInstitution": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "long": {
+            "type": "string",
+            "title": "Long"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ListedService"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "region",
+          "name",
+          "long",
+          "about",
+          "section",
+          "services"
+        ],
+        "title": "ListedInstitution",
+        "description": "Those with the same name belong together, a section each."
+      },
+      "ListedService": {
+        "properties": {
+          "theme": {
+            "type": "string",
+            "enum": [
+              "imagery",
+              "landcover",
+              "nature",
+              "boundaries",
+              "maps",
+              "heights",
+              "geology",
+              "water",
+              "sea",
+              "weather",
+              "hazards",
+              "environment",
+              "planning",
+              "cadastre",
+              "energy",
+              "people",
+              "scenes"
+            ],
+            "title": "Theme"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/ListedWay"
+            },
+            "type": "array",
+            "title": "Ways"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "terms_url": {
+            "type": "string",
+            "title": "Terms Url"
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "free",
+              "limited",
+              "unstated"
+            ],
+            "title": "Use"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "start": {
+            "type": "boolean",
+            "title": "Start"
+          },
+          "slow": {
+            "type": "boolean",
+            "title": "Slow"
+          },
+          "zoom_in": {
+            "type": "boolean",
+            "title": "Zoom In"
+          },
+          "from_zoom": {
+            "type": "integer",
+            "title": "From Zoom"
+          },
+          "to_zoom": {
+            "type": "integer",
+            "title": "To Zoom"
+          },
+          "silent": {
+            "type": "boolean",
+            "title": "Silent"
+          },
+          "checked": {
+            "type": "string",
+            "title": "Checked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "theme",
+          "topic",
+          "name",
+          "original",
+          "about",
+          "area",
+          "ways",
+          "terms",
+          "terms_url",
+          "use",
+          "credit",
+          "start",
+          "slow",
+          "zoom_in",
+          "from_zoom",
+          "to_zoom",
+          "silent",
+          "checked"
+        ],
+        "title": "ListedService",
+        "description": "A service of the directory (ADR 21)."
+      },
+      "ListedWay": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wms",
+              "wmts",
+              "wfs",
+              "features",
+              "stac",
+              "tiles",
+              "arcgis"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "known": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "address",
+          "known"
+        ],
+        "title": "ListedWay"
       },
       "Location": {
         "properties": {
@@ -11688,7 +11850,8 @@
               "wfs",
               "features",
               "stac",
-              "tiles"
+              "tiles",
+              "arcgis"
             ],
             "title": "Kind"
           },
@@ -13199,6 +13362,26 @@
             "maxLength": 1000,
             "title": "Password",
             "default": ""
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "wms",
+                  "wmts",
+                  "wfs",
+                  "features",
+                  "stac",
+                  "tiles",
+                  "arcgis"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           }
         },
         "type": "object",
@@ -14585,6 +14768,10 @@
               }
             ],
             "title": "Bounds"
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group"
           }
         },
         "type": "object",
@@ -14594,7 +14781,8 @@
           "folder",
           "abstract",
           "credit",
-          "bounds"
+          "bounds",
+          "is_group"
         ],
         "title": "ServiceLayer"
       },
@@ -14798,7 +14986,8 @@
                   "wfs",
                   "features",
                   "stac",
-                  "tiles"
+                  "tiles",
+                  "arcgis"
                 ]
               },
               {
