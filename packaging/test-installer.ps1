@@ -159,6 +159,9 @@ try {
     $null = Invoke-RestMethod "$url/api/maps/$($made.uid)" -Method Put -ContentType 'application/json' -Body $body
     $showing = Invoke-RestMethod "$url/api/maps/showing/$($terrain.uid)"
     Assert ($showing.Count -eq 1) 'the dataset names its map'
+    $project = Invoke-RestMethod "$url/api/projects" -Method Post -ContentType 'application/json' -Body '{"name":"Field work"}'
+    $null = Invoke-RestMethod "$url/api/maps/move" -Method Post -ContentType 'application/json' -Body "{""maps"":[""$($made.uid)""],""project"":$($project.id)}"
+    Assert ((Invoke-RestMethod "$url/api/projects")[0].maps -eq 1) 'the project holds the map'
     foreach ($format in 'pdf', 'png', 'jpeg', 'tiff', 'svg') {
         $export = Invoke-RestMethod "$url/api/maps/export" -ContentType 'application/json' -Method Post -Body "{""map"":""$($made.uid)"",""wishes"":{""format"":""$format"",""dpi"":96}}"
         foreach ($i in 1..120) {

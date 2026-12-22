@@ -160,11 +160,27 @@ def load_hints(db: sqlite3.Connection, ids: Ints, found: list[int]) -> Tags:
     )
 
 
+PIECE = 5000  # rows
+# The columns of the question below whose texts repeat: kinds, formats, systems, themes, dates.
+TEXTS = frozenset((2, 3, 4, 5, 6, 7, 8, 15, 16, 17, 20, 24))
+
+
 def periods(acquired: list[str | None], years: list[int | None]) -> tuple[Days, Days]:
     pairs = list(zip(acquired, years, strict=True))
     first = [a[:10] if a else f"{y:04d}-01-01" if y else str(NEVER) for a, y in pairs]
     last = [a[:10] if a else f"{y:04d}-12-31" if y else str(NEVER) for a, y in pairs]
     return np.asarray(first, dtype="datetime64[D]"), np.asarray(last, dtype="datetime64[D]")
+
+
+def columns_of(rows: sqlite3.Cursor, count: int, repeating: frozenset[int]) -> list[Any]:
+    """The columns of an answer. It is read in pieces, and equal texts are kept once, because
+    a hundred thousand rows would otherwise need far more memory than what remains of them."""
+    columns: list[Any] = [[] for _ in range(count)]
+    known: dict[str | None, str | None] = {}
+    while piece := rows.fetchmany(PIECE):
+        for i, values in enumerate(zip(*piece, strict=True)):
+            columns[i].extend(map(known.setdefault, values, values) if i in repeating else values)
+    return columns
 
 
 def load(db: sqlite3.Connection) -> Snapshot:
@@ -184,8 +200,8 @@ def load(db: sqlite3.Connection) -> Snapshot:
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
            LEFT JOIN edit e ON e.dataset_id = d.id
            LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
-    ).fetchall()
-    columns: list[Any] = [list(c) for c in zip(*rows, strict=True)] if rows else [[]] * 25
+    )
+    columns = columns_of(rows, 25, TEXTS)
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
     positions, years, pixels, names, sources, folders, sizes = columns[8:15]
     missions, levels, tiles, clouds, marks_, acquired, assets = columns[15:22]
@@ -204,8 +220,10 @@ def load(db: sqlite3.Connection) -> Snapshot:
 
     parts = db.execute(
         "SELECT id, dataset_id, west, south, east, north, area FROM footprint_part ORDER BY id"
-    ).fetchall()
-    table = np.asarray([tuple(p) for p in parts], dtype=np.float64).reshape(-1, 7)
+    )
+    table = np.column_stack(
+        [np.asarray(c, dtype=np.float64) for c in columns_of(parts, 7, frozenset())]
+    )
     # Layers that are gone keep their footprint, but do not take part in searches.
     owners, known = locate(id_array, table[:, 1].astype(np.int64))
     table, owners = table[known], owners[known]

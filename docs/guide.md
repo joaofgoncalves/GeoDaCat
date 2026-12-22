@@ -40,6 +40,7 @@ The map is kept under **Maps** in the toolbar. When the data changes, open it an
 - **Settings** on the right belong to what you clicked last. What you rarely need is under **More**.
 - **On the page** on the left lists everything else. **Add…** puts more on the page: text, a logo, the date, another legend.
 - Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
+- When GeoDaCat cannot be reached, the window says **The map is not saved yet** and goes on trying. Leave it open until it says **Saved**. When the same map is open in two windows, the changes of both are kept.
 
 Without a mouse: Tab goes from one part to the next, and its first stop, **Go to the page**, skips the toolbar. With the map chosen, the arrow keys move it and + and − zoom. Other things on the page move by 1 mm with the arrow keys, or 10 mm with Shift.
 
@@ -275,7 +276,7 @@ The first change takes a few seconds, because the file is read again. Landscapes
 
 The download button above the list exports all results. The one in the selection bar exports only what you picked.
 
-- **Data** makes a copy of the data itself: cut to the search area or to what the map shows, in another format, coordinate system or pixel size. Your files stay as they are. Several vector layers go into one GeoPackage. This is only possible on the computer GeoDaCat runs on.
+- **Data** makes a copy of the data itself: cut to the search area or to what the map shows, in another format, coordinate system or pixel size. Your files stay as they are. Several vector layers go into one GeoPackage. A Shapefile holds one kind of shape only, so a layer with points, lines and areas becomes several files. When rows do not fit into a format, GeoDaCat says how many. This is only possible on the computer GeoDaCat runs on.
 - **Layers for QGIS** saves a small `.qlr` file. Drag it into QGIS, and the data opens from where it lies. Scenes arrive as a group with one layer per band.
 - **Images** saves previews as PNG, JPEG, WebP or TIFF, in pixels or in a printed size, with a title, a scale bar and a north arrow if you like.
 - **List of datasets** saves what the catalogue knows: GeoPackage with footprints for QGIS and ArcGIS, CSV for Excel, GeoJSON, or STAC for Earth observation tools.
@@ -307,13 +308,15 @@ Choose **⋮ → Add a database**. GeoDaCat lists the tables with shapes that th
 
 Choose **⋮ → Use from other computers** and switch it on. Others on your network then open the address shown there in a browser.
 
-There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. Use this only on a network you trust.
+There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. They can still open maps and export them. Use this only on a network you trust.
 
 With **GeoDaCat Client** installed, other computers can open folders in their own Explorer. They can download it from the catalogue.
 
 ## Backups
 
 GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backups** changes the schedule or the folder, makes a copy now, or brings an older one back. Your data files are not part of the backup.
+
+If the file of the catalogue is ever damaged, for example after a power cut, GeoDaCat says so when it starts and lists the backups it can go back to. The damaged file is kept in a folder beside the catalogue. The next scan finds what is new since the backup.
 
 ## Light and dark
 
@@ -347,3 +350,4 @@ GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backu
 - **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
 - **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.
 - **⋮ → About GeoDaCat** checks that all parts work on this computer.
+- **Removing GeoDaCat:** use the list of apps in Windows. It asks whether to delete the catalogue too, with your tags, projects, maps and the passwords of databases. Your data stays in any case.

@@ -4,7 +4,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 ![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
 
-**Status:** version 0.21, for testers. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
+**Status:** version 1.0. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
 
 ## What it does
 
