@@ -11,10 +11,12 @@ import fixtures
 import pytest
 
 from geodacat.catalog.database import Catalogue
+from geodacat.composer import store
+from geodacat.composer.model import MapDocument
 from geodacat.crawl import jobs, scan
 from geodacat.errors import Refused
 from geodacat.ids import new_uid
-from geodacat.organise import changes, edits, projects, tags
+from geodacat.organise import changes, edits, placing, projects, tags
 from geodacat.organise.changes import CannotUndo
 from geodacat.repair import apply, trial
 from geodacat.repair.matching import Found, Level, Lost, Matcher, moves_of, parts_of
@@ -132,6 +134,10 @@ def state(catalogue: Catalogue) -> dict[str, Any]:
                   FROM collection_item i JOIN collection c ON c.id = i.collection_id
                   WHERE i.dataset_id = d.id) AS projects,
                  (SELECT title FROM edit e WHERE e.dataset_id = d.id) AS title,
+                 (SELECT ring FROM own_place o WHERE o.dataset_id = d.id) AS place,
+                 (SELECT style FROM layer_style y WHERE y.dataset_id = d.id) AS style,
+                 (SELECT group_concat(m.map_id) FROM map_content m
+                  WHERE instr(m.document, d.uid) > 0) AS maps,
                  (SELECT json_group_array(hex(shape)) FROM footprint_part p
                   WHERE p.dataset_id = d.id) AS shapes
                FROM dataset d JOIN asset a ON a.id = d.asset_id WHERE d.present = 1"""
@@ -245,6 +251,17 @@ def test_files_are_found_where_the_automatic_gives_up(tmp_path: Path) -> None:
             project = projects.add(db, "Coast")
             projects.put_in(db, project, [fresh])
             tags.change(db, [fresh], ["new tag", "southern"], [])
+            db.execute("INSERT INTO layer_style VALUES (?, '{}')", (fresh,))
+            ring = "[[8, 47], [9, 47], [9, 48]]"
+            db.execute(
+                "INSERT INTO own_place VALUES (?, NULL, NULL, ?, 'located', '')", (fresh, ring)
+            )
+            placing.apply(db, fresh)
+            shown = db.execute("SELECT uid FROM dataset WHERE id = ?", (fresh,)).fetchone()[0]
+            document = MapDocument.model_validate(
+                {"layers": [{"kind": "raster", "id": "l1", "dataset": shown, "name": "Tile"}]}
+            )
+            map_uid = store.add(db, "Coast", document)
         before = state(catalogue)
 
         # The automatic took the neighbours along, so that only the folder names could tell. There
@@ -270,6 +287,10 @@ def test_files_are_found_where_the_automatic_gives_up(tmp_path: Path) -> None:
         assert sorted(json.loads(dataset["tags"])) == ["new tag", "southern"]
         assert json.loads(dataset["projects"]) == ["Coast"]
         assert dataset["title"] == "The southern tile"
+        assert (dataset["place"], dataset["style"]) == (ring, "{}")
+        with catalogue.read() as db:
+            assert store.opened(db, map_uid).datasets[0].state == "ready"
+            assert str(store.opened(db, map_uid).document.layers[0].dataset) == dataset["uid"]  # type: ignore[union-attr]
 
         take_back(catalogue, done)
         jobs.run(catalogue, None, Event())

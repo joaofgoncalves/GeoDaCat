@@ -58,6 +58,7 @@ class Crawler:
         ]
         self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
         self.drawing = Lock()
+        self.last_drawing = time.monotonic()
         self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT)
         self.lookers = Lookers(catalogue, command)
         self.looking = Lock()
@@ -76,6 +77,7 @@ class Crawler:
             scan.close_interrupted_runs(db)
             if jobs.retry_after_update(db):
                 self.to_list += scan.sources_with_scenes(db)
+            self.to_list += [s for s in scan.never_listed(db) if s not in self.to_list]
             jobs.renew_clouds(db)
             indexing.prepare(db)
         for thread in self.threads:
@@ -136,6 +138,7 @@ class Crawler:
                     file.write_bytes(image)
 
     def _draw(self, job: jobs.DrawJob, output: Output) -> Drawing:
+        self.last_drawing = time.monotonic()
         return self.viewer.reader(job.root).draw(
             job.path, job.format, job.layer, job.kind, job.crs, output
         )
@@ -242,7 +245,10 @@ class Crawler:
 
     def _watch(self) -> None:
         """Starts scans that are due, and notices drives that come and go."""
-        self._sweep()
+        try:
+            self._sweep()
+        except Exception:  # the next start tries again
+            log.exception("Clearing away old pictures failed")
         while not self.stopping.wait(WATCH):
             try:
                 self.look_around(datetime.now().astimezone())
@@ -258,6 +264,11 @@ class Crawler:
                    GROUP BY s.id"""
             ).fetchall()
         self.looks += 1
+        if time.monotonic() - self.last_drawing > LET_GO and self.drawing.acquire(blocking=False):
+            try:
+                self.viewer.close()  # a model or point cloud that it holds may fill a gigabyte
+            finally:
+                self.drawing.release()
         for row in rows:
             if row["paused"] or self.is_listing(row["id"]):
                 continue
@@ -287,18 +298,20 @@ class Crawler:
         """Removes pictures of datasets that are no longer in the catalogue."""
         begin = self.started.timestamp()
         for file in temporary_folder().glob("*"):  # left behind by readers that were ended
-            if file.is_file() and file.stat().st_mtime < begin - 86_400:
-                with suppress(OSError):
+            with suppress(OSError):
+                if file.is_file() and file.stat().st_mtime < begin - 86_400:
                     file.unlink()
         with self.catalogue.read() as db:
             known = {row[0] for row in db.execute("SELECT uid FROM dataset")}
         for file in self.thumbs.glob("*/*.webp"):
             # A newer one may belong to a dataset that was added after we asked.
-            if file.name.split(".")[0] not in known and file.stat().st_mtime < begin:
-                file.unlink(missing_ok=True)
+            with suppress(OSError):  # another program looks at it
+                if file.name.split(".")[0] not in known and file.stat().st_mtime < begin:
+                    file.unlink()
 
     def _work(self, worker: jobs.Worker) -> None:
         had_work = False
+        idle_since: float | None = None
         while not self.stopping.is_set():
             seen = self.calls
             try:
@@ -306,7 +319,11 @@ class Crawler:
                 self.working += has_work - had_work
                 had_work = has_work
                 if has_work:
+                    idle_since = None
                     continue
+                idle_since = idle_since or time.monotonic()
+                if time.monotonic() - idle_since > LET_GO:
+                    worker.close()  # what it read last may still fill much memory
                 with self.catalogue.write() as db:
                     scan.close_finished_runs(db)
             except Exception:

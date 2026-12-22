@@ -3,7 +3,7 @@
 import sqlite3
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import RLock
@@ -19,6 +19,13 @@ APPLICATION_ID = 0x47444354  # "GDCT", marks the file as ours
 
 class CatalogueError(Exception):
     """The catalogue cannot be used. The message is fit to show to the user."""
+
+
+UPGRADING = "catalogue.upgrading"  # names the copy that an unfinished upgrade has made
+
+
+class Damaged(CatalogueError):
+    """The file is no database any more, or parts of it are lost."""
 
 
 def migration_files() -> list[tuple[int, Path]]:
@@ -76,9 +83,12 @@ class Catalogue:
                 f"The catalogue cannot be kept on a network drive ({folder}), because its "
                 "database can be damaged there. Choose a folder on this computer."
             )
-        folder.mkdir(parents=True, exist_ok=True)
-        self.path = folder / "catalogue.sqlite"
-        self.lock = OwnerLock(folder / "catalogue.lock")
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            self.path = folder / "catalogue.sqlite"
+            self.lock = OwnerLock(folder / "catalogue.lock")
+        except OSError as error:
+            raise CatalogueError(f"The catalogue cannot be opened: {error}") from error
         self.readers: SimpleQueue[sqlite3.Connection] = SimpleQueue()
         self.writing = RLock()
         try:
@@ -88,8 +98,17 @@ class Catalogue:
             self.writer.execute(f"PRAGMA application_id = {APPLICATION_ID}")
             self._copy_before_upgrade(folder / "backups")
             migrate(self.writer)
-        except BaseException:
+            (folder / UPGRADING).unlink(missing_ok=True)
+        except BaseException as error:
+            with suppress(AttributeError, sqlite3.Error):
+                self.writer.close()  # or nobody could put another file in its place
             self.lock.release()
+            if isinstance(error, sqlite3.OperationalError | OSError):
+                raise CatalogueError(f"The catalogue cannot be opened: {error}.") from error
+            if isinstance(error, sqlite3.DatabaseError):
+                raise Damaged(
+                    f"The file of the catalogue is damaged ({error}). Your data is not affected."
+                ) from error
             raise
 
     def _copy_before_upgrade(self, folder: Path) -> None:
@@ -97,8 +116,14 @@ class Catalogue:
         latest = migration_files()[-1][0]
         if not 0 < version < latest:
             return
+        # A start that failed halfway left its copy. Another one for each new try would push out
+        # the first, which is the only one from before all changes.
+        begun = self.path.parent / UPGRADING
+        if begun.is_file() and (folder / begun.read_text(encoding="utf-8")).is_file():
+            return
         try:
-            backup(self.writer, folder, f"before version {latest}")
+            copy = backup(self.writer, folder, f"before version {latest}")
+            begun.write_text(copy.name, encoding="utf-8")
         except (sqlite3.Error, OSError) as error:
             raise CatalogueError(
                 "This version of GeoDaCat has to change the catalogue, but the copy it makes "

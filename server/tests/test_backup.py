@@ -4,6 +4,7 @@ import shutil
 import sqlite3
 import time
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -14,9 +15,9 @@ from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
 from geodacat.backup import service
-from geodacat.backup.service import BY_HAND, BY_SCHEDULE, Backups, BackupSettings
+from geodacat.backup.service import BEFORE_RESTORE, BY_HAND, BY_SCHEDULE, Backups, BackupSettings
 from geodacat.catalog import backup as copying
-from geodacat.catalog.database import Catalogue, migrate
+from geodacat.catalog.database import Catalogue, CatalogueError, migrate
 from geodacat.composer import store
 from geodacat.composer.model import MapDocument
 from geodacat.config import Settings
@@ -240,3 +241,86 @@ def test_a_backup_of_an_older_version_is_brought_up_to_date(backups: Backups) ->
     with backups.catalogue.read() as read:
         assert read.execute("PRAGMA user_version").fetchone()[0] >= 6
         assert read.execute("SELECT name FROM source").fetchall()[0][0] == "Old"
+
+
+@pytest.mark.parametrize("fault", ["no database", "half of it"])
+def test_a_damaged_catalogue_is_replaced_by_a_backup(tmp_path: Path, fault: str) -> None:
+    settings = Settings(data_dir=tmp_path / "ours", web_dir=tmp_path)
+    settings.create_folders()
+    file = settings.data_dir / "catalogue.sqlite"
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        assert client.get("/api/rescue").json() == {"is_damaged": False, "backups": []}
+        assert client.post("/api/rescue", json={}).status_code == 400
+        client.post("/api/projects", json={"name": "Rivers"})
+        assert client.post("/api/backups").status_code == 201
+    broken = b"nothing of use" * 500 if fault == "no database" else file.read_bytes()[:3000]
+    file.write_bytes(broken)
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        answer = client.get("/api/sources")
+        assert answer.status_code == 503 and "damaged" in answer.json()["detail"]
+        found = client.get("/api/rescue").json()
+        assert found["is_damaged"] and len(found["backups"]) == 1
+        assert client.post("/api/rescue", json={"backup": "x"}).status_code == 404
+        assert client.get("/api/sources").status_code == 503
+        name = found["backups"][0]["name"]
+        assert client.post("/api/rescue", json={"backup": name}).status_code == 204
+        assert [p["name"] for p in client.get("/api/projects").json()] == ["Rivers"]
+        assert client.get("/api/health").json()["problem"] is None
+        assert client.get("/api/rescue").json()["is_damaged"] is False
+    (kept,) = settings.data_dir.glob("damaged */catalogue.sqlite")
+    assert kept.read_bytes() == broken
+
+
+def test_without_a_backup_an_empty_catalogue(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "ours", web_dir=tmp_path)
+    settings.create_folders()
+    (settings.data_dir / "catalogue.sqlite").write_bytes(b"nothing of use" * 500)
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        assert client.get("/api/rescue").json() == {"is_damaged": True, "backups": []}
+        guest = TestClient(client.app, base_url=BASE, client=("192.168.1.9", 4000))
+        assert guest.post("/api/rescue", json={}).status_code == 403
+        assert client.post("/api/rescue", json={}).status_code == 204
+        assert client.get("/api/sources").json() == []
+
+
+def test_the_oldest_copy_can_be_restored_too(tmp_path: Path) -> None:
+    settings = Settings(data_dir=tmp_path / "ours", web_dir=tmp_path)
+    settings.create_folders()
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        folder = settings.data_dir / "backups"
+        client.post("/api/projects", json={"name": "Rivers"})
+        client.post("/api/backups")
+        (made,) = folder.glob("*.sqlite")
+        oldest = f"catalogue 2020-01-01 000000 {BEFORE_RESTORE}.sqlite"
+        for name in (oldest, *(oldest.replace("2020", str(y)) for y in (2021, 2022))):
+            shutil.copyfile(made, folder / name)
+        client.post("/api/projects", json={"name": "Later"})
+        assert client.post(f"/api/backups/{oldest}/restore").status_code == 204
+        assert [p["name"] for p in client.get("/api/projects").json()] == ["Rivers"]
+        assert (folder / oldest).exists()
+
+
+def test_an_upgrade_that_fails_again_and_again_keeps_the_first_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    Catalogue(tmp_path).close()
+    with closing(sqlite3.connect(tmp_path / "catalogue.sqlite")) as db:
+        db.execute("PRAGMA user_version = 13")
+        db.execute("DROP TRIGGER map_update")
+        db.execute("DROP TRIGGER map_delete")
+        db.execute("DROP INDEX map_project")
+        db.execute("ALTER TABLE map DROP COLUMN project_id")
+        for when in ("UPDATE", "DELETE"):  # as version 13 left it, as far as the next one minds
+            db.execute(f"CREATE TRIGGER map_{when} AFTER {when} ON map BEGIN SELECT 1; END")
+
+    def full(_: sqlite3.Connection) -> None:
+        raise sqlite3.OperationalError("database or disk is full")
+
+    with monkeypatch.context() as patched:
+        patched.setattr("geodacat.catalog.database.migrate", full)
+        for _ in range(8):
+            with pytest.raises(CatalogueError, match="disk is full"):
+                Catalogue(tmp_path)
+    assert len(list((tmp_path / "backups").iterdir())) == 1
+    Catalogue(tmp_path).close()
+    assert not (tmp_path / "catalogue.upgrading").exists()

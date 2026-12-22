@@ -8,6 +8,7 @@ import shutil
 import threading
 import time
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -30,6 +31,7 @@ LIMIT = 3600.0  # seconds for one dataset
 KEEP = 3600.0  # seconds that a finished file waits to be fetched
 MOST = 200  # datasets in one order
 SPARE = 1_000_000_000  # bytes that stay free on the drive
+PIECE = 8_000_000  # bytes copied before asking whether it is still wanted
 FOLDER = "orders-"  # and the number of the process, because two GeoDaCats may run
 VectorFormat = Literal["gpkg", "geojson", "shp", "fgb", "csv"]
 PACKED = (".tif", ".zip", ".jp2", ".laz", ".gpkg")  # gain nothing from being packed again
@@ -55,6 +57,7 @@ class Progress:
     problem: str | None = None
     skipped: list[str] = field(default_factory=list)  # outside of the area
     failed: list[tuple[str, str]] = field(default_factory=list)  # name and reason
+    incomplete: list[tuple[str, str]] = field(default_factory=list)  # name and what is missing
     file: Path | None = None
     finished: float = 0.0
 
@@ -147,8 +150,10 @@ class Orders:
                         self.worker = self.active = None
                     worker.close()
             if progress.state == "running":
-                progress.file = self._pack(progress, folder)
-                progress.state = "ready"
+                file = self._pack(progress, folder)
+                with self.lock:
+                    if progress.state == "running":  # not stopped while it was packed
+                        progress.file, progress.state = file, "ready"
         except Exception as error:
             if progress.state == "running":
                 if not isinstance(error, Refused):
@@ -179,22 +184,32 @@ class Orders:
                 raise Refused("The drive with the temporary files is nearly full.")
             with self.catalogue.read() as db:
                 row = db.execute(ONE, (number,)).fetchone()
+                away = db.execute(AWAY, (number,)).fetchone() if row is None else None
             if row is None:
+                if away:
+                    progress.failed.append((away["name"], away["reason"]))
                 progress.done += 1
                 continue
             progress.name = row["name"]
-            outcome = self._write(row, wishes, clip, content, taken, copied)
-            if outcome == "outside":
+            # Only what was written completely gets to the others.
+            work = folder / f"work-{number}"
+            work.mkdir()
+            try:
+                self._write(progress, row, wishes, clip, work, content, taken, copied)
+            except Outside:
                 progress.skipped.append(row["name"])
-            elif outcome is not None and progress.state == "running":
-                progress.failed.append((row["name"], outcome))
+            except Failed as error:
+                if progress.state == "running":
+                    progress.failed.append((row["name"], str(error)))
+            finally:
+                shutil.rmtree(extended(work), ignore_errors=True)
             progress.done += 1
 
     def _write(
-        self, row: Any, wishes: Wishes, clip: BaseGeometry | None, content: Path, taken: set[str],
-        copied: set[str],
-    ) -> str | None:  # fmt: skip
-        """None when all is well, `outside`, or what went wrong."""
+        self, progress: Progress, row: Any, wishes: Wishes, clip: BaseGeometry | None, work: Path,
+        content: Path, taken: set[str], copied: set[str],
+    ) -> None:  # fmt: skip
+        """Raises Outside or Failed."""
         job = jobs.draw_job(row)
         is_vector = job.kind in ("vector", "table", "cad")
         wanted = wishes.vector if is_vector else wishes.raster
@@ -202,23 +217,42 @@ class Orders:
             wanted = "original"  # point clouds, models and projects stay as they are
         if wanted == "original":
             if is_database(str(job.root)):
-                return "A table of a database has no files. Choose another format."
-            return copy_files(row, Path(str(job.path)), content, taken, copied)
+                raise Failed("A table of a database has no files. Choose another format.")
+            path = Path(str(job.path))
+            if str(path).lower() in copied:
+                return  # another layer of the same file has brought it along
+            copy_files(row, path, work, lambda: progress.state == "running")
+            copied.add(str(path).lower())
+            take_over(work, content, path.stem)
+            return
         together = is_vector and wanted == "gpkg"
         name = unique(safe(row["name"]), taken)
-        out = content / ("layers.gpkg" if together else f"{name}.{wanted}")
-        assert self.worker
-        answer = self.worker.reader(job.root).ask(
-            {
-                "do": "convert", "path": str(job.path), "format": job.format, "layer": job.layer,
-                "kind": job.kind, "crs": job.crs, "name": name, "out": str(out), "to": wanted,
-                "to_crs": wishes.crs, "pixel": wishes.pixel,
-                "clip": shapely.to_wkb(clip, hex=True) if clip is not None else None,
-            }
-        )  # fmt: skip
+        common = content / "layers.gpkg"
+        appends = together and common.exists()
+        out = common if appends else work / ("layers.gpkg" if together else f"{name}.{wanted}")
+        answer = self._ask(job.root, {
+            "do": "convert", "path": str(job.path), "format": job.format, "layer": job.layer,
+            "kind": job.kind, "crs": job.crs, "name": name, "out": str(out), "to": wanted,
+            "to_crs": wishes.crs, "pixel": wishes.pixel,
+            "clip": shapely.to_wkb(clip, hex=True) if clip is not None else None,
+        })  # fmt: skip
         if answer["status"] == "outside":
-            return "outside"
-        return None if answer["status"] == "read" else str(answer.get("problem") or "Unreadable.")
+            raise Outside
+        if answer["status"] != "read":
+            if appends and progress.state == "running":
+                task = {"do": "discard", "path": str(common), "name": name}
+                if self._ask(None, task)["status"] != "read":
+                    raise Refused("The common file was damaged while a layer was added to it.")
+            raise Failed(str(answer.get("problem") or "Unreadable."))
+        if answer.get("missing"):
+            progress.incomplete.append((row["name"], answer["missing"]))
+        if not appends:
+            take_over(work, content, name)
+
+    def _ask(self, root: Path | str | None, task: dict[str, Any]) -> dict[str, Any]:
+        assert self.worker
+        # The common file is ours, so for it any reader with lowered rights will do.
+        return self.worker.reader(root if root is not None else self.home).ask(task)
 
     def _pack(self, progress: Progress, folder: Path) -> Path:
         """One file as it is, several in a ZIP."""
@@ -267,25 +301,57 @@ def unique(name: str, taken: set[str]) -> str:
     return found
 
 
-def copy_files(
-    row: Any, path: Path, content: Path, taken: set[str], copied: set[str]
-) -> str | None:  # fmt: skip
-    """The files of a dataset, unchanged. Layers of one file bring it along once."""
-    if str(path).lower() in copied:
-        return None
-    copied.add(str(path).lower())
+AWAY = """
+    SELECT d.name, CASE WHEN s.online = 1 THEN 'The file is missing.'
+                        ELSE 'The source cannot be reached at the moment.' END AS reason
+    FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
+    WHERE d.id = ?
+"""
+
+
+class Outside(Exception):
+    """The data does not reach into the area."""
+
+
+class Failed(Exception):
+    """Why one dataset is not in the copy."""
+
+
+def copy_files(row: Any, path: Path, work: Path, still_wanted: Callable[[], bool]) -> None:
+    """The files of a dataset, unchanged."""
     try:
         if Path(extended(path)).is_dir():
-            target = content / unique(path.name, taken)
-            shutil.copytree(extended(path), extended(target))
-            return None
-        members = json.loads(row["members"]) or [row["file"]]
-        home = content
-        if any((content / member).exists() for member in members):
-            home = content / unique(safe(path.stem), taken)
-            home.mkdir()
-        for member in members:
-            shutil.copyfile(extended(path.parent / member), extended(home / member))
+            pairs = [
+                (file, work / path.name / file.relative_to(extended(path)))
+                for file in Path(extended(path)).rglob("*")
+                if file.is_file()
+            ]
+        else:
+            members = json.loads(row["members"]) or [row["file"]]
+            pairs = [(Path(extended(path.parent / m)), work / m) for m in members]
+        size = sum(file.stat().st_size for file, _ in pairs)
+        if shutil.disk_usage(work).free - size < SPARE:
+            raise Failed("The drive with the temporary files has no room for it.")
+        for file, target in pairs:
+            Path(extended(target.parent)).mkdir(parents=True, exist_ok=True)
+            with file.open("rb") as source, Path(extended(target)).open("wb") as copy:
+                while part := source.read(PIECE):
+                    if not still_wanted():
+                        raise Failed("Stopped.")
+                    copy.write(part)
     except OSError as error:
-        return error.strerror or "The files could not be copied."
-    return None
+        raise Failed(error.strerror or "The files could not be copied.") from error
+
+
+def take_over(work: Path, content: Path, name: str) -> None:
+    """Moves finished files to the others, or into a folder when their names are taken."""
+    found = [Path(entry) for entry in Path(extended(work)).iterdir()]
+    home = Path(extended(content))
+    if any((home / one.name).exists() for one in found):
+        number = 2
+        while (home / f"{safe(name)} {number}").exists():
+            number += 1
+        home = home / f"{safe(name)} {number}"
+        home.mkdir()
+    for one in found:
+        one.rename(home / one.name)

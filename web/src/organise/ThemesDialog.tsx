@@ -3,6 +3,7 @@ import { type FormEvent, useId, useState } from "react";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { Dialog } from "../ui/Dialog";
+import { Problem } from "../ui/Problem";
 import { useForgetWord, useTeach, useThemes } from "./queries";
 
 const t = en.themes;
@@ -11,7 +12,7 @@ const t = en.themes;
 export function ThemesDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
   const { may_change } = useAccess();
-  const found = useThemes().data;
+  const { data: found, error } = useThemes();
   const teach = useTeach();
   const forget = useForgetWord();
   const [word, setWord] = useState("");
@@ -54,6 +55,7 @@ export function ThemesDialog({ onClose }: { onClose: () => void }) {
           </button>
         </form>
       )}
+      <Problem error={error} />
       <h3>{t.own}</h3>
       {found?.own.length === 0 && <p className="quiet">{t.noOwn}</p>}
       <ul className="lines">

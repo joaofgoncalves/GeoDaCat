@@ -20,6 +20,8 @@ from geodacat.crawl.grouping import Asset
 from geodacat.databases import is_database
 from geodacat.paths import extended, has_content
 
+MANY = 200
+
 
 @dataclass(frozen=True)
 class Gone:
@@ -136,6 +138,17 @@ def match_equal(olds: list[Gone], news: list[Asset]) -> list[tuple[Gone, Asset]]
     return pairs
 
 
+def ends_of(fingerprint: str) -> str:
+    """The part that versions before 1.0 made too. It says nothing about the middle of a file."""
+    if fingerprint.startswith(("product:", "folder:")):
+        return fingerprint
+    return "+".join(":".join(part.split(":")[:2]) for part in fingerprint.split("+"))
+
+
+def same_content(one: str, other: str) -> bool:
+    return one == other or ends_of(one) == other or one == ends_of(other)
+
+
 def find_by_content(catalogue: Catalogue, asset_id: int, fingerprint: str | None) -> Gone | None:
     """The entry that a newly read file continues under another name."""
     if fingerprint is None:
@@ -148,12 +161,18 @@ def find_by_content(catalogue: Catalogue, asset_id: int, fingerprint: str | None
         ).fetchone()
         if new is None:
             return None
-        rows = db.execute(
-            """SELECT a.id, a.source_id, a.path, a.name, a.signature, a.state, s.path AS root
-               FROM asset a JOIN source s ON s.id = a.source_id
-               WHERE a.fingerprint = ? AND a.id <> ?""",
-            (fingerprint, asset_id),
+        equal = """SELECT a.id, a.source_id, a.path, a.name, a.signature, a.state, s.path AS root
+                   FROM asset a JOIN source s ON s.id = a.source_id
+                   WHERE a.fingerprint IN (?1, ?2) AND a.id <> ?3
+                     AND (a.state = 'missing' OR a.name = ?4 COLLATE NOCASE)"""
+        values = (fingerprint, ends_of(fingerprint), asset_id, new["name"])
+        rows = db.execute(f"{equal} LIMIT {MANY}", values).fetchall()
+        others = db.execute(
+            f"{equal.replace('AND (', 'AND NOT (')} LIMIT {MANY}", values
         ).fetchall()
+    # Thousands of equal files are blank tiles. Which of them was renamed, nobody can tell.
+    if len(others) < MANY:
+        rows += others
     olds = still_gone(rows)
     same_name = [old for old in olds if old.name.lower() == new["name"].lower()]
     return closest(same_name or olds, new["path"])

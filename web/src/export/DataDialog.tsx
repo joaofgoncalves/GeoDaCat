@@ -268,19 +268,8 @@ function Outcome({ order, onRunning, onClose }: OutcomeProps) {
         </p>
       )}
       {isReady && data.skipped.length > 0 && <p className="quiet">{t.skipped(data.skipped)}</p>}
-      {data && data.failed.length > 0 && (
-        <div>
-          <p>{t.failed}</p>
-          <ul className="pairs">
-            {data.failed.map((one) => (
-              <li key={one.name}>
-                <span>{one.name}</span>
-                <span className="quiet">{one.reason}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {data && <Reasons title={t.incomplete} of={data.incomplete} />}
+      {data && <Reasons title={t.failed} of={data.failed} />}
       <footer>
         <button type="button" className="plain" onClick={onClose}>
           {data?.state === "running" ? t.stop : en.close}
@@ -291,6 +280,23 @@ function Outcome({ order, onRunning, onClose }: OutcomeProps) {
           </a>
         )}
       </footer>
+    </div>
+  );
+}
+
+function Reasons({ title, of }: { title: string; of: { name: string; reason: string }[] }) {
+  if (of.length === 0) return null;
+  return (
+    <div>
+      <p>{title}</p>
+      <ul className="pairs">
+        {of.map((one, i) => (
+          <li key={`${i} ${one.name}`}>
+            <span>{one.name}</span>
+            <span className="quiet">{one.reason}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

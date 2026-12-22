@@ -5,8 +5,10 @@ import "./theme.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { en } from "./i18n/en";
 import { App } from "./shell/App";
 import { StateProvider } from "./state/state";
+import { Boundary } from "./ui/Boundary";
 
 // The server is on this computer or this network, so an internet connection does not matter.
 const queries = new QueryClient({
@@ -19,7 +21,16 @@ if (root) {
     <StrictMode>
       <QueryClientProvider client={queries}>
         <StateProvider>
-          <App />
+          <Boundary
+            otherwise={(reload) => (
+              <main className="fault" role="alert">
+                <p>{en.fault.all}</p>
+                {reload}
+              </main>
+            )}
+          >
+            <App />
+          </Boundary>
         </StateProvider>
       </QueryClientProvider>
     </StrictMode>,

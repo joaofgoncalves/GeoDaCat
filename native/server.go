@@ -6,17 +6,14 @@ import (
 	"io"
 	"log"
 	"os"
-	"os/exec"
 	"sync"
-	"syscall"
 	"time"
-
-	"golang.org/x/sys/windows"
 )
 
 const (
 	stopPatience = 10 * time.Second
 	stableAfter  = time.Minute
+	patience     = 3 // failed starts in a row before the user hears of it
 )
 
 var restartDelays = []time.Duration{time.Second, 2 * time.Second, 5 * time.Second, 15 * time.Second, 30 * time.Second}
@@ -31,9 +28,9 @@ type readyMessage struct {
 type supervisor struct {
 	layout   layout
 	onChange func(url string) // called with the address, or "" while the server is down
+	onGiveUp func()           // called when it does not start, although it is tried again
 
 	mu       sync.Mutex
-	url      string
 	started  bool
 	stopping chan struct{}
 	finished chan struct{}
@@ -43,7 +40,7 @@ func newSupervisor(l layout) *supervisor {
 	return &supervisor{layout: l, stopping: make(chan struct{}), finished: make(chan struct{})}
 }
 
-func (s *supervisor) start(onChange func(url string)) {
+func (s *supervisor) start(onChange func(url string), onGiveUp func()) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	select {
@@ -51,20 +48,11 @@ func (s *supervisor) start(onChange func(url string)) {
 		return // asked to quit before we got here
 	default:
 	}
-	s.onChange, s.started = onChange, true
+	s.onChange, s.onGiveUp, s.started = onChange, onGiveUp, true
 	go s.run()
 }
 
-func (s *supervisor) address() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.url
-}
-
 func (s *supervisor) setAddress(ready readyMessage) {
-	s.mu.Lock()
-	s.url = ready.URL
-	s.mu.Unlock()
 	if ready.URL == "" {
 		os.Remove(s.layout.stateFile())
 	} else if state, err := json.Marshal(ready); err == nil {
@@ -93,6 +81,9 @@ func (s *supervisor) run() {
 			return
 		default:
 		}
+		if failures+1 >= patience {
+			s.onGiveUp()
+		}
 		delay := restartDelays[min(failures, len(restartDelays)-1)]
 		log.Printf("the server stopped (%v), starting again in %s", err, delay)
 		select {
@@ -104,14 +95,11 @@ func (s *supervisor) run() {
 }
 
 func (s *supervisor) runOnce() error {
-	cmd := exec.Command(s.layout.python(), "-m", "geodacat", "serve", "--exit-with-parent", "--data-dir", s.layout.data)
+	cmd := s.layout.command("serve", "--exit-with-parent", "--data-dir", s.layout.data)
 	// The installer test runs beside the installed catalogue, even when its port is free.
 	if os.Getenv("GEODACAT_INSTALLER_TEST") == "1" && os.Getenv("GEODACAT_DATA_DIR") != "" {
 		cmd.Args = append(cmd.Args, "--port", "18747")
 	}
-	cmd.Dir = s.layout.data
-	cmd.Env = s.layout.environment(os.Environ())
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
 	cmd.Stderr = log.Writer()
 	// The server stops by itself when this pipe closes, also if we crash.
 	input, err := cmd.StdinPipe()

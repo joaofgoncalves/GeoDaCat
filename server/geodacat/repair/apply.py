@@ -14,8 +14,12 @@ import shapely
 
 from geodacat.catalog import footprints, indexing
 from geodacat.catalog.database import Catalogue
+from geodacat.composer import store
 from geodacat.crawl import jobs, scan
+from geodacat.crawl.moves import same_content
+from geodacat.organise import placing
 from geodacat.organise.changes import Batch, CannotUndo, close_batch, open_batch, recorded
+from geodacat.organise.work import WORKED_WITH
 from geodacat.paths import extended
 from geodacat.repair.matching import Found, Pair, full_path
 from geodacat.repair.trial import FilesTrial, SourceTrial, check_free
@@ -121,7 +125,10 @@ def move_file(
         return False
     found = pair.found
     same = old["signature"] == found.signature or (
-        new is not None and new["fingerprint"] and new["fingerprint"] == old["fingerprint"]
+        new is not None
+        and new["fingerprint"]
+        and old["fingerprint"]
+        and same_content(new["fingerprint"], old["fingerprint"])
     )
     was_read = old["fingerprint"] is not None and old["problem"] is None
     keeps = bool(same and was_read and old["name"] == found.name)
@@ -186,6 +193,7 @@ def join(db: sqlite3.Connection, old_id: int, new: sqlite3.Row) -> dict[str, Any
         ).fetchone()
         if target:
             kept["to"], kept["given"] = target["uid"], give(db, target["id"], own)
+            kept["maps"] = store.exchange(db, row["uid"], target["uid"])
         else:
             db.execute("UPDATE dataset SET asset_id = ? WHERE id = ?", (old_id, row["id"]))
         datasets.append(kept)
@@ -193,6 +201,7 @@ def join(db: sqlite3.Connection, old_id: int, new: sqlite3.Row) -> dict[str, Any
     return {"uid": new["uid"], "cloud_only": new["state"] == "cloud-only", "datasets": datasets}
 
 
+PLACE = ("crs", "crs_name", "ring", "position", "changed_at")
 EDIT = ("title", "description", "theme", "year", "credit", "licence", "link", "changed_at")
 
 
@@ -206,15 +215,23 @@ def own_data(db: sqlite3.Connection, dataset_id: int) -> dict[str, Any]:
     edit = db.execute(
         f"SELECT {', '.join(EDIT)} FROM edit WHERE dataset_id = ?", (dataset_id,)
     ).fetchone()
+    place = db.execute(
+        f"SELECT {', '.join(PLACE)} FROM own_place WHERE dataset_id = ?", (dataset_id,)
+    ).fetchone()
+    style = db.execute(
+        "SELECT style FROM layer_style WHERE dataset_id = ?", (dataset_id,)
+    ).fetchone()
     return {
         "tags": [row[0] for row in tags],
         "projects": [row[0] for row in projects],
         "edit": dict(edit) if edit else None,
+        "place": dict(place) if place else None,
+        "style": style[0] if style else None,
     }
 
 
 def give(db: sqlite3.Connection, dataset_id: int, own: dict[str, Any]) -> dict[str, Any]:
-    """Adds tags, projects and an edit to a dataset. Returns what it did not have before."""
+    """Adds what users did with one dataset to another. Returns what that did not have before."""
     tags = [
         tag
         for tag in own["tags"]
@@ -240,7 +257,27 @@ def give(db: sqlite3.Connection, dataset_id: int, own: dict[str, Any]) -> dict[s
             (dataset_id, *(own["edit"][key] for key in EDIT)),
         ).rowcount
     )
-    return {"tags": tags, "projects": projects, "edit": bool(edited)}
+    placed = (
+        own.get("place")
+        and db.execute(
+            f"""INSERT INTO own_place (dataset_id, {", ".join(PLACE)})
+            VALUES (?, {", ".join("?" * len(PLACE))}) ON CONFLICT DO NOTHING""",
+            (dataset_id, *(own["place"][key] for key in PLACE)),
+        ).rowcount
+    )
+    if placed:
+        placing.apply(db, dataset_id)
+    styled = (
+        own.get("style")
+        and db.execute(
+            "INSERT INTO layer_style VALUES (?, ?) ON CONFLICT DO NOTHING",
+            (dataset_id, own["style"]),
+        ).rowcount
+    )
+    return {
+        "tags": tags, "projects": projects, "edit": bool(edited), "place": bool(placed),
+        "style": bool(styled),
+    }  # fmt: skip
 
 
 def take(db: sqlite3.Connection, dataset_id: int, given: dict[str, Any]) -> None:
@@ -254,6 +291,11 @@ def take(db: sqlite3.Connection, dataset_id: int, given: dict[str, Any]) -> None
         )
     if given["edit"]:
         db.execute("DELETE FROM edit WHERE dataset_id = ?", (dataset_id,))
+    if given.get("place"):
+        db.execute("DELETE FROM own_place WHERE dataset_id = ?", (dataset_id,))
+        placing.apply(db, dataset_id)
+    if given.get("style"):
+        db.execute("DELETE FROM layer_style WHERE dataset_id = ?", (dataset_id,))
 
 
 # ---------- taking it back ----------
@@ -372,15 +414,14 @@ def replaced_back(db: sqlite3.Connection, asset: sqlite3.Row, replaced: dict[str
             target = db.execute("SELECT id FROM dataset WHERE uid = ?", (kept["to"],)).fetchone()
             if target:
                 take(db, target["id"], kept["given"])
+                store.exchange(db, kept["to"], kept["uid"], kept.get("maps", {}))
 
 
 def forget_source(db: sqlite3.Connection, source_id: int, path: str) -> None:
     """The repair had added it. It stays when somebody has worked with its data since."""
     in_use = db.execute(
-        """SELECT 1 FROM asset a JOIN dataset d ON d.asset_id = a.id WHERE a.source_id = ? AND (
-             EXISTS (SELECT 1 FROM dataset_tag t WHERE t.dataset_id = d.id)
-             OR EXISTS (SELECT 1 FROM collection_item i WHERE i.dataset_id = d.id)
-             OR EXISTS (SELECT 1 FROM edit e WHERE e.dataset_id = d.id)) LIMIT 1""",
+        f"""SELECT 1 FROM asset a JOIN dataset d ON d.asset_id = a.id
+            WHERE a.source_id = ? AND {WORKED_WITH} LIMIT 1""",
         (source_id,),
     ).fetchone()
     if not in_use:

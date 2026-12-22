@@ -24,6 +24,7 @@ from geodacat.api import (
     orders,
     organise,
     repair,
+    rescue,
     search,
     sources,
     stac,
@@ -96,6 +97,12 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
     async def refused(_: Request, error: Refused) -> JSONResponse:
         return JSONResponse({"detail": str(error)}, status_code=error.status)
 
+    @app.exception_handler(OverflowError)
+    @app.exception_handler(UnicodeEncodeError)
+    async def unfit(_: Request, __: Exception) -> JSONResponse:
+        """Numbers and characters that no database can hold."""
+        return JSONResponse({"detail": "This number or text cannot be used."}, status_code=422)
+
     report: list[SystemReport] = []
     checking = Lock()
 
@@ -116,7 +123,7 @@ def create_app(settings: Settings, rules: Rules | None = None) -> FastAPI:
 
     for part in (
         sources, search, organise, datasets, table, lists, browse, network, repair, backups,
-        updates, views, orders, stac, areas, maps, themes,
+        updates, views, orders, stac, areas, maps, themes, rescue,
     ):  # fmt: skip
         app.include_router(part.router)
 

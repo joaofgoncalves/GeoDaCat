@@ -1,7 +1,7 @@
 import { type DragEvent, useState } from "react";
 import type { Selection } from "../api/client";
 import { en } from "../i18n/en";
-import { isMarked, type State, selectionOf } from "../state/state";
+import { isMarked, markedCount, type State, selectionOf } from "../state/state";
 import type { Drop } from "../ui/TreeRow";
 
 const TYPES = {
@@ -24,7 +24,7 @@ function showLabel(event: DragEvent, text: string) {
 export function dragDatasets(event: DragEvent, state: State, uid: string, total: number) {
   const together = isMarked(state, uid);
   const what: Selection = together ? selectionOf(state) : { uids: [uid] };
-  const count = !together ? 1 : state.allMarked ? total : state.marked.size;
+  const count = together ? markedCount(state, total) : 1;
   event.dataTransfer.setData(TYPES.datasets, JSON.stringify(what));
   event.dataTransfer.effectAllowed = "copy";
   showLabel(event, en.results.count(count));

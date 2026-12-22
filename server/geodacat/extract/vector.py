@@ -1,6 +1,7 @@
 """Facts about vector layers and tables. Runs only in a worker process."""
 
 import itertools
+import math
 import re
 from collections import Counter
 from pathlib import Path
@@ -108,6 +109,8 @@ def extent_corners(layer: Any) -> list[tuple[float, float]]:
     try:
         west, east, south, north = layer.GetExtent()
     except RuntimeError:  # every feature has an empty geometry
+        return []
+    if not all(map(math.isfinite, (west, east, south, north))):
         return []
     return [(west, south), (east, south), (east, north), (west, north)]
 

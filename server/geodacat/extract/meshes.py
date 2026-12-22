@@ -67,6 +67,9 @@ class Scene:
             places.append(self.points)
         if not places:
             return None
+        places = [p[np.isfinite(p).all(axis=1)] for p in places]
+        if not (places := [p for p in places if len(p)]):
+            return None
         lows, highs = zip(*((p.min(axis=0), p.max(axis=0)) for p in places), strict=True)
         return np.min(lows, axis=0), np.max(highs, axis=0)
 

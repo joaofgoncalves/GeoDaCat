@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Wifi } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { api, unwrap } from "../api/client";
 import { isBusy, useSources } from "../api/queries";
 import { en } from "../i18n/en";
@@ -25,6 +26,15 @@ export function StatusBar({ onNetwork, onAbout }: Props) {
   const updates = useUpdates().data;
   const sources = useSources().data ?? [];
   const state = health.isError ? "lost" : health.data ? "connected" : "connecting";
+  const client = useQueryClient();
+  const wasLost = useRef(false);
+  useEffect(() => {
+    if (state === "connected" && wasLost.current) {
+      // What failed in between would stay on the screen as if it still held.
+      client.refetchQueries({ predicate: (query) => query.state.status === "error" });
+    }
+    if (state !== "connecting") wasLost.current = state === "lost";
+  }, [state, client]);
   const sum = (key: "to_read" | "to_draw" | "assets") =>
     sources.reduce((total, source) => total + source[key], 0);
   const activity = en.sources.activity;

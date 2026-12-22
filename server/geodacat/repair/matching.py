@@ -9,6 +9,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import IntEnum
 
+from geodacat.crawl.moves import ends_of
+
 Parts = tuple[str, ...]
 Move = tuple[Parts, Parts]  # the folders that differ: from, to
 MANY = 3  # files that made the same move before it counts as evidence for another one
@@ -102,7 +104,8 @@ class Matcher:
             self.by_signature[file.signature].append(file)
             self.by_name[file.name.lower(), file.format].append(file)
             if file.fingerprint:
-                self.by_content[file.fingerprint].append(file)
+                for form in {file.fingerprint, ends_of(file.fingerprint)}:
+                    self.by_content[form].append(file)
 
     def options(self, lost: Lost) -> list[tuple[Level, Found]]:
         """All files that fit, each with the best reason."""

@@ -4,6 +4,7 @@ Reading facts always goes before drawing previews, so that everything is findabl
 """
 
 import json
+import logging
 import os
 import sqlite3
 import time
@@ -19,6 +20,7 @@ from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.datasets import save_answer, save_drawing
 from geodacat.crawl import moves
+from geodacat.crawl.listing import is_cloud_only
 from geodacat.crawl.readers import (
     FOR_NETWORK,
     READER,
@@ -28,12 +30,18 @@ from geodacat.crawl.readers import (
     ReaderProcess,
 )
 from geodacat.databases import is_database, joined
-from geodacat.paths import on_network
+from geodacat.ids import now
+from geodacat.paths import extended, has_content, on_network
+from geodacat.scenes import FORMAT as SCENE
 
+log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 LARGE_DRAWINGS = Semaphore(2)  # of point clouds, which need some hundred MB each and all cores
-READERS = 4  # raise it when files can be read that failed before
+READERS = 5  # raise it when files can be read that failed before
 CLOUDS = 1  # raise it when point clouds are read or drawn better than before
+
+
+IN_CLOUD = "This file is only in the cloud at the moment, and opening it would download it."
 
 
 @dataclass(frozen=True)
@@ -83,9 +91,23 @@ def retry_after_update(db: sqlite3.Connection) -> bool:
     row = db.execute("SELECT value FROM setting WHERE key = 'readers'").fetchone()
     if row is None or json.loads(row[0]) != READERS:
         retry_unreadable(db)
+        if row and json.loads(row[0]) < 5:
+            read_equals_again(db)
         db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', ?)", (json.dumps(READERS),))
         return True
     return False
+
+
+def read_equals_again(db: sqlite3.Connection) -> None:
+    """Until version 1.0, files of one series could pass for copies of each other."""
+    rows = db.execute(
+        """SELECT id FROM asset WHERE state = 'current' AND fingerprint NOT LIKE '%:%:%'
+             AND fingerprint NOT LIKE 'folder:%' AND fingerprint NOT LIKE 'product:%'
+             AND fingerprint IN (SELECT fingerprint FROM asset WHERE fingerprint IS NOT NULL
+                                 GROUP BY fingerprint HAVING count(*) > 1)"""
+    ).fetchall()
+    for (asset_id,) in rows:
+        add(db, asset_id)
 
 
 def renew_clouds(db: sqlite3.Connection) -> int:
@@ -111,6 +133,13 @@ def retry_unreadable(db: sqlite3.Connection, source_id: int | None = None) -> in
     ).fetchall()
     for (asset_id,) in rows:
         add(db, asset_id)
+    db.execute(
+        """UPDATE preview SET state = 'waiting', attempts = 0, problem = NULL
+           WHERE state = 'failed' AND dataset_id IN (
+             SELECT d.id FROM dataset d JOIN asset a ON a.id = d.asset_id
+             WHERE ?1 IS NULL OR a.source_id = ?1)""",
+        (source_id,),
+    )
     return len(rows)
 
 
@@ -224,14 +253,19 @@ def find_dataset(catalogue: Catalogue, uid: str) -> DrawJob | None:
         row = db.execute(
             f"{DRAWABLE.replace('JOIN preview', 'LEFT JOIN preview')} AND d.uid = ?", (uid,)
         ).fetchone()
-    return draw_job(row) if row else None
+    return at_hand(row)
+
+
+def at_hand(row: sqlite3.Row | None) -> DrawJob | None:
+    job = draw_job(row) if row else None
+    return None if job and is_cloud_only(job.path) else job
 
 
 def find_drawing(catalogue: Catalogue, uid: str) -> DrawJob | None:
     """The same work for one dataset, outside the queue."""
     with catalogue.read() as db:
         row = db.execute(f"{DRAWABLE} AND d.uid = ?", (uid,)).fetchone()
-    return draw_job(row) if row else None
+    return at_hand(row)
 
 
 def finish(
@@ -253,6 +287,23 @@ def finish(
         asset_id = old.id
     save_answer(db, asset_id, answer)
     db.execute("DELETE FROM job WHERE asset_id = ?", (asset_id,))
+    if answer.fingerprint and (ends := moves.ends_of(answer.fingerprint)) != answer.fingerprint:
+        for (equal,) in db.execute(
+            "SELECT id FROM asset WHERE fingerprint = ? AND state = 'current'", (ends,)
+        ).fetchall():
+            add(db, equal)  # read by an older version, which did not look between the ends
+
+
+def is_lost(path: Path | str, format_name: str) -> bool:
+    """Whether the file has gone since it was listed. A scene is not always a file or folder."""
+    if isinstance(path, str) or format_name == SCENE:
+        return False
+    return not Path(extended(path)).exists()
+
+
+def forget_signature(db: sqlite3.Connection, asset_id: int) -> None:
+    """The next scan then reads the file again if it is back, however it looks."""
+    db.execute("UPDATE asset SET signature = '' WHERE id = ?", (asset_id,))
 
 
 def want_previews(catalogue: Catalogue, dataset_ids: list[int], priority: int) -> None:
@@ -321,24 +372,52 @@ class Worker:
         return False
 
     def read(self, job: Job) -> bool:
+        files = [job.path, *(Path(job.path).parent / name for name in job.members)]
+        if not is_database(job.root) and any(map(is_cloud_only, files)):
+            with self.catalogue.write() as db:
+                db.execute("DELETE FROM job WHERE asset_id = ?", (job.asset_id,))
+                db.execute(
+                    "UPDATE asset SET state = 'cloud-only' WHERE id = ? AND state = 'waiting'",
+                    (job.asset_id,),
+                )
+            return True
         answer = self.reader(job.root).read(job.path, job.format, job.members)
         if self.aborted:
             self.give_back("job", "asset_id", job.asset_id)
             return False
+        if answer.status == "unreadable" and self.is_away(job.root):
+            self.give_back("job", "asset_id", job.asset_id, job.root)
+            return True
         # Looks at the disk, which may take a while, so it is done before others must wait.
         old = moves.find_by_content(self.catalogue, job.asset_id, answer.fingerprint)
         with self.catalogue.write() as db:
             finish(db, job.asset_id, job.signature, answer, old)
+            if answer.status == "unreadable" and is_lost(job.path, job.format):
+                forget_signature(db, job.asset_id)
         self.on_done(job, answer)
         return True
 
     def draw(self, job: DrawJob, thumbs: Path) -> bool:
+        if not is_database(job.root) and is_cloud_only(job.path):
+            with self.catalogue.write() as db:
+                save_drawing(db, job.dataset_id, job.signature, Drawing(None, problem=IN_CLOUD))
+            return True
         with LARGE_DRAWINGS if job.kind == "pointcloud" else nullcontext():
             made = self.reader(job.root).draw(job.path, job.format, job.layer, job.kind, job.crs)
         if self.aborted:
             self.give_back("preview", "dataset_id", job.dataset_id)
             return False
+        if not made.image and self.is_away(job.root):
+            self.give_back("preview", "dataset_id", job.dataset_id, job.root)
+            return True
         self.keep(job, made, thumbs)
+        if not made.image and is_lost(job.path, job.format):
+            with self.catalogue.write() as db:
+                row = db.execute(
+                    "SELECT asset_id FROM dataset WHERE id = ?", (job.dataset_id,)
+                ).fetchone()
+                if row:
+                    forget_signature(db, row[0])
         return True
 
     def reader(self, root: Path | str) -> ReaderProcess:
@@ -377,13 +456,30 @@ class Worker:
                 (MAX_ATTEMPTS, problem, job.dataset_id),
             )
 
-    def give_back(self, table: str, key: str, value: int) -> None:
-        """Quitting in the middle is not the file's fault, so it does not count as an attempt."""
+    def is_away(self, root: Path | str) -> bool:
+        """After a failure: is it the file, or has its drive or server gone?"""
+        if is_database(root):
+            return bool(self.local.ask({"do": "tables", "path": str(root)})["status"] != "read")
+        return not has_content(root)
+
+    def give_back(self, table: str, key: str, value: int, away: Path | str | None = None) -> None:
+        """Quitting in the middle is not the file's fault, so it does not count as an attempt.
+        Neither is a drive that went `away`: its files wait until it is back."""
         with self.catalogue.write() as db:
             db.execute(
                 f"UPDATE {table} SET running = 0, attempts = attempts - 1 WHERE {key} = ?",
                 (value,),
             )
+            if away is not None:
+                source = db.execute(
+                    "UPDATE source SET online = 0 WHERE path = ? RETURNING id", (str(away),)
+                ).fetchone()
+                if source:
+                    db.execute(
+                        """UPDATE scan_run SET outcome = 'offline', finished_at = ?
+                           WHERE source_id = ? AND finished_at IS NULL AND outcome IS NOT NULL""",
+                        (now(), source[0]),
+                    )
 
     def abort(self) -> None:
         """Called from another thread to quit at once."""
@@ -431,8 +527,12 @@ def run(
     def work() -> None:
         worker = Worker(catalogue, thumbs, command, limit, on_done)
         try:
-            while not stop.is_set() and worker.step():
-                pass
+            while not stop.is_set():
+                try:
+                    if not worker.step():
+                        break
+                except Exception:  # what failed does not come back more than a few times
+                    log.exception("A reader could not finish its work")
         finally:
             worker.close()
 

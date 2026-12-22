@@ -7,6 +7,7 @@ from typing import Any
 
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
+from geodacat.organise.changes import new_id
 
 LONGEST = 200
 BELOW = """WITH RECURSIVE below (id) AS (
@@ -70,9 +71,9 @@ def check(db: sqlite3.Connection, project: int | None) -> None:
 
 def insert(db: sqlite3.Connection, name: str, parent: int | None, description: str = "") -> int:
     added = db.execute(
-        """INSERT INTO collection (uid, parent_id, name, description, created_at)
-           VALUES (?, ?, ?, ?, ?)""",
-        (new_uid(), parent, name, description.strip(), now()),
+        """INSERT INTO collection (id, uid, parent_id, name, description, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (new_id(db, "collection"), new_uid(), parent, name, description.strip(), now()),
     ).lastrowid
     assert added
     return added

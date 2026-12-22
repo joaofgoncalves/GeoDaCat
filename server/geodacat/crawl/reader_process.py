@@ -21,8 +21,9 @@ from geodacat.crawl.protection import (
     use_own_temporary_folder,
 )
 from geodacat.databases import is_database
-from geodacat.extract import borrowed, postgis
+from geodacat.extract import borrowed, handing, postgis
 from geodacat.extract.areas import area_in
+from geodacat.extract.clean import known, readable, to_line
 from geodacat.extract.documents import read_documents
 from geodacat.extract.handing import NothingThere
 from geodacat.extract.model import Dataset, NotSpatial
@@ -51,7 +52,7 @@ Task = dict[str, Any]
 
 def explain(error: Exception, path: Path) -> str:
     """The library's message, without the folder the user already sees."""
-    text = " ".join(str(error).split()) or type(error).__name__
+    text = " ".join(readable(str(error)).split()) or type(error).__name__
     if "SHAPE_RESTORE_SHX" in text:  # GDAL offers to create the file, which we never do
         return "The .shx file that belongs to this shapefile is missing or damaged."
     text = text.split(" on SELECT ")[0]  # a whole database query helps nobody
@@ -69,7 +70,7 @@ def describe(task: Task, read: Read) -> dict[str, Any]:
         return {"status": "not-spatial"}
     return {
         "status": "read",
-        "datasets": [d.to_json() for d in datasets],
+        "datasets": [d.to_json() | {"facts": known(d.facts)} for d in datasets],
         "fingerprint": fingerprint(path),
         "documents": [d.to_json() for d in read_documents(path, task["members"])],
     }
@@ -100,7 +101,7 @@ def drawn(made: Picture, crs: str | None) -> dict[str, Any]:
         "partial": made.partial,
         "corners": picture_corners(made.corners, crs) if crs and made.corners else None,
         "outline": shapely.to_wkb(outline, hex=True) if outline is not None else None,
-        "facts": made.facts,
+        "facts": known(made.facts),
         "looks": {k: base64.b64encode(data).decode("ascii") for k, data in made.looks.items()},
     }
 
@@ -178,7 +179,7 @@ def look(task: Task) -> dict[str, Any]:
 
 def write(task: Task) -> dict[str, Any]:
     try:
-        return {"status": "read", "features": convert(task)}
+        return {"status": "read", "missing": convert(task)}
     except NothingThere:
         return {"status": "outside"}
 
@@ -274,6 +275,9 @@ def answer(task: Task, read: Read) -> dict[str, Any]:
             return {"status": "read", **area_in(Path(task["path"]))}
         if task["do"] == "convert":
             return write(task)
+        if task["do"] == "discard":
+            handing.discard_layer(Path(task["path"]), task["name"])
+            return {"status": "read"}
         if task["do"] in LOOKS:
             return look(task)
         return describe(task, read) if task["do"] == "read" else table(task)
@@ -300,7 +304,7 @@ def main(read: Read = read_asset) -> None:
         faulthandler.dump_traceback_later(task["limit"] + GRACE, exit=True)
         result = answer(task, read)
         faulthandler.cancel_dump_traceback_later()
-        answers.write(json.dumps(result) + "\n")
+        answers.write(to_line(result) + "\n")
         answers.flush()
 
 

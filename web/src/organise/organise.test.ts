@@ -53,7 +53,7 @@ describe("picking several datasets", () => {
 
   it("takes the search itself when all are meant", () => {
     const all = reduce(reduce(initial, { do: "text", text: "roads" }), { do: "markAll" });
-    expect(selectionOf(all)).toEqual({ query: queryOf(all) });
+    expect(selectionOf(all)).toEqual({ query: queryOf(all), without: [] });
     expect(isMarked(all, "never loaded")).toBe(true);
   });
 

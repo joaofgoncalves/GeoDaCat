@@ -6,6 +6,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from functools import partial
+from pathlib import Path
 
 from geodacat.paths import extended
 
@@ -143,3 +144,13 @@ def add(folder: Folder, entry: os.DirEntry[str], problems: list[tuple[str, str]]
         return
     attributes = getattr(info, "st_file_attributes", 0)
     folder.files.append(File(name, info.st_size, info.st_mtime_ns, bool(attributes & CLOUD_ONLY)))
+
+
+def is_cloud_only(path: str | Path) -> bool:
+    """Whether opening the file would download it. The system may have freed its space since the
+    last listing."""
+    try:
+        info = Path(extended(path)).stat()
+    except OSError:
+        return False
+    return bool(getattr(info, "st_file_attributes", 0) & CLOUD_ONLY)

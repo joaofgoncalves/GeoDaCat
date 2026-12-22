@@ -13,12 +13,15 @@ export function usePicking({ row }: ListProps) {
   const [state, dispatch] = useAppState();
   const anchor = useRef(0);
 
-  const toggle = (item: Item, index: number) => {
+  const toggle = (item: Item, index: number, also: string[] = []) => {
     anchor.current = index;
-    const uids = [item.uid];
-    // The one that is selected already was meant to be part of it.
-    if (state.marked.size === 0 && !state.allMarked && state.selected) uids.push(state.selected);
-    dispatch({ do: "mark", uids, on: !isMarked(state, item.uid) });
+    dispatch({ do: "mark", uids: [item.uid, ...also], on: !isMarked(state, item.uid) });
+  };
+  /** The row that was clicked before is meant to be part of it, as long as it is in the list. */
+  const clicked = () => {
+    const before = row(anchor.current)?.uid;
+    const isFirst = state.marked.size === 0 && !state.allMarked;
+    return isFirst && before && before === state.selected ? [before] : [];
   };
   const range = async (index: number) => {
     const first = Math.min(anchor.current, index);
@@ -39,7 +42,7 @@ export function usePicking({ row }: ListProps) {
       if (event.shiftKey) {
         range(index);
       } else if (event.ctrlKey || event.metaKey) {
-        toggle(item, index);
+        toggle(item, index, clicked());
       } else {
         anchor.current = index;
         dispatch({ do: "unmark" });

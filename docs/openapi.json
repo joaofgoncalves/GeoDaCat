@@ -5515,6 +5515,60 @@
           }
         }
       }
+    },
+    "/api/rescue": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Get Rescue",
+        "operationId": "getRescue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rescue"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Begin Again",
+        "description": "The damaged file is kept. Only possible while the catalogue cannot be opened.",
+        "operationId": "beginAgain",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBeginning"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10311,6 +10365,23 @@
         ],
         "title": "NetworkState"
       },
+      "NewBeginning": {
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup"
+          }
+        },
+        "type": "object",
+        "title": "NewBeginning"
+      },
       "NewDatabase": {
         "properties": {
           "host": {
@@ -10865,6 +10936,13 @@
             "type": "array",
             "title": "Failed"
           },
+          "incomplete": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "type": "array",
+            "title": "Incomplete"
+          },
           "file": {
             "anyOf": [
               {
@@ -10898,6 +10976,7 @@
           "problem",
           "skipped",
           "failed",
+          "incomplete",
           "file",
           "size"
         ],
@@ -12055,6 +12134,27 @@
         ],
         "title": "ReliefLayer"
       },
+      "Rescue": {
+        "properties": {
+          "is_damaged": {
+            "type": "boolean",
+            "title": "Is Damaged"
+          },
+          "backups": {
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            },
+            "type": "array",
+            "title": "Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_damaged",
+          "backups"
+        ],
+        "title": "Rescue"
+      },
       "Results": {
         "properties": {
           "total": {
@@ -12667,6 +12767,16 @@
               "pictures": false
             }
           },
+          "among": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Selection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sort": {
             "type": "string",
             "enum": [
@@ -12801,6 +12911,22 @@
                 "type": "null"
               }
             ]
+          },
+          "without": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 10000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Without"
           }
         },
         "additionalProperties": false,

@@ -107,7 +107,7 @@ export function Table(props: ListProps) {
           className="pick"
           aria-label={en.selection.everything}
           title={en.selection.everything}
-          checked={state.allMarked}
+          checked={state.allMarked && state.spared.size === 0}
           onChange={() => dispatch({ do: anyMarked ? "unmark" : "markAll" })}
         />
         {columns.map(({ key, sort, right }) => (

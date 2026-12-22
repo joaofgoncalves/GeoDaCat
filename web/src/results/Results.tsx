@@ -1,6 +1,6 @@
 import { ChartColumn, LayoutGrid, Rows3, Rows4 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { api, type SortKey, unwrap } from "../api/client";
+import { api, type Item, type SortKey, unwrap } from "../api/client";
 import { isBusy, useResults, useSources } from "../api/queries";
 import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
@@ -14,6 +14,7 @@ import { PaneButtons } from "../shell/PaneButtons";
 import {
   canRank,
   isFiltered,
+  markedCount,
   queryOf,
   rememberPictures,
   selectionOf,
@@ -60,14 +61,20 @@ export function Results({ isClosed }: { isClosed: boolean }) {
   }, []);
 
   const [exporting, setExporting] = useState<"all" | "marked" | null>(null);
-  const some = exporting === "marked" && !state.allMarked;
+  const picked = markedCount(state, results.total);
   const wanted = async () => {
-    const body = { query: queryOf(state), sort: sortOf(state), descending: state.descending };
-    const page = await unwrap(
-      api.POST("/api/search", { body: { ...body, limit: en.export.most } }),
-    );
-    const found = page.items.filter((item) => item.preview === "ready");
-    return some ? found.filter((item) => state.marked.has(item.uid)) : found;
+    const order = { sort: sortOf(state), descending: state.descending };
+    const among = exporting === "marked" ? selectionOf(state) : null;
+    const found: Item[] = [];
+    // Those without a picture do not count, so the first page may not be enough.
+    const limit = en.export.most;
+    for (let offset = 0; found.length < limit; offset += limit) {
+      const body = { query: queryOf(state), ...order, among, offset, limit };
+      const { items } = await unwrap(api.POST("/api/search", { body }));
+      found.push(...items.filter((item) => item.preview === "ready"));
+      if (items.length < limit) break;
+    }
+    return found.slice(0, limit);
   };
 
   const example = [0, 1, 2, 3, 4].map(results.row).find((item) => item?.preview === "ready");
@@ -135,7 +142,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
         <ExportDialog
           subject={wanted}
           example={example}
-          count={Math.min(some ? state.marked.size : results.total, en.export.most)}
+          count={Math.min(exporting === "marked" ? picked : results.total, en.export.most)}
           onClose={() => setExporting(null)}
         />
       )}
@@ -175,7 +182,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           label={en.selection.export}
           withText
           what={() => selectionOf(state)}
-          count={state.allMarked ? results.total : state.marked.size}
+          count={picked}
           onPictures={() => setExporting("marked")}
         />
       </SelectionBar>

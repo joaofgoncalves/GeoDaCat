@@ -4,6 +4,7 @@ QGIS opens it under Layer → Add Layer → Add Layer from STAC Catalog, Python 
 https://github.com/radiantearth/stac-api-spec, version 1.0: core, collections and item search.
 """
 
+import math
 from datetime import date, datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -190,7 +191,7 @@ def numbers(text: str | None) -> list[float] | None:
     if not text:
         return None
     try:
-        return [float(part) for part in text.split(",")]
+        return [float(part) for part in text.split(",")]  # nan and inf are refused later
     except ValueError as error:
         raise HTTPException(400, "bbox needs four numbers.") from error
 
@@ -213,18 +214,22 @@ def days(text: str | None) -> tuple[date | None, date | None]:
 def area_of(wanted: Wanted) -> BoxArea | PolygonArea | None:
     if wanted.intersects is not None:
         try:
-            shape = shapely.geometry.shape(wanted.intersects)
-        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            shape = shapely.force_2d(shapely.geometry.shape(wanted.intersects))
+            usable = not shape.is_empty and all(map(math.isfinite, shape.bounds))
+        except (ValueError, KeyError, TypeError, AttributeError, shapely.GEOSException) as error:
             raise HTTPException(400, "intersects needs a GeoJSON geometry.") from error
+        if not usable:
+            raise HTTPException(400, "intersects needs a geometry with coordinates.")
         if shape.geom_type != "Polygon":
-            shape = shape.convex_hull if shape.area else shape.buffer(1e-4)
+            hull = shape.convex_hull
+            shape = hull if hull.geom_type == "Polygon" else hull.buffer(1e-4)
         ring = shapely.simplify(
             shape.convex_hull if len(shape.exterior.coords) > 2000 else shape, 0
         )
         return PolygonArea(type="polygon", points=tuple(ring.exterior.coords)[:-1])
     if wanted.bbox is None:
         return None
-    if len(wanted.bbox) not in (4, 6):
+    if len(wanted.bbox) not in (4, 6) or not all(map(math.isfinite, wanted.bbox)):
         raise HTTPException(400, "bbox needs four numbers.")
     flat = wanted.bbox if len(wanted.bbox) == 4 else [*wanted.bbox[:2], *wanted.bbox[3:5]]
     west, south, east, north = flat

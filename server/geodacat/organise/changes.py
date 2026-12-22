@@ -109,6 +109,19 @@ def close_batch(db: sqlite3.Connection, batch_id: int) -> None:
     db.execute("DELETE FROM change_row WHERE batch_id = ?", (batch_id,))
 
 
+def new_id(db: sqlite3.Connection, place: str) -> int:
+    """A number that no deleted row had which may still come back. SQLite would give the highest
+    one again, and undoing would then mix up two things."""
+    found = db.execute(
+        f"""SELECT 1 + max(
+              coalesce((SELECT max(id) FROM {place}), 0),
+              coalesce((SELECT max(CAST(row_key AS INTEGER)) FROM change_row
+                        WHERE place = ? AND before IS NOT NULL), 0))""",
+        (place,),
+    ).fetchone()
+    return int(found[0])
+
+
 def undo(db: sqlite3.Connection, batch_id: int) -> None:
     """Puts every row that the batch changed back as it was before. Call it inside `write()`."""
     batch = open_batch(db, batch_id)
@@ -141,12 +154,16 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
             values = json.loads(before)
             updates = ", ".join(f"{c} = excluded.{c}" for c in columns if c not in keys)
             otherwise = f"UPDATE SET {updates}" if updates else "NOTHING"
-            db.execute(
-                f"""INSERT INTO {place} ({", ".join(columns)})
-                    VALUES ({", ".join("?" * len(columns))})
-                    ON CONFLICT ({", ".join(keys)}) DO {otherwise}""",
-                [values.get(c) for c in columns],  # an old step does not know newer columns
-            )
+            try:
+                db.execute(
+                    f"""INSERT INTO {place} ({", ".join(columns)})
+                        VALUES ({", ".join("?" * len(columns))})
+                        ON CONFLICT ({", ".join(keys)}) DO {otherwise}""",
+                    [values.get(c) for c in columns],  # an old step does not know newer columns
+                )
+            except sqlite3.IntegrityError as error:
+                name = values.get("name", "")
+                raise CannotUndo(f"There is something else called {name} now.") from error
         if place == "own_place":
             places.add(dataset_id)
         if place in IN_TEXT:
@@ -158,10 +175,28 @@ def undo(db: sqlite3.Connection, batch_id: int) -> None:
     for place in TABLES:
         if db.execute(f"PRAGMA foreign_key_check({place})").fetchone():
             raise CannotUndo("Something this step belongs to was removed since.")
+    if any(row["place"] == "collection" for row in rows) and has_circle(db):
+        raise CannotUndo("A later step put one of these projects into the other. Undo that first.")
     close_batch(db, batch_id)
     indexing.renew(db, sorted(texts))
     for dataset_id in places:
         placing.apply(db, dataset_id)
+
+
+def has_circle(db: sqlite3.Connection) -> bool:
+    """Whether a project lies in itself, by way of others."""
+    above = dict(db.execute("SELECT id, parent_id FROM collection").fetchall())
+    fine: set[int] = set()
+    for project in above:
+        way: set[int] = set()
+        at: int | None = project
+        while at is not None and at not in fine:
+            if at in way:
+                return True
+            way.add(at)
+            at = above.get(at)
+        fine |= way
+    return False
 
 
 def is_used(db: sqlite3.Connection, place: str, row_key: str) -> bool:

@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { fullPane } from "../shell/layout";
 import { readAddress, readWorkspace, writeAddress, writeWorkspace } from "./address";
-import { filterCount, initial, nothing, queryOf, reduce, type Search, sortOf } from "./state";
+import {
+  filterCount,
+  initial,
+  isMarked,
+  markedCount,
+  nothing,
+  queryOf,
+  reduce,
+  type Search,
+  selectionOf,
+  sortOf,
+} from "./state";
 
 describe("reduce", () => {
   it("ranks by match only when there is something to match", () => {
@@ -20,6 +31,23 @@ describe("reduce", () => {
     expect(queryOf(two).choices).toMatchObject({ kind: ["raster"], crs: ["EPSG:3763"] });
     const off = reduce(two, { do: "toggle", facet: "kind", value: "raster" });
     expect(queryOf(off).choices?.kind).toBeUndefined();
+  });
+
+  it("remembers what was taken out of everything", () => {
+    const all = reduce(initial, { do: "markAll" });
+    const but = reduce(all, { do: "mark", uids: ["a", "b"], on: false });
+    expect([markedCount(but, 635), isMarked(but, "a"), isMarked(but, "c")]).toEqual([
+      633,
+      false,
+      true,
+    ]);
+    const again = reduce(but, { do: "mark", uids: ["b"], on: true });
+    expect(selectionOf(again)).toEqual({ query: queryOf(again), without: ["a"] });
+    expect(reduce(again, { do: "text", text: "x" }).spared.size).toBe(0);
+    const few = reduce(initial, { do: "mark", uids: ["a", "b"], on: true });
+    expect(selectionOf(reduce(few, { do: "mark", uids: ["a"], on: false }))).toEqual({
+      uids: ["b"],
+    });
   });
 
   it("moves the area with the map only while following it", () => {

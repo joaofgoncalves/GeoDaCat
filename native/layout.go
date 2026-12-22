@@ -5,8 +5,12 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
+
+	"golang.org/x/sys/windows"
 )
 
 // layout knows where the installed parts and the user's catalogue are.
@@ -42,6 +46,15 @@ func (l layout) prepare() error {
 func (l layout) python() string    { return filepath.Join(l.app, "runtime", "python.exe") }
 func (l layout) logs() string      { return filepath.Join(l.data, "logs") }
 func (l layout) stateFile() string { return filepath.Join(l.data, "server.json") }
+
+// command runs our Python program without a window.
+func (l layout) command(arguments ...string) *exec.Cmd {
+	cmd := exec.Command(l.python(), append([]string{"-m", "geodacat"}, arguments...)...)
+	cmd.Dir = l.data
+	cmd.Env = l.environment(os.Environ())
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
+	return cmd
+}
 
 // id separates copies that use different catalogues, such as a test next to the real one.
 func (l layout) id() string {

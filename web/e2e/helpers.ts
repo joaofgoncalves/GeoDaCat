@@ -29,8 +29,15 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
         await use({ url, work, demo: resolve(work, "Câmara") });
       } finally {
         // With its readers, which are processes of their own.
-        if (process_.exitCode === null)
-          execFileSync("taskkill", ["/pid", String(process_.pid), "/t", "/f"], { stdio: "ignore" });
+        try {
+          if (process_.exitCode === null)
+            execFileSync("taskkill", ["/pid", String(process_.pid), "/t", "/f"], {
+              stdio: "ignore",
+            });
+        } catch {
+          // It also complains when one of them ended by itself. The server must be gone, though.
+          await expect.poll(() => process_.exitCode ?? process_.signalCode).not.toBeNull();
+        }
       }
     },
     { scope: "worker", timeout: 70_000 },

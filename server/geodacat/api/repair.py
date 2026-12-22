@@ -3,12 +3,12 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from geodacat.api.browse import check_server
 from geodacat.api.organise import Change
-from geodacat.api.security import AnyCaller
+from geodacat.api.security import AnyCaller, who_may_change
 from geodacat.api.services import OpenCatalogue, RunningCrawler, RunningRepairs
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import from_ns
@@ -209,7 +209,7 @@ def finished(done: apply.Done, crawler: RunningCrawler) -> Change:
 # ---------- one file, chosen by hand ----------
 
 
-@router.get("/files", operation_id="listFilesNear")
+@router.get("/files", operation_id="listFilesNear", dependencies=[Depends(who_may_change)])
 def list_files_near(
     asset: UUID, folder: str, catalogue: OpenCatalogue, who: AnyCaller
 ) -> list[NearFile]:

@@ -40,6 +40,7 @@ class OrderState(BaseModel):
     problem: str | None
     skipped: list[str]  # outside of the area
     failed: list[Failure]
+    incomplete: list[Failure]  # copied, but not all of it
     file: str | None
     size: int | None
 
@@ -50,6 +51,7 @@ def state_of(progress: Progress) -> OrderState:
         uid=progress.uid, state=progress.state, total=progress.total, done=progress.done,
         name=progress.name, problem=progress.problem, skipped=progress.skipped,
         failed=[Failure(name=name, reason=reason) for name, reason in progress.failed],
+        incomplete=[Failure(name=name, reason=reason) for name, reason in progress.incomplete],
         file=file.name if file else None, size=file.stat().st_size if file else None,
     )  # fmt: skip
 

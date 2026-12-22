@@ -75,6 +75,8 @@ def test_no_change_gets_past_the_switch(
         assert guest.post(path, json={"view": None, "query": {}}).status_code in (200, 422)
     assert guest.post("/api/search", json={}).json()["total"] == 1
     assert guest.get("/api/browse").status_code == 403
+    near = {"asset": "01900000-0000-7000-8000-000000000000", "folder": "C:\\"}
+    assert guest.get("/api/repair/files", params=near).status_code == 403
     access = guest.get("/api/access").json()
     assert (access["is_host"], access["may_change"]) == (False, False)
     assert host.delete(f"/api/sources/{source['id']}").status_code == 204
@@ -123,7 +125,10 @@ def test_others_cannot_send_us_to_servers_on_the_internet(
     guest: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("geodacat.api.browse.is_on_private_network", lambda name: name == "NAS")
-    for path in (r"\\evil.example\share", r"\\?\UNC\evil.example\x", r"\\.\PhysicalDrive0"):
+    for path in (
+        r"\\evil.example\share", r"\\?\UNC\evil.example\x", r"\\.\PhysicalDrive0",
+        "//evil.example/share", r"\/evil.example\share", r"/\evil.example/share",
+    ):  # fmt: skip
         assert "not found on this network" in guest.get("/api/browse", params={"path": path}).text
         added = guest.post("/api/sources", json={"path": path})
         assert "not found on this network" in added.json()["detail"]

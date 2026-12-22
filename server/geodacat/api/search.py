@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from geodacat.api.datasets import Item
 from geodacat.api.services import OpenCatalogue, RunningCrawler, SearchEngine
 from geodacat.catalog import queries
+from geodacat.organise.selection import Selection
 from geodacat.search import engine, places
 from geodacat.search.query import Query, Sort
 
@@ -19,6 +20,7 @@ router = APIRouter(prefix="/api", tags=["search"])
 
 class SearchRequest(BaseModel):
     query: Query = Query()
+    among: Selection | None = None  # only those of the results that were picked
     sort: Sort = "name"
     descending: bool = False
     offset: int = Field(default=0, ge=0)
@@ -92,7 +94,10 @@ def search(
     with catalogue.read() as db:
         result = find.search(db, wanted.query)
         order = engine.in_order(result, wanted.sort, wanted.descending)
-        page = result.snapshot.ids[order[wanted.offset : wanted.offset + wanted.limit]]
+        ids = result.snapshot.ids[order]
+        if wanted.among:
+            ids = ids[np.isin(ids, wanted.among.resolve(db, find))]
+        page = ids[wanted.offset : wanted.offset + wanted.limit]
         rows = queries.items(db, page.tolist())
         counts = engine.count_facets(result, wanted.query) if wanted.facets else None
     crawler.look_first_at([row["id"] for row in rows if row["to_draw"]])
@@ -103,7 +108,7 @@ def search(
             for name, values in counts.items()
         }
     return Results(
-        total=int(np.count_nonzero(result.matches)),
+        total=len(ids),
         hidden_pictures=result.hidden_pictures,
         items=[Item(**row) for row in rows],
         facets=facets,

@@ -96,12 +96,16 @@ class Backups:
     # ---------- making ----------
 
     def make(
-        self, reason: str = BY_HAND, keep: int | None = None, folder: Path | None = None
+        self,
+        reason: str = BY_HAND,
+        keep: int | None = None,
+        folder: Path | None = None,
+        spare: Path | None = None,
     ) -> Path:
         with self.working:
             connection = self.catalogue.connect(read_only=True)
             with closing(connection):  # of its own, so that nobody has to wait for it
-                return backup(connection, folder or self.folder, reason, keep, self.workshop)
+                return backup(connection, folder or self.folder, reason, keep, self.workshop, spare)
 
     def _watch(self) -> None:
         while not self.stopping.wait(WATCH):
@@ -150,14 +154,7 @@ class Backups:
 
     def listed(self) -> list["Copy"]:
         """Newest first, from the chosen folder and from the one beside the catalogue."""
-        found = []
-        for folder in dict.fromkeys((self.folder, self.own_folder)):
-            with suppress(OSError):
-                for file in folder.iterdir():
-                    if match := NAME.fullmatch(file.name):
-                        moment = datetime.strptime(match[1], "%Y-%m-%d %H%M%S").astimezone()
-                        found.append(Copy(file, moment, match[2], file.stat().st_size))
-        return sorted(found, key=lambda copy: copy.moment, reverse=True)
+        return copies_in(self.folder, self.own_folder)
 
     def find(self, name: str) -> "Copy":
         """By name only, so that nobody can point to other files."""
@@ -171,33 +168,7 @@ class Backups:
 
     def contents(self, name: str) -> Contents:
         """Opens a backup, checks that it is whole and says what is in it."""
-        file = self.find(name).file
-        try:
-            with closing(read_only(file)) as db:
-                if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
-                    raise Refused("This file is not a catalogue of GeoDaCat.")
-                version = db.execute("PRAGMA user_version").fetchone()[0]
-                if version > migration_files()[-1][0]:
-                    raise Refused("This backup was made by a newer version of GeoDaCat.")
-                check(db)
-
-                def count(table: str, where: str = "") -> int:
-                    if version < 6 and table in ("tag", "collection"):
-                        return 0
-                    return int(db.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0])
-
-                return Contents(
-                    version=version,
-                    sources=count("source"),
-                    datasets=count(
-                        "dataset",
-                        "WHERE present = 1" + (" AND position <> 'picture'" if version > 2 else ""),
-                    ),
-                    tags=count("tag"),
-                    projects=count("collection"),
-                )
-        except (sqlite3.Error, OSError) as error:
-            raise Refused(f"This backup cannot be used: {error}") from error
+        return look_into(self.find(name).file)
 
     # ---------- going back ----------
 
@@ -210,7 +181,7 @@ class Backups:
             raise Refused("Another backup is being restored at the moment.")
         try:
             pause()
-            before = self.make(BEFORE_RESTORE, 3, self.own_folder)
+            before = self.make(BEFORE_RESTORE, 3, self.own_folder, spare=file)
             with self.catalogue.alone() as db:
                 ours = db.execute(
                     f"SELECT key, value FROM setting WHERE key IN ({', '.join('?' * len(OURS))})",
@@ -244,3 +215,45 @@ class Backups:
 class Copy:
     def __init__(self, file: Path, moment: datetime, reason: str, size: int) -> None:
         self.file, self.moment, self.reason, self.size = file, moment, reason, size
+
+
+def copies_in(*folders: Path) -> list[Copy]:
+    """Newest first."""
+    found = []
+    for folder in dict.fromkeys(folders):
+        with suppress(OSError):
+            for file in folder.iterdir():
+                if match := NAME.fullmatch(file.name):
+                    moment = datetime.strptime(match[1], "%Y-%m-%d %H%M%S").astimezone()
+                    found.append(Copy(file, moment, match[2], file.stat().st_size))
+    return sorted(found, key=lambda copy: copy.moment, reverse=True)
+
+
+def look_into(file: Path) -> Contents:
+    """Opens a backup, checks that it is whole and says what is in it."""
+    try:
+        with closing(read_only(file)) as db:
+            if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
+                raise Refused("This file is not a catalogue of GeoDaCat.")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version > migration_files()[-1][0]:
+                raise Refused("This backup was made by a newer version of GeoDaCat.")
+            check(db)
+
+            def count(table: str, where: str = "") -> int:
+                if version < 6 and table in ("tag", "collection"):
+                    return 0
+                return int(db.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0])
+
+            return Contents(
+                version=version,
+                sources=count("source"),
+                datasets=count(
+                    "dataset",
+                    "WHERE present = 1" + (" AND position <> 'picture'" if version > 2 else ""),
+                ),
+                tags=count("tag"),
+                projects=count("collection"),
+            )
+    except (sqlite3.Error, OSError) as error:
+        raise Refused(f"This backup cannot be used: {error}") from error

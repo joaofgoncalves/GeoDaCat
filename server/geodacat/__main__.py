@@ -5,6 +5,7 @@ import json
 import signal
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 from threading import Event
 
@@ -31,7 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--problems", action="store_true", help="show unreadable files instead")
 
     commands.add_parser("selfcheck", help="test the bundled libraries")
-    for command in (serve, scan, listing):
+    forget = commands.add_parser(
+        "forget-passwords", help="remove the passwords of databases that Windows keeps"
+    )
+    for command in (serve, scan, listing, forget):
         command.add_argument("--data-dir", type=Path, default=None)
     return parser
 
@@ -102,6 +106,23 @@ def run_list(settings: Settings, as_json: bool, problems: bool) -> int:
     return 0
 
 
+def run_forget_passwords(settings: Settings) -> int:
+    """Before the catalogue is deleted, because nobody else would remove them."""
+    import sqlite3
+
+    from geodacat import secrets
+    from geodacat.databases import is_database
+
+    file = settings.data_dir / "catalogue.sqlite"
+    if not file.is_file():
+        return 0
+    with closing(sqlite3.connect(f"{file.as_uri()}?mode=ro", uri=True)) as db:
+        for (path,) in db.execute("SELECT path FROM source").fetchall():
+            if is_database(path):
+                secrets.forget(path)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "selfcheck":
@@ -120,6 +141,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             serve(settings, exit_with_parent=args.exit_with_parent)
         return 0
+
+    if args.command == "forget-passwords":
+        return run_forget_passwords(settings)
 
     from geodacat.catalog.database import CatalogueError
 

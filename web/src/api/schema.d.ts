@@ -1920,6 +1920,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rescue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rescue */
+        get: operations["getRescue"];
+        put?: never;
+        /**
+         * Begin Again
+         * @description The damaged file is kept. Only possible while the catalogue cannot be opened.
+         */
+        post: operations["beginAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3712,6 +3733,11 @@ export interface components {
             /** Let In */
             let_in: boolean;
         };
+        /** NewBeginning */
+        NewBeginning: {
+            /** Backup */
+            backup?: string | null;
+        };
         /** NewDatabase */
         NewDatabase: {
             /** Host */
@@ -3956,6 +3982,8 @@ export interface components {
             skipped: string[];
             /** Failed */
             failed: components["schemas"]["Failure"][];
+            /** Incomplete */
+            incomplete: components["schemas"]["Failure"][];
             /** File */
             file: string | null;
             /** Size */
@@ -4485,6 +4513,13 @@ export interface components {
              */
             kind: "relief";
         };
+        /** Rescue */
+        Rescue: {
+            /** Is Damaged */
+            is_damaged: boolean;
+            /** Backups */
+            backups: components["schemas"]["Backup"][];
+        };
         /** Results */
         Results: {
             /** Total */
@@ -4742,6 +4777,7 @@ export interface components {
              *     }
              */
             query?: components["schemas"]["Query"];
+            among?: components["schemas"]["Selection"] | null;
             /**
              * Sort
              * @default name
@@ -4800,6 +4836,8 @@ export interface components {
             /** Uids */
             uids?: string[] | null;
             query?: components["schemas"]["Query"] | null;
+            /** Without */
+            without?: string[] | null;
         };
         /** Series */
         Series: {
@@ -9332,6 +9370,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Change"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getRescue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rescue"];
+                };
+            };
+        };
+    };
+    beginAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBeginning"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

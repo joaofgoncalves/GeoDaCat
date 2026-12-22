@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from geodacat.errors import Refused
 from geodacat.ids import now
+from geodacat.organise.changes import new_id
 from geodacat.organise.projects import trail
 from geodacat.search.query import Query, Sort
 
@@ -79,11 +80,12 @@ def checked_name(name: str) -> str:
 
 
 def add(db: sqlite3.Connection, name: str, query: Query, view: View) -> int:
-    added = db.execute(
-        "INSERT INTO saved_search (name, query, place, view, created_at) VALUES (?, ?, ?, ?, ?)",
-        (checked_name(name), *stored(db, query, view), now()),
-    ).lastrowid
-    assert added
+    added = new_id(db, "saved_search")
+    db.execute(
+        """INSERT INTO saved_search (id, name, query, place, view, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (added, checked_name(name), *stored(db, query, view), now()),
+    )
     return added
 
 

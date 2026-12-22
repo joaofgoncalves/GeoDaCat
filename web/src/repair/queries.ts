@@ -42,8 +42,9 @@ export function useTrial() {
       setId(null);
       start.reset();
     },
-    looking: start.isPending || (id !== null && (!data || data.state === "looking")),
-    problem: start.error?.message ?? data?.problem ?? null,
+    looking:
+      start.isPending || (id !== null && !trial.error && (!data || data.state === "looking")),
+    problem: start.error?.message ?? trial.error?.message ?? data?.problem ?? null,
     data: data?.state === "done" ? data : undefined,
     seen: data?.seen ?? 0,
   };

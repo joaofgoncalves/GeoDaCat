@@ -4,12 +4,12 @@ Runs only in a worker process. Writes only where the task says, which is GeoDaCa
 """
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import shapely
-from osgeo import gdal
+from osgeo import gdal, ogr
 from pyproj import CRS
 from shapely.geometry.base import BaseGeometry
 
@@ -76,6 +76,8 @@ def convert_raster(ds: Any, name: str, order: Order) -> None:
         "COMPRESS=DEFLATE", "PREDICTOR=YES", "BIGTIFF=IF_SAFER", f"BLOCKSIZE={BLOCK}",
         "NUM_THREADS=2", "OVERVIEWS=AUTO",
     ]  # fmt: skip
+    if crs and (order.clip is not None or order.to_crs):
+        ds = unrolled(ds, crs)
     transform = ds.GetGeoTransform(can_return_null=True)
     same = not order.to_crs or (crs is not None and CRS(order.to_crs) == CRS(crs))
     square = transform is not None and transform[2] == transform[4] == 0
@@ -103,6 +105,30 @@ def convert_raster(ds: Any, name: str, order: Order) -> None:
     made = gdal.GetDriverByName("COG").CreateCopy(order.out, source, options=options)
     if made is None:
         raise RuntimeError("The file could not be written.")
+
+
+def unrolled(ds: Any, crs: str) -> Any:
+    """Grids of the climate and the oceans often run from 0 to 360 degrees. The same pixels from
+    -180 to 180, where areas are given."""
+    transform = ds.GetGeoTransform(can_return_null=True)
+    if transform is None or transform[2] or transform[4] or not CRS(crs).is_geographic:
+        return ds
+    x, across, _, y, _, down = transform
+    columns, rows = ds.RasterXSize, ds.RasterYSize
+    if across <= 0 or x + across * columns <= 180 + across:
+        return ds
+    first = min(columns, max(0, round((180 - x) / across)))  # the first that lies in the west
+    parts = []
+    for start, end, turn in ((first, columns, -360), (0, first, 0)):
+        if start < end:
+            west, east = x + across * start + turn, x + across * end + turn
+            parts.append(
+                gdal.Translate(
+                    "", ds, format="VRT", srcWin=[start, 0, end - start, rows], outputSRS=crs,
+                    outputBounds=[west, y, east, y + down * rows],
+                )
+            )  # fmt: skip
+    return parts[0] if len(parts) == 1 else gdal.BuildVRT("", parts)
 
 
 def needs_alpha(ds: Any, order: Order) -> bool:
@@ -158,10 +184,13 @@ def is_box(shape: BaseGeometry) -> bool:
 # ---------- vectors ----------
 
 
-def convert_vector(ds: Any, layer: Any, to: str, name: str, order: Order) -> int:
-    """Returns how many features were written. Adds a layer when a GeoPackage is there already."""
+def convert_vector(ds: Any, layer: Any, to: str, name: str, order: Order) -> str | None:
+    """Says what is missing in the copy, if anything. Adds a layer when a GeoPackage is there."""
+    if to == "shp" and ogr.GT_Flatten(layer.GetGeomType()) in MIXED:
+        return split_by_shape(ds, layer, name, order)
     driver = VECTOR_DRIVERS[to]
-    exists = Path(order.out).exists()
+    out = Path(order.out)
+    exists = out.exists()
     clip = None
     if order.clip is not None:
         if not order.crs:
@@ -193,22 +222,121 @@ def convert_vector(ds: Any, layer: Any, to: str, name: str, order: Order) -> int
     single = layer.GetGeomType()
     if driver in ("GPKG", "ESRI Shapefile", "FlatGeobuf") and single:
         options["geometryType"] = "PROMOTE_TO_MULTI"
+    if driver == "GPKG":
+        options["layerCreationOptions"] = columns_for(layer)
     if driver == "ESRI Shapefile":
         options["layerCreationOptions"] = ["ENCODING=UTF-8"]
     if driver == "CSV":
         options["layerCreationOptions"] = ["GEOMETRY=AS_WKT", "WRITE_BOM=YES"]
     if driver == "GeoJSON":
         options["layerCreationOptions"] = ["RFC7946=YES"] if target == "EPSG:4326" else []
-    made = gdal.VectorTranslate(order.out, ds, **options)
-    if made is None:
-        raise RuntimeError("The file could not be written.")
-    made = None
+    refused = translate(order.out, ds, options)
     # Asked of the finished file, because some formats cannot count while they are written.
     written = gdal.OpenEx(order.out, gdal.OF_VECTOR | gdal.OF_READONLY)
     done = written.GetLayerByName(name) or written.GetLayer(0)
     count = int(done.GetFeatureCount()) if done is not None else 0
     written = done = None
-    if count == 0 and not exists and clip is not None:
-        Path(order.out).unlink(missing_ok=True)
-        raise NothingThere
-    return count
+    if clip is not None:
+        if count == 0 and not refused:
+            if exists:
+                discard_layer(out, name)
+            raise NothingThere
+        return f"{refused:,} rows do not fit into this format." if refused else None
+    expected = int(layer.GetFeatureCount())
+    if count == 0 and expected > 0:
+        raise RuntimeError("Its rows do not fit into this format. Choose another one.")
+    if count < expected:
+        return f"{expected - count:,} of {expected:,} rows do not fit into this format."
+    return None
+
+
+def translate(out: str, source: Any, options: dict[str, Any]) -> int:
+    """How many rows were refused. They are skipped, so that one bad row does not end it all."""
+    refused = 0
+
+    def listen(kind: int, number: int, message: str) -> None:
+        nonlocal refused
+        # One for each row, and at the end of each a second one that names it.
+        refused += kind == gdal.CE_Failure and message.startswith("Unable to write feature")
+
+    gdal.PushErrorHandler(listen)
+    try:
+        made = gdal.VectorTranslate(out, source, **options)
+        if made is None:
+            raise RuntimeError("The file could not be written.")
+        made = None
+    finally:
+        gdal.PopErrorHandler()
+    return refused
+
+
+def columns_for(layer: Any) -> list[str]:
+    """A GeoPackage numbers its rows in a column of its own, `fid`. Data may have a column of
+    that name with other numbers, and those must not decide which rows are kept."""
+    definition = layer.GetLayerDefn()
+    names = {
+        definition.GetFieldDefn(i).GetName().lower() for i in range(definition.GetFieldCount())
+    }
+
+    def free(name: str) -> str:
+        number = 1
+        while name in names:
+            name, number = f"{name.rstrip('0123456789')}{number}", number + 1
+        return name
+
+    return [f"FID={free('fid')}", f"GEOMETRY_NAME={free('geom')}"]
+
+
+def discard_layer(file: Path, name: str) -> None:
+    """Takes back a layer that was not written completely."""
+    ds = gdal.OpenEx(str(file), gdal.OF_VECTOR | gdal.OF_UPDATE)
+    for number in range(ds.GetLayerCount()):
+        if ds.GetLayer(number).GetName() == name:
+            ds.DeleteLayer(number)
+            break
+
+
+MIXED = (ogr.wkbUnknown, ogr.wkbGeometryCollection)
+SHAPES = {
+    "points": ("POINT", "MULTIPOINT"),
+    "lines": ("LINESTRING", "MULTILINESTRING"),
+    "areas": ("POLYGON", "MULTIPOLYGON"),
+}
+
+
+def split_by_shape(ds: Any, layer: Any, name: str, order: Order) -> str | None:
+    """A shapefile holds one kind of shape, so each kind gets a file of its own."""
+    out = Path(order.out)
+    between = out.with_suffix(".gpkg")
+    try:
+        missing = convert_vector(ds, layer, "gpkg", "all", replace(order, out=str(between)))
+        source = gdal.OpenEx(str(between), gdal.OF_VECTOR | gdal.OF_READONLY)
+        whole = source.GetLayerByName("all")
+        column = f'ST_GeometryType("{whole.GetGeometryColumn()}")'
+        found = whole.GetGeometryTypes()
+        numbers = {ogr.GeometryTypeToName(ogr.GT_Flatten(one)).replace(" ", "").upper(): 0
+                   for one in found}  # fmt: skip
+        for one, number in found.items():
+            numbers[ogr.GeometryTypeToName(ogr.GT_Flatten(one)).replace(" ", "").upper()] += number
+        high = "Z" if any(ogr.GT_HasZ(one) for one in found) else ""
+        kinds = {word: types for word, types in SHAPES.items() if any(t in numbers for t in types)}
+        for word, (single, several) in kinds.items():
+            # Points stay single where they can: many programs know only those.
+            kind = single if word == "points" and several not in numbers else several
+            called = name if len(kinds) == 1 else f"{name} {word}"
+            options = {
+                "format": "ESRI Shapefile", "layers": ["all"], "layerName": called,
+                "skipFailures": True, "geometryType": f"{kind}{high}",
+                "layerCreationOptions": ["ENCODING=UTF-8"],
+                "where": f"{column} IN ('{single}', '{several}')",
+            }  # fmt: skip
+            translate(str(out.with_name(f"{called}.shp")), source, options)
+        whole = source = None
+        left = sum(numbers.values()) - sum(numbers.get(t, 0) for two in kinds.values() for t in two)
+        if not kinds:
+            raise RuntimeError("Its rows do not fit into this format. Choose another one.")
+        if missing is None and left:
+            missing = f"{left:,} rows without a simple shape do not fit into this format."
+        return missing
+    finally:
+        between.unlink(missing_ok=True)

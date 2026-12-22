@@ -3,16 +3,18 @@ import { type FormEvent, useState } from "react";
 import type { Tag } from "../api/client";
 import { en, number } from "../i18n/en";
 import { Dialog } from "../ui/Dialog";
+import { Problem } from "../ui/Problem";
 import { useRemoveTag, useRenameTag, useTags } from "./queries";
 
 const t = en.tags;
 
 /** Renaming, joining and removing tags. */
 export function TagsDialog({ onClose }: { onClose: () => void }) {
-  const tags = useTags().data;
+  const { data: tags, error } = useTags();
   return (
     <Dialog title={t.manage} open onClose={onClose}>
       <p className="quiet">{t.manageHint}</p>
+      <Problem error={error} />
       {tags?.length === 0 && <p>{t.none}</p>}
       <ul className="lines">
         {tags?.map((tag) => (

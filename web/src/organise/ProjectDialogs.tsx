@@ -3,7 +3,7 @@ import type { Project } from "../api/client";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
-import { possibleParents, treeOf } from "./projectTree";
+import { flat, possibleParents, treeOf } from "./projectTree";
 import {
   useAddProject,
   useChangeProject,
@@ -102,11 +102,19 @@ interface RemoveProps {
 export function RemoveProjectDialog({ project, onClose }: RemoveProps) {
   const remove = useRemoveProject();
   const [state, dispatch] = useAppState();
+  const projects = useProjects().data ?? [];
+  const branch = flat(treeOf(projects)).find((one) => one.project.id === project.id);
+  const goes = new Set(branch && flat([branch]).map((one) => one.project.id));
   const submit = () =>
     remove.mutate(project, {
       onSuccess: () => {
-        if (state.place?.project) dispatch({ do: "go", place: null });
-        if (state.workspace === "maps")
+        if (state.place?.project && goes.has(state.place.project))
+          dispatch({ do: "go", place: null });
+        if (
+          state.workspace === "maps" &&
+          typeof state.mapsIn === "number" &&
+          goes.has(state.mapsIn)
+        )
           dispatch({ do: "workspace", workspace: "maps", mapsIn: null });
         onClose();
       },

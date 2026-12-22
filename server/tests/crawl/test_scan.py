@@ -1,9 +1,11 @@
 import json
+import math
 import shutil
 import subprocess
 import sys
 import time
 from collections import Counter
+from contextlib import suppress
 from pathlib import Path
 from threading import Event, Timer
 from typing import Any
@@ -11,13 +13,17 @@ from typing import Any
 import fixtures
 import pytest
 from fixtures import Expected
+from osgeo import ogr
 from shapely.geometry import box
 
 from geodacat.catalog import footprints
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.catalog.datasets import save_drawing
-from geodacat.crawl import jobs, listing, scan
+from geodacat.crawl import jobs, listing, moves, scan
 from geodacat.crawl.readers import Answer, Drawing, ReaderProcess
+from geodacat.ids import from_ns
+from geodacat.preview import vector
+from geodacat.preview.image import Output
 
 TROUBLED = (sys.executable, str(Path(__file__).parent / "troubled_reader.py"))
 
@@ -407,3 +413,171 @@ def test_a_network_share_is_read_and_untouched(
         with catalogue.read() as db:
             assert db.execute("SELECT count(*) FROM dataset").fetchone()[0] == len(expected)
     assert fixtures.snapshot(folder) == before
+
+
+def test_a_drive_that_goes_while_it_is_read(small: Path, tmp_path: Path) -> None:
+    """Nothing about its files is known to be wrong, so they wait until it is back."""
+    away = tmp_path / "unplugged"
+    thumbs = tmp_path / "thumbs"
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        source = scan.add_source(catalogue, small)
+        scan.list_and_queue(catalogue, source)
+        small.rename(away)
+        jobs.run(catalogue, 2, Event(), thumbs=thumbs)
+        assert set(states(catalogue).values()) == {"waiting"}
+        assert jobs.waiting(catalogue) == 0  # the source is marked as away
+        away.rename(small)
+        scan.list_and_queue(catalogue, source)
+        jobs.run(catalogue, 2, Event())
+        assert set(states(catalogue).values()) == {"current"}
+        assert {state for state, *_ in drawings(catalogue)} == {"waiting"}
+
+        small.rename(away)  # and now while the pictures are drawn
+        jobs.run(catalogue, 2, Event(), thumbs=thumbs)
+        assert {state for state, *_ in drawings(catalogue)} == {"waiting"}
+        away.rename(small)
+        scan.list_and_queue(catalogue, source)
+        jobs.run(catalogue, 2, Event(), thumbs=thumbs)
+        assert {state for state, *_ in drawings(catalogue)} == {"ready"}
+
+
+def test_a_file_that_was_away_for_a_moment_is_read_later(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        source = scan.add_source(catalogue, small)
+        scan.list_and_queue(catalogue, source)
+        (small / "a.tif").rename(tmp_path / "a.tif")
+        jobs.run(catalogue, 1, Event())
+        assert states(catalogue)["a.tif"] == "unreadable"
+        (tmp_path / "a.tif").rename(small / "a.tif")
+        assert run(catalogue, small)[1] == 1
+        assert states(catalogue)["a.tif"] == "current"
+
+
+def test_a_file_whose_space_was_freed_is_not_downloaded(
+    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        source = scan.add_source(catalogue, small)
+        scan.list_and_queue(catalogue, source)
+        with monkeypatch.context() as cloud:
+            cloud.setattr(jobs, "is_cloud_only", lambda path: Path(path).name == "a.tif")
+            opened: list[str] = []
+            jobs.run(catalogue, 1, Event(), lambda job, _: opened.append(Path(job.path).name))
+            assert sorted(opened) == ["b.tif", "c.tif"]
+            assert states(catalogue)["a.tif"] == "cloud-only"
+        assert run(catalogue, small)[1] == 1  # it is here again
+        monkeypatch.setattr(jobs, "is_cloud_only", lambda path: Path(path).name == "a.tif")
+        jobs.run(catalogue, 1, Event(), thumbs=tmp_path / "thumbs")
+        assert sorted(state for state, *_ in drawings(catalogue)) == ["failed", "ready", "ready"]
+        assert states(catalogue)["a.tif"] == "current"
+        monkeypatch.undo()
+        scan.scan(catalogue, source, thumbs=tmp_path / "thumbs")
+        assert {state for state, *_ in drawings(catalogue)} == {"ready"}
+
+
+def test_a_first_listing_that_was_cut_off_is_made_again(small: Path, tmp_path: Path) -> None:
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        source = scan.add_source(catalogue, small)
+        with catalogue.write() as db:
+            db.execute("INSERT INTO scan_run (source_id, started_at) VALUES (?, '')", (source,))
+            scan.close_interrupted_runs(db)
+            assert scan.never_listed(db) == [source]
+        run(catalogue, small)
+        with catalogue.read() as db:
+            assert scan.never_listed(db) == []
+
+
+def test_files_of_one_series_are_no_copies(tmp_path: Path) -> None:
+    """The same header, the same size, and "no data" at both ends."""
+    folder = tmp_path / "series"
+    folder.mkdir()
+    for month in (1, 2):
+        values = bytearray(600_000)
+        values[200_000:400_000] = bytes([month]) * 200_000
+        (folder / f"rain_{month}.bil").write_bytes(values)
+        (folder / f"rain_{month}.hdr").write_text(
+            "NROWS 600\nNCOLS 1000\nNBANDS 1\nNBITS 8\nLAYOUT BIL\nULXMAP 0\nULYMAP 40\n"
+            "XDIM 0.01\nYDIM 0.01\n"
+        )
+    shutil.copyfile(folder / "rain_1.bil", folder / "copy.bil")
+    shutil.copyfile(folder / "rain_1.hdr", folder / "copy.hdr")
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, folder)
+        with catalogue.read() as db:
+            found = dict(db.execute("SELECT name, fingerprint FROM asset").fetchall())
+        assert found["rain_1.bil"] == found["copy.bil"] != found["rain_2.bil"]
+        ends = {moves.ends_of(value) for value in found.values()}
+        assert len(ends) == 1
+
+        # In a catalogue of an older version, only the ends were known.
+        with catalogue.write() as db:
+            db.execute("UPDATE asset SET fingerprint = ?", tuple(ends))
+            db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', '4')")
+            jobs.retry_after_update(db)
+        jobs.run(catalogue, 1, Event())
+        with catalogue.read() as db:
+            assert dict(db.execute("SELECT name, fingerprint FROM asset").fetchall()) == found
+
+
+def test_old_encodings_and_odd_numbers_are_no_obstacle(tmp_path: Path) -> None:
+    folder = tmp_path / "old"
+    folder.mkdir()
+    (folder / "places.csv").write_bytes("lon;lat;Größe;Ort\n8;47;1;Zürich\n".encode("cp1252"))
+    fixtures.write_raster(folder / "relief.asc.tif")
+    shape = ["POINT (1 2)"]
+    fixtures.write_vector(folder / "shape.shp", "ESRI Shapefile", {"shape": shape})
+    (folder / "shape.prj").write_bytes(
+        'PROJCS["Posição",GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137,'
+        '298.257223563]],PRIMEM["Greenwich",0],UNIT["Degree",0.0174532925199433]],PROJECTION['
+        '"Transverse_Mercator"],PARAMETER["False_Easting",0],PARAMETER["Central_Meridian",9],UNIT['
+        '"Meter",1]]'.encode("cp1252")
+    )
+    fixtures.write_vector(folder / "layers.gpkg", "GPKG", {"good": shape, "bad": shape})
+    ds = ogr.Open(str(folder / "layers.gpkg"), 1)
+    feature = ogr.Feature(ds.GetLayer("bad").GetLayerDefn())
+    nowhere = ogr.Geometry(ogr.wkbPoint)
+    nowhere.AddPoint_2D(math.inf, math.inf)
+    feature.SetGeometryDirectly(nowhere)
+    ds.GetLayer("bad").CreateFeature(feature)
+    with suppress(RuntimeError):  # the extent cannot be saved
+        ds.Close()
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, folder)
+        assert set(states(catalogue).values()) == {"current"}
+        with catalogue.read() as db:
+            facts = dict(db.execute("SELECT name, facts FROM dataset").fetchall())
+            names = [row[0] for row in db.execute("SELECT crs_name FROM dataset")]
+        assert "Posição" in names
+        assert [f["name"] for f in json.loads(facts["places"])["fields"]][-2:] == ["Größe", "Ort"]
+        assert json.loads(facts["good"])["extent"]
+        reader = ReaderProcess()
+        rows = reader.ask(
+            {"do": "rows", "path": str(folder / "places.csv"), "format": "CSV", "layer": "",
+             "crs": None, "sort": None, "descending": False, "text": "", "offset": 0, "count": 5}
+        )  # fmt: skip
+        reader.close()
+        assert rows["rows"][0]["cells"][-1] == "Zürich"
+
+
+def test_dates_that_windows_does_not_know() -> None:
+    assert from_ns(-11_644_473_600 * 10**9) == "1601-01-01T00:00:00+00:00"  # "no date"
+    assert from_ns(253_402_300_799 * 10**9).startswith("9999")
+    assert from_ns(10**22).startswith("1970")
+
+
+@pytest.mark.parametrize("numbers", ["from a million", "every tenth"])
+def test_numbers_with_gaps_do_not_hide_data(numbers: str, tmp_path: Path) -> None:
+    path = tmp_path / "many.gpkg"
+    count = vector.MOST + 500
+    ds = ogr.GetDriverByName("GPKG").CreateDataSource(str(path))
+    layer = ds.CreateLayer("many", geom_type=ogr.wkbPoint)
+    ds.StartTransaction()
+    for i in range(count):
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetFID(1_000_001 + i if numbers == "from a million" else 10 * (i + 1))
+        feature.SetGeometryDirectly(ogr.CreateGeometryFromWkt(f"POINT ({i % 200} {i // 200})"))
+        layer.CreateFeature(feature)
+    ds.CommitTransaction()
+    made = vector.draw(layer, Output())
+    assert made.partial
+    assert made.outline is not None and made.outline.area > 0.9 * 200 * (count // 200)

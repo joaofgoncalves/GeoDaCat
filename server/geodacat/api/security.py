@@ -53,6 +53,13 @@ def host_name(value: str) -> str:
         return ""
 
 
+def is_from(origin: str, host: str) -> bool:
+    try:
+        return urlsplit(origin).netloc.lower() == host.lower()
+    except ValueError:
+        return False
+
+
 def refusal(headers: dict[str, str], path: str, allowed_hosts: frozenset[str]) -> str | None:
     """Why this request must be refused, or None when it is fine."""
     host = headers.get("host", "")
@@ -60,7 +67,7 @@ def refusal(headers: dict[str, str], path: str, allowed_hosts: frozenset[str]) -
     if host_name(host) not in allowed_hosts:
         return "This address is not one GeoDaCat answers to."
     origin = headers.get("origin")
-    if origin is not None and urlsplit(origin).netloc.lower() != host.lower():
+    if origin is not None and not is_from(origin, host):
         return "Requests from other websites are not accepted."
     if path.startswith(("/api/", "/stac")) and headers.get("sec-fetch-site") == "cross-site":
         return "Requests from other websites are not accepted."

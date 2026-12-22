@@ -7,6 +7,7 @@ import { en, number, when } from "../i18n/en";
 import { type FullSchedule, onRequest, ScheduleFields } from "../sources/ScheduleFields";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
+import { Problem } from "../ui/Problem";
 
 const t = en.backups;
 type Backup = BackupState["backups"][number];
@@ -15,8 +16,9 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
   const client = useQueryClient();
   const [, dispatch] = useAppState();
   const [chosen, setChosen] = useState<Backup | null>(null);
+  const [leaving, setLeaving] = useState<Backup | null>(null);
   const [settings, setSettings] = useState(false);
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: ["backups"],
     queryFn: () => unwrap(api.GET("/api/backups")),
   });
@@ -35,9 +37,30 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
       unwrap(api.DELETE("/api/backups/{name}", { params: { path: { name } } })),
     onSuccess: keep,
     onError,
+    onSettled: () => setLeaving(null),
   });
   if (chosen) {
     return <Restore backup={chosen} onBack={() => setChosen(null)} onDone={onClose} />;
+  }
+  if (leaving) {
+    return (
+      <Dialog title={t.removeTitle(when(leaving.made_at))} open onClose={() => setLeaving(null)}>
+        <p>{t.removeText}</p>
+        <footer>
+          <button type="button" className="plain" onClick={() => setLeaving(null)}>
+            {en.cancel}
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate(leaving.name)}
+          >
+            {t.removeSubmit}
+          </button>
+        </footer>
+      </Dialog>
+    );
   }
   if (settings && data) {
     return (
@@ -60,11 +83,14 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
         </p>
       )}
       <p className="quiet with-link">
-        {data?.next ? t.next(when(data.next)) : t.noNext}
-        <button type="button" className="text-button" onClick={() => setSettings(true)}>
-          {t.change}
-        </button>
+        {data && (data.next ? t.next(when(data.next)) : t.noNext)}
+        {data && (
+          <button type="button" className="text-button" onClick={() => setSettings(true)}>
+            {t.change}
+          </button>
+        )}
       </p>
+      <Problem error={error} />
       <ul className="lines backups">
         {data?.backups.map((backup) => (
           <li key={backup.folder + backup.name}>
@@ -82,8 +108,7 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
               className="icon-button"
               aria-label={t.remove(when(backup.made_at))}
               title={t.remove(when(backup.made_at))}
-              disabled={remove.isPending}
-              onClick={() => remove.mutate(backup.name)}
+              onClick={() => setLeaving(backup)}
             >
               <Trash2 size={14} />
             </button>

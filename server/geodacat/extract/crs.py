@@ -5,13 +5,15 @@ from typing import Any
 
 from osgeo import osr
 
+from geodacat.extract.clean import readable
 from geodacat.extract.model import Crs
 
 SURE = 70  # percent; below this, GDAL offers guesses
 
 
 def read_crs(srs: Any) -> Crs | None:
-    return identify(srs.ExportToWkt(["FORMAT=WKT2_2019"])) if srs else None
+    # Old .prj files name the system in the encoding of some computer.
+    return identify(readable(srs.ExportToWkt(["FORMAT=WKT2_2019"]))) if srs else None
 
 
 @lru_cache(maxsize=1024)

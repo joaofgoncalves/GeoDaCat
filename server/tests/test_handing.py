@@ -3,12 +3,16 @@
 import io
 import json
 import os
+import threading
 import xml.etree.ElementTree as ElementTree
 import zipfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
 
 import demo_scenes
+import fixtures
+import numpy as np
 import pytest
 from api_helpers import BASE, GUEST, HOST, Scanned, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
@@ -197,6 +201,16 @@ def test_a_search_area_from_a_file(scanned: Scanned, tmp_path: Path) -> None:
     assert found["exact"] and found["shapes"] == 1
     assert scanned.search(area={"type": "polygon", "points": found["points"]})["total"] > 0
 
+    # On both sides of the antimeridian it stays small.
+    fiji = {"type": "MultiPolygon", "coordinates": [
+        [[[178, -18], [180, -18], [180, -16], [178, -16], [178, -18]]],
+        [[[-180, -18], [-179, -18], [-179, -16], [-180, -16], [-180, -18]]],
+    ]}  # fmt: skip
+    found = upload(scanned, "fiji.geojson", json.dumps(fiji).encode()).json()
+    lons = [lon for lon, _ in found["points"]]
+    assert found["exact"] and (min(lons), max(lons)) == (178, 181)
+    assert scanned.search(area={"type": "polygon", "points": found["points"]})["total"] == 0
+
     # A zipped shapefile with two places, in the national grid.
     system = osr.SpatialReference()
     system.ImportFromEPSG(3763)
@@ -282,3 +296,200 @@ def test_whole_scenes_and_two_orders_at_once(tmp_path: Path) -> None:
 
         assert wait_for(ready)
         assert sky.get(f"orders/{first['uid']}")["failed"] == []
+
+
+def deliver(folder: Path, ours: Path, names: list[str], **wanted: Any) -> tuple[Any, Path]:
+    """Scans a folder of its own and makes a copy of some datasets in it."""
+    settings = Settings(data_dir=ours, web_dir=ours)
+    settings.create_folders()
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        source = client.post("/api/sources", json={"path": str(folder)}).json()
+        scanned = Scanned(client, folder, wait_until_idle(client, source["id"]))
+        state = order(scanned, names, **wanted)
+        return state, fetch(scanned, state, ours) if state["state"] == "ready" else ours
+
+
+def write_points(file: Path, column: str, numbers: list[int]) -> None:
+    """Points with a column of whole numbers, as merged data often has."""
+    ds = ogr.GetDriverByName("GeoJSON").CreateDataSource(str(file))
+    layer = ds.CreateLayer("points", fixtures.srs(4326), ogr.wkbPoint)
+    layer.CreateField(ogr.FieldDefn(column, ogr.OFTInteger64))
+    for i, number in enumerate(numbers):
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetField(column, number)
+        feature.SetGeometry(ogr.CreateGeometryFromWkt(f"POINT ({-9 + i / 1000} 39)"))
+        layer.CreateFeature(feature)
+    ds = None
+
+
+@pytest.mark.parametrize("column", ["fid", "FID", "geom"])
+def test_columns_of_the_data_never_cost_rows(tmp_path: Path, column: str) -> None:
+    folder = tmp_path / "data"
+    folder.mkdir()
+    write_points(folder / "merged.geojson", column, [*range(1, 100), 7])
+    state, file = deliver(folder, tmp_path / "ours", ["merged"])
+    assert (state["failed"], state["incomplete"]) == ([], [])
+    layer = (ds := ogr.Open(str(file))).GetLayer(0)
+    assert layer.GetFeatureCount() == 100 and ds
+    assert sorted(f.GetField(column) for f in layer) == sorted([*range(1, 100), 7])
+
+
+def test_a_shapefile_for_each_kind_of_shape(tmp_path: Path) -> None:
+    folder = tmp_path / "data"
+    folder.mkdir()
+    shapes = [f"POINT ({i} {i})" for i in range(10)]
+    shapes += [f"LINESTRING ({i} 0, {i} 5)" for i in range(7)]
+    shapes += [f"POLYGON (({i} 0, {i + 1} 0, {i + 1} 1, {i} 0))" for i in range(5)]
+    shapes.append("GEOMETRYCOLLECTION (POINT (1 1), LINESTRING (0 0, 1 1))")
+    features = [
+        {"type": "Feature", "properties": {"n": i},
+         "geometry": json.loads(ogr.CreateGeometryFromWkt(shape).ExportToJson())}
+        for i, shape in enumerate(shapes)
+    ]  # fmt: skip
+    text = json.dumps({"type": "FeatureCollection", "features": features})
+    (folder / "mixed.geojson").write_text(text)
+    state, file = deliver(folder, tmp_path / "ours", ["mixed"], wishes={"vector": "shp"})
+    ds = gdal.OpenEx(f"/vsizip/{file.as_posix()}", gdal.OF_VECTOR)
+    layers = [ds.GetLayer(i) for i in range(ds.GetLayerCount())]
+    counts = {layer.GetName(): layer.GetFeatureCount() for layer in layers}
+    assert counts == {"mixed points": 10, "mixed lines": 7, "mixed areas": 5}
+    assert state["incomplete"][0]["reason"].startswith("1 row")
+    assert state["failed"] == []
+
+
+def write_world(file: Path, step: float = 1.0) -> None:
+    """A grid from 0 to 360 degrees in which every pixel says its longitude."""
+    columns, rows = round(360 / step), round(180 / step)
+    ds = gdal.GetDriverByName("GTiff").Create(str(file), columns, rows, 1, gdal.GDT_Float32)
+    ds.SetSpatialRef(fixtures.srs(4326))
+    ds.SetGeoTransform((0, step, 0, 90, 0, -step))
+    lon = (np.arange(columns) + 0.5) * step
+    ds.GetRasterBand(1).SetNoDataValue(-9999)
+    ds.GetRasterBand(1).WriteArray(np.tile(np.where(lon > 180, lon - 360, lon), (rows, 1)))
+    ds = None
+
+
+@pytest.mark.parametrize("crs", [None, "EPSG:3857"])
+def test_grids_from_0_to_360_degrees_are_cut_anywhere(tmp_path: Path, crs: str | None) -> None:
+    folder = tmp_path / "data"
+    folder.mkdir()
+    write_world(folder / "ocean.tif")
+    around_greenwich = {"type": "box", "west": -20, "south": -10, "east": 20, "north": 10}
+    state, file = deliver(
+        folder, tmp_path / "ours", ["ocean"], clip=around_greenwich, wishes={"crs": crs}
+    )
+    assert state["state"] == "ready", state
+    values = (ds := gdal.Open(str(file))).ReadAsArray()
+    seen = values[values > -9999]
+    assert -20 < seen.min() < -18.5 and 18.5 < seen.max() < 20 and ds
+    if crs is None:
+        assert values.shape == (20, 40) and ds.GetGeoTransform()[0] == -20
+
+
+def test_what_is_away_is_named(tmp_path: Path) -> None:
+    folder, ours = tmp_path / "data", tmp_path / "ours"
+    for name in ("one", "two"):
+        fixtures.write_raster(folder / f"{name}.tif")
+    settings = Settings(data_dir=ours, web_dir=ours)
+    settings.create_folders()
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        source = client.post("/api/sources", json={"path": str(folder)}).json()
+        scanned = Scanned(client, folder, wait_until_idle(client, source["id"]))
+        services = client.app.state.services  # type: ignore[attr-defined]
+        with services.catalogue.write() as db:
+            db.execute("UPDATE asset SET state = 'missing' WHERE name = 'two.tif'")
+        state = order(scanned, ["one", "two"])
+        assert state["state"] == "ready"
+        assert state["failed"] == [{"name": "two", "reason": "The file is missing."}]
+
+
+def test_only_whole_files_are_handed_over(
+    scanned: Scanned, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = Path.open
+
+    def full(self: Path, *given: Any, **named: Any) -> Any:
+        if self.name == "Roads.dbf" and "work-" in str(self):
+            raise OSError(28, "No space left on device")
+        return before(self, *given, **named)
+
+    monkeypatch.setattr(Path, "open", full)
+    state = order(scanned, ["Roads", "Trees"], wishes={"vector": "original"})
+    assert [one["name"] for one in state["failed"]] == ["Roads"]
+    assert not state["file"].startswith("Roads")
+    file = fetch(scanned, state, tmp_path)
+    names = zipfile.ZipFile(file).namelist() if file.suffix == ".zip" else [file.name]
+    assert not any(name.startswith("Roads") for name in names)
+
+
+def test_stopping_while_it_is_packed(scanned: Scanned, monkeypatch: pytest.MonkeyPatch) -> None:
+    services = scanned.client.app.state.services  # type: ignore[attr-defined]
+    before = orders.Orders._pack
+
+    def slow(self: orders.Orders, progress: orders.Progress, folder: Path) -> Path:
+        self.cancel(progress.uid)
+        return before(self, progress, folder)
+
+    monkeypatch.setattr(orders.Orders, "_pack", slow)
+    state = order(scanned, ["Roads", "Trees"], wishes={"vector": "shp"})
+    assert state["state"] == "cancelled" and state["file"] is None
+    assert wait_for(lambda: not (services.orders.home / state["uid"]).exists())
+
+
+def test_a_file_from_a_web_service_calls_nobody(scanned: Scanned) -> None:
+    asked: list[str] = []
+
+    class Service(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+            self.send_error(404)
+
+        def log_message(self, *_: Any) -> None:
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Service) as service:
+        threading.Thread(target=service.serve_forever, daemon=True).start()
+        address = f"http://127.0.0.1:{service.server_port}/wfs?token=secret"
+        content = f"""<?xml version="1.0"?>
+<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs" xmlns:gml="http://www.opengis.net/gml"
+  xmlns:ms="http://example.org/ms" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://example.org/ms {address}">
+<gml:featureMember><ms:plot gml:id="plot.1"><ms:geometry><gml:Polygon srsName="EPSG:4326">
+<gml:outerBoundaryIs><gml:LinearRing><gml:coordinates>-9,38 -8,38 -8,39 -9,38</gml:coordinates>
+</gml:LinearRing></gml:outerBoundaryIs></gml:Polygon></ms:geometry></ms:plot></gml:featureMember>
+</wfs:FeatureCollection>"""
+        before = set(temporary_folder().glob("area-*"))
+        answer = upload(scanned, "plot.gml", content.encode())
+        service.shutdown()
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["shapes"] == 1
+    assert asked == []
+    assert set(temporary_folder().glob("area-*")) <= before
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        {"type": "MultiPoint", "coordinates": [[-9, 38], [-9.1, 38.8]]},
+        {"type": "MultiLineString", "coordinates": [[[-9, 38], [-9.2, 38.9]]]},
+        {
+            "type": "Polygon",
+            "coordinates": [[[-10, 38, 5], [-8, 38, 5], [-9, 40, 5], [-10, 38, 5]]],
+        },
+    ],
+)
+def test_stac_takes_any_geometry(scanned: Scanned, shape: dict[str, Any]) -> None:
+    found = scanned.client.post("/stac/search", json={"intersects": shape})
+    assert found.status_code == 200, found.text
+
+
+def test_questions_that_have_no_answer_are_refused(scanned: Scanned) -> None:
+    client = scanned.client
+    empty = {"type": "GeometryCollection", "geometries": []}
+    assert client.post("/stac/search", json={"intersects": empty}).status_code == 400
+    assert client.get("/stac/search", params={"bbox": "nan,1,2,3"}).status_code == 400
+    assert client.get(f"/api/sources/{2**70}/folders").status_code == 422
+    # A single half of a character of two parts, which only odd programs send.
+    odd = b'{"query": {"text": "\\ud800"}}'
+    headers = {"content-type": "application/json"}
+    assert client.post("/api/search", content=odd, headers=headers).status_code in (200, 422)

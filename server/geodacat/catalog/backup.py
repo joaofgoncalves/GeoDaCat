@@ -22,10 +22,11 @@ def backup(
     reason: str,
     keep: int | None = KEEP,
     workshop: Path | None = None,
+    spare: Path | None = None,
 ) -> Path:
     """A complete, checked copy, also while the catalogue is in use. Only the newest `keep` that
     were made for the same reason stay. `workshop` is a folder on this computer, where a copy for
-    a network drive is made first: SQLite must not work on such a drive."""
+    a network drive is made first: SQLite must not work on such a drive. `spare` stays anyway."""
     folder.mkdir(parents=True, exist_ok=True)
     moment = datetime.now().strftime("%Y-%m-%d %H%M%S")
     target = folder / f"catalogue {moment} {reason}.sqlite"
@@ -56,7 +57,8 @@ def backup(
     log.info("Copied the catalogue to %s", target)
     if keep:
         for old in sorted(folder.glob(f"catalogue * {reason}.sqlite"))[:-keep]:
-            old.unlink(missing_ok=True)
+            if old != spare:
+                old.unlink(missing_ok=True)
     return target
 
 

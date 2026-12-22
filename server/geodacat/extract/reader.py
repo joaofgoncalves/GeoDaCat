@@ -26,6 +26,7 @@ from geodacat.extract import (
     scenes,
 )
 from geodacat.extract.model import Dataset, NotSpatial
+from geodacat.extract.offline import OFFLINE
 from geodacat.extract.raster import open_subdataset, read_rasters
 from geodacat.extract.table import NoTable, Table
 from geodacat.extract.vector import CSV_OPTIONS, read_layers
@@ -64,7 +65,7 @@ def set_up_gdal() -> None:
         gdal.SetConfigOption("GDAL_DATA", folder)
     for name, value in {
         "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".internet-access-is-off",
-        "GDAL_HTTP_TIMEOUT": "1",
+        **OFFLINE,
         "GDAL_VRT_ENABLE_PYTHON": "NO",  # a VRT can hold program code
         "GDAL_VRT_ENABLE_RAWRASTERBAND": "NO",
         "GDAL_CACHEMAX": "64",
@@ -83,14 +84,16 @@ SECOND_HALF = {".shp": ".dbf", ".tab": ".dat", ".mif": ".mid"}
 
 
 def fingerprint(path: Path) -> str | None:
-    """Recognises the same content elsewhere: its size and a hash of both ends."""
+    """Recognises the same content elsewhere: its size, a hash of both ends and one of places in
+    between. Rasters of one series often begin and end alike, with the same header and "no data".
+    """
     path = Path(extended(path))
     other = SECOND_HALF.get(path.suffix.lower())
     if other and path.with_suffix(other).is_file():
         return f"{of_file(path)}+{of_file(path.with_suffix(other))}"
     if path.suffix.lower() in PRODUCT_FOLDERS:
         # Two dates of one place have files of the same names and often of the same sizes.
-        parts = [of_file(p) for p in sorted(path.iterdir()) if p.is_file()]
+        parts = [of_file(p, places=0) for p in sorted(path.iterdir()) if p.is_file()]
         return "product:" + hashlib.blake2b(repr(parts).encode(), digest_size=16).hexdigest()
     if path.is_dir():
         files = sorted((p.name.lower(), p.stat().st_size) for p in path.iterdir() if p.is_file())
@@ -99,15 +102,23 @@ def fingerprint(path: Path) -> str | None:
     return of_file(path)
 
 
-def of_file(path: Path) -> str:
+PLACES, PIECE = 8, 4096
+
+
+def of_file(path: Path, places: int = PLACES) -> str:
     size = path.stat().st_size
     digest = hashlib.blake2b(digest_size=16)
+    between = hashlib.blake2b(digest_size=8)
     with path.open("rb") as file:
         digest.update(file.read(SAMPLE))
         if size > 2 * SAMPLE:
+            for i in range(1, places + 1):
+                file.seek(size * i // (places + 1))
+                between.update(file.read(PIECE))
             file.seek(-SAMPLE, 2)
         digest.update(file.read(SAMPLE))
-    return f"{size}:{digest.hexdigest()}"
+    ends = f"{size}:{digest.hexdigest()}"  # all that versions before 1.0 kept
+    return f"{ends}:{between.hexdigest()}" if places and size > 2 * SAMPLE else ends
 
 
 def looks_unrelated(path: Path, fmt: Format) -> bool:
@@ -299,10 +310,10 @@ def open_view(path: Path, format_name: str, layer: str, crs: str | None) -> View
     return View(ds, layer or path.stem, crs)
 
 
-def convert(task: dict[str, Any]) -> int | None:
+def convert(task: dict[str, Any]) -> str | None:
     """Writes a dataset into a new file. Raises NothingThere, or RuntimeError when it fails.
 
-    Returns the number of features, and None for rasters.
+    Returns what is missing in the copy, if anything.
     """
     order = handing.Order(
         task["out"], task["crs"], task["to_crs"],

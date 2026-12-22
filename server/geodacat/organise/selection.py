@@ -16,6 +16,8 @@ MOST = 10_000
 class Selection(Frozen):
     uids: tuple[UUID, ...] | None = Field(default=None, max_length=MOST)
     query: Query | None = None
+    # Taken out again after everything was picked.
+    without: tuple[UUID, ...] | None = Field(default=None, max_length=MOST)
 
     @model_validator(mode="after")
     def one_of_both(self) -> Self:
@@ -28,9 +30,14 @@ class Selection(Frozen):
         if self.query is not None:
             result = engine.search(db, self.query)
             ids: list[int] = result.snapshot.ids[result.matches].tolist()
-            return ids
-        rows = db.execute(
-            "SELECT d.id FROM json_each(?) j JOIN dataset d ON d.uid = j.value ORDER BY d.id",
-            (json.dumps([str(uid) for uid in self.uids or ()]),),
-        )
-        return [row[0] for row in rows]
+            spared = set(ids_of(db, self.without or ()))
+            return [one for one in ids if one not in spared] if spared else ids
+        return ids_of(db, self.uids or ())
+
+
+def ids_of(db: sqlite3.Connection, uids: tuple[UUID, ...]) -> list[int]:
+    rows = db.execute(
+        "SELECT d.id FROM json_each(?) j JOIN dataset d ON d.uid = j.value ORDER BY d.id",
+        (json.dumps([str(uid) for uid in uids]),),
+    )
+    return [row[0] for row in rows]

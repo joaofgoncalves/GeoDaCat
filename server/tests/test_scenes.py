@@ -180,13 +180,19 @@ def test_files_listed_one_by_one_become_one_scene(products: Path, tmp_path: Path
         marked = names.index(next(n for n in names if n.endswith("_SR_B5.TIF"))) + 1
         db.execute("INSERT INTO tag VALUES (1, 'mine', 'mine')")
         db.execute("INSERT INTO dataset_tag VALUES (?, 1)", (marked,))
+        db.execute("INSERT INTO layer_style VALUES (?, '{}')", (marked % len(names) + 1,))
+        db.execute("INSERT INTO map (id, uid, name, created_at) VALUES (1, 'm', 'Map', '')")
+        shown = f'{{"layers": [{{"dataset": "d{(marked + 1) % len(names) + 1}"}}]}}'
+        db.execute("INSERT INTO map_content (map_id, document, changed_at) VALUES (1, ?, '')",
+                   (shown,))  # fmt: skip
     scan.list_source(catalogue, source)
     with catalogue.read() as db:
         rows = db.execute("SELECT format, state, name FROM asset ORDER BY format").fetchall()
+        # Somebody had tagged one, kept a style for the next, and drawn a third on a map.
         assert [tuple(row)[:2] for row in rows] == [
-            ("GeoTIFF", "missing"), ("Satellite scene", "waiting"),
+            *[("GeoTIFF", "missing")] * 3, ("Satellite scene", "waiting"),
         ]  # fmt: skip
-        assert rows[0]["name"].endswith("_SR_B5.TIF")  # somebody had tagged it
+        assert any(row["name"].endswith("_SR_B5.TIF") for row in rows)
         assert scan.sources_with_scenes(db) == []
     catalogue.close()
 

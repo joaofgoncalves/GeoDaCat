@@ -10,6 +10,7 @@ from geodacat.export.records import Listed
 from geodacat.export.stac import files_of_scene
 from geodacat.scenes import FORMAT as SCENE
 
+UNFIT = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")  # not allowed in XML, but in titles
 SUBDATASETS = {"NetCDF": "NETCDF", "HDF5": "NETCDF", "GeoPackage": "GPKG"}
 
 
@@ -56,7 +57,7 @@ def as_qlr(datasets: Iterable[Listed]) -> bytes:
             add(tree, name, "raster", "gdal", raster_source(one), record.crs)
     ElementTree.indent(root)
     text: bytes = ElementTree.tostring(root, encoding="utf-8", xml_declaration=False)
-    return b"<!DOCTYPE qgis-layer-definition>\n" + text
+    return b"<!DOCTYPE qgis-layer-definition>\n" + UNFIT.sub(b"", text)
 
 
 def raster_source(one: Listed) -> str:

@@ -19,6 +19,7 @@ from geodacat.crawl.listing import Rules, join, walk
 from geodacat.crawl.readers import READER, TIME_LIMIT, Answer, ReaderProcess
 from geodacat.databases import FORMAT, Address, is_database
 from geodacat.ids import from_ns, new_uid, now
+from geodacat.organise.work import WORKED_WITH
 from geodacat.paths import extended
 from geodacat.scenes import FORMAT as SCENE
 
@@ -285,7 +286,37 @@ def compare(
     if lost:
         result.counts["missing"] = len(lost)
     db.execute("UPDATE source SET held = ? WHERE id = ?", (doubtful if hold else 0, source_id))
+    draw_what_is_back(db, source_id, found)
     folders.remove_empty()
+
+
+def draw_what_is_back(db: sqlite3.Connection, source_id: int, found: dict[str, Asset]) -> None:
+    """Pictures of files that were only in the cloud when it was their turn."""
+    rows = db.execute(
+        """SELECT p.dataset_id, a.path FROM preview p JOIN dataset d ON d.id = p.dataset_id
+           JOIN asset a ON a.id = d.asset_id
+           WHERE a.source_id = ? AND p.state = 'failed' AND p.problem = ?""",
+        (source_id, jobs.IN_CLOUD),
+    ).fetchall()
+    for dataset_id, path in rows:
+        if (asset := found.get(path.lower())) and not asset.cloud_only:
+            db.execute(
+                """UPDATE preview SET state = 'waiting', attempts = 0, problem = NULL
+                   WHERE dataset_id = ?""",
+                (dataset_id,),
+            )
+
+
+def never_listed(db: sqlite3.Connection) -> list[int]:
+    """Sources whose first listing did not come to an end, as when the computer was switched off.
+    No schedule would do it for those that are only scanned by hand."""
+    rows = db.execute(
+        """SELECT id FROM source s WHERE online = 1 AND paused = 0 AND NOT EXISTS (
+             SELECT 1 FROM scan_run r WHERE r.source_id = s.id
+             AND r.outcome IN ('complete', 'partial')) AND EXISTS (
+             SELECT 1 FROM scan_run r WHERE r.source_id = s.id AND r.outcome = 'interrupted')"""
+    )
+    return [row[0] for row in rows]
 
 
 def take_in(db: sqlite3.Connection, gone: dict[str, sqlite3.Row], found: Iterable[Asset]) -> None:
@@ -296,17 +327,17 @@ def take_in(db: sqlite3.Connection, gone: dict[str, sqlite3.Row], found: Iterabl
     """
     folders = tuple(f"{a.path.lower()}/" for a in found if a.format == SCENE)
     parts = {join(a.folder, name).lower() for a in found if a.format == SCENE for name in a.members}
-    for key in [k for k in gone if k in parts or k.startswith(folders)]:
-        row = gone.pop(key)
-        is_marked = db.execute(
-            """SELECT EXISTS (SELECT 1 FROM dataset d WHERE d.asset_id = ? AND (
-                 EXISTS (SELECT 1 FROM dataset_tag WHERE dataset_id = d.id)
-                 OR EXISTS (SELECT 1 FROM collection_item WHERE dataset_id = d.id)
-                 OR EXISTS (SELECT 1 FROM edit WHERE dataset_id = d.id)
-                 OR EXISTS (SELECT 1 FROM own_place WHERE dataset_id = d.id)))""",
-            (row["id"],),
-        ).fetchone()[0]
-        if not is_marked:
+    taken = [gone.pop(k) for k in list(gone) if k in parts or k.startswith(folders)]
+    marked = {
+        row[0]
+        for row in db.execute(
+            f"""SELECT d.asset_id FROM dataset d
+                WHERE d.asset_id IN (SELECT value FROM json_each(?)) AND {WORKED_WITH}""",
+            (json.dumps([row["id"] for row in taken]),),
+        )
+    }
+    for row in taken:
+        if row["id"] not in marked:
             db.execute("DELETE FROM asset WHERE id = ?", (row["id"],))
         elif row["state"] != "missing":
             db.execute("DELETE FROM job WHERE asset_id = ?", (row["id"],))

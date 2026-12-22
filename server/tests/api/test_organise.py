@@ -243,6 +243,18 @@ def test_ids_of_a_range_of_results(desk: Desk) -> None:
     assert found == uids[2:5]
 
 
+def test_everything_but_a_few(desk: Desk) -> None:
+    uids = [item["uid"] for item in desk.search()["items"]]
+    all_but_two = {"query": {}, "without": uids[:2]}
+    desk.send("POST", "tags/change", what=all_but_two, add=["rest"])
+    assert desk.get("tags")[0]["datasets"] == len(uids) - 2
+    left = desk.send("POST", "search", among=all_but_two)
+    assert [item["uid"] for item in left["items"]] == uids[2:] and left["total"] == len(uids) - 2
+    # Those that were picked, in the order of the results, wherever they stand in them.
+    few = desk.send("POST", "search", among={"uids": [uids[-1], uids[0]]}, limit=1)
+    assert [item["uid"] for item in few["items"]] == uids[:1] and few["total"] == 2
+
+
 def test_another_computer_changes_only_when_it_may(desk: Desk) -> None:
     desk.client.patch("/api/network", json={"changes_from_host_only": True})
     app = desk.client.app
@@ -368,3 +380,49 @@ def test_words_teach_themes_and_can_be_taken_back(desk: Desk) -> None:
 def test_a_guest_who_may_not_change_cannot_teach(desk: Desk) -> None:
     listed = desk.send("GET", "themes")["themes"]
     assert len(listed) == 20 and all(theme["known"] for theme in listed)
+
+
+def test_undoing_out_of_order_harms_nothing(desk: Desk) -> None:
+    """Steps that do not touch the same things may be undone in any order."""
+
+    def project(name: str, parent: int | None = None) -> Any:
+        return desk.send("POST", "projects", 201, name=name, parent_id=parent)
+
+    def names() -> dict[str, int | None]:
+        return {p["name"]: p["parent_id"] for p in desk.send("GET", "projects")}
+
+    upper = project("Upper")["id"]
+    lower = project("Lower", upper)["id"]
+    out = desk.send("PUT", f"projects/{lower}", name="Lower", parent_id=None)
+    into = desk.send("PUT", f"projects/{upper}", name="Upper", parent_id=lower)
+    assert "into the other" in desk.undo(out, 409)["detail"]
+    assert names() == {"Upper": lower, "Lower": None}
+    desk.undo(into)
+    desk.undo(out)
+    assert names() == {"Upper": None, "Lower": upper}
+
+    # The number of a tag that is gone is not given to another one.
+    desk.tag(["Water"], "Roads")
+    number = desk.send("GET", "tags")[0]["id"]
+    gone = desk.send("DELETE", f"tags/{number}")
+    other = next(n for n in desk.names() if n not in ("Roads", "Parcels"))
+    forest = desk.tag(["Forest"], other)
+    desk.tag(["Forest"], "Parcels")
+    desk.undo(gone)
+    desk.undo(forest)
+    assert desk.names(choices={"tag": ["Water"]}) == ["Roads"]
+    assert desk.names(choices={"tag": ["Forest"]}) == ["Parcels"]
+
+    # The name was taken meanwhile.
+    gone = desk.send("DELETE", f"tags/{number}")
+    desk.tag(["water"], "Parcels")
+    assert "called Water now" in desk.undo(gone, 409)["detail"]
+
+
+def test_words_in_scripts_without_spaces(desk: Desk) -> None:
+    what = {"uids": [desk.uid("Roads")]}
+    desk.send("POST", "datasets/edit", what=what, edit={"title": "北京市地图2020"})
+    for text in ("地图", "图", "北京", "市地"):
+        assert desk.names(text=text) == ["Roads"], text
+    assert desk.names(text="地北") == []
+    assert "Roads" not in desk.names(text="-地图")

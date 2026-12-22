@@ -58,6 +58,7 @@ def browse(who: AnyCaller, path: str = "") -> Places:
 def check_server(who: Caller, path: str) -> None:
     """Windows signs in to every server it is sent to. Another computer may not choose one on the
     internet for us."""
+    path = path.replace("/", "\\")  # to Windows, both mean the same
     if who.is_host or not path.startswith("\\\\"):
         return
     server = path[2:].split("\\")[0]

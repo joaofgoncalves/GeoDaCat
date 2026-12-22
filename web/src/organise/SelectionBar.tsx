@@ -3,7 +3,7 @@ import { FolderInput, FolderMinus, MapPin, Pencil, Plus, Tag, X } from "lucide-r
 import { type ReactNode, useState } from "react";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
-import { selectionOf, useAppState } from "../state/state";
+import { markedCount, selectionOf, useAppState } from "../state/state";
 import { ChooseProject } from "./ChooseProject";
 import { EditDialog } from "./EditDialog";
 import { PlaceDialog } from "./PlaceDialog";
@@ -24,7 +24,7 @@ export function SelectionBar({ total, children }: Props) {
   const [editing, setEditing] = useState(false);
   const [placing, setPlacing] = useState(false);
   const items = useProjectItems();
-  const count = state.allMarked ? total : state.marked.size;
+  const count = markedCount(state, total);
   const project = state.place?.project;
   if (count === 0) return null;
   const what = selectionOf(state);
@@ -39,7 +39,7 @@ export function SelectionBar({ total, children }: Props) {
   return (
     <div className="selection-bar" role="toolbar" aria-label={t.label}>
       <strong aria-live="polite">{t.count(count)}</strong>
-      {!state.allMarked && count < total && (
+      {count < total && (
         <button type="button" className="text-button" onClick={() => dispatch({ do: "markAll" })}>
           {t.all(total)}
         </button>

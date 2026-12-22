@@ -1,4 +1,6 @@
 import createClient from "openapi-fetch";
+import { en } from "../i18n/en";
+import { Problem } from "./problem";
 import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
@@ -47,9 +49,14 @@ export type BackupSettings = Schemas["BackupSettings"];
 export const api = createClient<paths>({ baseUrl: window.location.origin });
 
 /** Returns the data or throws with the server's own explanation. */
-export async function unwrap<T>(request: Promise<{ data?: T; error?: unknown }>): Promise<T> {
-  const { data, error } = await request;
-  if (error !== undefined) throw new Error(explain(error));
+export async function unwrap<T>(
+  request: Promise<{ data?: T; error?: unknown; response?: Response }>,
+): Promise<T> {
+  const { data, error, response } = await request.catch((fault: unknown) => {
+    // What the browser says is "Failed to fetch".
+    throw fault instanceof TypeError ? new Problem(en.status.away, 0) : fault;
+  });
+  if (error !== undefined) throw new Problem(explain(error), response?.status ?? 0);
   return data as T;
 }
 

@@ -15,7 +15,9 @@ from api_helpers import BASE, GUEST, HOST, Scanned, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
 
 from geodacat import secrets
+from geodacat.__main__ import main
 from geodacat.api.app import create_app
+from geodacat.catalog.database import Catalogue
 from geodacat.catalog.uses import table_in_database
 from geodacat.config import Settings
 from geodacat.crawl import scan
@@ -248,3 +250,21 @@ def test_the_server_itself_refuses_changes(server: int) -> None:
     ds = postgis.connect(root, PASSWORD)
     with pytest.raises(RuntimeError, match="read-only"):
         ds.ExecuteSQL("CREATE TEMP TABLE x AS SELECT 1; CREATE TABLE town.y (id int)")
+
+
+def test_passwords_go_together_with_the_catalogue(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    forgotten: list[str] = []
+    monkeypatch.setattr(secrets, "forget", forgotten.append)
+    assert main(["forget-passwords", "--data-dir", str(tmp_path)]) == 0  # no catalogue yet
+    address = "postgresql://reader@127.0.0.1:5432/rivers"
+    catalogue = Catalogue(tmp_path)
+    with catalogue.write() as db:
+        for path in (address, "D:\\Data"):
+            db.execute(
+                "INSERT INTO source (uid, path, name, created_at) VALUES (?1, ?1, '', '')", (path,)
+            )
+    catalogue.close()
+    assert main(["forget-passwords", "--data-dir", str(tmp_path)]) == 0
+    assert forgotten == [address]

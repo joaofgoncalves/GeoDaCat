@@ -3,7 +3,9 @@
 import os
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def new_uid() -> str:
@@ -19,4 +21,9 @@ def now() -> str:
 
 
 def from_ns(nanoseconds: int) -> str:
-    return datetime.fromtimestamp(nanoseconds // 1_000_000_000, UTC).isoformat(timespec="seconds")
+    """Of a file. Some drives give odd dates, which Windows cannot turn into a time of day."""
+    try:
+        moment = EPOCH + timedelta(seconds=nanoseconds // 1_000_000_000)
+    except OverflowError:
+        moment = EPOCH
+    return moment.isoformat(timespec="seconds")

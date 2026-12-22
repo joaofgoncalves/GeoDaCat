@@ -85,10 +85,23 @@ def use_own_temporary_folder() -> None:
     """
     if sys.platform != "win32":
         return
-    from ctypes import wintypes
+    folder = make_temporary_folder()
+    os.environ["TMP"] = os.environ["TEMP"] = str(folder)
+    tempfile.tempdir = None  # a library may have asked for the folder before
 
+
+def make_temporary_folder() -> Path:
+    """It is missing on a new computer, and after somebody has emptied the temporary files."""
     folder = temporary_folder()
     folder.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        let_readers_write(folder)
+    return folder
+
+
+def let_readers_write(folder: Path) -> None:
+    from ctypes import wintypes
+
     advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = (
@@ -120,8 +133,6 @@ def use_own_temporary_folder() -> None:
         kernel32.LocalFree(description)
     if problem:
         raise ctypes.WinError(problem)
-    os.environ["TMP"] = os.environ["TEMP"] = str(folder)
-    tempfile.tempdir = None  # a library may have asked for the folder before
 
 
 def crash_quietly() -> None:

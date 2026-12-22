@@ -106,6 +106,10 @@ ul {
 fieldset {
   border: 0;
 }
+/* Only to switch off what is in it. */
+fieldset.as-is {
+  display: contents;
+}
 
 h1,
 h2,
@@ -627,6 +631,34 @@ a {
 
 .welcome p {
   max-width: 420px;
+}
+
+.rescue {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.rescue footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* In the place of a part that could not be shown. */
+.fault {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.fault p {
+  max-width: 460px;
 }
 
 .toast {
@@ -1761,6 +1793,7 @@ summary {
 
 .map {
   position: relative;
+  container-type: size;
   height: 100%;
   background: var(--sea);
 }
@@ -1775,8 +1808,17 @@ summary {
   z-index: 2;
   top: 10px;
   left: 10px;
-  display: grid;
+  display: flex;
+  flex-flow: column wrap;
   gap: 8px;
+  max-height: calc(100% - 20px);
+}
+
+/* On a low map, smaller buttons stay in one column for longer than a second column would help. */
+@container (max-height: 330px) {
+  .map-tools .icon-button {
+    min-height: 24px;
+  }
 }
 
 .map-note {

@@ -1,5 +1,7 @@
 """Backups of the catalogue. Only for the computer GeoDaCat runs on."""
 
+import sqlite3
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
@@ -61,7 +63,7 @@ def make_backup(backups: RunningBackups) -> BackupState:
     """Makes one now. Those made by hand stay until somebody removes them."""
     try:
         backups.make(BY_HAND)
-    except OSError as error:
+    except (OSError, sqlite3.Error) as error:
         raise Refused(f"The backup could not be made: {error}") from error
     return state(backups)
 

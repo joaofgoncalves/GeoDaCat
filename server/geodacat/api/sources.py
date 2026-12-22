@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from geodacat import secrets
@@ -193,14 +193,16 @@ def add_database(new: NewDatabase, catalogue: OpenCatalogue, crawler: RunningCra
     """Adds a PostGIS database, after trying it. Windows keeps the password, not the catalogue.
     Adding one again gives it another password."""
     address = Address.checked(new.host, new.port, new.database, new.user)
+    # Left empty for a database that is known already, the password stays as it is.
+    password = new.password or secrets.load(str(address)) or ""
     reader = ReaderProcess()
     try:
-        answer = reader.ask({"do": "tables", "path": str(address), "password": new.password})
+        answer = reader.ask({"do": "tables", "path": str(address), "password": password})
     finally:
         reader.close()
     if answer["status"] != "read":
         raise Refused(answer.get("problem") or "The database does not answer.")
-    secrets.save(str(address), new.password)
+    secrets.save(str(address), password)
     source_id = scan.add_database(catalogue, address)
     with catalogue.write() as db:
         db.execute(
@@ -270,7 +272,9 @@ def reveal_source(source_id: int, catalogue: OpenCatalogue, folder: int | None =
 
 
 @router.delete("/sources/{source_id}", operation_id="removeSource", status_code=204)
-def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> None:
+def remove_source(
+    source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler, later: BackgroundTasks
+) -> None:
     """Forgets a folder. The data itself is not touched."""
     source = one(source_id, catalogue, crawler)
     if source.is_database:
@@ -282,10 +286,11 @@ def remove_source(source_id: int, catalogue: OpenCatalogue, crawler: RunningCraw
             (source_id,),
         ).fetchall()
         db.execute("DELETE FROM source WHERE id = ?", (source_id,))
-    remove_pictures(crawler, [uid for (uid,) in uids])
+    later.add_task(remove_pictures, crawler, [uid for (uid,) in uids])
 
 
 def remove_pictures(crawler: RunningCrawler, uids: list[str]) -> None:
+    """After the answer, because there may be a hundred thousand."""
     for uid in uids:
         with suppress(OSError):  # in use at this moment. The next start removes it.
             jobs.thumb_file(crawler.thumbs, uid).unlink(missing_ok=True)
@@ -330,7 +335,9 @@ def list_scans(source_id: int, catalogue: OpenCatalogue) -> list[ScanRun]:
 
 
 @router.delete("/sources/{source_id}/missing", operation_id="forgetMissing", status_code=204)
-def forget_missing(source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler) -> None:
+def forget_missing(
+    source_id: int, catalogue: OpenCatalogue, crawler: RunningCrawler, later: BackgroundTasks
+) -> None:
     """Removes the entries of files that are gone. There is no file left to touch."""
     with catalogue.write() as db:
         uids = db.execute(
@@ -339,7 +346,7 @@ def forget_missing(source_id: int, catalogue: OpenCatalogue, crawler: RunningCra
             (source_id,),
         ).fetchall()
         db.execute("DELETE FROM asset WHERE source_id = ? AND state = 'missing'", (source_id,))
-    remove_pictures(crawler, [uid for (uid,) in uids])
+    later.add_task(remove_pictures, crawler, [uid for (uid,) in uids])
 
 
 @router.get("/sources/{source_id}/folders", operation_id="listFolders")

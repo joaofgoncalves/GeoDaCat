@@ -18,8 +18,11 @@ export function useAddress() {
   }, [written, state.text, state.follow]);
   useEffect(() => {
     const back = () => {
-      dispatch({ do: "restore", search: readAddress(window.location.hash) });
-      dispatch({ do: "workspace", ...readWorkspace(window.location.hash) });
+      const place = readWorkspace(window.location.hash);
+      // The address of a map says nothing about the search, which waits for its return.
+      if (place.workspace === "data")
+        dispatch({ do: "restore", search: readAddress(window.location.hash) });
+      dispatch({ do: "workspace", ...place });
     };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);

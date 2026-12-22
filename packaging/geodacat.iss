@@ -42,12 +42,16 @@ Name: autostart; Description: "Start GeoDaCat when I sign in (needed for schedul
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [InstallDelete]
-; An update replaces these folders completely, so no old library stays behind.
-Type: filesandordirs; Name: "{app}\runtime"
-Type: filesandordirs; Name: "{app}\server"
-Type: filesandordirs; Name: "{app}\web"
-Type: filesandordirs; Name: "{app}\licenses"
-Type: filesandordirs; Name: "{app}\client"
+; An update replaces these folders completely, so no old library stays behind. In a folder without
+; a GeoDaCat, folders of these names belong to somebody else.
+Type: filesandordirs; Name: "{app}\runtime"; Check: IsUpdate
+Type: filesandordirs; Name: "{app}\server"; Check: IsUpdate
+Type: filesandordirs; Name: "{app}\web"; Check: IsUpdate
+Type: filesandordirs; Name: "{app}\licenses"; Check: IsUpdate
+Type: filesandordirs; Name: "{app}\client"; Check: IsUpdate
+
+; What was unticked this time.
+Type: files; Name: "{userdesktop}\{#Name}.lnk"; Tasks: not desktopicon
 
 [Files]
 ; First, so that it can be taken out quickly to ask a running copy to quit.
@@ -60,6 +64,7 @@ Name: "{userdesktop}\{#Name}"; Filename: "{app}\GeoDaCat.exe"; Tasks: desktopico
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#Name}"; ValueData: """{app}\GeoDaCat.exe"" --background"; Flags: uninsdeletevalue; Tasks: autostart
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#Name}"; Flags: deletevalue; Tasks: not autostart
 
 [Run]
 Filename: "{app}\GeoDaCat.exe"; Description: "Open GeoDaCat"; Flags: postinstall nowait skipifsilent
@@ -68,11 +73,21 @@ Filename: "{app}\GeoDaCat.exe"; Description: "Open GeoDaCat"; Flags: postinstall
 Filename: "{app}\GeoDaCat.exe"; Parameters: "--quit"; Flags: runhidden; RunOnceId: "QuitGeoDaCat"
 
 [Code]
+var
+  WasThere, ForgetAll: Boolean;
+
+function IsUpdate(): Boolean;
+begin
+  Result := WasThere;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
   Result := '';
+  { Asked now, before the first new file is there. }
+  WasThere := FileExists(ExpandConstant('{app}\GeoDaCat.exe'));
   { Any copy of this user, wherever it was started from. Otherwise the new version would
     hand over to the old one. }
   ExtractTemporaryFile('GeoDaCat.exe');
@@ -83,11 +98,18 @@ end;
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Catalogue: String;
+  Code: Integer;
 begin
   Catalogue := ExpandConstant('{localappdata}\GeoDaCat');
-  if (Step = usPostUninstall) and DirExists(Catalogue) and not UninstallSilent then
-    if MsgBox('Delete your GeoDaCat catalogue too?' + #13#10#13#10 + Catalogue + #13#10#13#10 +
+#ifndef TestCopy
+  { Asked before the program is gone, because only it knows which passwords Windows keeps for it. }
+  if (Step = usUninstall) and DirExists(Catalogue) and not UninstallSilent then
+    ForgetAll := MsgBox('Delete your GeoDaCat catalogue too?' + #13#10#13#10 + Catalogue + #13#10#13#10 +
         'Your spatial data is not affected. Choose No to keep the catalogue for a later installation.',
-        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-      DelTree(Catalogue, True, True, True);
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+#endif
+  if (Step = usUninstall) and ForgetAll then
+    Exec(ExpandConstant('{app}\GeoDaCat.exe'), '--forget-passwords', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if (Step = usPostUninstall) and ForgetAll then
+    DelTree(Catalogue, True, True, True);
 end;

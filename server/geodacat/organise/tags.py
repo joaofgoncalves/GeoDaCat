@@ -8,7 +8,7 @@ from typing import Any
 
 from geodacat.catalog import indexing
 from geodacat.errors import Refused
-from geodacat.organise.changes import tagged
+from geodacat.organise.changes import new_id, tagged
 
 LONGEST = 60
 
@@ -54,8 +54,8 @@ def id_of(db: sqlite3.Connection, name: str) -> int:
     row = db.execute("SELECT id FROM tag WHERE key = ?", (key_of(name),)).fetchone()
     if row:
         return int(row[0])
-    added = db.execute("INSERT INTO tag (name, key) VALUES (?, ?)", (name, key_of(name))).lastrowid
-    assert added
+    added = new_id(db, "tag")
+    db.execute("INSERT INTO tag (id, name, key) VALUES (?, ?, ?)", (added, name, key_of(name)))
     return added
 
 

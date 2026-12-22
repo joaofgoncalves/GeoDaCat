@@ -16,14 +16,17 @@ def test_a_busy_port_is_skipped() -> None:
             assert second.getsockname()[1] > taken
 
 
-def test_server_announces_itself_and_stops_with_its_parent(tmp_path: Path) -> None:
+def test_server_starts_on_a_new_computer_and_stops_with_its_parent(tmp_path: Path) -> None:
+    temporary = tmp_path / "temporary"  # as empty as it is before the first start
+    temporary.mkdir()
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     server = subprocess.Popen(
         [sys.executable, "-m", "geodacat", "serve", "--exit-with-parent",
          "--port", str(port), "--data-dir", str(tmp_path / "dados é")],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=dict(os.environ),
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        env={**os.environ, "TEMP": str(temporary), "TMP": str(temporary)},
     )  # fmt: skip
     try:
         assert server.stdout and server.stdin

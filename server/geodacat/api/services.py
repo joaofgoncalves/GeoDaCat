@@ -8,7 +8,7 @@ from fastapi import Depends, HTTPException, Request
 from starlette.types import ASGIApp
 
 from geodacat.backup.service import Backups
-from geodacat.catalog.database import Catalogue, CatalogueError
+from geodacat.catalog.database import Catalogue, CatalogueError, Damaged
 from geodacat.composer.export import Exports
 from geodacat.composer.service import Layers
 from geodacat.config import Settings
@@ -37,16 +37,18 @@ class Services:
     layers: Layers | None = None
     exports: Exports | None = None
     problem: str | None = None
+    is_damaged: bool = False  # so that only a backup helps
 
-    def start(self, app: ASGIApp) -> None:
+    def start(self, app: ASGIApp, restored: bool = False) -> None:
         """A catalogue that cannot be opened is shown in the interface, not a crash."""
         try:
             self.catalogue = Catalogue(self.settings.data_dir)
+            self.problem, self.is_damaged = None, False
         except CatalogueError as error:
-            self.problem = str(error)
+            self.problem, self.is_damaged = str(error), isinstance(error, Damaged)
             log.error("The catalogue cannot be opened: %s", error)
             return
-        self.resume()
+        self.resume(restored)
         self.network = Network(app, self.settings.port)
         self.network.start(self.catalogue)
         self.backups = Backups(self.catalogue, self.settings.data_dir)

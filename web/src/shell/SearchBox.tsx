@@ -53,6 +53,8 @@ export function SearchBox() {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
+      // The field would empty itself. That is for the second time, when nothing is open.
+      if (open) event.preventDefault();
       setOpen(false);
       setAt(-1);
     } else if (event.key === "Enter") {

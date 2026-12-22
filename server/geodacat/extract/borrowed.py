@@ -17,6 +17,7 @@ from osgeo import gdal
 
 from geodacat.extract.crs import identify
 from geodacat.extract.model import Dataset, number, placed, short_metadata
+from geodacat.extract.offline import OFFLINE
 from geodacat.formats import Format
 from geodacat.geometry import ground_size, place
 from geodacat.paths import openable
@@ -65,7 +66,7 @@ def run(tool: str, plugin: str, *arguments: str) -> bytes:
         "GDAL_DATA": str(gdal_data), "PROJ_DATA": str(home / "share/proj"),
         "GDAL_DRIVER_PATH": str(home / "apps/gdal/lib/gdalplugins"),
         "GDAL_PAM_ENABLED": "NO",  # or it might write a file beside the data
-        "GDAL_HTTP_TIMEOUT": "1",
+        **OFFLINE,
     }  # fmt: skip
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     done = subprocess.run(

@@ -6,7 +6,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"fyne.io/systray"
@@ -20,6 +19,7 @@ var icon []byte
 func main() {
 	background := flag.Bool("background", false, "start without opening a window")
 	quit := flag.Bool("quit", false, "ask the running copy to quit, then wait for it")
+	forget := flag.Bool("forget-passwords", false, "remove the passwords of databases that Windows keeps for this catalogue")
 	flag.Parse()
 
 	l, err := findLayout()
@@ -29,6 +29,12 @@ func main() {
 	// The installer runs this from a temporary folder, without the rest of the program.
 	if *quit {
 		if err := quitRunningCopy(l, 20*time.Second); err != nil {
+			fail(err, true)
+		}
+		return
+	}
+	if *forget {
+		if err := l.command("forget-passwords", "--data-dir", l.data).Run(); err != nil {
 			fail(err, true)
 		}
 		return
@@ -70,31 +76,24 @@ func runTray(l layout, running *instance, openAtStart bool) {
 		systray.SetIcon(icon)
 		systray.SetTooltip("GeoDaCat is starting")
 		open := systray.AddMenuItem("Open GeoDaCat", "")
-		open.Disable()
 		systray.AddSeparator()
 		logs := systray.AddMenuItem("Show log files", "")
 		quit := systray.AddMenuItem("Quit", "")
 
-		var first sync.Once
+		window := &opener{wanted: openAtStart, open: desktop.OpenWindow, fail: func() {
+			// On its own, because the message waits for an answer.
+			go desktop.ShowError("GeoDaCat cannot start. It keeps trying.\n\nThe log files say why: " +
+				"right-click its icon in the taskbar tray and choose Show log files.")
+		}}
 		server.start(func(url string) {
 			if url == "" {
-				open.Disable()
 				systray.SetTooltip("GeoDaCat is not running")
-				return
+			} else {
+				systray.SetTooltip("GeoDaCat is running")
 			}
-			open.Enable()
-			systray.SetTooltip("GeoDaCat is running")
-			first.Do(func() {
-				if openAtStart {
-					desktop.OpenWindow(url)
-				}
-			})
-		})
-		show := func() {
-			if url := server.address(); url != "" {
-				desktop.OpenWindow(url)
-			}
-		}
+			window.changed(url)
+		}, window.gaveUp)
+		show := window.show
 		systray.SetOnTapped(show)
 		go running.listen(show, systray.Quit)
 		go func() {

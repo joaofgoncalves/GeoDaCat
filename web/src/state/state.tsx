@@ -49,6 +49,8 @@ export interface State extends Search {
   marked: ReadonlySet<string>;
   /** Everything that the search finds is picked, whether or not it has been loaded. */
   allMarked: boolean;
+  /** What was taken out again after everything was picked. */
+  spared: ReadonlySet<string>;
   /** The dataset whose attribute table is open, and the row chosen in it. */
   table: { uid: string; name: string; row: number | null } | null;
   /** What the lower pane shows while a table is open. */
@@ -129,6 +131,7 @@ export const initial: State = {
   selected: null,
   marked: new Set(),
   allMarked: false,
+  spared: new Set(),
   table: null,
   pane: "results",
   client: null,
@@ -163,7 +166,7 @@ export function reduce(state: State, action: Action): State {
   return isNew && (state.marked.size > 0 || state.allMarked) ? { ...next, ...unmarked } : next;
 }
 
-const unmarked = { marked: new Set<string>(), allMarked: false };
+const unmarked = { marked: new Set<string>(), allMarked: false, spared: new Set<string>() };
 
 function step(state: State, action: Action): State {
   switch (action.do) {
@@ -210,12 +213,14 @@ function step(state: State, action: Action): State {
     case "select":
       return { ...state, selected: action.uid };
     case "mark": {
-      const marked = new Set(state.marked);
-      for (const uid of action.uids) action.on ? marked.add(uid) : marked.delete(uid);
-      return { ...state, marked, allMarked: false };
+      // Of everything, only the exceptions are remembered: the rest may never have been loaded.
+      const kept = new Set(state.allMarked ? state.spared : state.marked);
+      const isAdded = action.on !== state.allMarked;
+      for (const uid of action.uids) isAdded ? kept.add(uid) : kept.delete(uid);
+      return state.allMarked ? { ...state, spared: kept } : { ...state, marked: kept };
     }
     case "markAll":
-      return { ...state, marked: new Set(), allMarked: true };
+      return { ...state, ...unmarked, allMarked: true };
     case "unmark":
       return { ...state, ...unmarked };
     case "openTable": {
@@ -299,11 +304,18 @@ export function queryOf(state: State): Query {
   };
 }
 
-export const isMarked = (state: State, uid: string) => state.allMarked || state.marked.has(uid);
+export const isMarked = (state: State, uid: string) =>
+  state.allMarked ? !state.spared.has(uid) : state.marked.has(uid);
+
+/** How many are picked, of `total` in the results. */
+export const markedCount = (state: State, total: number) =>
+  state.allMarked ? Math.max(0, total - state.spared.size) : state.marked.size;
 
 /** What was picked, in the form the server takes. */
 export const selectionOf = (state: State): Selection =>
-  state.allMarked ? { query: queryOf(state) } : { uids: [...state.marked] };
+  state.allMarked
+    ? { query: queryOf(state), without: [...state.spared] }
+    : { uids: [...state.marked] };
 
 /** How many filters are set. Words and areas are seen elsewhere. */
 export const filterCount = (search: Search) =>

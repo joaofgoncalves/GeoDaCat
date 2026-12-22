@@ -1,8 +1,9 @@
 """Draws a small picture of a vector layer. Runs only in a worker process."""
 
+import itertools
 import math
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 import numpy as np
@@ -15,6 +16,7 @@ from geodacat.preview.image import NoPreview, Output, Picture, encode
 
 MOST = 20_000  # features drawn
 PATIENCE = 8.0  # seconds
+PROBES = 200
 MARGIN = 0.05
 FILL, LINE, POINT = (47, 102, 207, 70), (31, 78, 168, 255), (47, 102, 207, 230)
 CLEAR = (0, 0, 0, 0)
@@ -35,18 +37,20 @@ def draw(layer: Any, output: Output, crs: str | None = None) -> Picture:
     if srs is not None and srs.IsGeographic():
         narrow = max(0.2, math.cos(math.radians(max(-85.0, min(85.0, (south + north) / 2)))))
     canvas = Canvas((west, south, east, north), narrow, output)
-    drawn, partial = 0, False
+    drawn, in_time = 0, True
     started = time.monotonic()
-    for shape in shapes(layer):
+    chosen = Choice(layer)
+    for shape in shapes(chosen):
         canvas.add(shape)
         drawn += 1
-        if drawn >= MOST or time.monotonic() - started > PATIENCE:
-            partial = layer.GetFeatureCount() > drawn
+        if time.monotonic() - started > PATIENCE:
+            in_time = False
             break
     if drawn == 0:
         raise NoPreview("The layer has no shapes.")
+    partial = chosen.step > 1 or not in_time or chosen.is_cut
     used = np.asarray(canvas.image)[:, :, 3] > 0
-    evenly = partial and drawn >= MOST and can_sample(layer)
+    evenly = partial and in_time and not chosen.is_cut
     found = outline.of_shapes(used, canvas.to_map, evenly) if evenly or not partial else None
     if found is not None:
         # Symbols are wider than the points they stand for.
@@ -59,26 +63,56 @@ def draw(layer: Any, output: Output, crs: str | None = None) -> Picture:
     return Picture(encode(canvas.image, output, corners, crs), partial, corners, found)
 
 
-def can_sample(layer: Any) -> bool:
-    return bool(layer.TestCapability(ogr.OLCRandomRead))
+class Choice:
+    """The features of a layer, or an even selection when there are too many."""
 
+    def __init__(self, layer: Any) -> None:
+        self.layer = layer
+        self.count = layer.GetFeatureCount()
+        self.step = max(1.0, self.count / MOST)
+        self.is_cut = False  # the rest of the file is damaged
 
-def shapes(layer: Any) -> Iterator[Any]:
-    """All shapes, or an even selection when there are too many."""
-    count = layer.GetFeatureCount()
-    if count > MOST and can_sample(layer):
-        step = count / MOST
-        features: Iterator[Any] = (layer.GetFeature(int(i * step) + 1) for i in range(MOST))
-    else:
-        layer.ResetReading()
-        features = iter(layer.GetNextFeature, None)
-    while True:
-        try:
-            feature = next(features)
-        except StopIteration:
+    def __iter__(self) -> Iterator[Any]:
+        first = self.first_number() if self.step > 1 else None
+        if first is not None:
+            for i in range(MOST):
+                yield self.get(first + int(i * self.step))
             return
+        self.layer.ResetReading()
+        wanted = 0.0
+        for number in itertools.count():
+            try:
+                feature = self.layer.GetNextFeature()
+            except RuntimeError:
+                self.is_cut = True  # what came before is still useful
+                return
+            if feature is None:
+                return
+            if number >= int(wanted):
+                wanted += self.step
+                yield feature
+
+    def get(self, number: int) -> Any:
+        try:
+            return self.layer.GetFeature(number)
         except RuntimeError:
-            return  # the rest of the file is damaged; what came before is still useful
+            return None
+
+    def first_number(self) -> int | None:
+        """Where the numbers begin, if they go on without gaps. Rows that were deleted, and tables
+        with numbers of their own, would otherwise show only a corner of the data."""
+        if not self.layer.TestCapability(ogr.OLCRandomRead):
+            return None
+        first = 1 if self.get(0) is None else 0
+        last = first + self.count - 1
+        probes = {first + self.count * i // PROBES for i in range(PROBES)}
+        if self.get(last + 1) is not None or any(self.get(n) is None for n in {*probes, last}):
+            return None
+        return first
+
+
+def shapes(features: Iterable[Any]) -> Iterator[Any]:
+    for feature in features:
         shape = feature.GetGeometryRef() if feature is not None else None
         if shape is None or shape.IsEmpty():
             continue

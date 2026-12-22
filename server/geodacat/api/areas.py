@@ -44,7 +44,8 @@ async def read_area(
     try:
         answer = await run_in_threadpool(crawler.read_area, file)
     finally:
-        file.unlink(missing_ok=True)
+        for left in folder.glob(f"{file.stem}.*"):  # GDAL puts notes beside some formats
+            left.unlink(missing_ok=True)
     if answer["status"] != "read":
         raise HTTPException(422, answer.get("problem") or "This file cannot be read.")
     return FoundArea(**answer)

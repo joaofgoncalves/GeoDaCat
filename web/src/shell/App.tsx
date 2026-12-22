@@ -1,5 +1,5 @@
 import { Table2, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useFreshResults, useSources } from "../api/queries";
 import { BackupsDialog } from "../backup/BackupsDialog";
@@ -21,7 +21,10 @@ import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
 import { AboutDialog } from "../system/AboutDialog";
+import { Rescue } from "../system/Rescue";
 import { AttributeTable } from "../table/AttributeTable";
+import { Boundary } from "../ui/Boundary";
+import { Dialog } from "../ui/Dialog";
 import { useTheme } from "../ui/theme";
 import { CommandBar } from "./CommandBar";
 import { BAR, LayoutProvider, RAIL, useLayout } from "./layout";
@@ -38,8 +41,10 @@ const Composer = lazy(() => import("../composer/Composer"));
 
 export function App() {
   const [dialog, setDialog] = useState<
-    "add" | "database" | "about" | "guide" | "network" | "backups" | "changes" | "connect" | null
+    "add" | "database" | "about" | "network" | "backups" | "changes" | "connect" | null
   >(null);
+  // On its own, so that F1 leaves a dialog open that somebody is filling in.
+  const [isGuideOpen, setGuideOpen] = useState(false);
   const sources = useSources();
   const narrow = useNarrow();
   const [{ workspace }] = useAppState();
@@ -51,7 +56,7 @@ export function App() {
     const help = (event: KeyboardEvent) => {
       if (event.key !== "F1") return;
       event.preventDefault();
-      setDialog("guide");
+      setGuideOpen(true);
     };
     window.addEventListener("keydown", help);
     return () => window.removeEventListener("keydown", help);
@@ -65,13 +70,15 @@ export function App() {
         onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
         onConnect={() => setDialog("connect")}
-        onGuide={() => setDialog("guide")}
+        onGuide={() => setGuideOpen(true)}
         onAbout={() => setDialog("about")}
       />
       {workspace === "maps" ? (
-        <Suspense fallback={<main className="composer" />}>
-          <Composer />
-        </Suspense>
+        <Boundary otherwise={(reload) => <Fault as="main" reload={reload} text={en.fault.maps} />}>
+          <Suspense fallback={<main className="composer" />}>
+            <Composer />
+          </Suspense>
+        </Boundary>
       ) : sources.data === undefined ? (
         <main className="welcome">
           {sources.error && (
@@ -79,6 +86,7 @@ export function App() {
               {sources.error.message}
             </p>
           )}
+          {sources.error && <Rescue />}
         </main>
       ) : sources.data.length === 0 ? (
         <Welcome onAdd={add} />
@@ -97,12 +105,29 @@ export function App() {
       <ClientDialog />
       <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
       {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}
-      {dialog === "guide" && (
-        <Suspense>
-          <GuideDialog onClose={() => setDialog(null)} />
-        </Suspense>
+      {isGuideOpen && (
+        <Boundary
+          otherwise={(reload) => (
+            <Dialog title={en.help.title} open onClose={() => setGuideOpen(false)}>
+              <Fault as="div" reload={reload} text={en.fault.guide} />
+            </Dialog>
+          )}
+        >
+          <Suspense>
+            <GuideDialog onClose={() => setGuideOpen(false)} />
+          </Suspense>
+        </Boundary>
       )}
     </div>
+  );
+}
+
+function Fault({ as: Tag, text, reload }: { as: "main" | "div"; text: string; reload: ReactNode }) {
+  return (
+    <Tag className="fault" role="alert">
+      <p>{text}</p>
+      {reload}
+    </Tag>
   );
 }
 
@@ -196,9 +221,13 @@ function Workspace() {
         {isClosed && <MapBar />}
         <div className="map-frame" inert={isClosed}>
           {isNeeded && (
-            <Suspense fallback={<div className="map" />}>
-              <SearchMap isShown={!isClosed} />
-            </Suspense>
+            <Boundary
+              otherwise={(reload) => <Fault as="div" reload={reload} text={en.fault.map} />}
+            >
+              <Suspense fallback={<div className="map" />}>
+                <SearchMap isShown={!isClosed} />
+              </Suspense>
+            </Boundary>
           )}
         </div>
       </Panel>

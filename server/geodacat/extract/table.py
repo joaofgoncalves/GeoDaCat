@@ -10,6 +10,7 @@ from typing import Any
 from osgeo import ogr, osr
 
 from geodacat.catalog.themes import plain
+from geodacat.extract.clean import readable
 
 MAX_TEXT = 1000  # characters of one cell
 MAX_COLUMNS = 500
@@ -116,7 +117,7 @@ class Table:
             return whole if abs(whole) < EXACT else str(whole)
         if kind == ogr.OFTBinary:
             return f"({len(feature.GetFieldAsBinary(index)):,} bytes)"
-        text: str = feature.GetFieldAsString(index)
+        text = readable(feature.GetFieldAsString(index))
         return text if len(text) <= MAX_TEXT else f"{text[:MAX_TEXT]}…"
 
     # ---------- walking through the layer ----------
@@ -218,7 +219,7 @@ class Table:
             raise NoTable("This column is no longer in the table.")
         started = time.monotonic()
         counts: Counter[Cell] = Counter()
-        empty = number = 0
+        empty = number = summed = 0
         total: float | None = None
         low: Any = None
         high: Any = None
@@ -233,6 +234,7 @@ class Table:
                 continue
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 total = value if total is None else total + value
+                summed += 1
                 low = value if low is None or value < low else low
                 high = value if high is None or value > high else high
             elif self.kinds[column] == TIME and isinstance(value, str):
@@ -241,14 +243,13 @@ class Table:
             if not many:
                 counts[value] += 1
                 many = len(counts) > MOST_DISTINCT
-        filled = number - empty
         return {
             "rows": number,
             "empty": empty,
             "distinct": None if many else len(counts),
             "low": low,
             "high": high,
-            "mean": total / filled if total is not None and filled else None,
+            "mean": total / summed if total is not None else None,
             "top": [] if many else [{"value": v, "count": n} for v, n in counts.most_common(TOP)],
             "partial": partial,
         }
