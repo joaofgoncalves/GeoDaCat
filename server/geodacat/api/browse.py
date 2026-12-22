@@ -3,12 +3,17 @@
 import ctypes
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from geodacat.api.security import AnyCaller, Caller, who_may_change
+from geodacat.api.datasets import open_in_explorer
+from geodacat.api.security import AnyCaller, Caller, host_only, who_may_change
+from geodacat.api.services import OpenCatalogue
+from geodacat.network import neighbours
 from geodacat.network.addresses import is_on_private_network
 from geodacat.paths import cloud_drive, drive_label, extended
 
@@ -21,38 +26,107 @@ MAX_FOLDERS = 2000
 class FolderEntry(BaseModel):
     name: str
     path: str
+    # Why a place on the network is offered: a connected drive, saved in Windows, used here.
+    about: Literal["drive", "saved", "catalogue"] | None = None
 
 
 class Places(BaseModel):
-    path: str  # empty for the list of drives
+    path: str  # empty for the list of drives, two backslashes for the network
     parent: str | None
     folders: list[FolderEntry]
     cloud: str | None = None  # the name of the cloud drive this is on
+    sign_in: bool = False  # another computer wants to know who is asking
+
+
+class Computers(BaseModel):
+    folders: list[FolderEntry]
+
+
+class Window(BaseModel):
+    path: str = Field(max_length=1000)
 
 
 @router.get("/browse", operation_id="browse", dependencies=[Depends(who_may_change)])
-def browse(who: AnyCaller, path: str = "") -> Places:
+def browse(who: AnyCaller, catalogue: OpenCatalogue, path: str = "") -> Places:
     path = path.strip().strip('"')
+    if path in ("\\\\", "//"):
+        with catalogue.read() as db:
+            sources = [row[0] for row in db.execute("SELECT path FROM source ORDER BY path")]
+        known = [FolderEntry(**asdict(place)) for place in neighbours.known(sources)]
+        return Places(path=neighbours.ROOT, parent=None, folders=known)
     check_server(who, path)
     if not path:
         return Places(path="", parent=None, folders=starting_points())
+    if server := neighbours.server_of(path):
+        return shares_of(server)
     folder = Path(path)
     if not folder.is_absolute():
         raise HTTPException(400, "Please give the full path.")
-    found = []
+    parent = "" if folder.parent == folder else str(folder.parent)
+    if folder.parent == folder and path.startswith(("\\\\", "//")):
+        parent = neighbours.ROOT + folder.drive.removeprefix(neighbours.ROOT).split("\\")[0]
     try:
-        with os.scandir(extended(folder)) as entries:
-            for entry in entries:
-                attributes = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0)
-                if entry.is_dir() and not attributes & (HIDDEN | SYSTEM):
-                    found.append(FolderEntry(name=entry.name, path=str(folder / entry.name)))
+        found = folders_in(folder)
     except OSError as error:
+        if neighbours.wants_sign_in(error) and str(folder).startswith(neighbours.ROOT):
+            return Places(path=str(folder), parent=parent, folders=[], sign_in=True)
         raise HTTPException(400, f"{path} cannot be opened: {error.strerror}.") from error
     found.sort(key=lambda place: place.name.casefold())
-    parent = "" if folder.parent == folder else str(folder.parent)
     return Places(
         path=str(folder), parent=parent, folders=found[:MAX_FOLDERS], cloud=cloud_drive(folder)
     )
+
+
+def folders_in(folder: Path) -> list[FolderEntry]:
+    found = []
+    with os.scandir(extended(folder)) as entries:
+        for entry in entries:
+            attributes = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0)
+            if entry.is_dir() and not attributes & (HIDDEN | SYSTEM):
+                found.append(FolderEntry(name=entry.name, path=str(folder / entry.name)))
+    return found
+
+
+def shares_of(server: str) -> Places:
+    here = neighbours.ROOT + server
+    try:
+        names = neighbours.shares(server)
+    except neighbours.SignIn:
+        return Places(path=here, parent=neighbours.ROOT, folders=[], sign_in=True)
+    except neighbours.NoAnswer as error:
+        raise HTTPException(
+            400, f"{server} does not answer. Is it switched on, and does it share folders?"
+        ) from error
+    folders = [FolderEntry(name=name, path=f"{here}\\{name}") for name in names]
+    return Places(path=here, parent=neighbours.ROOT, folders=folders)
+
+
+@router.get("/computers", operation_id="listComputers", dependencies=[Depends(who_may_change)])
+def list_computers() -> Computers:
+    """The computers that Windows finds on this network. Only when somebody asks for them."""
+    found = neighbours.computers()
+    return Computers(
+        folders=[FolderEntry(name=path.removeprefix(neighbours.ROOT), path=path) for path in found]
+    )
+
+
+@router.post(
+    "/browse/explorer",
+    operation_id="openInExplorer",
+    status_code=204,
+    dependencies=[Depends(host_only)],
+)
+def show_in_explorer(window: Window) -> None:
+    """Opens a computer of the network in Explorer, where Windows asks for the password."""
+    path = window.path.replace("/", "\\")
+    server = path.removeprefix(neighbours.ROOT).split("\\")[0]
+    if (
+        not path.startswith(neighbours.ROOT)
+        or '"' in path
+        or not neighbours.server_of(neighbours.ROOT + server)
+    ):
+        raise HTTPException(400, "This is not a place on the network.")
+    open_in_explorer(Path(path))
 
 
 def check_server(who: Caller, path: str) -> None:

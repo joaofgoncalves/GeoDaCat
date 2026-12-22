@@ -902,6 +902,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/computers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Computers
+         * @description The computers that Windows finds on this network. Only when somebody asks for them.
+         */
+        get: operations["listComputers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/browse/explorer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show In Explorer
+         * @description Opens a computer of the network in Explorer, where Windows asks for the password.
+         */
+        post: operations["openInExplorer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/access": {
         parameters: {
             query?: never;
@@ -2610,6 +2650,11 @@ export interface components {
             /** Partial */
             partial: boolean;
         };
+        /** Computers */
+        Computers: {
+            /** Folders */
+            folders: components["schemas"]["FolderEntry"][];
+        };
         /**
          * Contents
          * @description What is in a backup.
@@ -3153,6 +3198,8 @@ export interface components {
             name: string;
             /** Path */
             path: string;
+            /** About */
+            about?: ("drive" | "saved" | "catalogue") | null;
         };
         /** FolderProblem */
         FolderProblem: {
@@ -4703,6 +4750,11 @@ export interface components {
             folders: components["schemas"]["FolderEntry"][];
             /** Cloud */
             cloud?: string | null;
+            /**
+             * Sign In
+             * @default false
+             */
+            sign_in?: boolean;
         };
         /** PointLook */
         PointLook: {
@@ -6213,6 +6265,11 @@ export interface components {
              * @default
              */
             time?: string;
+        };
+        /** Window */
+        Window: {
+            /** Path */
+            path: string;
         };
         /** Wishes */
         geodacat__composer__export__Wishes: {
@@ -7927,6 +7984,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Places"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listComputers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Computers"];
+                };
+            };
+        };
+    };
+    openInExplorer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Window"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

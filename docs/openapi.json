@@ -2527,6 +2527,63 @@
         }
       }
     },
+    "/api/computers": {
+      "get": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "List Computers",
+        "description": "The computers that Windows finds on this network. Only when somebody asks for them.",
+        "operationId": "listComputers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Computers"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/browse/explorer": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Show In Explorer",
+        "description": "Opens a computer of the network in Explorer, where Windows asks for the password.",
+        "operationId": "openInExplorer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Window"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/access": {
       "get": {
         "tags": [
@@ -7333,6 +7390,22 @@
         ],
         "title": "ColumnSummary"
       },
+      "Computers": {
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/FolderEntry"
+            },
+            "type": "array",
+            "title": "Folders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folders"
+        ],
+        "title": "Computers"
+      },
       "Contents": {
         "properties": {
           "version": {
@@ -8951,6 +9024,22 @@
           "path": {
             "type": "string",
             "title": "Path"
+          },
+          "about": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "drive",
+                  "saved",
+                  "catalogue"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
           }
         },
         "type": "object",
@@ -12727,6 +12816,11 @@
               }
             ],
             "title": "Cloud"
+          },
+          "sign_in": {
+            "type": "boolean",
+            "title": "Sign In",
+            "default": false
           }
         },
         "type": "object",
@@ -16391,6 +16485,20 @@
         "type": "object",
         "title": "WebLook",
         "description": "What is chosen for a layer of a web service that hands over pictures."
+      },
+      "Window": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "Window"
       },
       "geodacat__composer__export__Wishes": {
         "properties": {

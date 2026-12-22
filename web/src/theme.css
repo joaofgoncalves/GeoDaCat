@@ -2206,7 +2206,7 @@ summary::before {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 8px 2px 2px;
+  padding: 4px;
   overflow-wrap: anywhere;
   color: var(--text-quiet);
   background: var(--canvas);
@@ -2238,6 +2238,59 @@ summary::before {
 
 .picker li.quiet {
   padding: 6px 8px;
+}
+
+.picker li button .quiet {
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.picker-network {
+  height: 210px;
+  padding: 4px 8px 8px;
+  overflow: auto;
+}
+
+.picker-network ul {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+.picker-network h3 {
+  margin: 6px 0 2px;
+}
+
+.picker-network > p {
+  margin: 0 0 4px;
+}
+
+.picker-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.picker-computer {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.picker .sign-in {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+
+.picker .sign-in p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.picker .sign-in button {
+  width: auto;
 }
 
 .problems section + section {

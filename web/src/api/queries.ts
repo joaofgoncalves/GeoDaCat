@@ -266,6 +266,21 @@ export function useBrowse(path: string, enabled: boolean) {
   });
 }
 
+/** The computers that Windows finds on the network now. It takes a moment, so it is asked once. */
+export function useComputers(enabled: boolean) {
+  return useQuery({
+    queryKey: ["computers"],
+    queryFn: () => unwrap(api.GET("/api/computers")),
+    enabled,
+    staleTime: 300_000,
+    retry: false,
+  });
+}
+
+/** Opens a computer of the network in Explorer, where Windows asks for the password. */
+export const useOpenInExplorer = () =>
+  useChange((path: string) => unwrap(api.POST("/api/browse/explorer", { body: { path } })));
+
 /** Runs a change, shows its error, and brings the list of sources up to date. */
 function useChange<T, R>(change: (input: T) => Promise<R>) {
   const client = useQueryClient();

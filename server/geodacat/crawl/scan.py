@@ -56,10 +56,16 @@ def add_source(catalogue: Catalogue, folder: Path) -> int:
                 raise CatalogueError(f"{path} contains {row['path']}, which is already added.")
         added = db.execute(
             "INSERT INTO source (uid, path, name, created_at) VALUES (?, ?, ?, ?)",
-            (new_uid(), path, Path(path).name or path, now()),
+            (new_uid(), path, name_of(path), now()),
         )
     assert added.lastrowid
     return added.lastrowid
+
+
+def name_of(path: str) -> str:
+    r"""`GIS` for `\\NAS\GIS`, which Python takes for a drive without a name."""
+    share = path.rstrip("\\").rpartition("\\")[2] if path.startswith("\\\\") else ""
+    return Path(path).name or share or path
 
 
 def add_database(catalogue: Catalogue, address: Address) -> int:
