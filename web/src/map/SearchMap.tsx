@@ -10,6 +10,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { MapAnswer } from "../api/client";
 import { useDataset, useMap, useRowShape } from "../api/queries";
 import { previewUrl } from "../format";
@@ -83,7 +84,11 @@ function viewOf(map: MapLibre): View {
 export default function SearchMap({ isShown }: { isShown: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre | null>(null);
-  const [ready, setReady] = useState(0); // counts loaded styles; each one starts empty
+  // The number of the loaded style. Each one starts empty. 0 while the next one is loading, when
+  // nothing can be added to the map.
+  const [ready, setReady] = useState(0);
+  const styles = useRef(0);
+  const [isUp, setUp] = useState(false);
   const [view, setView] = useState<View | null>(null);
   const [width, setWidth] = useState(1000);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -131,7 +136,9 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     map.current = made;
     made.on("style.load", () => {
       addLayers(made, darkNow.current);
-      setReady((n) => n + 1);
+      styles.current += 1;
+      setReady(styles.current);
+      setUp(true);
     });
     made.on("moveend", () => {
       const next = viewOf(made);
@@ -185,7 +192,9 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
         if (current) dispatch({ do: "notify", text: t.fallback, minor: true });
       }
       style ??= await offlineStyle(isDark);
-      if (current) map.current?.setStyle(style, { diff: false });
+      if (!current || !map.current) return;
+      flushSync(() => setReady(0)); // before the map is empty, not with the next drawing
+      map.current?.setStyle(style, { diff: false });
     };
     load();
     return () => {
@@ -337,8 +346,8 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
   return (
     <section className="map" aria-label={t.label}>
       <div className="map-canvas" ref={box} />
-      {ready > 0 && map.current && <Position map={map.current} />}
-      {ready > 0 && map.current && state.image?.isVector && !tool && !measuring && (
+      {isUp && map.current && <Position map={map.current} />}
+      {isUp && map.current && state.image?.isVector && !tool && !measuring && (
         <LayerOnMap
           key={state.image.uid}
           map={map.current}
@@ -348,7 +357,7 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
           onFit={fitImage}
         />
       )}
-      {ready > 0 && map.current && state.image && !state.image.isVector && !tool && !measuring && (
+      {isUp && map.current && state.image && !state.image.isVector && !tool && !measuring && (
         <ImageOnMap
           key={state.image.uid}
           map={map.current}

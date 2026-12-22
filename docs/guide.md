@@ -26,7 +26,7 @@ This makes a map of land use on top of the relief. Any elevation file and any la
 3. **Colour the parcels.** Click **Parcels** on the left. Under **Colour by** choose **Categories**, and under **Column** the one that holds the land use. The legend follows.
 4. **Use words.** Open **Classes** and replace codes such as 1 and 2 by names. Take the tick away from classes that nobody needs to see.
 5. **Let the relief show.** Lower the **Opacity** of the parcels to about 60 %.
-6. **Find the right view.** Choose a round scale such as 1 : 25 000 below the page and drag the map to where you want it. **Fit to layers** brings everything back into view.
+6. **Find the right view.** Drag the map to where you want it, and zoom with the mouse wheel or the slider below the page. A round scale such as 1 : 25 000 can be typed or chosen beside it. **Fit to layers** brings everything back into view.
 7. **Give it surroundings.** Click the map and choose **Light grey** under **Background**. The first time, GeoDaCat asks whether it may use the internet for this.
 8. **Choose the size.** Click **Page** on the left. **Figure 120** under **Size** is 120 mm wide and fits into most reports.
 9. **Export.** Click **Export**. GeoDaCat lists what may look wrong in print, and a click on a line leads you there. Choose **PNG** with 300 dpi for Word, or **PDF** for print. Then choose **Export** and **Save the file**.
@@ -36,7 +36,7 @@ The map is kept under **Maps** in the toolbar. When the data changes, open it an
 ### The window
 
 - **Layers** on the left are drawn from the bottom up. Drag a layer to another place in the list, or use its arrows (also Alt and the arrow keys). The eye shows or hides it. **Add layer** finds more data in the catalogue. Data that cannot be drawn, such as point clouds, is shown by its footprint. A note under a layer says when its file cannot be reached.
-- **The page** is in the middle. Drag inside the map to move it, and zoom with the mouse wheel or the bar below the page. Title, legend, scale bar and north arrow move when you drag them.
+- **The page** is in the middle. Drag inside the map to move it, and zoom with the mouse wheel, which keeps the place under the pointer where it is. The bar below the page has a slider for every scale between, and a list of round ones. With several maps on the page, it says which one it zooms. Title, legend, scale bar and north arrow move when you drag them.
 - **Settings** on the right belong to what you clicked last. What you rarely need is under **More**.
 - **On the page** on the left lists everything else. **Add…** puts more on the page: text, a logo, the date, another legend.
 - Every change is saved by itself a moment later. **Undo** and **Redo** (Ctrl+Z, Ctrl+Y) go back as far as 100 steps while the map is open. Deleting a map can be undone in **Recent changes**.
@@ -60,9 +60,19 @@ Drag either divider to make room for the layer list or the settings. You can als
 2. Select **Page** and choose **Figure 175** under **Size** for a figure 175 mm wide. Choose **Two maps** under **Page template**. A template replaces the layout and keeps your layer styles. **Undo** restores the previous layout.
 3. When there is one image per map, GeoDaCat assigns them in list order. Click each map and choose **Layers in this map**. Its **Panel label**, such as a or b, is under **Small maps and label**. You can show the same parcels in both maps. The legend covers the whole figure.
 4. Choose **Fit to layers** below the page. Moving or zooming either map updates both. To explore the second map separately, open **Small maps and label** in its settings and clear **Link centre and zoom to first map**. The same steps work for three or four maps.
-5. Under **Small maps and label**, **Add locator** the area on a country, region or world map, and **Add detail** shows a closer view and draws a rectangle on the main map. Turn on **Coordinate grid** for lines, crosses or ticks in degrees or metres, with optional numbers outside the frame.
+5. Add small maps with **Add…** under **On the page**, as described [below](#showing-a-detail-or-where-it-is). Turn on **Coordinate grid** for lines, crosses or ticks in degrees or metres, with optional numbers outside the frame.
 
 GeoDaCat converts layers with different coordinate systems to the map’s system as it draws. If a layer has no known system, a warning explains why it cannot be placed. Set its correct system in the catalogue before using it.
+
+### Showing a detail, or where it is
+
+Under **On the page**, **Add… → Detail inset** puts a small map on the page that shows a part of the main map larger. A rectangle on the main map shows which part.
+
+- **Another place:** drag inside the inset, or take the rectangle on the main map by its line and put it elsewhere. Once the inset is chosen, you can take the rectangle anywhere.
+- **Larger or smaller:** turn the mouse wheel over the inset, use the slider below the page, or pull a corner of the rectangle.
+- **Place and size on the page:** the two handles at the corners of the inset.
+
+**Add… → Locator inset** shows the main map as a small area on a map of the country, the region or the world. It follows the main map by itself.
 
 ### QGIS styles
 
@@ -105,11 +115,11 @@ Choose **Page** to switch between paper sizes, slides, square, 85, 120 or 175 mm
 
 Under **On the page**, choose **Add** to place text, the date, the coordinate system or source credits from the datasets. Insert `{name}`, `{date}`, `{scale}`, `{crs}` or `{sources}` in text to keep it up to date. The page fonts include IBM Plex Sans Condensed, Serif and Mono.
 
-For a **Logo**, choose a PNG or JPEG up to 5 MB and 24 million pixels. The map keeps a copy up to 1024 pixels on its longest side.
+For a **Logo or picture**, choose a PNG or JPEG up to 5 MB and 24 million pixels. The map keeps a copy up to 1024 pixels on its longest side.
 
 ### Choosing a background
 
-Click a map and choose **Background**. **Outline** uses Natural Earth without an internet connection. Streets, light grey and dark use the same OpenFreeMap features. Turn **Show place names** off if you prefer your own labels. Satellite uses the 2017 EOX mosaic. Relief uses Terrain Tiles. **Add relief layer** lets you shade your own image. Move the relief above the image and below the labels or boundaries you want to keep bright.
+Click a map and choose **Background**. **Outline** uses Natural Earth without an internet connection. Streets, light grey and dark use the same OpenFreeMap features. Turn **Show place names** off if you prefer your own labels. **Satellite** shows pictures of Sentinel-2 down to about 10 m, **Satellite 2016** an older set of them, **Blue Marble** the whole Earth without clouds, and **At night** its lights. All of them may be printed and published, also for money, as long as the credits stay. Relief uses Terrain Tiles. Picture layers of your [web services](#web-services) can lie at the bottom too: add them as a layer. **Add relief layer** lets you shade your own image. Move the relief above the image and below the labels or boundaries you want to keep bright.
 
 All but the outline come from the internet. The first time you choose one, GeoDaCat asks for your permission with **Allow online basemaps** and then remembers it in this browser. The services learn which area your map covers, and nothing else. Clear **Use online basemaps** to withdraw the permission. Backgrounds fetched before still work without internet. If the full set is unavailable, the map shows the offline outline and a notice. Check the preview and any export notices before publishing. The background may be coarser on large pages.
 
@@ -195,7 +205,7 @@ Dates are also read from names such as `Orthophoto_2023-05-31`.
 - The button with a file takes the search area from a GeoJSON, KML, GPX or GeoPackage file, or from a zipped shapefile.
 - You can look for data that *touches*, lies *inside* or *covers* the area.
 - Datasets too small to draw are shown as numbers. Click one to zoom in.
-- The globe button changes between a detailed map from the internet and a simple one that needs no connection.
+- The button with the small map at the corner changes the background: a quiet map, streets, satellite pictures, the Earth at night, relief, or a simple map that needs no connection. Any picture layer of your [web services](#web-services) can be a background too. **Names of places on top** adds names to the satellite pictures.
 - The picture button lays the preview of the selected dataset on the map.
 
 Every panel can be closed to make room. Drag the lines between them, or use the small buttons in their corners. `Ctrl+B` closes the left side and `Ctrl+I` the details.
@@ -304,6 +314,30 @@ Missing entries stay until you remove them.
 
 Choose **⋮ → Add a database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. Windows keeps the password, encrypted for your account.
 
+## Web services
+
+Authorities, space agencies and universities publish maps and data on the web. GeoDaCat lists them beside your own data, so that you find them again and can use them in maps.
+
+1. Choose **+** beside **Web services** on the left, or **⋮ → Add a web service**.
+2. Paste an address and choose **Look**. Any address of the service will do. GeoDaCat finds out what it is. Without one at hand, try one of the examples: they cover the whole world and need no login.
+3. Tick the layers you want. You can change this later with **Edit and choose layers…**
+4. The eye beside a layer lays it on the map.
+
+| Kind | What you get |
+|---|---|
+| WMS, WMTS, map tiles | Pictures. Their colours are decided by the service |
+| WFS, OGC API Features | Shapes with a table. You can style, export and clip them as your own |
+| STAC | Outlines and dates of satellite scenes |
+
+- **Web layers** on the map lists what lies there. Change the order and the opacity, choose a date or another look, see the legend, or make a layer the background. Click the map to ask the layers about a place.
+- **Groups** keep services together, for example by subject. Choose **Move to group** in the menu of a service.
+- Tags, projects, titles, filters and **Make a map** work with these layers as with files. On a finished map you can choose their date, and **Put this legend on the page**.
+- GeoDaCat looks for new layers once a week. When a service does not answer, its layers stay in the catalogue.
+- Windows keeps names, passwords and keys, encrypted for your account. They are never written into the catalogue or a backup.
+- Each service has terms of its own. GeoDaCat shows those that the service states, and prints its credit line on your maps.
+
+Coverages (WCS) and the own interface of ArcGIS servers are not supported. Many ArcGIS servers offer a WMS too.
+
 ## Use from other computers
 
 Choose **⋮ → Use from other computers** and switch it on. Others on your network then open the address shown there in a browser.
@@ -345,7 +379,7 @@ If the file of the catalogue is ever damaged, for example after a power cut, Geo
 
 ## Privacy and problems
 
-- Your data never leaves your network. The detailed background map is loaded from the internet; the simple map is not.
+- Your data never leaves your network. Backgrounds and [web services](#web-services) are loaded from the internet, and their servers learn which area you look at. The background **Offline** needs no internet.
 - **A file is unreadable:** the source shows how many files need attention. Click the number to see why.
 - **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
 - **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.

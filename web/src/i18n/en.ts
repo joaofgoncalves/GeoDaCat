@@ -751,6 +751,14 @@ export const en = {
               ],
             },
             {
+              title: "Show a layer of a web service",
+              steps: [
+                "In Data, choose the plus sign beside Web services. Paste an address or take an example, then tick the layers you want.",
+                "In the map, choose Add layer and search for the layer. Move it below your own data in the list.",
+                "Select it to choose its date or look, and to put its legend on the page. Its credit line is added by itself.",
+              ],
+            },
+            {
               title: "Keep the map in place",
               steps: [
                 "Select Map under “On the page”. Drag the map to centre it and choose the scale below the page.",
@@ -766,7 +774,7 @@ export const en = {
             {
               title: "Add a locator inset",
               steps: [
-                "Select the main Map under “On the page”. In its settings, open Small maps and label and choose Add locator.",
+                "Open Add next to “On the page” and choose Locator inset. With several maps on the page, click the one it belongs to first.",
                 "Under Show in locator, choose Surrounding region, Country or World. The outline marks your map’s location.",
                 "Use the move and resize handles to place the inset. Select Locator inset in the list to adjust it later.",
               ],
@@ -774,9 +782,9 @@ export const en = {
             {
               title: "Add a detail inset",
               steps: [
-                "Select the main Map under “On the page”. Open Small maps and label and choose Add detail. It starts three times as large.",
-                "Drag inside the inset to centre it and use the wheel to zoom. A rectangle marks the area on the main map.",
-                "Use Layers in this map to choose what appears. Move the inset with its handle to keep the chosen view.",
+                "Open Add next to “On the page” and choose Detail inset. It shows the middle of the map three times as large.",
+                "A rectangle on the main map marks the area. Drag it to another place, and pull its corners to show more or less. Or drag and zoom inside the inset.",
+                "The handles of the inset change its place and size on the page. Use Layers in this map to choose what appears.",
               ],
             },
             {

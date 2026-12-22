@@ -1,6 +1,6 @@
 # GeoDaCat
 
-A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only the background map comes from the internet, and one click replaces it with a simple built-in map.
+A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only background maps and the web services that you add come from the internet, and one click replaces the background with a simple built-in map.
 
 ![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
 
@@ -11,6 +11,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 **Finds and describes**
 
 - Scans folders on this computer, on external drives and on network shares, and the tables of PostGIS databases, on request or on a schedule. Moved and renamed files keep their entry.
+- Lists the layers of web services beside your own data: WMS, WMTS, WFS, OGC API, STAC and map tiles. They lie on the map with order, opacity, date and legend.
 - Reads rasters, vector data, point clouds, 3D models, drawings, building models and GIS projects ([formats](docs/guide.md#formats)).
 - Shows a Sentinel or Landsat product as one entry, with date, cloud cover, tile and orbit.
 
@@ -33,7 +34,7 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Turns chosen datasets into a finished page: fitted at a round scale, in a coordinate system that suits the place, with title, scale bar, scale and north arrow. Layers, colours, page size and positions can be changed, and every change can be undone.
 - Colours parcels by use or value, labels features where there is room, and builds a legend from the layer styles. Rasters can show height, relief, differences, land cover or band combinations.
 - Compares up to four linked maps on one page. Adds locator and detail maps, coordinate grids, source credits and logos, with sizes for journal figures and slides.
-- Adds an offline outline, streets, satellite imagery or relief with automatic credits. Checks the page for print and exports PDF, SVG, PNG, JPEG or projected TIFF.
+- Adds an offline outline, streets, satellite imagery, relief or a layer of a web service with automatic credits. Checks the page for print and exports PDF, SVG, PNG, JPEG or projected TIFF.
 
 **Hands on**
 

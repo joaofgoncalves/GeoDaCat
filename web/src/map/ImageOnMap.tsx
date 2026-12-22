@@ -59,7 +59,7 @@ export function ImageOnMap({ map, ready, image, onFit }: Props) {
   }, [map, ready, data, tiles]);
   useEffect(() => () => removeTiles(map), [map]);
   useEffect(() => {
-    if (map.getLayer(IMAGE)) map.setPaintProperty(IMAGE, "raster-opacity", opacity);
+    if (ready && map.getLayer(IMAGE)) map.setPaintProperty(IMAGE, "raster-opacity", opacity);
   }, [map, opacity, tiles, ready]);
 
   const other = useOther(state.compare, style, data);
@@ -67,7 +67,7 @@ export function ImageOnMap({ map, ready, image, onFit }: Props) {
   const problem = view.error?.message ?? statistics.error?.message ?? null;
   return (
     <>
-      {state.compare && other && (
+      {ready > 0 && state.compare && other && (
         <Swipe
           key={`${state.compare.uid}-${ready}`}
           map={map}

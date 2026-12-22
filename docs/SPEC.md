@@ -47,6 +47,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 
 - **Three passes, each visible immediately:** list files → read metadata and footprint → make previews. Items on screen are processed first. Jobs resume after a restart.
 - **Per source:** include/exclude patterns, depth, schedule (on request, at start, every N hours, daily, weekly), pause, live progress, error list, history of scans. Later: read speed limit. Schedules run while GeoDaCat runs; a missed scan runs at the next start.
+- **Web services** (WMS, WMTS, WFS, OGC API Features, STAC, map tiles) are sources beside folders and databases, and their layers are datasets ([ADR 19](adr/0019-web-services-are-sources.md)). One address is enough: GeoDaCat finds out what it is and lists the layers to choose from. They have a section of their own in the sidebar, with groups, and lie on the map with order, opacity, date and legend.
 - **Satellite products** are one entry, whether they are a `.SAFE` or `.SEN3` folder, a ZIP or TAR as downloaded, or band files side by side (Landsat, Sentinel-2, HLS). Their bands become one raster, and masks stay out of the list ([names and bands](../server/geodacat/scenes.py)).
 - **Incremental:** every scan lists all files but reopens only those whose size, date or sidecars changed. Folder dates alone are not reliable enough to skip folders.
 - **Moves:** files that were moved keep their entry without being opened, and renamed files keep it after reading, also from one source to another. The old place must be empty, so copies are never mistaken for moves ([ADR 11](adr/0011-moves-need-an-empty-old-place.md)).
@@ -116,8 +117,8 @@ Built in M15 to M20 ([roadmap](plan/ROADMAP.md), [design](agents/map-composer.md
 - **Layers:** rasters, vector layers, database tables, DXF and footprints of datasets, drawn in the order of a list that can be rearranged, each with its own transparency. Formats that can only be described (DWG, IFC) or that are not flat (point clouds, models) take part with their footprint.
 - **Styles:** GeoDaCat chooses a fitting one by the kind of data. Rasters: stretched, in steps, by classes, as a combination of bands, as an index or as relief, with ramps made for sequential, diverging, cyclic or categorical data. Vectors: one symbol, categories or steps, with lines, fills, patterns, point shapes and labels.
 - **Page:** A5 to A0, Letter, Tabloid, 16:9, square, common widths of journal figures or an own size. Title, text, legend, scale bar, scale, north arrow, sources, logo and coordinate grid are placed freely, snap to each other, and keep their corner when the size changes. Up to four maps, and insets at given positions.
-- **Map:** any coordinate system; a round scale, true at the centre; zoom and fit to a layer.
-- **Basemaps:** streets, light grey, dark, satellite, relief, and an outline without internet, from services that allow printing ([ADR 16](adr/0016-basemaps-for-print.md)).
+- **Map:** any coordinate system; a scale that can be chosen, typed or changed evenly, true at the centre; zoom and fit to a layer. Moving and zooming follow the hand at once, the sharp picture comes after. The area of an enlarged inset can be moved and resized on the main map.
+- **Basemaps:** streets, light grey, dark, satellite, relief, and an outline without internet, from services that allow printing ([ADR 16](adr/0016-basemaps-for-print.md)). Picture layers of web services can be backgrounds too.
 - **Export:** PDF and SVG with sharp lines and text; PNG, TIFF and JPEG in a chosen resolution. Problems are listed before. Screen and file come from the same drawing code ([ADR 14](adr/0014-one-drawing-engine.md)).
 - **Maps are saved** in the catalogue by themselves ([ADR 15](adr/0015-maps-are-documents.md)). Others on the network may make and export them, unless changes are limited to this computer; then they may look at saved maps and export them.
 
@@ -153,5 +154,5 @@ Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, 
 - **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
 - **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.
 - **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` goes to the search box. Multi-select works everywhere, with keyboard support throughout.
-- **Basemaps:** [OpenFreeMap](https://openfreemap.org/) by default (no key, commercial use allowed), OSM, any XYZ/WMTS/PMTiles address you add, and a bundled low-detail world map for offline use.
+- **Basemaps:** [OpenFreeMap](https://openfreemap.org/) by default (no key, commercial use allowed), satellite pictures, night lights and relief that are free for any use, picture layers of the user's web services, and a bundled low-detail world map for offline use. All are chosen from small pictures on the map.
 - **Language:** English, with all text kept in one place for translation.

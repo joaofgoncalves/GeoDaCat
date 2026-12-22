@@ -28,6 +28,7 @@ $demo = Join-Path $WorkFolder 'Dados geográficos'
 python "$root\scripts\demo_data.py" $demo
 $clouds = "$demo clouds"
 python "$root\scripts\demo_clouds.py" $clouds
+$services = Start-Process python -ArgumentList "`"$root\scripts\demo_services.py`"", '18758' -WindowStyle Hidden -PassThru
 $env:GEODACAT_DATA_DIR = $data
 $env:GEODACAT_INSTALLER_TEST = '1'
 # What another GIS program might have left in the user's settings. GeoDaCat must ignore it.
@@ -179,6 +180,29 @@ try {
         }
     }
 
+    Step 'Add web services, and print a map with one of their layers'
+    foreach ($kind in 'wms', 'wfs') {
+        $body = @{ kind = $kind; address = "http://127.0.0.1:18758/$kind" } | ConvertTo-Json
+        $service = Invoke-RestMethod "$url/api/online/services" -Method Post -Body $body -ContentType 'application/json'
+        foreach ($i in 1..150) {
+            $now = (Invoke-RestMethod "$url/api/sources") | Where-Object id -eq $service.id
+            if ($now.last_scan.finished_at -and $now.to_read -eq 0 -and $now.activity -eq 'idle') { break }
+            Start-Sleep -Milliseconds 200
+        }
+        Assert ($now.online -and $now.datasets -ge 1 -and $now.unreadable -eq 0) "layers of a ${kind}: $($now | ConvertTo-Json -Compress)"
+        $layer = (Invoke-RestMethod "$url/api/online/services/$($service.id)/layers") | Select-Object -First 1
+        if ($kind -eq 'wms') {
+            $tile = Invoke-WebRequest "$url/api/online/layers/$($layer.uid)/tiles/8/121/98"
+            Assert ($tile.StatusCode -eq 200 -and $tile.Headers['Content-Type'] -match '^image/') 'a tile of the service'
+        }
+        $page = (Invoke-RestMethod "$url/api/maps/$((Invoke-RestMethod "$url/api/maps/from-datasets" -ContentType 'application/json' -Method Post -Body "{""what"":{""uids"":[""$($layer.uid)""]}}").uid)")
+        $body = @{ document = $page.document; frame = $page.document.frames[0].id; pixels = 600 } | ConvertTo-Json -Depth 40
+        $drawn = Invoke-RestMethod "$url/api/maps/draw/frame" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json'
+        Assert ($drawn.image.Length -gt 2000 -and -not $drawn.problems) "a map of the ${kind}: $($drawn.problems | ConvertTo-Json -Compress)"
+        Invoke-RestMethod "$url/api/maps/$($page.uid)" -Method Delete | Out-Null
+        Invoke-RestMethod "$url/api/sources/$($service.id)" -Method Delete | Out-Null
+    }
+
     Step 'Tag a dataset, back up, and restore'
     $json = @{ ContentType = 'application/json'; Method = 'Post' }
     $change = Invoke-RestMethod "$url/api/tags/change" @json -Body "{""what"":{""uids"":[""$($parcels.uid)""]},""add"":[""kept""]}"
@@ -240,6 +264,7 @@ try {
     Write-Host 'Installer test passed.'
 }
 finally {
+    Stop-Process -Id $services.Id -Force -ErrorAction SilentlyContinue
     Get-OurProcesses | Stop-Process -Force -ErrorAction SilentlyContinue
     foreach ($installed in $app, (Join-Path $WorkFolder 'Cliente é')) {
         if (Test-Path "$installed\unins000.exe") {

@@ -29,6 +29,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M20 Polish → v0.20** ✓ | Speed, accessibility, guide, trial with people new to GIS | Targets met, no blocking findings |
 | **M21 Before 1.0 → v0.21** ✓ | Point cloud previews without gaps and in several looks; themes with reasons and own words | A cloud stored in blocks is shown whole; a network of weather stations is not transport |
 | **M22 → v1.0** ✓ | Maps in projects; review of the whole program | Nothing that a review finds stands in the way |
+| **[M23](M23.md) → v1.0.1** ✓ | Web services as sources; backgrounds to choose from; insets and zoom that follow the hand | A WMS is added with one address, lies on the map and in a printed one; an inset is moved without waiting |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

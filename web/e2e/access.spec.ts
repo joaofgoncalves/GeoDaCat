@@ -57,6 +57,14 @@ test("the guide opens with F1 and finds words", async ({ page, server }) => {
   await guide.getByRole("searchbox").fill("password");
   await guide.getByRole("button", { name: "PostGIS databases" }).click();
   await expect(guide.getByText("encrypted for your account")).toBeVisible();
+
+  // Links turn the pages of the guide, and leave the window behind it alone.
+  await guide.getByRole("searchbox").fill("");
+  await guide.getByRole("button", { name: "The map", exact: true }).click();
+  const address = page.url();
+  await guide.getByRole("link", { name: "web services" }).first().click();
+  await expect(guide.getByRole("heading", { name: "Web services" })).toBeVisible();
+  expect(page.url()).toBe(address);
 });
 
 test("a window from before an update offers the new version", async ({ page, server }) => {

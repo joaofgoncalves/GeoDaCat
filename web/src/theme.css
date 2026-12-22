@@ -3303,6 +3303,8 @@ kbd,
 .guide nav button {
   justify-content: flex-start;
   width: 100%;
+  text-align: left;
+  white-space: normal;
   font-weight: 400;
   color: var(--text);
   background: none;

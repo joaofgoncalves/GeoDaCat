@@ -29,12 +29,13 @@ Words in the interface: *map*, *layer*, *page*, *legend*, *inset*, *steps* (grad
 │ Title        │   │ └───────────┴──────┘ │   │ ▸ More              │
 │ Legend  [+]  │   │ scale   N    sources │   │                     │
 │ Page A4 ▾    │   └──────────────────────┘   │                     │
-└─────────── 1 : 25 000 ▾ ── Fit ── 85 % ────────────────────────────┘
+└──── Map ▾  − ──●── +  1 : 25 000 ▾  Fit ────────────────────────────┘
 ```
 
 - **It takes the place of the three columns** in the same window. The toolbar has a switch "Data | Maps". The address `#map=UID` opens a map and `#maps` the list, so Back and Reload work (`state/address.ts`). The code is in `web/src/composer/`: `Composer.tsx` (list), `MapEditor.tsx`, `PageView.tsx`, `Settings.tsx`, the pure `document.ts` and `history.ts`, and `queries.ts` for the server.
 - **Left:** layers, top first as they are drawn; below them what stands on the page; then the page itself. A click selects, and the settings on the right follow. Panels close as in the rest of the program (`shell/layout.tsx`).
-- **Middle:** the page at true proportions on grey, with its margin as a thin line. `Ctrl` and wheel zoom the page, the wheel over the map zooms the map.
+- **Middle:** the page at true proportions on grey, with its margin as a thin line. The wheel over a map zooms that map around the pointer.
+- **Moving a map** (`composer/page/`): the server sends a net of places with each picture (`Frame.places`), 13 × 13, reaching one map beyond each side. `ground.ts` lays the last picture where its places are now, so it stays under the hand in every projection. `steering.ts` holds the movement; only its end changes the document. `DetailArea.tsx` is the area of an inset on its map, for the mouse; the printed line is still drawn by the server.
 - **Right:** settings of what is selected. Nothing selected shows the page.
 - **Keyboard:** arrow keys move the selected element by 1 mm, with Shift by 10 mm. `Ctrl+Z`, `Ctrl+Y`, `Ctrl+D` (duplicate), `Delete`. Layers move with `Alt` and the arrow keys. Every drag needs a keyboard way, because the accessibility check asks for it.
 - **The interface has a dark look, the page has not.** The page is always shown as it will be printed.
@@ -177,6 +178,8 @@ One field per layer. Points: right above, then the other corners. Lines: along t
 ## Basemaps
 
 See [ADR 16](../adr/0016-basemaps-for-print.md) for services, terms and credits. They are fetched by the server process, because readers have no internet. Streets, grey and dark are three style tables for the same vector tiles (OpenMapTiles schema): water, green areas, buildings, roads by class, borders, place names. Keep them quiet: a basemap must never be louder than the data.
+
+Layers of web services are drawn from pictures or shapes that the server process fetched before ([ADR 19](../adr/0019-web-services-are-sources.md)). Their date and look are part of the style of the layer, and their legend can be put on the page as a picture.
 
 ## What others do
 

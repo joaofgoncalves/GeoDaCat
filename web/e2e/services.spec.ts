@@ -154,6 +154,36 @@ test("the background of the map is chosen from pictures", async ({ page, server 
   await expect(page.getByText("This background cannot be reached")).toHaveCount(0);
 });
 
+test("a layer may come while the map changes its background", async ({ page, server }) => {
+  // The map takes on a new background with the next frame. Here that frame can be held back.
+  await page.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (run) =>
+      document.documentElement.dataset.slow ? window.setTimeout(() => next(run), 1500) : next(run);
+  });
+  await openWithData(page, server);
+  await add(page, `${servicesOf(server.url)}/wmts`);
+  await page.getByRole("button", { name: /^Add \d layers?$/ }).click();
+  await panel(page).getByRole("button", { name: "Show the layers of Invented tiles" }).click();
+  const eye = panel(page).getByRole("button", { name: / on the map$/ });
+  await expect(eye.first()).toBeVisible();
+  await page.getByRole("button", { name: "Background", exact: true }).click();
+  await page.evaluate(() => {
+    document.documentElement.dataset.slow = "yes";
+  });
+  await page.getByRole("radio", { name: "Offline" }).check();
+  await page.keyboard.press("Escape");
+  await eye.first().click();
+  const shown = page.getByRole("region", { name: "Web layers" });
+  await expect(shown).toBeVisible();
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.slow;
+  });
+  await expect(page.locator(".map-canvas canvas")).toBeVisible();
+  await expect(shown).toBeVisible();
+});
+
 test("web services can be read in the dark theme", async ({ page, server }) => {
   await page.addInitScript(() => localStorage.setItem("geodacat.theme", '"dark"'));
   await openWithData(page, server);

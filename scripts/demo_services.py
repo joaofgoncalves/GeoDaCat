@@ -9,6 +9,7 @@ import base64
 import io
 import json
 import math
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -339,3 +340,9 @@ def tile_at(lon: float, lat: float, z: int) -> tuple[int, int]:
     n = 2**z
     y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2
     return int((lon + 180) / 360 * n), int(y * n)
+
+
+if __name__ == "__main__":
+    server = Server(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
+    print(server.url, flush=True)
+    server.serve_forever()
