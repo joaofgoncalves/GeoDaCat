@@ -20,14 +20,24 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t.title} open onClose={onClose}>
       <div className="about">
-        <img src="/icon.svg" alt="" width={44} height={44} />
+        <img src="/icon.svg" alt="" width={56} height={56} />
         <div>
           <p className="product">{en.app}</p>
+          <p>{en.fullName}</p>
           <p className="quiet">
             {en.status.version} {updates?.version}
           </p>
         </div>
       </div>
+      <h3>{t.makers.title}</h3>
+      <dl className="makers">
+        {t.makers.people.map(({ part, names }) => (
+          <div key={part}>
+            <dt>{part}</dt>
+            <dd>{names}</dd>
+          </div>
+        ))}
+      </dl>
       {updates?.possible && <Updates />}
       <h3>{en.system.title}</h3>
       <SystemCheck />

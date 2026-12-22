@@ -99,8 +99,11 @@ export function ZoomBar({
         value={-Math.log10(frame.scale)}
         onChange={(event) => to(10 ** -event.target.valueAsNumber, true)}
         onPointerUp={done}
+        onPointerCancel={done}
         onBlur={done}
         onKeyDown={keys}
+        // Home, End and the page keys, which the browser answers.
+        onKeyUp={(event) => !event.key.startsWith("Arrow") && done()}
       />
       <button
         type="button"

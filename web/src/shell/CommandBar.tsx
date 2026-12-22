@@ -42,7 +42,7 @@ export function CommandBar(props: Props) {
         </>
       )}
       <span className="spacer" />
-      {hasSources && may_change && (
+      {hasSources && may_change && state.workspace === "data" && (
         <button type="button" onClick={props.onAdd}>
           <FolderPlus size={15} /> {t.addFolder}
         </button>

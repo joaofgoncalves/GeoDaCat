@@ -382,7 +382,7 @@ for (const dark of [false, true]) {
     const guide = page.getByRole("region", { name: "Map help" });
     const topic = guide.getByRole("combobox");
     await topic.selectOption({ label: "Add a locator inset" });
-    await expect(guide).toContainText("Add locator");
+    await expect(guide).toContainText("choose Locator inset");
     await button("New map").click();
     await expect(page.getByRole("region", { name: /^Page of/ })).toBeVisible(); // not the list's
     await button("Map help").click();

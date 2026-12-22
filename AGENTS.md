@@ -27,7 +27,7 @@ You work on a computer that is in use. These limits hold even when a test would 
 
 1. **Leave the installed GeoDaCat alone:** its process, port 8737 and its data in `%LOCALAPPDATA%\GeoDaCat`. Stop only programs that you started yourself.
 2. **Use invented data** (`scripts/demo_data.py`, `scripts/demo_scenes.py`, `server/tests/fixtures.py`). Do not scan or open the maintainer's own folders or cloud drives unless asked to.
-3. **Nothing leaves the computer:** no push, no release, no upload before the maintainer gives the address of the repository. No names, e-mail addresses or paths of real people in code, commits or requests.
+3. **Nothing leaves the computer:** no push, no release, no upload before the maintainer gives the address of the repository. No names, e-mail addresses or paths of real people in code, commits or requests. The one exception is the makers in the About window, as the maintainer asked.
 4. **Do not change Windows:** no firewall rules, no answers to questions for administrator rights, no listening on real network addresses.
 5. **QGIS** may be started only with a profile folder of its own (`--profiles-path`).
 

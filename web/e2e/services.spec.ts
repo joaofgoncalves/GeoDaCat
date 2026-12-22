@@ -101,7 +101,9 @@ test("shapes of a service lie on the map, and an address twice is noticed", asyn
   const services = panel(page);
   await add(page, `${servicesOf(server.url)}/wfs`);
   await page.getByRole("button", { name: "Add 1 layer" }).click();
-  await services.getByRole("button", { name: "Show the layers of Invented places" }).click();
+  const layers = services.getByRole("button", { name: "Show the layers of Invented places" });
+  await expect(layers).toBeVisible({ timeout: 30_000 }); // reading may take its turn behind others
+  await layers.click();
   await services.getByRole("button", { name: "Wells on the map" }).click();
   await expect(services.getByRole("button", { name: "Wells on the map" })).toHaveAttribute(
     "aria-pressed",

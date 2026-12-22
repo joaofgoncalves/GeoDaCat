@@ -49,6 +49,17 @@ test("the dark look and the overview are as easy to read", async ({ page, server
   await expect(overview.getByRole("definition").first()).toHaveText("4");
 });
 
+test("the tab and About say what GeoDaCat is, and who made it", async ({ page, server }) => {
+  await openWithData(page, server);
+  await expect(page).toHaveTitle("GeoDaCat – Geospatial Data Catalogue");
+  await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/icon.svg");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "About GeoDaCat" }).click();
+  const about = page.getByRole("dialog", { name: "About GeoDaCat" });
+  await expect(about.getByText("Geospatial Data Catalogue")).toBeVisible();
+  await expect(about.getByText("Anthropic Claude Code and OpenAI Codex")).toBeVisible();
+});
+
 test("the guide opens with F1 and finds words", async ({ page, server }) => {
   await openWithData(page, server);
   await page.keyboard.press("F1");

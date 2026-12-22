@@ -45,7 +45,7 @@ export function MapList() {
         <h2>{t.list}</h2>
         {all.length > 0 && (
           <>
-            <label className="map-search">
+            <label className="search map-search">
               <Search size={14} aria-hidden="true" />
               <input
                 type="search"

@@ -1,6 +1,7 @@
 /** Every text of the interface. Other languages will copy this shape. */
 export const en = {
   app: "GeoDaCat",
+  fullName: "Geospatial Data Catalogue",
   cancel: "Cancel",
   close: "Close",
   kinds: {
@@ -1956,6 +1957,13 @@ export const en = {
   },
   about: {
     title: "About GeoDaCat",
+    makers: {
+      title: "Made by",
+      people: [
+        { part: "Design and coordination", names: "João Gonçalves" },
+        { part: "Development", names: "Anthropic Claude Code and OpenAI Codex" },
+      ],
+    },
     licence:
       "The source code is under the Apache License 2.0, the installed program as a whole under the GNU GPL 3.0. Both texts are in the program's folder.",
     updates: "Updates",

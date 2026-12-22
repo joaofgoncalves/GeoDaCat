@@ -112,6 +112,11 @@ test("layers are dragged, and the zoom bar changes the chosen map", async ({ pag
   await expect(scale).toHaveValue("30\u2009000");
   await bar.getByRole("slider", { name: "Zoom" }).press("ArrowRight");
   await expect(scale).toHaveValue("25\u2009000");
+  await bar.getByRole("slider", { name: "Zoom" }).press("End");
+  await expect(scale).toHaveValue("100");
+  await expect(page.getByTitle("Undo (Ctrl+Z)")).toBeEnabled();
+  await page.keyboard.press("Control+Z");
+  await expect(scale).toHaveValue("25\u2009000");
   await scale.fill("1:42000");
   await scale.press("Enter");
   await expect(scale).toHaveValue("42\u2009000");
