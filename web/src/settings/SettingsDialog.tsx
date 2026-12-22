@@ -1,4 +1,12 @@
-import { DatabaseBackup, type LucideIcon, Palette, Plug, RefreshCw, Wifi } from "lucide-react";
+import {
+  DatabaseBackup,
+  Gauge,
+  type LucideIcon,
+  Palette,
+  Plug,
+  RefreshCw,
+  Wifi,
+} from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Backups } from "../backup/Backups";
 import { en } from "../i18n/en";
@@ -8,6 +16,7 @@ import { NetworkSettings } from "../network/NetworkSettings";
 import { Updates, useUpdates } from "../system/Updates";
 import { Dialog } from "../ui/Dialog";
 import { chosenTheme } from "../ui/theme";
+import { Indexing } from "./Indexing";
 
 const t = en.settings;
 // It brings a part of the map library.
@@ -18,6 +27,7 @@ const BackgroundChoice = lazy(() =>
 export type SettingsPage = keyof typeof t.pages;
 const ICONS: Record<SettingsPage, LucideIcon> = {
   look: Palette,
+  indexing: Gauge,
   backups: DatabaseBackup,
   network: Wifi,
   programs: Plug,
@@ -60,6 +70,7 @@ export function SettingsDialog({ page, onPage, onClose }: Props) {
         </nav>
         <section aria-label={t.pages[shown]} className="preferences-page">
           {shown === "look" && <Look />}
+          {shown === "indexing" && <Indexing />}
           {shown === "backups" && <Backups onRestored={onClose} />}
           {shown === "network" && <NetworkSettings />}
           {shown === "programs" && <ConnectSteps />}

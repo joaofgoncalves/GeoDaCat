@@ -6201,6 +6201,67 @@
         }
       }
     },
+    "/api/indexing": {
+      "get": {
+        "tags": [
+          "indexing"
+        ],
+        "summary": "Get Indexing",
+        "operationId": "getIndexing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaceReport"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "indexing"
+        ],
+        "summary": "Set Indexing",
+        "description": "Works at once. A reader that is no longer wanted finishes its file first.",
+        "operationId": "setIndexing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pace"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaceReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rescue": {
       "get": {
         "tags": [
@@ -12204,6 +12265,66 @@
           "theme"
         ],
         "title": "OwnWord"
+      },
+      "Pace": {
+        "properties": {
+          "parallel": {
+            "type": "boolean",
+            "title": "Parallel",
+            "default": true
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readers"
+          }
+        },
+        "type": "object",
+        "title": "Pace"
+      },
+      "PaceReport": {
+        "properties": {
+          "parallel": {
+            "type": "boolean",
+            "title": "Parallel",
+            "default": true
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readers"
+          },
+          "automatic": {
+            "type": "integer",
+            "title": "Automatic"
+          },
+          "most": {
+            "type": "integer",
+            "title": "Most"
+          }
+        },
+        "type": "object",
+        "required": [
+          "automatic",
+          "most"
+        ],
+        "title": "PaceReport"
       },
       "PageLayout": {
         "properties": {

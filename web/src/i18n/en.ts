@@ -45,6 +45,7 @@ export const en = {
     parts: "Parts of the settings",
     pages: {
       look: "Appearance",
+      indexing: "Indexing",
       backups: "Backups",
       network: "Other computers",
       programs: "QGIS and others",
@@ -53,6 +54,15 @@ export const en = {
     theme: "Colours of the program",
     background: "Background of the map in Data",
     themes: { light: "Light", dark: "Dark", system: "As Windows" },
+    indexing: {
+      parallel: "Read several files at once",
+      parallelHint:
+        "New and changed files are in the catalogue sooner. Switch it off when scans slow down other work on this computer.",
+      readers: "Files at once",
+      automatic: (n: number) => `Automatic (${n})`,
+      readersHint:
+        "More helps when the data is on an SSD. On hard disks and network drives it is often no faster. Each one needs memory. Changes take effect at once.",
+    },
   },
   filters: {
     title: "Filters",

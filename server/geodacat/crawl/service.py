@@ -14,7 +14,7 @@ from PIL import Image
 
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
-from geodacat.crawl import jobs, scan
+from geodacat.crawl import jobs, pace, scan
 from geodacat.crawl.looking import Lookers
 from geodacat.crawl.protection import temporary_folder
 from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
@@ -54,10 +54,13 @@ class Crawler:
         self.accepted: set[int] = set()  # sources whose missing files the user has confirmed
         self.started = datetime.now().astimezone()
         self.looks = 0
-        self.workers = [
-            jobs.Worker(catalogue, thumbs, command, limit)
-            for _ in range(workers or jobs.default_workers())
-        ]
+        self.command, self.limit = command, limit
+        if workers is None:
+            with catalogue.read() as db:
+                workers = pace.load(db).count
+        self.wanted = workers
+        self.workers: list[jobs.Worker] = []
+        self.staffing = Lock()
         self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
         self.drawing = Lock()
         self.last_drawing = time.monotonic()
@@ -69,10 +72,6 @@ class Crawler:
         self.working = 0  # readers that found something to do; only a hint, so without a lock
         self.threads = [Thread(target=self._list, name="listing", daemon=True)]
         self.threads.append(Thread(target=self._watch, name="schedule", daemon=True))
-        self.threads += [
-            Thread(target=self._work, args=(worker,), name=f"reader-{i}", daemon=True)
-            for i, worker in enumerate(self.workers)
-        ]
 
     def start(self) -> None:
         jobs.recover(self.catalogue)
@@ -85,10 +84,28 @@ class Crawler:
             indexing.prepare(db)
         for thread in self.threads:
             thread.start()
+        self.employ(self.wanted)
+
+    def employ(self, count: int) -> None:
+        """Reads so many files at the same time from now on."""
+        with self.staffing:
+            if self.stopping.is_set():
+                return
+            active = [worker for worker in self.workers if not worker.leaving]
+            for worker in active[count:]:
+                worker.leaving = True
+            for _ in range(count - len(active)):
+                worker = jobs.Worker(self.catalogue, self.thumbs, self.command, self.limit)
+                self.workers.append(worker)
+                thread = Thread(target=self._work, args=(worker,), name="reader", daemon=True)
+                self.threads = [one for one in self.threads if one.is_alive()] + [thread]
+                thread.start()
+        self.wake()
 
     def stop(self) -> None:
         """Returns within moments. Unfinished work continues at the next start."""
-        self.stopping.set()
+        with self.staffing:
+            self.stopping.set()
         self.wake()
         self.lookers.abort()
         for worker in (*self.workers, self.viewer, self.browser):
@@ -328,7 +345,7 @@ class Crawler:
     def _work(self, worker: jobs.Worker) -> None:
         had_work = False
         idle_since: float | None = None
-        while not self.stopping.is_set():
+        while not self.stopping.is_set() and not worker.leaving:
             seen = self.calls
             try:
                 has_work = worker.step()
@@ -345,3 +362,8 @@ class Crawler:
             except Exception:
                 log.exception("A reader stopped unexpectedly")
             self._rest(seen)
+        self.working -= had_work
+        if worker.leaving:
+            worker.close()
+            with self.staffing:
+                self.workers.remove(worker)

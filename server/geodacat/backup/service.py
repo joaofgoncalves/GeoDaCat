@@ -25,7 +25,7 @@ WATCH = 60.0  # seconds between looks at the clock
 BY_HAND, BY_SCHEDULE, BEFORE_RESTORE = "by hand", "by schedule", "before restoring"
 # These belong to this computer and not to the catalogue. Bringing them back from an old copy
 # could open the computer to the network without a word.
-OURS = (KEY, "backup_state", "network", "updates")
+OURS = (KEY, "backup_state", "network", "updates", "indexing")
 
 
 class BackupSettings(BaseModel):

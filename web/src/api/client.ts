@@ -21,6 +21,7 @@ export type Question = Partial<Schemas["Question"]> & { address: string };
 export type NewService = Partial<Schemas["NewService"]> &
   Pick<Schemas["NewService"], "kind" | "address">;
 export type ServiceChange = Partial<Schemas["ServiceChange"]>;
+export type Pace = Schemas["Pace"];
 export type Problems = Schemas["Problems"];
 export type Dismissal = Pick<Schemas["Dismissal"], "source" | "group"> &
   Partial<Schemas["Dismissal"]>;

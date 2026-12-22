@@ -2172,6 +2172,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/indexing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Indexing */
+        get: operations["getIndexing"];
+        /**
+         * Set Indexing
+         * @description Works at once. A reader that is no longer wanted finishes its file first.
+         */
+        put: operations["setIndexing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rescue": {
         parameters: {
             query?: never;
@@ -4498,6 +4519,30 @@ export interface components {
             shown: string;
             /** Theme */
             theme: string;
+        };
+        /** Pace */
+        Pace: {
+            /**
+             * Parallel
+             * @default true
+             */
+            parallel?: boolean;
+            /** Readers */
+            readers?: number | null;
+        };
+        /** PaceReport */
+        PaceReport: {
+            /**
+             * Parallel
+             * @default true
+             */
+            parallel?: boolean;
+            /** Readers */
+            readers?: number | null;
+            /** Automatic */
+            automatic: number;
+            /** Most */
+            most: number;
         };
         /** PageLayout */
         PageLayout: {
@@ -10402,6 +10447,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceFacts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getIndexing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaceReport"];
+                };
+            };
+        };
+    };
+    setIndexing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaceReport"];
                 };
             };
             /** @description Validation Error */

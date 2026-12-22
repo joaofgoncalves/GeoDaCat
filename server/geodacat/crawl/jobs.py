@@ -5,7 +5,6 @@ Reading facts always goes before drawing previews, so that everything is findabl
 
 import json
 import logging
-import os
 import sqlite3
 import time
 from collections.abc import Callable
@@ -19,7 +18,7 @@ from threading import Event, Semaphore
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
 from geodacat.catalog.datasets import save_answer, save_drawing
-from geodacat.crawl import moves
+from geodacat.crawl import moves, pace
 from geodacat.crawl.listing import is_cloud_only
 from geodacat.crawl.readers import (
     FOR_NETWORK,
@@ -41,7 +40,10 @@ from geodacat.scenes import FORMAT as SCENE
 
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
-LARGE_DRAWINGS = Semaphore(2)  # of point clouds, which need some hundred MB each and all cores
+# Point clouds and large models need up to a gigabyte each, and point clouds all cores.
+LARGE_WORK = Semaphore(2)
+LARGE_MODEL = 50_000_000  # bytes
+MODELS = ("Wavefront OBJ", "PLY", "STL", "glTF", "3D Tiles", "CityJSON", "IFC")
 READERS = 6  # raise it when files can be read that failed before
 CLOUDS = 1  # raise it when point clouds are read or drawn better than before
 
@@ -59,6 +61,7 @@ class Job:
     format: str
     members: tuple[str, ...]
     signature: str
+    is_large: bool = False
 
 
 @dataclass(frozen=True)
@@ -74,13 +77,10 @@ class DrawJob:
     kind: str
     crs: str | None
     signature: str
+    is_large: bool = False
 
 
 OnDone = Callable[[Job, Answer], None]
-
-
-def default_workers() -> int:
-    return max(1, min(4, (os.cpu_count() or 2) // 2))
 
 
 def add(db: sqlite3.Connection, asset_id: int, priority: int = 0) -> None:
@@ -184,7 +184,7 @@ def waiting(catalogue: Catalogue) -> int:
 def claim(catalogue: Catalogue) -> Job | None:
     with catalogue.write() as db:
         row = db.execute(
-            """SELECT a.id, s.path AS root, a.path, a.format, a.members, a.signature
+            """SELECT a.id, s.path AS root, a.path, a.format, a.members, a.signature, a.size
                FROM job j JOIN asset a ON a.id = j.asset_id JOIN source s ON s.id = a.source_id
                WHERE j.running = 0 AND s.online = 1 AND s.paused = 0 AND s.list_only = 0
                ORDER BY j.priority DESC, j.asset_id LIMIT 1"""
@@ -196,7 +196,8 @@ def claim(catalogue: Catalogue) -> Job | None:
         )
     root, path = place_of(row)
     members = tuple(json.loads(row["members"]))
-    return Job(row["id"], root, path, row["format"], members, row["signature"])
+    is_large = row["format"] in MODELS and row["size"] > LARGE_MODEL
+    return Job(row["id"], root, path, row["format"], members, row["signature"], is_large)
 
 
 def place_of(row: sqlite3.Row) -> tuple[Path | str, Path | str]:
@@ -207,7 +208,7 @@ def place_of(row: sqlite3.Row) -> tuple[Path | str, Path | str]:
 
 # A place drawn on the map says nothing about the coordinates in the file.
 DRAWABLE = """SELECT d.id, d.uid, s.path AS root, a.path, a.format, d.layer, d.kind,
-                     a.signature, CASE WHEN o.ring IS NOT NULL THEN 'drawn'
+                     a.signature, a.size, CASE WHEN o.ring IS NOT NULL THEN 'drawn'
                                        ELSE coalesce(o.position, d.position) END AS position,
                      coalesce(o.crs, d.crs_code, d.crs_wkt) AS crs
               FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
@@ -221,6 +222,7 @@ def draw_job(row: sqlite3.Row) -> DrawJob:
     return DrawJob(
         row["id"], row["uid"], root, path, row["format"], row["layer"],
         row["kind"], row["crs"] if row["position"] == "located" else None, row["signature"],
+        row["kind"] == "pointcloud" or (row["kind"] == "mesh" and row["size"] > LARGE_MODEL),
     )  # fmt: skip
 
 
@@ -240,13 +242,15 @@ def draw_lost_pictures(catalogue: Catalogue, thumbs: Path) -> None:
         )
 
 
-def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
-    """Web services are only asked for what somebody has looked at."""
+def claim_drawing(catalogue: Catalogue, large: bool = True) -> DrawJob | None:
+    """Web services are only asked for what somebody has looked at. Without `large`, what needs
+    much memory is left to others."""
+    small = f"AND d.kind <> 'pointcloud' AND (d.kind <> 'mesh' OR a.size <= {LARGE_MODEL})"
     with catalogue.write() as db:
         row = db.execute(
             f"""{DRAWABLE} AND p.state = 'waiting' AND p.running = 0
                   AND s.paused = 0 AND s.list_only = 0
-                  AND (s.service IS NULL OR p.priority > 0)
+                  AND (s.service IS NULL OR p.priority > 0) {"" if large else small}
                 ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -363,6 +367,7 @@ class Worker:
         self.is_remote = lru_cache(needs_network_rights)
         self.online = client.of(catalogue)
         self.aborted = False
+        self.leaving = False  # it finishes what it does and then goes
 
     def step(self) -> bool:
         """False when there was nothing to do."""
@@ -375,13 +380,26 @@ class Worker:
         with self.catalogue.write() as db:
             if indexing.index_waiting(db):
                 return True
-        if self.thumbs and (drawing := claim_drawing(self.catalogue)):
+        return self.thumbs is not None and self.draw_next(self.thumbs)
+
+    def draw_next(self, thumbs: Path) -> bool:
+        # Who cannot do large work now does something else instead of waiting for its turn.
+        may_be_large = LARGE_WORK.acquire(blocking=False)
+        try:
+            drawing = claim_drawing(self.catalogue, may_be_large)
+            if may_be_large and not (drawing and drawing.is_large):
+                LARGE_WORK.release()
+                may_be_large = False
+            if drawing is None:
+                return False
             try:
-                return self.draw(drawing, self.thumbs)
+                return self.draw(drawing, thumbs)
             except Exception:
                 self.try_again(drawing)
                 raise
-        return False
+        finally:
+            if may_be_large:
+                LARGE_WORK.release()
 
     def read(self, job: Job) -> bool:
         files = [job.path, *(Path(job.path).parent / name for name in job.members)]
@@ -393,7 +411,8 @@ class Worker:
                     (job.asset_id,),
                 )
             return True
-        answer = self.facts(job)
+        with LARGE_WORK if job.is_large else nullcontext():
+            answer = self.facts(job)
         if self.aborted:
             self.give_back("job", "asset_id", job.asset_id)
             return False
@@ -414,8 +433,7 @@ class Worker:
             with self.catalogue.write() as db:
                 save_drawing(db, job.dataset_id, job.signature, Drawing(None, problem=IN_CLOUD))
             return True
-        with LARGE_DRAWINGS if job.kind == "pointcloud" else nullcontext():
-            made = self.picture(job)
+        made = self.picture(job)
         if self.aborted:
             self.give_back("preview", "dataset_id", job.dataset_id)
             return False
@@ -571,7 +589,7 @@ def run(
             worker.close()
 
     recover(catalogue)
-    count = workers or default_workers()
+    count = workers or pace.automatic()
     if waiting(catalogue) == 0 and thumbs is None:
         return
     with ThreadPoolExecutor(count, thread_name_prefix="reader") as pool:

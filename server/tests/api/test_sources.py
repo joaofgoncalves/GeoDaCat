@@ -173,6 +173,53 @@ def test_pausing_stops_the_reading(tmp_path: Path, folder: Path) -> None:
         crawler.stop()
 
 
+def test_the_number_of_readers_can_change_during_a_scan(tmp_path: Path) -> None:
+    """No file is lost or read twice, and a reader that has to go finishes its file."""
+    many = tmp_path / "many"
+    for number in range(60):
+        fixtures.write_raster(many / f"{number:02}.tif", pixel=10 + number)
+    with Catalogue(tmp_path / "c") as catalogue:
+        source = scan.add_source(catalogue, many)
+        crawler = Crawler(catalogue, tmp_path / "thumbs", workers=1)
+        crawler.start()
+        crawler.request(source)
+
+        def done() -> int:
+            with catalogue.read() as db:
+                row = db.execute("SELECT count(*) FROM asset WHERE state = 'current'").fetchone()
+            return int(row[0])
+
+        for files, count in ((3, 5), (12, 2), (20, 6), (30, 1)):
+            while done() < files:
+                time.sleep(0.01)
+            crawler.employ(count)
+            assert sum(not worker.leaving for worker in crawler.workers) == count
+        wait_for(lambda: len(crawler.workers) == 1)
+        wait_for(lambda: done() == 60 and not crawler.is_busy())
+        crawler.stop()
+        with catalogue.read() as db:
+            assert db.execute("SELECT count(*) FROM job").fetchone()[0] == 0
+            assert db.execute("SELECT count(*), max(attempts) FROM preview").fetchone()[:] == (
+                60,
+                1,
+            )
+
+
+def test_the_pace_is_kept(client: TestClient) -> None:
+    first = client.get("/api/indexing").json()
+    assert (first["parallel"], first["readers"]) == (True, None)
+    crawler = client.app.state.services.crawler  # type: ignore[attr-defined]
+    assert crawler.wanted == first["automatic"]
+    for body, count in (
+        ({"parallel": True, "readers": 2}, 2),
+        ({"parallel": False, "readers": 2}, 1),
+    ):
+        assert client.put("/api/indexing", json=body).json()["readers"] == 2
+        assert sum(not worker.leaving for worker in crawler.workers) == count
+    assert client.put("/api/indexing", json={"readers": 99}).status_code == 422
+    assert client.get("/api/indexing").json()["parallel"] is False
+
+
 def test_quitting_is_quick_and_not_held_against_the_file(tmp_path: Path, folder: Path) -> None:
     shutil.copy(folder / "a.tif", folder / "hang.tif")
     with Catalogue(tmp_path / "c") as catalogue:
