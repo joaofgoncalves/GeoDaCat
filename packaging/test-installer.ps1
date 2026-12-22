@@ -95,10 +95,10 @@ try {
         Start-Sleep -Milliseconds 200
     }
     Assert ($source.datasets -eq 8 -and $source.unreadable -eq 1) "8 datasets and 1 unreadable file: $($source | ConvertTo-Json -Compress)"
-    Assert ($source.pictures -eq 1) 'the plot is recognised as a picture'
+    Assert ($source.aside -eq 1) 'the plot is recognised as something else than map data'
     $near = '{"query": {"area": {"type": "circle", "lon": -9.14, "lat": 38.75, "radius": 5000}}, "facets": true}'
     $found = Invoke-RestMethod "$url/api/search" -Method Post -Body $near -ContentType 'application/json'
-    Assert ($found.total -ge 6 -and $found.hidden_pictures -eq 0) "datasets around Lisbon: $($found.total)"
+    Assert ($found.total -ge 6 -and $found.hidden -eq 0) "datasets around Lisbon: $($found.total)"
     Assert ((Invoke-RestMethod "$url/api/places?text=evora")[0].country -eq 'PT') 'place names are found'
     $items = (Invoke-RestMethod "$url/api/search" -Method Post -Body '{}' -ContentType 'application/json').items
     Assert (-not ($items | Where-Object preview -ne 'ready')) 'every dataset has a preview'

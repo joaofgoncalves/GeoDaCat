@@ -528,6 +528,7 @@ def test_a_picture_made_while_the_data_is_away_is_not_kept(table: Table) -> None
     table.client.app.state.services.layers.close_idle()  # type: ignore[attr-defined]
     assert without.status_code == 200 and without.headers["cache-control"] == "no-store"
     away.rename(table.folder)
+    table.scan()  # on a slow computer, the source may have been marked as not reachable meanwhile
     with_data = table.client.get(address)
     assert with_data.content != without.content
     assert "max-age" in with_data.headers["cache-control"]

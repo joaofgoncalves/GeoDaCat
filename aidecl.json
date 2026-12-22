@@ -55,6 +55,6 @@
   "declaration": {
     "date": "2026-12-22",
     "declared_by": "João Gonçalves",
-    "notes": "The percentages are an estimate for code and texts written for this project. They rest on the Git history, in which every commit was made by one of the agents, and on the maintainer's statement. By the lines that stand today, about 88 % came through Claude Code and 12 % through Codex. Human work on ideas, requirements, decisions and trials is not counted in lines. Libraries, fonts, colour scales and place names made by others are not part of the estimate."
+    "notes": "The percentages are an estimate for code and texts written for this project. They rest on the Git history, in which every commit was made by one of the agents, and on the maintainer's statement. By the lines that stand today, about 89 % came through Claude Code and 11 % through Codex. Human work on ideas, requirements, decisions and trials is not counted in lines. Libraries, fonts, colour scales and place names made by others are not part of the estimate."
   }
 }
