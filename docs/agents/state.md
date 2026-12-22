@@ -2,18 +2,18 @@
 
 Read this first when you take over. Keep it short and true: change it at the end of every card.
 
-**Last change:** 2026-12-21, by Claude.
+**Last change:** 2026-12-22, by Claude.
 
 ## Where things stand
 
-- **Done:** M0 to M21, version 0.21.0. M21 brought point cloud previews without gaps and themes with reasons, both asked for after trying 0.20.
-- **Checked:** All 12 checks of `check-full` passed. `dist\GeoDaCat-0.21.0-setup.exe` was installed, tried and removed in isolation. Not tried: real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the handovers of [M20](../plan/M20.md#handover-notes) and [M21](../plan/M21.md#handover-notes). Check basemap terms before each release.
-- **Next:** the maintainer tries 0.21.0 with real point clouds and themes, and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first, then version 1.0. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md) holds ideas.
+- **Done:** M0 to M22, version 1.0.0. M22 brought maps in projects and a review of the whole program with repairs.
+- **Checked:** All 12 checks of `check-full` passed. `dist\GeoDaCat-1.0.0-setup.exe` was built, and a twin of it installed, tried, updated while running and removed in isolation. Basemap terms were read on 2026-12-22 ([ADR 16](../adr/0016-basemaps-for-print.md)). Not tried: real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the [handover of M22](../plan/M22.md#handover-notes).
+- **Next:** the maintainer tries 1.0.0 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
 
 ## How the maintainer likes to work
 
 - Whole milestones without questions in between. Ask only what cannot be found out or decided sensibly.
-- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M20:main`) when a milestone is finished and all checks pass.
+- Commit after each card, on the branch of the milestone. Move `main` forward (`git fetch . milestone/M22:main`) when a milestone is finished and all checks pass.
 - At the end a short message in plain words: what is new, what to try, what was not tested.
 - The interface should look professional and stay simple. People who do not know GIS are the measure.
 

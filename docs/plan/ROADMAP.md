@@ -28,7 +28,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M19 Extras → v0.19** ✓ | QGIS styles, map series, notes on the map, own templates | One PDF with a page per area |
 | **M20 Polish → v0.20** ✓ | Speed, accessibility, guide, trial with people new to GIS | Targets met, no blocking findings |
 | **M21 Before 1.0 → v0.21** ✓ | Point cloud previews without gaps and in several looks; themes with reasons and own words | A cloud stored in blocks is shown whole; a network of weather stations is not transport |
-| **M22 → v1.0** | Maps in projects; review of the whole program | Nothing that a review finds stands in the way |
+| **M22 → v1.0** ✓ | Maps in projects; review of the whole program | Nothing that a review finds stands in the way |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

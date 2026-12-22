@@ -2,7 +2,7 @@
 
 **Status:** accepted, 2026-12-20
 
-| Basemap | Source | Terms, as read on 2026-12-20 | Credit |
+| Basemap | Source | Terms, as read on 2026-12-20 and 2026-12-22 | Credit |
 |---|---|---|---|
 | Streets, light grey, dark | [OpenFreeMap](https://openfreemap.org/tos/) vector tiles, drawn by the composer | Commercial use allowed. A download may hold at most 3,000 tiles and 50 MB, with at most 4 requests at a time and a User-Agent of its own | OpenFreeMap © OpenMapTiles, data from OpenStreetMap |
 | Satellite | [EOX Sentinel-2 cloudless](https://cloudless.eox.at) 2017, WMTS layer `s2cloudless-2017` | CC BY 4.0. The years from 2018 on are CC BY-NC-SA and need a paid licence for commercial use | EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2017) |
@@ -22,5 +22,7 @@
 - The User-Agent is `GeoDaCat/VERSION` and the public address of the project once it exists. It never names a person or a computer.
 - The services learn which area is looked at, and nothing else. The composer asks the first time an online basemap is chosen. The browser remembers the answer, which can be withdrawn next to the background (since 0.20; before, every tab asked again).
 - Credits are put on the page by themselves. They can be moved and made smaller, down to 5 points. Taking them away gives a warning in the check before export.
+
+**Where the terms of 2017 stand (2026-12-22):** in the [description of the layer](https://tiles.maps.eox.at/wmts/1.0.0/WMTSCapabilities.xml) that the service hands out: CC BY 4.0. The pages of EOX name only 2016 (CC BY 4.0) and 2018 to 2025 (not commercial). If the description changes or the layer goes, take the layer of 2016, `s2cloudless_3857`, never a later one.
 
 **Own services** (WMS, WMTS, XYZ) come later. The maintainer left them out of the first version.
