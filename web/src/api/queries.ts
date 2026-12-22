@@ -90,6 +90,23 @@ export function useResults(first: number, last: number) {
   };
 }
 
+/** Days of a month, as `2005-03`, that have data, whichever dates are chosen. */
+export function useDaysWithData(query: Query, month: string) {
+  const {
+    day_from: _,
+    day_to: __,
+    year_from: ___,
+    year_to: ____,
+    ...choices
+  } = query.choices ?? {};
+  const asked = { ...query, choices };
+  return useQuery({
+    queryKey: ["search", "days", asked, month],
+    queryFn: async () =>
+      new Set(await unwrap(api.POST("/api/search/days", { body: { query: asked, month } }))),
+  }).data;
+}
+
 /** Datasets that another question finds than the one on screen. At most 100. */
 export function useResultsIn(query: Query, sort: SortKey) {
   return useQuery({

@@ -3,20 +3,23 @@
 import sqlite3
 import time
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from functools import cached_property
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from geodacat.catalog import hints
-from geodacat.organise.edits import ASIDE
+from geodacat.catalog import dates, hints
+from geodacat.databases import has_files
+from geodacat.organise.edits import ASIDE, DATED
 
 Ints = NDArray[np.int64]
 Floats = NDArray[np.float64]
 Days = NDArray[np.datetime64]
 
 NEVER = np.datetime64("9999-12-31")  # stands for datasets without a date
+FAR = np.datetime64("9999-01-01")  # what ends later goes on
 CLOUDS = (  # upper limit in per cent, label
     (1, "up to 1%"), (10, "1 to 10%"), (30, "10 to 30%"), (60, "30 to 60%"), (101, "over 60%"),
 )  # fmt: skip
@@ -59,6 +62,22 @@ class Tags:
     tags: Ints
 
 
+@dataclass(frozen=True)
+class Period:
+    """From when each dataset is. `NEVER` when nobody knows."""
+
+    first: Days
+    last: Days
+    by_month: NDArray[np.bool_]  # known better than by its year
+    exact: NDArray[np.bool_]  # by the day, or it covers all of the time between two dates
+    by_day: NDArray[np.bool_]  # these dates are days, not months or years
+
+    @property
+    def known(self) -> NDArray[np.bool_]:
+        found: NDArray[np.bool_] = self.last < NEVER
+        return found
+
+
 @dataclass
 class Snapshot:
     revision: int
@@ -77,9 +96,8 @@ class Snapshot:
     order: dict[str, list[Any]]  # what to compare when sorting
     tags: Tags
     hints: Tags  # in the same form as tags
-    # The period a dataset is from: one day, or the whole year if no more is known.
-    first_day: Days
-    last_day: Days
+    of_data: Period
+    of_file: Period  # the day on which its file was changed
     # Footprint parts: their id, the position of their dataset above, and their bounds.
     parts: Ints
     owners: Ints
@@ -164,14 +182,43 @@ def load_hints(db: sqlite3.Connection, ids: Ints, found: list[int]) -> Tags:
 
 PIECE = 5000  # rows
 # The columns of the question below whose texts repeat: kinds, formats, systems, themes, dates.
-TEXTS = frozenset((2, 3, 4, 5, 6, 7, 8, 15, 16, 17, 20, 24))
+TEXTS = frozenset((2, 3, 4, 5, 6, 7, 8, 15, 16, 17, 20, 24, 26))
 
 
-def periods(acquired: list[str | None], years: list[int | None]) -> tuple[Days, Days]:
-    pairs = list(zip(acquired, years, strict=True))
-    first = [a[:10] if a else f"{y:04d}-01-01" if y else str(NEVER) for a, y in pairs]
-    last = [a[:10] if a else f"{y:04d}-12-31" if y else str(NEVER) for a, y in pairs]
-    return np.asarray(first, dtype="datetime64[D]"), np.asarray(last, dtype="datetime64[D]")
+def periods(dated: list[str | None]) -> Period:
+    """Many datasets are from the same day, so each date is worked out once."""
+    known = {
+        one: (dates.first_day(one), dates.last_day(one), one)
+        for one in dict.fromkeys(dated) if one
+    }  # fmt: skip
+    never = str(NEVER)
+    ends = [known[one] if one else (never, never, "") for one in dated]
+    return Period(
+        np.asarray([first for first, _, _ in ends], dtype="datetime64[D]"),
+        np.asarray([last for _, last, _ in ends], dtype="datetime64[D]"),
+        np.asarray([len(one) != 4 and one != "" for _, _, one in ends], dtype=bool),
+        np.asarray([len(one) > 7 for _, _, one in ends], dtype=bool),
+        np.asarray([len(one.partition("/")[0]) == 10 for _, _, one in ends], dtype=bool),
+    )
+
+
+def days_of(moments: list[str]) -> Days:
+    """The days of moments in UTC, by the clock of this computer. Its distance to UTC changes at
+    most every quarter of an hour, so each of these is worked out once."""
+    times = np.asarray([m[:19] for m in moments], dtype="datetime64[s]")
+    unknown = np.isnat(times)
+    times[unknown] = 0
+    quarters, back = np.unique(times.astype(np.int64) // 900, return_inverse=True)
+    here = []
+    for quarter in quarters.tolist():
+        try:
+            local = datetime.fromtimestamp(quarter * 900, UTC).astimezone().date()
+            here.append(np.datetime64(local))
+        except (OSError, OverflowError, ValueError):  # Windows knows no clock before 1970
+            here.append(np.datetime64(quarter * 900, "s").astype("datetime64[D]"))
+    found: Days = np.asarray(here, dtype="datetime64[D]")[back]
+    found[unknown] = NEVER
+    return found
 
 
 def columns_of(rows: sqlite3.Cursor, count: int, repeating: frozenset[int]) -> list[Any]:
@@ -195,20 +242,20 @@ def load(db: sqlite3.Connection) -> Snapshot:
                   d.pixel_size, d.sort_name, a.source_id,
                   a.folder_id, a.size,
                   d.mission, d.level, d.tile, d.cloud, d.hints,
-                  -- A year that the user corrected is right, so the date must be wrong.
+                  -- A date that the user corrected is right, so the moment must be wrong.
                   CASE WHEN e.year IS NULL THEN d.acquired END,
                   a.id, a.modified_at, a.path,
                   CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END,
-                  {ASIDE}
+                  {ASIDE}, {DATED}
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
            LEFT JOIN edit e ON e.dataset_id = d.id
            LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     )
-    columns = columns_of(rows, 26, TEXTS)
+    columns = columns_of(rows, 27, TEXTS)
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
     positions, years, pixels, names, sources, folders, sizes = columns[8:15]
     missions, levels, tiles, clouds, marks_, acquired, assets = columns[15:22]
-    modified, paths, states, aside = columns[22:]
+    modified, paths, states, aside, dated = columns[22:]
     id_array = np.asarray(ids, dtype=np.int64)
 
     limits = [limit for limit, _ in RESOLUTIONS]
@@ -218,7 +265,13 @@ def load(db: sqlite3.Connection) -> Snapshot:
     cloudy = [
         None if c is None else CLOUDS[int(np.searchsorted(cloud_limits, c))][1] for c in clouds
     ]
-    first_day, last_day = periods(acquired, years)
+    # Of services and databases we know only when they were asked, not when they changed.
+    roots = db.execute("SELECT id, path FROM source").fetchall()
+    of_files = {source_id for source_id, path in roots if has_files(path)}
+    changed = days_of(
+        [m if source in of_files else "" for m, source in zip(modified, sources, strict=True)]
+    )
+    certain = np.ones(len(changed), dtype=bool)
     crs_labels = [code or name for code, name in zip(crs, crs_names, strict=True)]
 
     parts = db.execute(
@@ -268,15 +321,13 @@ def load(db: sqlite3.Connection) -> Snapshot:
             "folder": [p.casefold() for p in paths],
             "year": [y or 0 for y in years],
             # Where only the year is known, before the days of that year.
-            "acquired": [
-                a or (f"{y:04d}" if y else "") for a, y in zip(acquired, years, strict=True)
-            ],
+            "acquired": [a or d or "" for a, d in zip(acquired, dated, strict=True)],
             "cloud": [-1.0 if c is None else c for c in clouds],
         },
         tags=load_tags(db, id_array),
         hints=load_hints(db, id_array, marks_),
-        first_day=first_day,
-        last_day=last_day,
+        of_data=periods(dated),
+        of_file=Period(changed, changed, certain, certain, certain),
         parts=table[:, 0].astype(np.int64),
         owners=owners,
         west=table[:, 2],

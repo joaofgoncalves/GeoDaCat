@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,20 @@ TARGET = 300.0  # milliseconds for 95 of 100 searches
 MEMORY = 300.0  # MB when idle
 
 
+def some_date(chance: random.Random) -> str:
+    """As it stands in names: mostly years, also days, months and periods."""
+    year, month, day = chance.randint(1990, 2025), chance.randint(1, 12), chance.randint(1, 28)
+    return chance.choice(
+        (f"{year}", f"{year}", f"{year}-{month:02d}-{day:02d}", f"{year}-{month:02d}",
+         f"{year}-{year + chance.randint(1, 9)}")
+    )  # fmt: skip
+
+
+def some_moment(chance: random.Random) -> str:
+    then = datetime(2005, 1, 1, tzinfo=UTC) + timedelta(minutes=chance.randint(0, 11_000_000))
+    return then.isoformat()
+
+
 def build(folder: Path, number: int) -> None:
     chance = random.Random(1)
     folder.mkdir(parents=True)
@@ -51,14 +66,14 @@ def build(folder: Path, number: int) -> None:
         names = dict(db.execute("SELECT id, name FROM folder").fetchall())
         for i in range(1, number + 1):
             kind, form = chance.choice(KINDS)
-            name = f"{chance.choice(WORDS)}_{chance.choice(WORDS)}_{chance.randint(1990, 2026)}_{i}"
+            name = f"{chance.choice(WORDS)}_{chance.choice(WORDS)}_{some_date(chance)}_{i}"
             home = chance.randint(2, 1001)
             db.execute(
                 """INSERT INTO asset (id, uid, source_id, folder_id, path, name, format, members,
                                       size, modified_at, signature, state)
                    VALUES (?, ?, 1, ?, ?, ?, ?, '[]', ?, ?, '', 'current')""",
                 (i, new_uid(), home, f"{names[home]}/{name}.x", f"{name}.x", form,
-                 chance.randint(1000, 10**9), now()),
+                 chance.randint(1000, 10**9), some_moment(chance)),
             )  # fmt: skip
             size = chance.choice((0.01, 0.05, 0.3, 1.1))
             x, y = chance.gauss(-8, 12), max(-80.0, min(80.0, chance.gauss(40, 12)))
@@ -98,6 +113,9 @@ def questions(chance: random.Random) -> dict[str, tuple[str, dict[str, Any]]]:
     corners = [[x, y], [x + 4, y + 1], [x + 2, y + 4]]
     word, other = chance.sample(WORDS, 2)
     first = {"facets": True, "limit": 100}
+    day = f"{chance.randint(1990, 2020)}-{chance.randint(1, 12):02d}-15"
+    days = {"day_from": day, "day_to": f"{int(day[:4]) + 2}{day[4:]}"}
+    which = {"date_of": chance.choice(("data", "file"))}
     return {
         "words": ("search", {**first, "sort": "best", "query": {"text": f"{word} {other[:4]}"}}),
         "rectangle": ("search", {**first, "sort": "best", "query": {"area": box}}),
@@ -111,6 +129,8 @@ def questions(chance: random.Random) -> dict[str, tuple[str, dict[str, Any]]]:
             {**first, "sort": "size",
              "query": {"choices": {"kind": ["raster"], "year_from": chance.randint(1990, 2020)}}},
         ),
+        "days": ("search", {**first, "sort": "acquired", "query": {"choices": {**days, **which}}}),
+        "calendar": ("search/days", {"query": {"text": word}, "month": day[:7]}),
         "overview": ("search/overview", {"query": {"text": word}}),
         "map": (
             "search/map",
@@ -129,7 +149,7 @@ def memory(process_id: int) -> float:
 
 def main() -> int:
     number = int(sys.argv[1]) if len(sys.argv) > 1 else 100_000
-    folder = ROOT / "build" / "measure" / str(number)
+    folder = ROOT / "build" / "measure" / f"{number}-dated"
     if not (folder / "complete").exists():
         shutil.rmtree(folder, ignore_errors=True)
         started = time.monotonic()

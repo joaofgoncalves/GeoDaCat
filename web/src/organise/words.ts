@@ -10,12 +10,13 @@ export const splitTags = (text: string) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
-/** Several datasets keep what they have where a field was left empty. A theme is chosen from a
- *  list, so there an empty value is a decision. */
+/** Several datasets keep what they have where a field was left empty. That there is no theme or no
+ *  date is chosen, so there an empty value is a decision. */
 export function filledIn(draft: Partial<Edit>): Partial<Edit> {
   const kept = Object.entries(draft).filter(
     ([field, value]) =>
-      value !== undefined && (field === "theme" || (value !== "" && value !== null)),
+      value !== undefined &&
+      (field === "theme" || field === "dated" || (value !== "" && value !== null)),
   );
   return Object.fromEntries(kept);
 }

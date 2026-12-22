@@ -17,8 +17,8 @@ KEEP = 100  # batches
 TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "edit": (
         ("dataset_id",),
-        ("dataset_id", "title", "description", "theme", "year", "credit", "licence", "link",
-         "aside", "changed_at"),
+        ("dataset_id", "title", "description", "theme", "year", "dated", "credit", "licence",
+         "link", "aside", "changed_at"),
     ),
     "own_place": (
         ("dataset_id",),

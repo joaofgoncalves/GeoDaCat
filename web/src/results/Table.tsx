@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { Item, SortKey } from "../api/client";
 import { useResults } from "../api/queries";
-import { content, crsLabel, day, fileSize, hasTable, moment, shownName } from "../format";
+import { content, crsLabel, dated, day, fileSize, hasTable, moment, shownName } from "../format";
 import { en } from "../i18n/en";
 import { useAccess, useFolderText } from "../network/access";
 import { dragDatasets } from "../organise/drag";
@@ -225,8 +225,11 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       {isShown("theme") && <ThemeCell item={item} />}
       {isShown("year") && <span className="right">{item.year}</span>}
       {isShown("acquired") && (
-        <span className="right" title={item.acquired ? moment(item.acquired) : undefined}>
-          {item.acquired ? day(item.acquired.slice(0, 10)) : item.year}
+        <span
+          className="right"
+          title={item.acquired ? moment(item.acquired) : item.dated ? dated(item.dated) : undefined}
+        >
+          {item.dated && dated(item.dated)}
         </span>
       )}
       {isShown("cloud") && (

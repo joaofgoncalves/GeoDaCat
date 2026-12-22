@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { SavedSearch } from "../api/client";
 import { fullPane } from "../shell/layout";
 import { readAddress, readWorkspace, writeAddress, writeWorkspace } from "./address";
+import { searchOf } from "./saved";
 import {
   filterCount,
   initial,
@@ -8,6 +10,7 @@ import {
   markedCount,
   nothing,
   queryOf,
+  rangeOf,
   reduce,
   type Search,
   selectionOf,
@@ -175,5 +178,55 @@ describe("panes", () => {
     expect(filterCount(state)).toBe(3);
     expect(filterCount({ ...state, years: [1990, null] })).toBe(4);
     expect(filterCount(nothing)).toBe(0);
+  });
+});
+
+describe("dates", () => {
+  const range = (from: string | null, to: string | null, before: Partial<Search> = {}) =>
+    reduce({ ...initial, ...before }, { do: "range", range: [from, to] });
+
+  it("are years as long as both ends are", () => {
+    expect(range("2001", "2005")).toMatchObject({ years: [2001, 2005], days: [null, null] });
+    expect(range(null, "2005")).toMatchObject({ years: [null, 2005], days: [null, null] });
+  });
+
+  it("are days as soon as one end is a month or a day", () => {
+    const march = range("2005-03", "2005-03");
+    expect(march).toMatchObject({ years: [null, null], days: ["2005-03-01", "2005-03-31"] });
+    expect(range("2001", "2005-03-14").days).toEqual(["2001-01-01", "2005-03-14"]);
+    expect(rangeOf(march)).toEqual(["2005-03-01", "2005-03-31"]);
+    expect(filterCount(march)).toBe(1);
+  });
+
+  it("drop the end that was there before when they are the wrong way round", () => {
+    const before: Partial<Search> = { years: [2001, 2005] };
+    expect(rangeOf(range("2010", "2005", before))).toEqual(["2010", null]);
+    expect(rangeOf(range("2001", "1999", before))).toEqual([null, "1999"]);
+    expect(rangeOf(range("2005-06", "2005", before))).toEqual(["2005-06-01", "2005-12-31"]);
+  });
+
+  it("stay in the address, with what they are the dates of", () => {
+    const search: Search = {
+      ...nothing,
+      days: ["2005-03-14", null],
+      fileDates: true,
+      rough: true,
+    };
+    expect(readAddress(`#${writeAddress(search)}`)).toEqual(search);
+    expect(queryOf({ ...initial, ...search }).choices).toMatchObject({
+      day_from: "2005-03-14",
+      date_of: "file",
+      day_touches: true,
+    });
+  });
+
+  it("are understood from the time when years and days could go together", () => {
+    const old = readAddress("#years=2004-2005&days=2005-03-01_");
+    expect(rangeOf(old)).toEqual(["2005-03-01", "2005-12-31"]);
+    expect(readAddress("#years=2004-2005").years).toEqual([2004, 2005]);
+    const choices = { year_from: 2004, year_to: null, day_from: null, day_to: "2005-03-01" };
+    const saved = searchOf({ query: { choices }, view: {}, trail: [] } as unknown as SavedSearch);
+    expect(saved && rangeOf(saved)).toEqual(["2004-01-01", "2005-03-01"]);
+    expect([saved?.fileDates, saved?.rough]).toEqual([false, false]);
   });
 });

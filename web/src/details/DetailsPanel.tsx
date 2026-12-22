@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { api, type Details, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
 import { ExportDialog } from "../export/ExportDialog";
-import { day, extent, fileSize, length, moment, shownName } from "../format";
+import { dated, day, extent, fileSize, length, moment, shownName } from "../format";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { factsOf } from "../online/facts";
@@ -343,12 +343,13 @@ function Facts({ dataset, onEdit }: { dataset: Details; onEdit: (() => void) | u
   const { facts } = dataset;
   const service = factsOf(dataset);
   const crs = [dataset.crs_code, dataset.crs_name].filter(Boolean).join(", ");
-  const { year, year_from } = dataset;
+  const { year_from } = dataset;
   const rows: [string, ReactNode][] = [
     [t.rows.theme, <ThemeOf key={dataset.uid} dataset={dataset} onEdit={onEdit} />],
     [
-      t.rows.year,
-      year && `${year}${year_from ? `, ${t.yearFrom[year_from]}` : ""}${yours(dataset.own.year)}`,
+      t.rows.dated,
+      dataset.dated &&
+        `${dated(dataset.dated)}${year_from ? `, ${t.yearFrom[year_from]}` : ""}${yours(dataset.own.dated)}`,
     ],
     [t.rows.format, dataset.format],
     [t.rows.geometry, dataset.geometry_type],

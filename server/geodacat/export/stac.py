@@ -9,10 +9,12 @@ import io
 import json
 import zipfile
 from collections.abc import Iterable
+from datetime import UTC, datetime
 from pathlib import PureWindowsPath
 from typing import Any
 from urllib.parse import quote
 
+from geodacat.catalog import dates
 from geodacat.databases import is_database
 from geodacat.export.files import geometry
 from geodacat.export.records import Listed, Record
@@ -46,18 +48,13 @@ Json = dict[str, Any]
 def when(record: Record) -> Json:
     if record.acquired and "T" in record.acquired:
         return {"datetime": record.acquired}
-    if day := record.acquired:
+    if dated := record.dated:
+        today = datetime.now(UTC).date().isoformat()  # of what goes on
+        last = today if dated.endswith(dates.OPEN) else dates.last_day(dated)
         return {
             "datetime": None,
-            "start_datetime": f"{day}T00:00:00Z",
-            "end_datetime": f"{day}T23:59:59Z",
-        }
-    if record.year:
-        year = f"{record.year:04d}"
-        return {
-            "datetime": None,
-            "start_datetime": f"{year}-01-01T00:00:00Z",
-            "end_datetime": f"{year}-12-31T23:59:59Z",
+            "start_datetime": f"{dates.first_day(dated)}T00:00:00Z",
+            "end_datetime": f"{last}T23:59:59Z",
         }
     return {"datetime": utc(record.modified), "geodacat:date_from": "file"}
 

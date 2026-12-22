@@ -302,7 +302,7 @@ test("a finished map shows a web layer with another date and its legend", async 
   );
   await settings.getByRole("button", { name: "Earlier" }).click();
   await drawn;
-  await expect(settings.getByLabel("Date")).toHaveValue("2024-02-29");
+  await expect(settings.getByLabel("Date", { exact: true })).toHaveValue("29/02/2024");
   await check(page, "the settings of a web layer");
 
   await page.getByRole("button", { name: "Add layer" }).click();

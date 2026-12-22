@@ -13,7 +13,7 @@ from geodacat.catalog import database, footprints, indexing
 from geodacat.catalog.backup import KEEP, backup
 from geodacat.catalog.database import Catalogue, CatalogueError, migrate, migration_files
 from geodacat.ids import new_uid
-from geodacat.organise import changes
+from geodacat.organise import changes, edits
 
 
 def add_dataset(db: sqlite3.Connection, name: str) -> int:
@@ -110,6 +110,37 @@ def test_models_of_a_catalogue_of_version_15_are_set_aside(tmp_path: Path) -> No
         assert found == {"cup": 1, "terrain": 0}
         changes.undo(writer, batch.id)
         assert tuple(writer.execute("SELECT title, aside FROM edit").fetchone()) == ("Cup", None)
+
+
+def test_years_that_users_gave_before_there_were_days_still_count(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=17)
+    for name in ("Roads", "Rivers", "Parcels"):
+        add_dataset(db, name)
+    db.execute("UPDATE dataset SET year = 2010")
+    db.execute("UPDATE dataset SET acquired = '2010-05-04T11:00:00Z' WHERE id = 3")
+    db.execute("INSERT INTO edit (dataset_id, year, changed_at) VALUES (1, 1998, ''), (2, 0, '')")
+    db.execute("BEGIN")
+    with changes.recorded(db, "edit") as batch:
+        db.execute("UPDATE edit SET year = 1999 WHERE dataset_id = 1")
+    db.execute("COMMIT")
+    db.close()
+
+    def dated(db: sqlite3.Connection) -> list[str | None]:
+        asked = f"""SELECT {edits.DATED} FROM dataset d LEFT JOIN edit e ON e.dataset_id = d.id
+                    ORDER BY d.id"""
+        return [row[0] for row in db.execute(asked)]
+
+    with Catalogue(tmp_path) as catalogue, catalogue.write() as writer:
+        assert dated(writer) == ["1999", None, "2010-05-04"]
+        assert edits.of(writer, 1)["dated"] == "1999"
+        changes.undo(writer, batch.id)  # a step from before the upgrade
+        assert dated(writer)[0] == "1998"
+        with changes.recorded(writer, "edit") as later:
+            edits.change(writer, [1], edits.Edit(dated="1998-06-01"))
+        assert dated(writer)[0] == "1998-06-01"
+        changes.undo(writer, later.id)
+        assert dated(writer)[0] == "1998"
 
 
 def test_the_catalogue_is_copied_before_an_upgrade(tmp_path: Path) -> None:

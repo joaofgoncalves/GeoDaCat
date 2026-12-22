@@ -56,6 +56,7 @@ def test_other_names_say_nothing_about_a_satellite() -> None:
     assert date_in("ortho_2019-05-31") == "2019-05-31"
     assert date_in("from_20190101_to_20191231") is None  # a period
     assert date_in("id_20191399") is None
+    assert date_in("ortho_2019_05_10m") is None
 
 
 @pytest.fixture(scope="module")

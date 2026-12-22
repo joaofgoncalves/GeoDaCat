@@ -4,9 +4,10 @@ import json
 import sqlite3
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
 from threading import Lock
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import shapely
@@ -22,10 +23,11 @@ from geodacat.search.areas import BadArea, shape_of
 from geodacat.search.query import DatasetArea, Query, Sort, terms
 from geodacat.search.snapshot import (
     CLOUDS,
-    NEVER,
+    FAR,
     NOTHING,
     RESOLUTIONS,
     Coded,
+    Period,
     Snapshot,
     current_revision,
     load,
@@ -40,7 +42,7 @@ FACETS = (
     "resolution", "position", "state", "hint",
 )  # fmt: skip
 MANY = ("tag", "hint")  # of which a dataset can have several
-RANGES = ("year", "day")
+RANGES = ("date",)
 OLDEST_COPY = 3.0  # seconds that a copy may be behind while a scan is running
 MOST_EXACT = 3000  # footprints for which the overlap is measured instead of estimated
 CACHED = 64  # searches remembered per copy
@@ -270,25 +272,48 @@ def is_value(column: Coded, value: str) -> Mask:
     return found
 
 
+def period_of(s: Snapshot, query: Query) -> Period:
+    return s.of_file if query.choices.date_of == "file" else s.of_data
+
+
+def in_time(s: Snapshot, query: Query) -> tuple[Mask, Mask] | None:
+    """The datasets from the time that was asked for, and those that are perhaps from it, because
+    only their month or year is known. None when no time was asked for."""
+    asked = query.choices
+    starts = [asked.day_from, asked.year_from and date(max(1, asked.year_from), 1, 1)]
+    ends = [asked.day_to, asked.year_to and date(max(1, asked.year_to), 12, 31)]
+    if not any((*starts, *ends)):
+        return None
+    start = np.datetime64(max((d for d in starts if d), default=date.min))
+    end = np.datetime64(min((d for d in ends if d), default=date.max))
+    when = period_of(s, query)
+    touching: Mask = when.known & (when.last >= start) & (when.first <= end)
+    if asked.day_from is None and asked.day_to is None:
+        return touching, np.zeros(len(s), dtype=bool)
+    sure = when.exact | ((when.first >= start) & (when.last <= end))
+    return touching & sure, touching & ~sure
+
+
+def covered(first: NDArray[np.int64], last: NDArray[np.int64]) -> tuple[NDArray[np.int64], Ints]:
+    """How many of the periods each number from the first to the last lies in."""
+    if len(first) == 0:
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    low = int(first.min())
+    begin = np.bincount(first - low, minlength=int(last.max()) - low + 2)
+    begin[1:] -= np.bincount(last - low, minlength=len(begin) - 1)[: len(begin) - 1]
+    numbers = np.cumsum(begin)[:-1]
+    (some,) = np.nonzero(numbers)
+    return some + low, numbers[some]
+
+
 def choice(snapshot: Snapshot, query: Query, facet: str) -> Mask | None:
     """The datasets that one filter lets through. None when it is not used."""
-    if facet == "year":
-        first, last = query.choices.year_from, query.choices.year_to
-        if first is None and last is None:
+    if facet == "date":
+        found = in_time(snapshot, query)
+        if found is None:
             return None
-        years = snapshot.years
-        return (years >= (first or 1)) & (years <= (last or 9999))
-    if facet == "day":
-        start, end = query.choices.day_from, query.choices.day_to
-        if start is None and end is None:
-            return None
-        mask = snapshot.last_day < NEVER
-        touches = query.choices.day_touches
-        if start is not None:
-            mask &= (snapshot.last_day if touches else snapshot.first_day) >= np.datetime64(start)
-        if end is not None:
-            mask &= (snapshot.first_day if touches else snapshot.last_day) <= np.datetime64(end)
-        return mask
+        certain, rough = found
+        return certain | rough if query.choices.day_touches else certain
     wanted: frozenset[str] = getattr(query.choices, facet)
     if not wanted:
         return None
@@ -353,14 +378,40 @@ def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]
             found.append((NOTHING, without))
         found.sort(key=order_of(facet))
         counts[facet] = found
-    years = s.years[shown & all_choices(s, query, but="year")]
-    values, numbers = np.unique(years[years > 0], return_counts=True)
-    counts["year"] = [(str(y), int(n)) for y, n in zip(values, numbers, strict=True)]
-    exact = shown & (s.first_day == s.last_day) & (s.last_day < NEVER)
-    months = s.first_day[exact & all_choices(s, query, but="day")].astype("datetime64[M]")
-    values, numbers = np.unique(months, return_counts=True)
-    counts["month"] = [(str(m), int(n)) for m, n in zip(values, numbers, strict=True)]
+    when, dated = period_of(s, query), shown & all_choices(s, query, but="date")
+    counts["year"] = count_times(when, dated & when.known, "Y")
+    counts["month"] = count_times(when, dated & when.by_month, "M")
+    if found_then := in_time(s, query):
+        counts["rough"] = [("", n)] if (n := int((dated & found_then[1]).sum())) else []
     return counts
+
+
+def count_times(when: Period, mask: Mask, unit: Literal["Y", "M", "D"]) -> list[tuple[str, int]]:
+    """Datasets for each year, month or day. Those of a period count in all of it. What goes on
+    counts until today, and what lies in the future where it lies."""
+    first = when.first[mask]
+    last = np.where(
+        when.last[mask] > FAR, np.maximum(first, np.datetime64("today")), when.last[mask]
+    )
+    kind = f"datetime64[{unit}]"
+    values, numbers = covered(
+        first.astype(kind).astype(np.int64), last.astype(kind).astype(np.int64)
+    )
+    return [(str(v), int(n)) for v, n in zip(values.astype(kind), numbers, strict=True)]
+
+
+def days_with_data(result: Result, query: Query, month: str) -> list[str]:
+    """The days of a month that data are from. "2001 to 2010" would mark them all and say
+    nothing, so only what is known by the day counts."""
+    when = period_of(result.snapshot, query)
+    begin = np.datetime64(month).astype("datetime64[D]")
+    end = (np.datetime64(month) + np.timedelta64(1, "M")).astype("datetime64[D]")
+    end -= np.timedelta64(1, "D")
+    mask = result.matches & when.by_day & (when.last >= begin) & (when.first <= end)
+    clipped = replace(
+        when, first=np.maximum(when.first, begin), last=np.minimum(when.last, end)
+    )  # fmt: skip
+    return [day for day, _ in count_times(clipped, mask, "D")]
 
 
 def order_of(facet: str) -> Callable[[tuple[str, int]], Any]:
@@ -468,7 +519,7 @@ def in_order(result: Result, sort: Sort, descending: bool) -> NDArray[np.int64]:
     if sort == "year":
         unknown = s.years[matching] == 0
     elif sort == "acquired":
-        unknown = s.last_day[matching] == NEVER
+        unknown = ~s.of_data.known[matching]
     elif sort == "cloud":
         unknown = is_value(s.text["cloud"], NOTHING)[matching]
     elif sort == "crs":

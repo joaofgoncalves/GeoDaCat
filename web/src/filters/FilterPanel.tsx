@@ -10,8 +10,8 @@ import { type Facet, isFiltered, useAppState } from "../state/state";
 import { Fold, setFolds, useFolds } from "../ui/Fold";
 import { Hint } from "../ui/Hint";
 import { PanelSection } from "../ui/PanelSection";
+import { Dates } from "./Dates";
 import { labelOf } from "./labels";
-import { Years } from "./Years";
 
 const t = en.filters;
 const ORDER: Facet[] = [
@@ -39,7 +39,7 @@ export function FilterPanel() {
       {ORDER.slice(0, 2).map((facet) => (
         <Section key={facet} facet={facet} facets={facets} />
       ))}
-      <Years counts={facets.year ?? []} months={facets.month ?? []} />
+      <Dates facets={facets} />
       {ORDER.slice(2).map((facet) => (
         <Section key={facet} facet={facet} facets={facets} />
       ))}

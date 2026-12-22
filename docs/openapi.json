@@ -719,6 +719,53 @@
         }
       }
     },
+    "/api/search/days": {
+      "post": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Get Days",
+        "description": "The days of a month that the results are from, for the dots in a calendar.",
+        "operationId": "getDays",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DaysRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "type": "array",
+                  "title": "Response Getdays"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search/overview": {
       "post": {
         "tags": [
@@ -7060,6 +7107,15 @@
             "title": "Hint",
             "default": []
           },
+          "date_of": {
+            "type": "string",
+            "enum": [
+              "data",
+              "file"
+            ],
+            "title": "Date Of",
+            "default": "data"
+          },
           "year_from": {
             "anyOf": [
               {
@@ -7560,6 +7616,46 @@
         "title": "DatasetArea",
         "description": "The footprint of another dataset."
       },
+      "DaysRequest": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/Query",
+            "default": {
+              "text": "",
+              "relation": "intersects",
+              "choices": {
+                "cloud": [],
+                "crs": [],
+                "date_of": "data",
+                "day_touches": false,
+                "format": [],
+                "geometry": [],
+                "hint": [],
+                "kind": [],
+                "level": [],
+                "mission": [],
+                "position": [],
+                "resolution": [],
+                "state": [],
+                "tag": [],
+                "theme": [],
+                "tile": []
+              },
+              "pictures": false
+            }
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "title": "Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month"
+        ],
+        "title": "DaysRequest"
+      },
       "Decision": {
         "properties": {
           "levels": {
@@ -7814,6 +7910,17 @@
               }
             ],
             "title": "Year"
+          },
+          "dated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dated"
           },
           "acquired": {
             "anyOf": [
@@ -8079,16 +8186,16 @@
               }
             ]
           },
-          "scanned_year": {
+          "scanned_dated": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Scanned Year"
+            "title": "Scanned Dated"
           },
           "own": {
             "$ref": "#/components/schemas/Edit"
@@ -8189,6 +8296,7 @@
           "theme",
           "theme_certainty",
           "year",
+          "dated",
           "acquired",
           "mission",
           "level",
@@ -8220,7 +8328,7 @@
           "aside",
           "scanned_theme",
           "theme_why",
-          "scanned_year",
+          "scanned_dated",
           "own",
           "projects",
           "used_in",
@@ -8402,17 +8510,17 @@
             ],
             "title": "Theme"
           },
-          "year": {
+          "dated": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 0.0
+                "type": "string",
+                "maxLength": 300
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Year"
+            "title": "Dated"
           },
           "credit": {
             "anyOf": [
@@ -8465,7 +8573,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Edit",
-        "description": "NULL means: not edited. For theme, '' says that there is none; for year, 0 does."
+        "description": "NULL means: not edited. For theme and date, '' says that there is none."
       },
       "EditChange": {
         "properties": {
@@ -9937,6 +10045,17 @@
             ],
             "title": "Year"
           },
+          "dated": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dated"
+          },
           "acquired": {
             "anyOf": [
               {
@@ -10066,6 +10185,7 @@
           "theme",
           "theme_certainty",
           "year",
+          "dated",
           "acquired",
           "mission",
           "level",
@@ -11415,6 +11535,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "date_of": "data",
                 "day_touches": false,
                 "format": [],
                 "geometry": [],
@@ -12492,6 +12613,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "date_of": "data",
                 "day_touches": false,
                 "format": [],
                 "geometry": [],
@@ -13330,6 +13452,7 @@
               "tile": [],
               "cloud": [],
               "hint": [],
+              "date_of": "data",
               "day_touches": false
             }
           },
@@ -13400,6 +13523,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "date_of": "data",
                 "day_touches": false,
                 "format": [],
                 "geometry": [],
@@ -14347,6 +14471,7 @@
               "choices": {
                 "cloud": [],
                 "crs": [],
+                "date_of": "data",
                 "day_touches": false,
                 "format": [],
                 "geometry": [],

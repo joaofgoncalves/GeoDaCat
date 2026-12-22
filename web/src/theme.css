@@ -1127,12 +1127,28 @@ input[type="checkbox"] {
   background: var(--line-strong);
 }
 
-.year-bars.months {
+.year-bars.named {
   height: 56px;
   margin-bottom: 8px;
 }
 
-.year-bars.months button {
+.year-bars.named button {
+  max-width: 48px;
+}
+
+.bar-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--text-quiet);
+}
+
+.bar-ends + .year-bars {
+  margin-top: 6px;
+}
+
+.year-bars.named button {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 2px;
@@ -1140,57 +1156,199 @@ input[type="checkbox"] {
   justify-items: stretch;
 }
 
-.year-bars.months small {
+.year-bars.named small {
   font-size: 11px;
   line-height: 12px;
   font-weight: 400;
   color: var(--text-quiet);
 }
 
-.year-bars.months [aria-pressed="true"] small {
+.year-bars.named [aria-pressed="true"] small {
   font-weight: 600;
   color: var(--accent);
 }
 
-.day-inputs {
+.date-inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding-bottom: 10px;
-}
-
-.day-inputs label {
-  display: grid;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--text-quiet);
-}
-
-.day-inputs input {
-  min-width: 0;
-  min-height: var(--small);
-  padding: 0 4px;
-  font-size: 12px;
-}
-
-.year-inputs {
-  display: flex;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 6px;
+  align-items: start;
   padding: 6px 0 10px;
 }
 
-.year-inputs label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
+.date-inputs label {
+  font-size: 12px;
   color: var(--text-quiet);
 }
 
-.year-inputs input {
-  min-height: var(--small);
-  padding: 0 6px;
+.date-inputs small {
+  display: block;
+  font-size: 11px;
+}
+
+.date-note {
+  padding-bottom: 10px;
+  font-size: 12px;
+  color: var(--text-quiet);
+}
+
+.which-date {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.which-date .toggle {
+  flex: 1;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.which-date .toggle:first-of-type {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.which-date .toggle:last-of-type {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.which-date .toggle[aria-pressed="true"] {
+  z-index: 1;
+}
+
+/* A date to type, with its calendar at the end of the field. */
+.date-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.date-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 23px 0 5px;
   font-variant-numeric: tabular-nums;
+}
+
+.date-field .icon-button {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
+  width: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: var(--text-quiet);
+}
+
+.date-field input[aria-invalid] {
+  border-color: var(--bad);
+}
+
+.date-inputs .date-field input,
+.time-choice .date-field input {
+  min-height: var(--small);
+  font-size: 12px;
+}
+
+.time-choice .date-field {
+  flex: 1;
+}
+
+.popover.with-calendar {
+  width: auto;
+  max-height: none;
+  padding: 8px;
+}
+
+.calendar {
+  display: grid;
+  gap: 6px;
+  width: 238px;
+}
+
+.calendar-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 4px;
+  align-items: center;
+}
+
+.calendar-head select {
+  min-height: var(--small);
+}
+
+.calendar table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.calendar th {
+  height: 22px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-quiet);
+}
+
+.calendar td {
+  padding: 1px;
+}
+
+.calendar td button {
+  position: relative;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  font-weight: 400;
+  color: var(--text);
+  background: none;
+}
+
+.calendar td button:hover:enabled {
+  background: var(--accent-soft);
+}
+
+.calendar td button.today {
+  font-weight: 600;
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.calendar td[aria-selected="true"] button {
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--fill);
+}
+
+/* There are data from this day. */
+.calendar td button.has::after {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  content: "";
+  background: currentcolor;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.calendar-foot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-top: 4px;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.calendar-foot .today {
+  margin-left: auto;
 }
 
 .active-filters {

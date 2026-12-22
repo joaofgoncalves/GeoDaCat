@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from geodacat.catalog import themes
-from geodacat.catalog.themes import plain, recognise, split_words, vocabulary, year
+from geodacat.catalog.themes import plain, recognise, split_words, vocabulary
 
 
 def theme(name: str, **more: Any) -> str | None:
@@ -113,24 +113,6 @@ def test_the_vocabulary_does_not_contradict_itself() -> None:
     known = vocabulary()
     for word in strong:
         assert known.of(word.rstrip("*")) is not None or word.endswith("*")
-
-
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        ("Lisboa_DTM_2019", 2019), ("S2A_20230714T112121", 2023), ("orto-2015-2018", 2018),
-        ("censos1991", 1991), ("grid_2000m", None), ("tile_2000x2000", None), ("id_120195", None),
-        ("plan_2050", None), ("2004 roads", 2004), ("v2", None), ("img_2021-03-05", 2021),
-    ],
-)  # fmt: skip
-def test_names_tell_the_year(name: str, expected: int | None) -> None:
-    found = year(name, [], [])
-    assert (found[0] if found else None) == expected
-
-
-def test_years_from_metadata_and_folders() -> None:
-    assert year("dtm", ["2010", "v2"], ["2021-06-30"]) == (2021, "metadata")
-    assert year("dtm", ["2010", "old"], []) == (2010, "folder")
 
 
 def test_words() -> None:

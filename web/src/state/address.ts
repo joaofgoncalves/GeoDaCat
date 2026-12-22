@@ -1,5 +1,5 @@
 import type { Area, Relation, SortKey } from "../api/client";
-import { type Facet, nothing, type Search, type State } from "./state";
+import { type Facet, narrower, nothing, type Search, type State } from "./state";
 
 /** The search as part of the address, so that Back, Reload and bookmarks work. */
 
@@ -72,6 +72,8 @@ export function writeAddress(search: Search): string {
   if (search.days.some((day) => day !== null)) {
     parts.set("days", search.days.map((day) => day ?? "").join("_"));
   }
+  if (search.fileDates) parts.set("dates", "file");
+  if (search.rough) parts.set("rough", "1");
   if (search.sort) parts.set("sort", `${search.descending ? "-" : ""}${search.sort}`);
   return parts.toString();
 }
@@ -118,8 +120,9 @@ export function readAddress(hash: string): Search {
     areaName: parts.get("near"),
     relation: (parts.get("relation") as Relation | null) ?? "intersects",
     choices,
-    years: [from ?? null, to ?? null],
-    days: [days[0] ?? null, days[1] ?? null],
+    ...narrower([from ?? null, to ?? null], [days[0] ?? null, days[1] ?? null]),
+    fileDates: parts.get("dates") === "file",
+    rough: parts.has("rough"),
     sort: (sort.replace(/^-/, "") as SortKey) || null,
     descending: sort.startsWith("-"),
   };

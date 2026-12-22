@@ -1,6 +1,8 @@
 import { type FormEvent, useId, useState } from "react";
 import type { Details, Edit, Selection } from "../api/client";
+import { dated } from "../format";
 import { en } from "../i18n/en";
+import { DateField } from "../ui/DateField";
 import { Dialog } from "../ui/Dialog";
 import { useEdit, useTagsAmong, useTeach, useWordsOf } from "./queries";
 import { TagInput } from "./TagInput";
@@ -34,6 +36,8 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
   // What was typed but not confirmed with Enter is meant too.
   const allTags = adding(tags, splitTags(typedTags));
   const change = (part: Partial<Edit>) => setDraft({ ...draft, ...part });
+  const ownDate = draft.dated !== undefined ? draft.dated : own?.dated;
+  const recognised = dataset?.scanned_dated ? dated(dataset.scanned_dated) : "";
   const textOf = (field: TextField) => draft[field] ?? own?.[field] ?? "";
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -98,20 +102,29 @@ export function EditDialog({ what, count, dataset, onClose }: Props) {
             onChange={(theme) => change({ theme })}
           />
           <div className="field">
-            <label htmlFor={`${id}-year`}>{t.fields.year}</label>
-            <input
-              id={`${id}-year`}
-              type="number"
-              min={0}
-              max={2200}
-              value={(draft.year !== undefined ? draft.year : own?.year) ?? ""}
-              placeholder={dataset ? (dataset.scanned_year?.toString() ?? "") : t.unchanged}
-              onChange={(event) => {
-                const { valueAsNumber } = event.target;
-                change({ year: Number.isNaN(valueAsNumber) ? null : valueAsNumber });
-              }}
+            <label htmlFor={`${id}-dated`}>{t.fields.dated}</label>
+            <DateField
+              id={`${id}-dated`}
+              name={t.fields.dated}
+              inForm
+              value={ownDate || null}
+              start={dataset?.scanned_dated?.split("/")[0]}
+              placeholder={ownDate === "" ? t.noDate : dataset ? recognised : t.unchanged}
+              onChange={(value) => change({ dated: value ?? (dataset ? null : undefined) })}
+              onWhole={(value) => change({ dated: value })}
             />
-            <small>{t.noYear}</small>
+            <small>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  const back = dataset ? null : undefined;
+                  change({ dated: ownDate === "" ? back : "" });
+                }}
+              >
+                {ownDate !== "" ? t.hasNoDate : dataset ? t.otherDate : t.unchanged}
+              </button>
+            </small>
           </div>
         </div>
         {draft.theme && <Teach what={what} chosen={words} onChange={setWords} />}

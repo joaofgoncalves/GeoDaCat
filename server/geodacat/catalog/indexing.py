@@ -3,16 +3,17 @@
 import json
 import re
 import sqlite3
+from dataclasses import replace
 from typing import Any
 
-from geodacat.catalog import hints
-from geodacat.catalog.themes import plain, recognise, split_words, year
+from geodacat.catalog import dates, hints
+from geodacat.catalog.themes import plain, recognise, split_words
 from geodacat.formats import BY_NAME
 from geodacat.scenes import Scene, date_in, from_name
 
 # Raise this number when the rules for themes, years or texts change. Every dataset is then
 # indexed again at the next start, without opening a single file.
-VERSION = 3
+VERSION = 4
 KEY = "index_version"
 MAX_ABOUT = 8000
 AT_ONCE = 50
@@ -113,20 +114,26 @@ def index(db: sqlite3.Connection, dataset_id: int, own: dict[str, str] | None = 
         own=own_words(db) if own is None else own,
     )
     found_theme = recognised["theme"] if recognised else None
-    found_year = year(full_name, folders, stated("dates"))
-    if scene.acquired:
-        found_year = int(scene.acquired[:4]), when_from or "name"
+    told = facts.get("period") or dates.of_layer(facts.get("service") or {})
+    if told and "/" in told and not scene.mission:
+        scene = replace(scene, acquired=None)  # its first day, not the moment of a picture
+    dated, dated_from = (
+        (scene.acquired[:10], when_from or "name")
+        if scene.acquired
+        else dates.when(full_name, folders, stated("dates"), told) or (None, None)
+    )
     db.execute(
-        """UPDATE dataset SET theme = ?, theme_why = ?, year = ?, year_from = ?, sort_name = ?,
-                  indexed = 1, acquired = ?, acquired_from = ?, mission = ?, level = ?, tile = ?,
-                  cloud = ?, scene = ?, hints = ?
+        """UPDATE dataset SET theme = ?, theme_why = ?, year = ?, year_from = ?, dated = ?,
+                  sort_name = ?, indexed = 1, acquired = ?, acquired_from = ?, mission = ?,
+                  level = ?, tile = ?, cloud = ?, scene = ?, hints = ?
            WHERE id = ?""",
         (
             found_theme,
             json.dumps(recognised, ensure_ascii=False) if recognised else None,
-            *(found_year or (None, None)),
+            dates.last_year(dated) if dated else None, dated_from, dated,
             sort_name(row["title"] or row["name"]),
-            scene.acquired, when_from, scene.mission, scene.level, scene.tile, scene.cloud,
+            scene.acquired, when_from if scene.acquired else None,
+            scene.mission, scene.level, scene.tile, scene.cloud,
             json.dumps(scene.to_json()) if scene.mission or scene.acquired else None,
             hints.of(row["kind"], row["format"], row["placement"], row["width"], row["height"],
                      row["size"], facts),

@@ -303,3 +303,14 @@ def test_years_and_days_in_one_order(scanned: Scanned) -> None:
     assert [i["year"] for i in items[4:]] == [None] * 4  # without any date last
     latest = scanned.search("acquired", descending=True)["items"]
     assert latest[0]["acquired"] == "2023-07-14"
+
+
+def test_days_with_data(scanned: Scanned) -> None:
+    client = scanned.client
+    items = scanned.search()["items"]
+    day = next(i["dated"] for i in items if i["dated"] and len(i["dated"]) == 10)
+    asked = {"query": {}, "month": day[:7]}
+    assert day in client.post("/api/search/days", json=asked).json()
+    changed = {"query": {"choices": {"date_of": "file"}}, "month": items[0]["modified_at"][:7]}
+    assert client.post("/api/search/days", json=changed).json()
+    assert client.post("/api/search/days", json={"month": "2005-13"}).status_code == 422

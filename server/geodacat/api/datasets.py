@@ -54,6 +54,7 @@ class Item(BaseModel):
     # it. The others are guesses.
     theme_certainty: Literal["yours", "taught", "stated", "likely", "unsure"] | None
     year: int | None
+    dated: str | None  # a day, month, year or period, as ISO: 2005-03-14, 2005-03, 2005, 2001/2010
     acquired: str | None  # a date, or a moment in UTC
     mission: str | None
     level: str | None
@@ -156,7 +157,7 @@ class Details(Item):
     aside: bool  # stays out of the results until somebody asks
     scanned_theme: str | None
     theme_why: ThemeWhy | None  # of the scanned one
-    scanned_year: int | None
+    scanned_dated: str | None
     own: Edit  # what users said themselves
     projects: list[Membership]
     used_in: list[Use]

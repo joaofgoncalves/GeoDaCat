@@ -6,7 +6,8 @@ import { areaLabel } from "../map/areaLabel";
 import { useAccess } from "../network/access";
 import { useSaveSearch } from "../organise/queries";
 import { NameDialog } from "../organise/SavedSearches";
-import { type Facet, isFiltered, useAppState } from "../state/state";
+import { type Facet, hasDates, isFiltered, rangeOf, useAppState } from "../state/state";
+import { isDay } from "../ui/dates";
 import { labelOf } from "./labels";
 
 const t = en.filters;
@@ -37,15 +38,11 @@ export function ActiveFilters() {
       });
     }
   }
-  const [from, to] = state.years;
-  if (from !== null || to !== null) {
+  if (hasDates(state)) {
+    const [from, to] = rangeOf(state).map((end) => (end && isDay(end) ? day(end) : end));
+    const range = t.range(from ?? null, to ?? null);
     const remove = () => dispatch({ do: "years", years: [null, null] });
-    chips.push({ key: "years", text: t.yearRange(from, to), remove });
-  }
-  const [first, last] = state.days;
-  if (first !== null || last !== null) {
-    const remove = () => dispatch({ do: "days", days: [null, null] });
-    chips.push({ key: "days", text: t.dayRange(first && day(first), last && day(last)), remove });
+    chips.push({ key: "dates", text: state.fileDates ? t.changed(range) : range, remove });
   }
   return (
     <ul className="active-filters" aria-label={t.active}>

@@ -22,6 +22,21 @@ export function day(iso: string): string {
   });
 }
 
+/** What is known about when data are from: a day, a month, a year or a period, as ISO. */
+export function dated(iso: string): string {
+  const [from = "", to] = iso.split("/");
+  const one = (part: string) => {
+    if (part.length !== 7) return part.length === 4 ? part : day(part);
+    return new Date(part).toLocaleDateString("en-GB", {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  };
+  if (to === undefined) return one(from);
+  return to === ".." ? en.content.since(one(from)) : en.content.fromTo(one(from), one(to));
+}
+
 /** A moment in the time zone of satellites, or only the day when no more is known. */
 export function moment(iso: string): string {
   if (!iso.includes("T")) return day(iso);

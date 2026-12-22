@@ -309,6 +309,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Days
+         * @description The days of a month that the results are from, for the dots in a calendar.
+         */
+        post: operations["getDays"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search/overview": {
         parameters: {
             query?: never;
@@ -2556,6 +2576,12 @@ export interface components {
              * @default []
              */
             hint?: string[];
+            /**
+             * Date Of
+             * @default data
+             * @enum {string}
+             */
+            date_of?: "data" | "file";
             /** Year From */
             year_from?: number | null;
             /** Year To */
@@ -2749,6 +2775,37 @@ export interface components {
              */
             uid: string;
         };
+        /** DaysRequest */
+        DaysRequest: {
+            /**
+             * @default {
+             *       "text": "",
+             *       "relation": "intersects",
+             *       "choices": {
+             *         "cloud": [],
+             *         "crs": [],
+             *         "date_of": "data",
+             *         "day_touches": false,
+             *         "format": [],
+             *         "geometry": [],
+             *         "hint": [],
+             *         "kind": [],
+             *         "level": [],
+             *         "mission": [],
+             *         "position": [],
+             *         "resolution": [],
+             *         "state": [],
+             *         "tag": [],
+             *         "theme": [],
+             *         "tile": []
+             *       },
+             *       "pictures": false
+             *     }
+             */
+            query?: components["schemas"]["Query"];
+            /** Month */
+            month: string;
+        };
         /**
          * Decision
          * @description Which pairs of a trial to repair: whole levels, and single files by the id of their entry.
@@ -2828,6 +2885,8 @@ export interface components {
             theme_certainty: ("yours" | "taught" | "stated" | "likely" | "unsure") | null;
             /** Year */
             year: number | null;
+            /** Dated */
+            dated: string | null;
             /** Acquired */
             acquired: string | null;
             /** Mission */
@@ -2893,8 +2952,8 @@ export interface components {
             /** Scanned Theme */
             scanned_theme: string | null;
             theme_why: components["schemas"]["ThemeWhy"] | null;
-            /** Scanned Year */
-            scanned_year: number | null;
+            /** Scanned Dated */
+            scanned_dated: string | null;
             own: components["schemas"]["Edit"];
             /** Projects */
             projects: components["schemas"]["Membership"][];
@@ -2974,7 +3033,7 @@ export interface components {
         };
         /**
          * Edit
-         * @description NULL means: not edited. For theme, '' says that there is none; for year, 0 does.
+         * @description NULL means: not edited. For theme and date, '' says that there is none.
          */
         Edit: {
             /** Title */
@@ -2983,8 +3042,8 @@ export interface components {
             description?: string | null;
             /** Theme */
             theme?: string | null;
-            /** Year */
-            year?: number | null;
+            /** Dated */
+            dated?: string | null;
             /** Credit */
             credit?: string | null;
             /** Licence */
@@ -3539,6 +3598,8 @@ export interface components {
             theme_certainty: ("yours" | "taught" | "stated" | "likely" | "unsure") | null;
             /** Year */
             year: number | null;
+            /** Dated */
+            dated: string | null;
             /** Acquired */
             acquired: string | null;
             /** Mission */
@@ -4122,6 +4183,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "date_of": "data",
              *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
@@ -4611,6 +4673,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "date_of": "data",
              *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
@@ -4936,6 +4999,7 @@ export interface components {
              *       "tile": [],
              *       "cloud": [],
              *       "hint": [],
+             *       "date_of": "data",
              *       "day_touches": false
              *     }
              */
@@ -4972,6 +5036,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "date_of": "data",
              *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
@@ -5409,6 +5474,7 @@ export interface components {
              *       "choices": {
              *         "cloud": [],
              *         "crs": [],
+             *         "date_of": "data",
              *         "day_touches": false,
              *         "format": [],
              *         "geometry": [],
@@ -6903,6 +6969,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Range"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getDays: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DaysRequest"];
             };
         };
         responses: {

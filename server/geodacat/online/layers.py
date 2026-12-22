@@ -103,7 +103,7 @@ def describe(online: Online, path: str, options: Options, ask: Ask) -> Answer:
         "styles": [
             {"name": s["name"], "title": s["title"]} for s in layer["styles"][:MOST_STYLES]
         ],
-        "time": layer["time"], "from_scale": layer.get("from_scale"),
+        "time": layer["time"], "period": layer.get("period"), "from_scale": layer.get("from_scale"),
         "to_scale": layer.get("to_scale"), "queryable": bool(layer.get("queryable")),
         "from_zoom": layer.get("from_zoom"), "to_zoom": layer.get("to_zoom"),
         **for_others(service, layer),

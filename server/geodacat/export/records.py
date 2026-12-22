@@ -15,6 +15,7 @@ from geodacat.geometry import around
 from geodacat.network.shares import network_path
 from geodacat.online.address import Address, is_service
 from geodacat.organise import projects
+from geodacat.organise.edits import DATED
 
 AT_ONCE = 2000
 
@@ -35,6 +36,7 @@ class Record:
     source: str
     theme: str | None
     year: int | None
+    dated: str | None  # a day, month, year or period, as ISO
     acquired: str | None
     mission: str | None
     level: str | None
@@ -144,11 +146,11 @@ FROM_ROW = tuple(
     if name
     not in ("path", "network_path", "tags", "projects", "west", "south", "east", "north")
 )  # fmt: skip
-QUESTION = """
+QUESTION = f"""
     SELECT d.id, d.uid, d.name, e.title, e.description, d.kind, d.format,
            nullif(d.layer, '') AS layer, s.name AS source,
            nullif(coalesce(e.theme, d.theme), '') AS theme,
-           nullif(coalesce(e.year, d.year), 0) AS year,
+           nullif(coalesce(e.year, d.year), 0) AS year, {DATED} AS dated,
            CASE WHEN e.year IS NULL THEN d.acquired END AS acquired, d.mission, d.level, d.tile,
            d.cloud AS cloud_percent, d.scene,
            coalesce(o.crs, d.crs_code) AS crs, coalesce(o.crs_name, d.crs_name) AS crs_name,

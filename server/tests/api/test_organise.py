@@ -124,21 +124,24 @@ def test_tags_need_a_name(desk: Desk, name: str) -> None:
 def test_own_words_take_the_place_of_the_recognised_ones(desk: Desk) -> None:
     name = next(i["name"] for i in desk.search()["items"] if i["theme"] and i["year"])
     uid, before = desk.uid(name), desk.item(name)
-    edit = {"title": "Zona ribeirinha", "theme": "Own theme", "year": 1998,
+    edit = {"title": "Zona ribeirinha", "theme": "Own theme", "dated": "1998-06",
             "description": "Measured on foot", "link": "https://example.org/x"}  # fmt: skip
     done = desk.send("POST", "datasets/edit", what={"uids": [uid]}, edit=edit)
     found = desk.get(f"datasets/{uid}")
     assert (found["title"], found["theme"], found["year"]) == ("Zona ribeirinha", "Own theme", 1998)
-    assert (found["scanned_theme"], found["scanned_year"]) == (before["theme"], before["year"])
+    assert (found["scanned_theme"], found["scanned_dated"]) == (before["theme"], before["dated"])
+    assert found["dated"] == "1998-06"
     assert found["year_from"] is None
     assert found["own"] == edit | {"credit": None, "licence": None, "aside": None}
     assert desk.names(text="ribeirinha") == desk.names(text='"on foot"') == [name]
     assert facet(desk, "theme")["Own theme"] == 1
     assert desk.names(choices={"year_from": 1998, "year_to": 1998}) == [name]
+    month = {"day_from": "1998-06-01", "day_to": "1998-06-30"}
+    assert desk.names(choices=month) == [name]
     assert desk.names()[-1] == name  # sorted by the name that is shown
 
     # "None" is an answer too, and an emptied title brings the scanned one back.
-    cleared = {"theme": "", "year": 0, "title": ""}
+    cleared = {"theme": "", "dated": "", "title": ""}
     desk.send("POST", "datasets/edit", what={"uids": [uid]}, edit=cleared)
     found = desk.get(f"datasets/{uid}")
     assert (found["title"], found["theme"], found["year"]) == (None, None, None)
@@ -150,7 +153,15 @@ def test_own_words_take_the_place_of_the_recognised_ones(desk: Desk) -> None:
 
 
 @pytest.mark.parametrize(
-    "edit", [{"link": "javascript:alert(1)"}, {"year": 77}, {"year": 9000}, {"name": "x"}]
+    "edit",
+    [
+        {"link": "javascript:alert(1)"},
+        {"dated": "0077"},
+        {"dated": "9000"},
+        {"dated": "2005-02-30"},
+        {"dated": "soon"},
+        {"name": "x"},
+    ],
 )
 def test_bad_edits_are_refused(desk: Desk, edit: dict[str, Any]) -> None:
     uid = desk.uid(desk.names()[0])

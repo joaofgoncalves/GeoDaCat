@@ -1,4 +1,4 @@
-"""Guesses what a dataset is about, and from which year, by the words people use.
+"""Guesses what a dataset is about, by the words people use.
 
 A guess is shown as such, with its reason, and never overrides what the data itself says. The
 words are in `themes.toml`; users add their own.
@@ -9,19 +9,12 @@ import tomllib
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 # The last part: letters of other scripts.
 PIECES = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+|[^\W\d_a-zA-Z]+")
-DATE = re.compile(r"(?<!\d)((?:19|20)\d\d)[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?!\d)")
-# Not followed by a unit: "grid_2000m" and "2000x2000" are sizes.
-YEAR = re.compile(
-    r"(?<!\d)(?<!\dx)(1[89]\d\d|20\d\d)(?!\d)(?!\s?(?:m|km|px|x\d|k|dpi)(?![a-z]))", re.I
-)
-OLDEST = 1850
 LETTERS = str.maketrans({"ß": "ss", "æ": "ae", "Æ": "AE", "ø": "o", "Ø": "O", "œ": "oe", "Œ": "OE",
                          "ł": "l", "Ł": "L", "đ": "d", "Đ": "D"})  # fmt: skip
 
@@ -263,22 +256,3 @@ def look_at_columns(found: Evidence, columns: list[str]) -> None:
         most = int(MOST_FOR_COLUMNS / COLUMN)
         for column in some[:most]:
             found.add(theme, COLUMN, "columns", column)
-
-
-def year_in(text: str) -> int | None:
-    """The latest believable year in a text."""
-    newest = datetime.now(UTC).year + 1
-    found = [int(match[0]) for match in DATE.findall(text)] or [int(y) for y in YEAR.findall(text)]
-    found = [year for year in found if OLDEST <= year <= newest]
-    return max(found) if found else None
-
-
-def year(name: str, folders: Iterable[str], dates: Iterable[str]) -> tuple[int, str] | None:
-    if found := year_in(name):
-        return found, "name"
-    if known := [y for date in dates if (y := year_in(date))]:
-        return max(known), "metadata"
-    for folder in reversed(list(folders)):
-        if found := year_in(folder):
-            return found, "folder"
-    return None

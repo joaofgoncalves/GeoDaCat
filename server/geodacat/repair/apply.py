@@ -202,7 +202,7 @@ def join(db: sqlite3.Connection, old_id: int, new: sqlite3.Row) -> dict[str, Any
 
 
 PLACE = ("crs", "crs_name", "ring", "position", "changed_at")
-EDIT = ("title", "description", "theme", "year", "credit", "licence", "link", "changed_at")
+EDIT = ("title", "description", "theme", "year", "dated", "credit", "licence", "link", "changed_at")
 
 
 def own_data(db: sqlite3.Connection, dataset_id: int) -> dict[str, Any]:

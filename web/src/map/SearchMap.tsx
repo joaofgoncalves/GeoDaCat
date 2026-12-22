@@ -220,6 +220,8 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
     state.choices,
     state.years,
     state.days,
+    state.fileDates,
+    state.rough,
     state.follow ? null : state.area,
     state.pictures,
   ]);

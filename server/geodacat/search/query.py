@@ -70,12 +70,15 @@ class Choices(Frozen):
     tile: frozenset[Word] = frozenset()
     cloud: frozenset[Word] = frozenset()
     hint: frozenset[Word] = frozenset()
+    # The dates below are those of the data, or those on which the files were changed.
+    date_of: Literal["data", "file"] = "data"
     year_from: int | None = Field(default=None, ge=0, le=9999)
     year_to: int | None = Field(default=None, ge=0, le=9999)
-    # Both days belong to the range. Where only the year is known, the whole year must lie in it.
+    # Both days belong to the range. What covers a known period needs one day in common. Where only
+    # the month or year is known, all of it must lie in the range.
     day_from: date | None = None
     day_to: date | None = None
-    # Any day in common is enough, as programs expect that ask over STAC.
+    # Then too, any day in common is enough. Programs expect that which ask over STAC.
     day_touches: bool = False
 
 

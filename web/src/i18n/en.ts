@@ -65,6 +65,56 @@ export const en = {
         "More helps when the data is on an SSD. On hard disks and network drives it is often no faster. Each one needs memory. Changes take effect at once.",
     },
   },
+  calendar: {
+    title: "Pick a day",
+    open: (name: string) => `Pick a day: ${name}`,
+    example: "dd/mm/yyyy",
+    wrong: "Write a date such as 14/03/2005, 03/2005 or 2005.",
+    wrongDay: "Write a date such as 14/03/2005.",
+    outside: (from?: string, to?: string) => {
+      if (!from) return `Only until ${to}.`;
+      return to ? `Only from ${from} to ${to}.` : `Only since ${from}.`;
+    },
+    earlier: "Month before",
+    later: "Month after",
+    month: "Month",
+    year: "Year",
+    months: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ],
+    weekdays: [
+      { short: "Mo", name: "Monday" },
+      { short: "Tu", name: "Tuesday" },
+      { short: "We", name: "Wednesday" },
+      { short: "Th", name: "Thursday" },
+      { short: "Fr", name: "Friday" },
+      { short: "Sa", name: "Saturday" },
+      { short: "Su", name: "Sunday" },
+    ],
+    day: (iso: string, weekday: string, hasData: boolean) => {
+      const date = new Date(iso).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      return `${date}, ${weekday}${hasData ? ", has data" : ""}`;
+    },
+    wholeMonth: "Whole month",
+    wholeYear: "Whole year",
+    today: "Today",
+  },
   filters: {
     title: "Filters",
     active: "Active filters",
@@ -107,21 +157,32 @@ export const en = {
       "Nov",
       "Dec",
     ],
-    dayFrom: "Not before",
-    dayTo: "Not after",
-    dayRange: (from: string | null, to: string | null) => {
-      if (from === to) return `${from}`;
-      if (from === null) return `until ${to}`;
-      return to === null ? `since ${from}` : `${from} to ${to}`;
-    },
-    yearHint: "Click a bar to see one year. Hold Shift and click to extend the range.",
+    whichDate: "Which date",
+    ofData: "Date of the data",
+    ofDataHint: "When the data were recorded, or which time they describe",
+    ofFile: "File changed",
+    ofFileHint: "When the file was last changed",
+    noDates: "No dataset here says when it is from.",
+    noDatesThere: "Nothing here with such a date.",
+    yearHint: "Click a bar to see only that time. Hold Shift and click to extend it.",
     from: "From",
-    to: "to",
-    yearRange: (from: number | null, to: number | null) => {
+    to: "To",
+    range: (from: string | null, to: string | null) => {
       if (from === to) return `${from}`;
       if (from === null) return `until ${to}`;
       return to === null ? `since ${from}` : `${from} to ${to}`;
     },
+    changed: (range: string) => `Changed: ${range}`,
+    roughOut: (n: number) =>
+      n === 1
+        ? "1 more is known only by its month or year."
+        : `${number(n)} more are known only by their month or year.`,
+    roughIn: (n: number) =>
+      n === 1
+        ? "With 1 that is known only by its month or year."
+        : `With ${number(n)} that are known only by their month or year.`,
+    include: "Include",
+    leaveOut: "Leave out",
     positions: {
       located: "Known",
       doubtful: "Looks wrong",
@@ -717,7 +778,7 @@ export const en = {
       title: "Title",
       description: "Description",
       theme: "Theme",
-      year: "Year",
+      dated: "Date",
       credit: "Source or author",
       licence: "Conditions of use",
       link: "Link",
@@ -749,7 +810,9 @@ export const en = {
       theme ? `As recognised (${theme})` : "As recognised",
     noTheme: "None",
     ownTheme: "Another one…",
-    noYear: "0 means that it has none.",
+    noDate: "Without a date",
+    hasNoDate: "It has no date",
+    otherDate: "As recognised",
     saveMany: (n: number) => `Change ${datasets(n)}`,
     saved: (n: number) => `The description of ${datasets(n)} was changed.`,
     savedWithTags: (n: number) => `The description and tags of ${datasets(n)} were changed.`,
@@ -1602,7 +1665,7 @@ export const en = {
       kind: "Type",
       theme: "Theme",
       year: "Year",
-      acquired: "Recorded",
+      acquired: "Date",
       cloud: "Clouds",
     },
     states: {
@@ -1613,6 +1676,8 @@ export const en = {
     },
   },
   content: {
+    since: (from: string) => `since ${from}`,
+    fromTo: (from: string, to: string) => `${from} to ${to}`,
     pixels: (w: number, h: number) => `${number(w)} × ${number(h)} px`,
     bands: (n: number) => (n === 1 ? "1 band" : `${number(n)} bands`),
     rows: (n: number) => (n === 1 ? "1 row" : `${number(n)} rows`),
@@ -1802,7 +1867,7 @@ export const en = {
     },
     rows: {
       theme: "Theme",
-      year: "Year",
+      dated: "Date",
       format: "Format",
       geometry: "Geometry",
       features: "Features",

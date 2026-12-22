@@ -19,7 +19,7 @@ FROM = """
     FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
     LEFT JOIN edit e ON e.dataset_id = d.id LEFT JOIN own_place o ON o.dataset_id = d.id
 """
-ITEM = """
+ITEM = f"""
     d.uid, d.name, e.title, d.kind, d.format, d.layer, d.geometry_type, d.feature_count,
     d.width, d.height,
     d.band_count, d.pixel_size, coalesce(o.crs, d.crs_code) AS crs_code,
@@ -31,7 +31,7 @@ ITEM = """
     nullif(coalesce(e.theme, d.theme), '') AS theme,
     CASE WHEN e.theme IS NOT NULL THEN 'yours'
          ELSE d.theme_why ->> '$.certainty' END AS theme_certainty,
-    nullif(coalesce(e.year, d.year), 0) AS year,
+    nullif(coalesce(e.year, d.year), 0) AS year, {edits.DATED} AS dated,
     CASE WHEN e.year IS NULL THEN d.acquired END AS acquired, d.mission, d.level, d.tile, d.cloud,
     p.made_at AS preview_version, p.state = 'waiting' AS to_draw,
     -- The old picture stays until the new one is drawn.
@@ -67,7 +67,7 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
                    o.ring IS NOT NULL AS drawn_place, d.position AS scanned_position,
                    {edits.ASIDE} AS aside, d.scene, d.acquired_from, d.hints,
                    p.problem AS preview_problem, d.outlined, a.fingerprint,
-                   d.theme AS scanned_theme, d.theme_why, d.year AS scanned_year,
+                   d.theme AS scanned_theme, d.theme_why, {edits.SCANNED_DATED} AS scanned_dated,
                    CASE WHEN e.year IS NULL THEN d.year_from END AS year_from
             {FROM} LEFT JOIN preview p ON p.dataset_id = d.id WHERE d.uid = ?""",
         (uid,),

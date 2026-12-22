@@ -2,6 +2,7 @@
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -347,3 +348,78 @@ def test_a_footprint_that_changes_during_a_scan_does_not_break_the_map(shelf: Sh
         assert (len(shapes), total) == (1, 2)
         found = shelf.engine.search(db, Query.model_validate({"area": area}))
         assert int(found.matches.sum()) == 1
+
+
+def test_finding_by_day(shelf: Shelf) -> None:
+    for name in ("a_2005-03-14", "b_2005-03", "c_2005", "d_2001-2010", "e_2005-04-01", "f_1999",
+                 "notes"):  # fmt: skip
+        shelf.add(name)
+
+    def among(**choices: Any) -> str:
+        return "".join(n[0] for n in shelf.find(choices=choices, sort="name"))
+
+    # A period is known to contain the day. Of a month or year, only all of it is certain.
+    assert among(day_from="2005-03-14", day_to="2005-03-14") == "ad"
+    assert among(day_from="2005-03-14", day_to="2005-03-14", day_touches=True) == "abcd"
+    assert among(day_from="2005-03-01", day_to="2005-03-31") == "abd"
+    assert among(day_from="2005-01-01", day_to="2005-12-31") == "abcde"
+    assert among(day_from="2005-04-01") == "de"
+    assert among(day_to="2000-12-31") == "f"
+    assert among(year_from=2005, year_to=2005) == "abcde"
+    assert among(year_from=2008) == "d"
+
+    counts = shelf.facets(choices={"day_from": "2005-03-14", "day_to": "2005-03-14"})
+    assert counts["rough"] == {"": 2}
+    assert counts["year"]["2005"] == 5  # what a click on the bar would find
+    assert counts["year"]["2003"] == 1
+    assert (counts["month"]["2005-03"], counts["month"]["2005-04"]) == (3, 2)
+    assert "rough" not in shelf.facets()
+    assert shelf.facets(choices={"year_from": 2005})["rough"] == {}
+
+
+def test_days_with_data(shelf: Shelf) -> None:
+    for name in ("a_2005-03-14", "b_2005-03", "c_2005-02-27_2005-03-02", "d_2001-2015"):
+        shelf.add(name)
+    wanted = Query()
+    with shelf.catalogue.read() as db:
+        result = shelf.engine.search(db, wanted)
+    assert engine.days_with_data(result, wanted, "2005-03") == [
+        "2005-03-01", "2005-03-02", "2005-03-14",
+    ]  # fmt: skip
+    assert engine.days_with_data(result, wanted, "2015-01") == []
+
+
+def test_finding_by_the_day_of_a_change(shelf: Shelf) -> None:
+    here = datetime(2024, 6, 10, 0, 30).astimezone().astimezone(UTC)  # by the clock of this place
+    shelf.add("late_1999", modified=here.isoformat())
+    shelf.add("old", modified="1965-05-05T12:00:00+00:00")
+
+    def among(**choices: Any) -> list[str]:
+        return shelf.find(choices={"date_of": "file", **choices}, sort="name")
+
+    assert among(day_from="2024-06-10", day_to="2024-06-10") == ["late_1999"]
+    assert among(day_to="2024-06-09") == ["old"]
+    assert among(year_from=1999, year_to=1999) == []
+    assert shelf.facets(choices={"date_of": "file"})["year"] == {"1965": 1, "2024": 1}
+    with shelf.catalogue.write() as db:  # nobody knows when the maps of a service were changed
+        db.execute("UPDATE source SET path = 'wms:https://example.org/wms'")
+        db.execute("UPDATE revision SET number = number + 1")
+    assert shelf.facets(choices={"date_of": "file"})["year"] == {}
+
+
+def test_the_word_of_the_user_about_a_date(shelf: Shelf) -> None:
+    shelf.add("roads_2005-03-14")
+    day = {"day_from": "2005-03-14", "day_to": "2005-03-14"}
+    with shelf.catalogue.write() as db:
+        edits.change(db, [1], edits.Edit(dated="1998-06"))
+    assert shelf.find(choices=day) == []
+    assert shelf.find(choices={"day_from": "1998-06-01", "day_to": "1998-06-30"})
+    with shelf.catalogue.write() as db:  # as before there were days
+        db.execute("UPDATE edit SET dated = NULL, year = 1997")
+    assert shelf.find(choices={"day_from": "1997-01-01", "day_to": "1997-12-31"})
+    with shelf.catalogue.write() as db:
+        edits.change(db, [1], edits.Edit(dated=""))
+    assert shelf.find(choices={"year_from": 1000}) == []
+    with shelf.catalogue.write() as db:
+        edits.change(db, [1], edits.Edit(dated=None))
+    assert shelf.find(choices=day)

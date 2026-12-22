@@ -72,7 +72,10 @@ describe("fields", () => {
   });
 
   it("change nothing on several datasets where they were left empty", () => {
-    expect(filledIn({ credit: "", licence: "CC0", year: null })).toEqual({ licence: "CC0" });
+    expect(filledIn({ credit: "", licence: "CC0", dated: undefined })).toEqual({
+      licence: "CC0",
+    });
+    expect(filledIn({ dated: "" })).toEqual({ dated: "" }); // chosen: without a date
     expect(filledIn({ theme: undefined })).toEqual({});
     expect(filledIn({ theme: "" })).toEqual({ theme: "" }); // chosen from the list: none
     expect(filledIn({ theme: null })).toEqual({ theme: null }); // chosen: as recognised

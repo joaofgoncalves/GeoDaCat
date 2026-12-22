@@ -202,15 +202,23 @@ Type in the box at the top, or press `Ctrl+K`. GeoDaCat looks at names, folders,
 
 Type the name of a town and choose it from the list to search around it.
 
-**Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Theme and year are mostly guesses; [Themes](#themes) says how they are found and how to correct them.
+**Filters** on the left show how many datasets each choice would leave. Several choices in one filter mean *any of these*. Themes are mostly guesses; [Themes](#themes) says how they are found and how to correct them.
+
+### Searching by date
+
+Open **Date** in the filters. Click a year in the bars to see its months, hold `Shift` to extend the range, or fill in **From** and **To**. A date can be a day, a month or a year: `14/03/2005`, `03/2005` or `2005`. The button in the field opens a calendar. A dot marks the days that have data, and **Whole month** and **Whole year** set both ends.
+
+- **Date of the data** is when they were recorded, or the time they describe. **File changed** is the day the file was last saved.
+- Some data are known only by their month or year. When you ask for days, they are left out unless the whole month or year fits. A line below the fields says how many, and **Include** adds them.
+- Data that cover a period, such as `cover_2001-2010` or a series of climate data, are found by any day in it.
+
+GeoDaCat reads dates from satellite scenes, climate files and web services, from metadata, and from names of files and folders: `Orthophoto_2023-05-31`, `rain_2019-07`, `campaign_20190701_to_20190812`. The details of a dataset say where its date is from. Names can mislead, so you can correct the date with **Edit**. `03-04-2005` counts only as 2005, because the day and the month cannot be told apart.
 
 ## Satellite images
 
 A Sentinel or Landsat product is one entry, not dozens of files. It can be a folder, a ZIP or TAR as you downloaded it, or band files side by side. The details show when it was recorded, by which satellite, how much of it is cloud, and what each band is.
 
-The filters **Date**, **Mission**, **Cloud cover**, **Processing level** and **Tile** appear when there is something to choose. Click a year to see its months, or type exact dates. Sort the list by **Recorded** or **Clouds** to find the newest or the clearest image.
-
-Dates are also read from names such as `Orthophoto_2023-05-31`.
+The filters **Mission**, **Cloud cover**, **Processing level** and **Tile** appear when there is something to choose. Sort the list by **Date** or **Clouds** to find the newest or the clearest image. [Searching by date](#searching-by-date) explains the calendar.
 
 ## Saved searches
 
@@ -269,7 +277,7 @@ Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the 
 
 - **Tags** are your own words for data.
 - **Projects** group data and maps without moving any file. A dataset can be in several projects, and projects can lie inside others. Drag datasets onto a project to add them. For maps, see [Keeping maps together](#keeping-maps-together).
-- **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link. For several datasets it changes only what you fill in. Tags can be added and taken away there too, and all of it is one step to undo.
+- **Edit** gives a dataset a better title, a description, a theme, a date, a source, conditions of use or a link. For several datasets it changes only what you fill in. Tags can be added and taken away there too, and all of it is one step to undo.
 
 Every change can be undone: right away, or later under **⋮ → Recent changes**.
 
@@ -342,24 +350,28 @@ Choose **Add → Database**. GeoDaCat lists the tables with shapes that the user
 Authorities, space agencies and universities publish maps and data on the web. GeoDaCat lists them beside your own data, so that you find them again and can use them in maps.
 
 1. Choose **+** beside **Web services** on the left, or **Add → Web service**.
-2. Paste an address and choose **Look**. Any address of the service will do. GeoDaCat finds out what it is. Without one at hand, try one of the examples: they cover the whole world and need no login.
-3. Tick the layers you want. You can change this later with **Edit and choose layers…**
+2. Choose services from the directory. It lists more than a thousand by institution: DGT, ICNF and others in Portugal, Copernicus, other countries of Europe, and the world. Search it, choose a theme, or look at it as cards.
+3. Tick as many as you like and choose **Continue**. GeoDaCat asks each service what it offers. Small ones are added with all layers. For larger ones, click the number of layers and choose those you need. **Add** puts them into the catalogue. You can change the layers later with **Edit and choose layers…**
 4. The eye beside a layer lays it on the map.
+
+For a service that is not in the directory, paste its address and choose **Look**. Any address of the service will do. GeoDaCat finds out what it is.
+
+A mark in the directory says when the use of a service is limited, when it is slow, and when it did not answer the last time it was tried. Read the terms of a service before you publish anything made with it.
 
 | Kind | What you get |
 |---|---|
-| WMS, WMTS, map tiles | Pictures. Their colours are decided by the service |
+| WMS, WMTS, map tiles, ArcGIS servers | Pictures. Their colours are decided by the service |
 | WFS, OGC API Features | Shapes with a table. You can style, export and clip them as your own |
 | STAC | Outlines and dates of satellite scenes |
 
 - **Web layers** on the map lists what lies there. Change the order and the opacity, choose a date or another look, see the legend, or make a layer the background. Click the map to ask the layers about a place.
-- **Groups** keep services together, for example by subject. Choose **Move to group** in the menu of a service.
+- **Groups** keep services together. Those from the directory go into the group of their institution. Click a group to fold it, or choose **Move to group** in the menu of a service.
 - Tags, projects, titles, filters and **Make a map** work with these layers as with files. On a finished map you can choose their date, and **Put this legend on the page**.
 - GeoDaCat looks for new layers once a week. When a service does not answer, its layers stay in the catalogue.
 - Windows keeps names, passwords and keys, encrypted for your account. They are never written into the catalogue or a backup.
 - Each service has terms of its own. GeoDaCat shows those that the service states, and prints its credit line on your maps.
 
-Coverages (WCS) and the own interface of ArcGIS servers are not supported. Many ArcGIS servers offer a WMS too.
+Coverages (WCS) are not supported. From ArcGIS servers you get pictures, but no shapes or tables.
 
 ## Use from other computers
 

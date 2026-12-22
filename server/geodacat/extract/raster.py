@@ -7,6 +7,7 @@ from typing import Any
 from osgeo import gdal
 from pyproj import CRS
 
+from geodacat.catalog import dates
 from geodacat.extract.crs import read_crs
 from geodacat.extract.model import Crs, Dataset, number, placed, short_metadata
 from geodacat.formats import Format
@@ -105,6 +106,7 @@ def describe(ds: Any, layer: str, name: str, fmt: Format) -> Dataset:
             "bands": [describe_band(band) for band in bands],
             "metadata": short_metadata(ds.GetMetadata()),
             **({"scene": scene.to_json()} if scene else {}),
+            **({"period": period} if (period := period_of(ds, bands)) else {}),
         },
         **status,
     )
@@ -115,6 +117,28 @@ MOMENTS = (  # keys of NetCDF, HDF-EOS and others, some split into day and time
     ("RANGEBEGINNINGDATE", "RANGEBEGINNINGTIME"), ("CALENDARDATE", "TIMEOFDAY"),
     ("acquisition_date",), ("ACQUISITION_DATE",), ("acquired",),
 )  # fmt: skip
+
+
+def period_of(ds: Any, bands: list[Any]) -> str | None:
+    """The time that a climate file covers: of its time axis, else what it says about itself."""
+    general = ds.GetMetadata() or {}
+    for name in general.get("NETCDF_DIM_EXTRA", "").strip("{}").split(","):
+        units = general.get(f"{name}#units", "")
+        if not dates.SINCE.match(units):
+            continue
+        said = general.get(f"NETCDF_DIM_{name}_VALUES", "").strip("{}").split(",")
+        said += [band.GetMetadataItem(f"NETCDF_DIM_{name}") or "" for band in bands]
+        values = []
+        for one in said:
+            with suppress(ValueError):
+                values.append(float(one))
+        if found := dates.counted(units, general.get(f"{name}#calendar", ""), values):
+            return found
+    first, last = (
+        moment(general.get(f"NC_GLOBAL#time_coverage_{end}", "").split(".")[0])
+        for end in ("start", "end")
+    )
+    return dates.period(first, last) if first and last else None
 
 
 def scene_of(ds: Any) -> Scene | None:

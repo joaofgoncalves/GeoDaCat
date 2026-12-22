@@ -1,5 +1,6 @@
 """Searching: results with filters and their counts, the map, and place names."""
 
+from datetime import date
 from typing import Annotated, Any, Literal
 
 import numpy as np
@@ -133,6 +134,21 @@ def search_uids(wanted: Range, catalogue: OpenCatalogue, find: SearchEngine) -> 
     return [uids[at] for at in order[wanted.offset : wanted.offset + wanted.limit]]
 
 
+class DaysRequest(BaseModel):
+    query: Query = Query()
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+@router.post("/search/days", operation_id="getDays")
+def get_days(wanted: DaysRequest, catalogue: OpenCatalogue, find: SearchEngine) -> list[date]:
+    """The days of a month that the results are from, for the dots in a calendar."""
+    with catalogue.read() as db:
+        result = find.search(db, wanted.query)
+    return [
+        date.fromisoformat(d) for d in engine.days_with_data(result, wanted.query, wanted.month)
+    ]
+
+
 class Share(BaseModel):
     value: str  # empty for datasets that do not say
     count: int
@@ -165,8 +181,8 @@ def get_overview(wanted: OverviewRequest, catalogue: OpenCatalogue, find: Search
         result = find.search(db, wanted.query)
         made = engine.overview(db, result)
         names = dict(db.execute("SELECT id, name FROM source").fetchall())
-    years = result.snapshot.years[result.matches]
-    values, numbers = np.unique(years[years > 0], return_counts=True)
+    when = result.snapshot.of_data
+    years = engine.count_times(when, result.matches & when.known, "Y")
     return Overview(
         datasets=int(np.count_nonzero(result.matches)),
         files=made.files,
@@ -177,9 +193,7 @@ def get_overview(wanted: OverviewRequest, catalogue: OpenCatalogue, find: Search
                         size=g.size)
             for g in made.sources
         ],
-        years=[
-            FacetValue(value=str(y), count=int(n)) for y, n in zip(values, numbers, strict=True)
-        ],
+        years=[FacetValue(value=year, count=number) for year, number in years],
         hints=[Share(**vars(g)) for g in made.hints],
         spare=made.spare,
     )  # fmt: skip

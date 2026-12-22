@@ -24,7 +24,7 @@ from geodacat.search import engine
 from geodacat.search.engine import Engine
 from geodacat.search.query import BoxArea, Choices, PolygonArea
 from geodacat.search.query import Query as Search
-from geodacat.search.snapshot import NEVER
+from geodacat.search.snapshot import FAR
 
 router = APIRouter(prefix="/stac", include_in_schema=False)
 CONFORMS = [
@@ -116,9 +116,11 @@ def collection_of(uid: str, base: str, catalogue: Catalogue, find: Engine) -> Js
             raise HTTPException(404, "There is no such collection.")
         result = find.search(db, Search(source=row["id"]))
     snapshot = result.snapshot
-    known = result.matches & (snapshot.last_day < NEVER)
-    first = f"{snapshot.first_day[known].min()}T00:00:00Z" if known.any() else None
-    last = f"{snapshot.last_day[known].max()}T23:59:59Z" if known.any() else None
+    when = snapshot.of_data
+    known = result.matches & when.known
+    first = f"{when.first[known].min()}T00:00:00Z" if known.any() else None
+    end = when.last[known].max() if known.any() else FAR
+    last = f"{end}T23:59:59Z" if end < FAR else None  # it goes on
     here = f"{base}/collections/{uid}"
     return {
         "type": "Collection",

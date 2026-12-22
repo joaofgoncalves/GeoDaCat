@@ -1,5 +1,6 @@
 import { createContext, type Dispatch, type ReactNode, useContext, useReducer } from "react";
 import type { Area, Choices, Query, Relation, Selection, SortKey } from "../api/client";
+import { firstDay, lastDay } from "../ui/dates";
 import { readAddress, readWorkspace } from "./address";
 
 /** A source, one of its folders or a project, with the names to show above the results. */
@@ -13,7 +14,7 @@ export interface Place {
 /** The filters with a list of values. */
 export type Facet = Exclude<
   keyof Choices,
-  "year_from" | "year_to" | "day_from" | "day_to" | "day_touches"
+  "year_from" | "year_to" | "day_from" | "day_to" | "day_touches" | "date_of"
 >;
 
 /** What is being searched. The address of the page carries all of it. */
@@ -27,8 +28,12 @@ export interface Search {
   follow: boolean;
   choices: Partial<Record<Facet, string[]>>;
   years: [number | null, number | null];
-  /** Exact dates, as ISO. Narrower than the years. */
+  /** Exact days, as ISO, in the place of years. */
   days: [string | null, string | null];
+  /** The dates are those on which files were changed, not those of the data. */
+  fileDates: boolean;
+  /** With exact days: also what is known only by its month or year. */
+  rough: boolean;
   /** null: best match when there is something to match, otherwise by name. */
   sort: SortKey | null;
   descending: boolean;
@@ -77,7 +82,9 @@ export type Action =
   | { do: "toggle"; facet: Facet; value: string }
   | { do: "choose"; facet: Facet; values: string[] }
   | { do: "years"; years: Search["years"] }
-  | { do: "days"; days: Search["days"] }
+  /** Two years, or months and days, as ISO. */
+  | { do: "range"; range: Range }
+  | { do: "dating"; fileDates?: boolean; rough?: boolean }
   | { do: "area"; area: Area | null; name?: string | null }
   | { do: "relation"; relation: Relation }
   | { do: "follow"; on: boolean }
@@ -120,6 +127,8 @@ export const nothing: Search = {
   choices: {},
   years: [null, null],
   days: [null, null],
+  fileDates: false,
+  rough: false,
   sort: null,
   descending: false,
 };
@@ -151,7 +160,8 @@ const NEW_RESULTS: ReadonlySet<Action["do"]> = new Set([
   "toggle",
   "choose",
   "years",
-  "days",
+  "range",
+  "dating",
   "area",
   "relation",
   "follow",
@@ -184,10 +194,15 @@ function step(state: State, action: Action): State {
     case "choose":
       return { ...state, choices: { ...state.choices, [action.facet]: action.values } };
     case "years":
-      // Months belong to a year, so they go with it.
       return { ...state, years: action.years, days: [null, null] };
-    case "days":
-      return { ...state, days: action.days };
+    case "range":
+      return { ...state, ...asYearsOrDays(action.range, rangeOf(state)) };
+    case "dating":
+      return {
+        ...state,
+        fileDates: action.fileDates ?? state.fileDates,
+        rough: action.rough ?? state.rough,
+      };
     case "area":
       return { ...state, area: action.area, areaName: action.name ?? null, follow: false };
     case "relation":
@@ -268,6 +283,53 @@ function nextSort(state: State, by: SortKey): Pick<State, "sort" | "descending">
   return { sort: by, descending: ["size", "modified", "year", "acquired"].includes(by) };
 }
 
+type Range = [string | null, string | null];
+
+/** From and to, each as a year or a day. */
+export const rangeOf = ({ years, days }: Pick<Search, "years" | "days">): Range => [
+  days[0] ?? years[0]?.toString() ?? null,
+  days[1] ?? years[1]?.toString() ?? null,
+];
+
+/** Older addresses and saved searches may hold years and days together. The narrower ones count. */
+export function narrower(
+  years: Search["years"],
+  days: Search["days"],
+): Pick<Search, "years" | "days"> {
+  if (days.every((day) => day === null)) return { years, days };
+  const [first, last] = [
+    years[0] ? `${years[0]}-01-01` : null,
+    years[1] ? `${years[1]}-12-31` : null,
+  ];
+  const known = (ends: (string | null)[]) => ends.filter((end) => end !== null).toSorted();
+  return {
+    years: [null, null],
+    days: [known([first, days[0]]).at(-1) ?? null, known([last, days[1]])[0] ?? null],
+  };
+}
+
+export const hasDates = (search: Search) => rangeOf(search).some((end) => end !== null);
+
+/** Two years are asked as such. As soon as one end is a month or a day, exact days count. When the
+ * end would lie before the beginning, the one that was not changed gives way. */
+export function asYearsOrDays(
+  [from, to]: Range,
+  [before]: Range = [null, null],
+): Pick<Search, "years" | "days"> {
+  let ends: Range = [from, to];
+  if (from && to && firstDay(from) > lastDay(to)) {
+    ends = from === before ? [null, to] : [from, null];
+  }
+  const [first, last] = ends;
+  if (ends.every((end) => end === null || end.length === 4)) {
+    return {
+      years: [first && Number(first), last && Number(last)] as Search["years"],
+      days: [null, null],
+    };
+  }
+  return { years: [null, null], days: [first && firstDay(first), last && lastDay(last)] };
+}
+
 export const canRank = (search: Search) => search.text.trim() !== "" || search.area !== null;
 
 export const sortOf = (search: Search): SortKey =>
@@ -288,6 +350,8 @@ export function queryOf(state: State): Query {
     year_to: state.years[1],
     day_from: state.days[0],
     day_to: state.days[1],
+    day_touches: state.rough,
+    date_of: state.fileDates ? "file" : "data",
   };
   for (const [facet, values] of Object.entries(state.choices)) {
     if (values.length > 0) choices[facet as Facet] = values;
@@ -320,12 +384,12 @@ export const selectionOf = (state: State): Selection =>
 /** How many filters are set. Words and areas are seen elsewhere. */
 export const filterCount = (search: Search) =>
   Object.values(search.choices).reduce((sum, values) => sum + values.length, 0) +
-  [search.years, search.days].filter((range) => range.some((end) => end !== null)).length;
+  Number(hasDates(search));
 
 /** Is anything narrowed down, apart from the folder? */
 export const isFiltered = (search: Search) =>
   canRank(search) ||
-  [...search.years, ...search.days].some((end) => end !== null) ||
+  hasDates(search) ||
   Object.values(search.choices).some((values) => values.length > 0);
 
 const PICTURES = "geodacat.pictures";

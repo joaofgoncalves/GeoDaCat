@@ -229,6 +229,8 @@ def from_name(name: str) -> Scene | None:
 # A complete date in any other name: `Satellite_scene_20230714`, `ortho-2019-05-31`.
 ANY_DATE = re.compile(
     r"(?<!\d)((?:19[5-9]|20\d)\d)([-_.]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d)"
+    r"(?!\s?[ck]?m(?![a-z]))",  # "ortho_2019_05_10m" is of May, with pixels of 10 m
+    re.IGNORECASE,
 )
 
 
