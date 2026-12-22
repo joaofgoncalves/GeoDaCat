@@ -28,6 +28,7 @@ import { AttributeTable } from "../table/AttributeTable";
 import { Boundary } from "../ui/Boundary";
 import { Dialog } from "../ui/Dialog";
 import { useTheme } from "../ui/theme";
+import { useOwnWindow } from "../window/own";
 import { CommandBar } from "./CommandBar";
 import { BAR, LayoutProvider, RAIL, useLayout } from "./layout";
 import { PaneButtons } from "./PaneButtons";
@@ -51,6 +52,7 @@ export function App() {
   const narrow = useNarrow();
   const [{ workspace }] = useAppState();
   useTheme();
+  useOwnWindow();
   useFreshResults();
   useAddress();
   const add = () => setDialog("add");

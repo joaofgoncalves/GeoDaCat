@@ -15,10 +15,10 @@ const queries = new QueryClient({
   defaultOptions: { queries: { networkMode: "always", retry: 1, refetchOnWindowFocus: false } },
 });
 
-// In a window of its own, the bar of the window stands right above the name in the toolbar, so it
-// tells what the name means. In a browser the tab needs both.
-const hasOwnWindow = window.matchMedia("(display-mode: standalone)").matches;
-document.title = hasOwnWindow ? en.fullName : `${en.app} – ${en.fullName}`;
+// A window that is borrowed from Edge has a bar right above the name in the toolbar, so it tells
+// what the name means. Tabs, and the taskbar for our own window, need both.
+const isBorrowed = window.matchMedia("(display-mode: standalone)").matches;
+document.title = isBorrowed ? en.fullName : `${en.app} – ${en.fullName}`;
 
 const root = document.getElementById("root");
 if (root) {

@@ -33,7 +33,7 @@ export function CommandBar(props: Props) {
     <header className="command-bar">
       <Skip />
       <img src="/icon.svg" alt="" width={20} height={20} />
-      <h1>{en.app}</h1>
+      <h1 title={en.fullName}>{en.app}</h1>
       <Workspaces />
       {hasSources && state.workspace === "data" && (
         <>

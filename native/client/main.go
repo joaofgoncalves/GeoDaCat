@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"geodacat/native/internal/desktop"
+	"geodacat/native/internal/window"
 )
 
 func main() {
@@ -33,7 +34,18 @@ func openCatalogue(known trusted) {
 			"GeoDaCat shows under \"Use from other computers\", and click \"Open folder\" on a dataset.")
 		return
 	}
-	desktop.OpenWindow("http://" + known.Hosts[0])
+	address := "http://" + known.Hosts[0]
+	folder, err := os.UserCacheDir() // %LOCALAPPDATA%
+	if err == nil {
+		folder = filepath.Join(folder, "GeoDaCat Client")
+		err = os.MkdirAll(folder, 0o755)
+	}
+	if err == nil {
+		err = window.Run(window.Options{URL: address, Folder: folder, Name: "client"})
+	}
+	if err != nil {
+		desktop.OpenWindow(address)
+	}
 }
 
 // follow does what a click on "Open folder" in the catalogue asks for.

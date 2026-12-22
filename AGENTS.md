@@ -59,7 +59,7 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 |---|---|---|
 | `server/geodacat/` | API, catalogue, crawler, extractors | Python 3.13 |
 | `web/` | Interface | TypeScript, React |
-| `native/` | `GeoDaCat.exe`: tray and launcher. `native/client/`: `GeoDaCat Client.exe` for other computers, `geodacat://` links | Go |
+| `native/` | `GeoDaCat.exe`: tray, launcher and window (`internal/window/`). `native/client/`: `GeoDaCat Client.exe` for other computers, `geodacat://` links | Go |
 | `packaging/` | Installer | PowerShell, Inno Setup |
 | `scripts/` | Development helpers | Python |
 
@@ -82,6 +82,7 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 - **Web services:** a source whose path starts with `wms:`, `wmts:`, `wfs:` and so on is a service (ADR 19), its layers are datasets. Only `online/fetch.py` asks the internet, readers get the answer as a file. Ask `databases.has_files` before treating a source as a folder. Passwords and keys live in the Credential Manager and never reach the catalogue, a log or an answer. `scripts/demo_services.py` holds invented services, also for trying: `try-with-guest` runs them on port 8758.
 - **Backgrounds of the catalogue map** come from `GET /api/basemaps`, so that addresses and terms stay in one module (ADR 16).
 - **Moving a map on the page:** `Frame.places` in `composer/frames.py` sends a net of places with each picture. `web/src/composer/page/ground.ts` moves the last picture with it, exactly, in any projection. `steering.ts` keeps a movement out of the document until it ends, so one gesture is one step for Undo.
+- **The own window** (ADR 20) is a process of its own, `GeoDaCat.exe --window ADDRESS`. It gives the page three buttons in the corner and a message with their width; the page answers with its colours (`web/src/window/own.ts`). The page must work without it, because other computers use a browser. To look at it, build with `go build -ldflags '-H=windowsgui'`, set `GEODACAT_DATA_DIR` to a folder of yours and open the address of the test server. `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` lets Playwright steer it.
 - **Trying network access:** `scripts/e2e_server.py` treats visitors of `127.0.0.2` as another computer, so nothing has to be opened to the real network. Tests must never listen on a real address or ask Windows for rights.
 - **A damaged catalogue:** the server still starts, but only `api/rescue.py` can help: it offers backups. The damaged file is put aside, never deleted.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.

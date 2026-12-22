@@ -11,6 +11,7 @@ import (
 	"fyne.io/systray"
 
 	"geodacat/native/internal/desktop"
+	"geodacat/native/internal/window"
 )
 
 //go:embed winres/icon.ico
@@ -19,6 +20,7 @@ var icon []byte
 func main() {
 	background := flag.Bool("background", false, "start without opening a window")
 	quit := flag.Bool("quit", false, "ask the running copy to quit, then wait for it")
+	show := flag.String("window", "", "show the interface at this address, in a process of its own")
 	forget := flag.Bool("forget-passwords", false, "remove the passwords of databases that Windows keeps for this catalogue")
 	flag.Parse()
 
@@ -39,6 +41,9 @@ func main() {
 		}
 		return
 	}
+	if *show != "" {
+		os.Exit(showWindow(l, *show))
+	}
 	if err := l.prepare(); err != nil {
 		fail(err, false)
 	}
@@ -47,6 +52,7 @@ func main() {
 		fail(err, false)
 	}
 	if running == nil {
+		window.LetComeForward() // the user has clicked us, not the copy that runs already
 		signal(l, "show")
 		return
 	}
@@ -72,6 +78,7 @@ func logToFile(path string) {
 
 func runTray(l layout, running *instance, openAtStart bool) {
 	server := newSupervisor(l)
+	pane := &pane{layout: l, otherwise: desktop.OpenWindow}
 	ready := func() {
 		systray.SetIcon(icon)
 		systray.SetTooltip("GeoDaCat is starting")
@@ -80,7 +87,7 @@ func runTray(l layout, running *instance, openAtStart bool) {
 		logs := systray.AddMenuItem("Show log files", "")
 		quit := systray.AddMenuItem("Quit", "")
 
-		window := &opener{wanted: openAtStart, open: desktop.OpenWindow, fail: func() {
+		opener := &opener{wanted: openAtStart, open: pane.open, fail: func() {
 			// On its own, because the message waits for an answer.
 			go desktop.ShowError("GeoDaCat cannot start. It keeps trying.\n\nThe log files say why: " +
 				"right-click its icon in the taskbar tray and choose Show log files.")
@@ -91,9 +98,9 @@ func runTray(l layout, running *instance, openAtStart bool) {
 			} else {
 				systray.SetTooltip("GeoDaCat is running")
 			}
-			window.changed(url)
-		}, window.gaveUp)
-		show := window.show
+			opener.changed(url)
+		}, opener.gaveUp)
+		show := opener.show
 		systray.SetOnTapped(show)
 		go running.listen(show, systray.Quit)
 		go func() {
@@ -112,5 +119,6 @@ func runTray(l layout, running *instance, openAtStart bool) {
 	}
 	// systray does not wait for its own exit function, so the server is stopped after it.
 	systray.Run(ready, nil)
+	pane.close() // first, so that a map that is open can still be saved
 	server.stop()
 }

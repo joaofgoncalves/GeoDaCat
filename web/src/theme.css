@@ -338,6 +338,34 @@ a {
 
 /* ---------- frame ---------- */
 
+/* Slim, and the same in every browser and in our own window. */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  background: var(--line-strong) content-box;
+  border: 3px solid transparent;
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-quiet);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 .app {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) 26px;
@@ -2150,6 +2178,36 @@ summary::before {
 
 .system-check .facts > div {
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* ---------- a window of our own, ADR 20 ---------- */
+
+[data-window="own"] .command-bar {
+  padding-right: calc(var(--window-buttons, 138px) + 6px);
+  user-select: none;
+  -webkit-app-region: drag; /* an empty place in it moves the window */
+}
+
+[data-window="own"]
+  :is(
+    .command-bar > :is(button, form, fieldset, .search, .kinds, .segments),
+    .menu,
+    .dialog,
+    .toast,
+    [data-radix-popper-content-wrapper]
+  ) {
+  -webkit-app-region: no-drag;
+}
+
+/* Dialogs keep clear of the buttons of the window. */
+[data-window="own"] .dialog {
+  max-height: calc(100vh - 100px);
+}
+
+[data-window="own"] .dialog.full {
+  top: calc(50% + 14px);
+  height: calc(100vh - 76px);
+  max-height: none;
 }
 
 /* ---------- narrow windows and tablets ---------- */

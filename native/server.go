@@ -113,7 +113,7 @@ func (s *supervisor) runOnce() error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	if err := endWithUs(cmd.Process); err != nil {
+	if err := endWithUs(cmd.Process, false); err != nil {
 		log.Printf("could not tie the server to this process: %v", err)
 	}
 

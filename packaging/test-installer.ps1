@@ -59,6 +59,18 @@ function Get-Server {
 
 function Get-OurProcesses { Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($app, 'OrdinalIgnoreCase') } }
 
+# The window is a process of its own, and the only one of ours that has one.
+function Open-Window {
+    Start-Process "$app\GeoDaCat.exe" # the user clicks the icon again
+    for ($i = 0; $i -lt 150; $i++) {
+        $shown = Get-OurProcesses | Where-Object MainWindowTitle -like 'GeoDaCat*Geospatial Data Catalogue'
+        if ($shown) { return $shown }
+        Start-Sleep -Milliseconds 200
+    }
+    Get-Content "$data\logs\window.log", "$data\logs\launcher.log" -Tail 20 -ErrorAction SilentlyContinue
+    throw 'FAILED: the window did not open within 30 seconds'
+}
+
 try {
     Step "Install $($setup.Name) into $app"
     Install
@@ -243,6 +255,23 @@ try {
     $all = Invoke-RestMethod "$url/api/search" -Method Post -Body '{}' -ContentType 'application/json'
     Assert ($all.total -eq 8) 'the catalogue survived'
 
+    # A build machine may have no WebView2. The launcher then borrows a window from Edge.
+    $engine = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+    $hasWindow = [bool](Get-ItemProperty $engine -Name EBWebView -ErrorAction SilentlyContinue)
+    if ($hasWindow) {
+        Step 'Open the window, ask for it again, and close it'
+        $shown = Open-Window
+        Start-Process "$app\GeoDaCat.exe"
+        Start-Sleep -Seconds 2
+        Assert (@(Get-OurProcesses | Where-Object MainWindowHandle -ne 0).Count -eq 1) 'asking again opens no second window'
+        $null = $shown.CloseMainWindow()
+        Assert ($shown.WaitForExit(8000)) 'the window closes'
+        Assert ($shown.ExitCode -eq 0) "the window ended well: $($shown.ExitCode)"
+        Assert (Test-Path "$data\window.json") 'the window remembers its place'
+        Assert ((Invoke-RestMethod "$url/api/health").version) 'the server goes on without a window'
+        $null = Open-Window # and stays open for the update
+    }
+
     Step 'Update while it is running'
     Install
     Assert (-not (Get-OurProcesses)) 'the installer ended the running copy'
@@ -253,7 +282,9 @@ try {
     Step 'End GeoDaCat.exe: the server must not stay behind'
     Start-Process "$app\GeoDaCat.exe" -ArgumentList '--background'
     $null = Get-Server
-    Get-OurProcesses | Where-Object Name -eq 'GeoDaCat' | Stop-Process -Force
+    $launcher = Get-OurProcesses | Where-Object Name -eq 'GeoDaCat'
+    if ($hasWindow) { $null = Open-Window }
+    $launcher | Stop-Process -Force
     Start-Sleep -Seconds 2
     Assert (-not (Get-OurProcesses)) 'no process stays behind after a crash'
 

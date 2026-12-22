@@ -89,15 +89,19 @@ func quitRunningCopy(l layout, patience time.Duration) error {
 	return errors.New("GeoDaCat did not quit in time")
 }
 
-// endWithUs makes Windows end the process, and everything it starts, when we die.
-// Otherwise a crash would leave python.exe behind and block the next update.
-func endWithUs(process *os.Process) error {
+// endWithUs makes Windows end the process when we die. Otherwise a crash would leave it behind and
+// block the next update. What the process starts ends too, unless it is not ours, such as the
+// browser of the user.
+func endWithUs(process *os.Process, alone bool) error {
 	job, err := windows.CreateJobObject(nil, nil) // kept open on purpose: closing it ends the process
 	if err != nil {
 		return err
 	}
 	limits := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+	if alone {
+		limits.BasicLimitInformation.LimitFlags |= windows.JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK
+	}
 	if _, err := windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation,
 		uintptr(unsafe.Pointer(&limits)), uint32(unsafe.Sizeof(limits))); err != nil {
 		return err
