@@ -31,6 +31,7 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **M22 → v1.0** ✓ | Maps in projects; review of the whole program | Nothing that a review finds stands in the way |
 | **[M23](M23.md) → v1.0.1** ✓ | Web services as sources; backgrounds to choose from; insets and zoom that follow the hand | A WMS is added with one address, lies on the map and in a printed one; an inset is moved without waiting |
 | **[M24](M24.md) → v1.0.4** ✓ | A window of its own; calmer details; one Add button; settings in one place; icon; first start | One bar at the top, our icon in the taskbar, and somebody new finds a way to begin without help |
+| **[M25](M25.md) → v1.0.5** ✓ | Tags in bulk, themes in the settings, problems that can be dismissed, models without a place out of the way, faster 3D, a setting for indexing, browsing the network | A folder full of models for printing does not get in the way, and a NAS is added without typing a path |
 
 **After 1.0:** crawler agents, macOS and Linux, named accounts.
 

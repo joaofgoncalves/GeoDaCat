@@ -63,7 +63,9 @@ def survey(path: Path, format_name: str) -> Survey:
         if format_name == "STL" and stereo.is_text(path):
             return Survey.of(stereo.scene(path))
     source, kind = extended(path), path.suffix.lower()[1:]
-    return Survey.of(*load_with_trimesh(source, kind, format_name in Y_UP, only_look=True))
+    return Survey.of(
+        *load_with_trimesh(source, kind, format_name in Y_UP, path.parent, only_look=True)
+    )
 
 
 def describe(
@@ -127,16 +129,22 @@ def cached_scene(path: str, format_name: str, changed: int) -> Scene:
             return wavefront.scene(Path(path))
         if format_name == "STL" and stereo.is_text(Path(path)):
             return stereo.scene(Path(path))
-    return load_with_trimesh(extended(path), Path(path).suffix.lower()[1:], format_name in Y_UP)[0]
+    kind = Path(path).suffix.lower()[1:]
+    return load_with_trimesh(extended(path), kind, format_name in Y_UP, Path(path).parent)[0]
 
 
 def load_with_trimesh(
-    source: Any, kind: str, y_up: bool, only_look: bool = False
+    source: Any, kind: str, y_up: bool, folder: Path, only_look: bool = False
 ) -> tuple[Scene, int]:
     """A scene and the number of its pictures, which stay closed when somebody only looks."""
     import trimesh
 
-    scene = trimesh.load_scene(source, file_type=kind, process=False)
+    from geodacat.extract import named
+
+    with Path(source).open("rb") if isinstance(source, str) else source as file:
+        scene = trimesh.load_scene(
+            file, file_type=kind, process=False, resolver=named.Beside(folder)
+        )
     models, textures = [], []
     points, point_colours = [], []
     vertices = faces = parts = pictures = 0
@@ -497,9 +505,11 @@ def load_tiles(path: Path) -> Scene:
 
 def local_content(path: Path, tile: Tile) -> Path | None:
     """Only files below the tileset. An address on the internet is never followed."""
-    if not tile.content or "://" in tile.content:
+    # Asked before Windows sees it, because it would sign in to a server in the name.
+    name = (tile.content or "").replace("\\", "/")
+    if not name or name.startswith("/") or ":" in name:
         return None
-    file = (path / tile.content.split("?")[0]).resolve()
+    file = (path / name.split("?")[0]).resolve()
     inside = file.is_relative_to(path.resolve())
     known = file.suffix.lower() in (".b3dm", ".glb", ".gltf", ".pnts")
     return file if inside and known and Path(extended(file)).is_file() else None
@@ -509,16 +519,18 @@ def load_tile(file: Path) -> Scene:
     data = Path(extended(file)).read_bytes()
     kind = file.suffix.lower()
     if kind == ".gltf":
-        return load_with_trimesh(extended(file), "gltf", True)[0]
+        return load_with_trimesh(extended(file), "gltf", True, file.parent)[0]
     if kind == ".glb" or data[:4] == b"glTF":
-        return load_with_trimesh(io.BytesIO(data), "glb", True)[0]
+        return load_with_trimesh(io.BytesIO(data), "glb", True, file.parent)[0]
     table, binary, batch, batch_binary = struct.unpack_from("<4I", data, 12)
     features = json.loads(data[28 : 28 + table].decode("utf-8").strip("\0 ") or "{}")
     body = 28 + table + binary
     centre = features.get("RTC_CENTER")
     shift = np.array(centre, dtype=np.float64) if isinstance(centre, list) else np.zeros(3)
     if kind == ".b3dm":
-        scene, _ = load_with_trimesh(io.BytesIO(data[body + batch + batch_binary :]), "glb", True)
+        scene, _ = load_with_trimesh(
+            io.BytesIO(data[body + batch + batch_binary :]), "glb", True, file.parent
+        )
         moved = [m.moved(m.places + shift) for m in scene.models]
         return Scene(moved, scene.points, scene.point_colours, scene.textures, 0, scene.faces, 1)
     return load_points_tile(features, data[28 + table : body], shift)

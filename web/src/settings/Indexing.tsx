@@ -33,7 +33,7 @@ export function Indexing() {
         />
         {t.parallel}
       </label>
-      <p className="quiet">{t.parallelHint}</p>
+      <p className="quiet check-hint">{t.parallelHint}</p>
       <div className="field">
         <label htmlFor={id}>{t.readers}</label>
         <select

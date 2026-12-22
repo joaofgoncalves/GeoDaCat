@@ -4,7 +4,7 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 ## First steps
 
-1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share. No data at hand? **Add → Example island** makes some: an invented island with heights, images, roads and a point cloud. Remove it like any other source; its files are in `%LOCALAPPDATA%\GeoDaCat\Example island`.
+1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or [another computer](#folders-on-other-computers). No data at hand? **Add → Example island** makes some: an invented island with heights, images, roads and a point cloud. Remove it like any other source; its files are in `%LOCALAPPDATA%\GeoDaCat\Example island`.
 2. GeoDaCat looks for data in it and in all folders below. Names appear at once, previews a little later. You can go on working meanwhile.
 3. Click a dataset in the list or its outline on the map. The panel on the right shows what is known about it.
 4. **Open folder** in that panel shows the file in Windows Explorer. The icons below it are for what one does most, such as looking closer or making a map. The rest is under **More**.
@@ -171,6 +171,23 @@ If a drive or share cannot be reached, its data stays in the catalogue and is ma
 
 Cloud drives such as OneDrive or Google Drive are only listed at first, because opening a file there would download it.
 
+**⋮ → Settings → Indexing** sets how many files GeoDaCat reads at once. More is faster on an SSD, but keeps the computer busier.
+
+### Folders on other computers
+
+In **Add → Folder**, choose **Network**. It lists:
+
+- **Places you know:** drives that are connected in Windows, network locations saved there, and those already in the catalogue.
+- **Computers on this network**, as far as Windows finds them. Click one to see the folders it shares, then click your way to the right one.
+
+Many servers and NAS do not show themselves. Type their name or address in the field below the list. You can also paste a path such as `\\NAS\GIS` into the field **Folder**.
+
+If a computer wants a password, choose **Open in Explorer** and sign in there. Windows remembers it. GeoDaCat never sees the password.
+
+### Files that need attention
+
+The menu of a source shows files that could not be read, and why. **Try again** reads them once more. If a file is damaged for good or not worth the trouble, choose **Dismiss**. It is then not mentioned any more, until the file changes. **Bring back** undoes that.
+
 ## Searching
 
 Type in the box at the top, or press `Ctrl+K`. GeoDaCat looks at names, folders, field names, metadata, tags and descriptions. Capitals and accents do not matter, and parts of words are found too.
@@ -252,7 +269,7 @@ Pick several datasets with `Ctrl` or `Shift` and a click, with the boxes in the 
 
 - **Tags** are your own words for data.
 - **Projects** group data and maps without moving any file. A dataset can be in several projects, and projects can lie inside others. Drag datasets onto a project to add them. For maps, see [Keeping maps together](#keeping-maps-together).
-- **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link.
+- **Edit** gives a dataset a better title, a description, a theme, a year, a source, conditions of use or a link. For several datasets it changes only what you fill in. Tags can be added and taken away there too, and all of it is one step to undo.
 
 Every change can be undone: right away, or later under **⋮ → Recent changes**.
 
@@ -268,7 +285,7 @@ Most themes are guesses. GeoDaCat looks for words in names, metadata, attributes
 
 **To correct one dataset**, or several that you ticked, choose **Edit** and another theme. Below the theme, GeoDaCat offers words from the name. Tick one, and others with this word get the same theme from now on.
 
-**To teach your own words**, choose **Themes and words** below the theme filter. Add what is usual in your field, your organisation or your language, for example the name of a monitoring network. A theme can also be new. Leave the theme empty to tell GeoDaCat that a word means nothing. The dialog also lists the words that GeoDaCat knows by itself. Every change can be undone.
+**To teach your own words**, open **⋮ → Settings → Themes**. The link **Settings** in the theme filter leads there too. Add what is usual in your field, your organisation or your language, for example the name of a monitoring network. A theme can also be new. Leave the theme empty to tell GeoDaCat that a word means nothing. The page also lists the words that GeoDaCat knows by itself. Every change can be undone.
 
 ## Point clouds
 
@@ -300,6 +317,12 @@ The download button above the list exports all results. The one in the selection
 Some files do not say where they lie. The filter **Place on the map → Not stated** finds them.
 
 Choose **Place** to set the coordinate system, with suggestions that fit the data nearby, or to draw the area on the map. This is kept in the catalogue only. The file stays as it is.
+
+## Files that are not map data
+
+Folders often hold plots, photos and 3D models for printing. When such a file says nothing about a place, GeoDaCat leaves it out of the results. The line above the list says how many there are, and **Show** brings them in.
+
+This is a guess. To correct it, use **Always show in results** or **Hide from results**: in the details of a dataset under **More**, or for several datasets under **…** in the bar of the selection.
 
 ## Moved and missing files
 
@@ -381,7 +404,7 @@ If the file of the catalogue is ever damaged, for example after a power cut, Geo
 ## Privacy and problems
 
 - Your data never leaves your network. Backgrounds and [web services](#web-services) are loaded from the internet, and their servers learn which area you look at. The background **Offline** needs no internet.
-- **A file is unreadable:** the source shows how many files need attention. Click the number to see why.
+- **A file is unreadable:** the source shows how many files need attention. Click the number to see why, or to [dismiss](#files-that-need-attention) it.
 - **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
 - **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.
 - **⋮ → About GeoDaCat** checks that all parts work on this computer.

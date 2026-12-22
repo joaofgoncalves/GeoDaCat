@@ -1,6 +1,9 @@
 """Models that are written as text. A library that reads them line by line is the measure."""
 
+import json
+import os
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -40,7 +43,7 @@ def test_the_same_as_line_by_line(
     path = tmp_path / "ball.obj"
     shape.export(path)
     ours = wavefront.scene(path)
-    theirs, _ = meshes.load_with_trimesh(str(path), "obj", False)
+    theirs, _ = meshes.load_with_trimesh(str(path), "obj", False, path.parent)
     assert np.allclose(corners(ours), corners(theirs), atol=1e-9)
     look = wavefront.survey(path)
     assert (look.faces, look.vertices) == (len(shape.faces), len(shape.vertices))
@@ -113,6 +116,68 @@ def test_names_never_lead_to_another_computer(tmp_path: Path, name: str) -> None
     assert wavefront.beside(tmp_path, name) == tmp_path / "a.png"
 
 
+PLACES = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype="<f4").tobytes()
+
+
+def gltf(folder: Path, buffer: str) -> Path:
+    path = folder / "model.gltf"
+    view = {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}
+    facts = {
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0}], "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [view | {"min": [0, 0, 0], "max": [1, 1, 0]}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "buffers": [{"uri": buffer, "byteLength": 36}],
+    }  # fmt: skip
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def asked(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every name of another computer that Windows would be asked about."""
+    found: list[str] = []
+    for owner, function in ((os.path, "realpath"), (os, "stat"), (Path, "is_file")):
+        really = getattr(owner, function)
+
+        def watched(path: Any, *more: Any, really: Any = really, **options: Any) -> Any:
+            name = str(path).replace("/", "\\").removeprefix("\\\\?\\")
+            if name.startswith(("\\\\", "UNC\\")):
+                found.append(str(path))
+                raise OSError("Nobody may be asked.")
+            return really(path, *more, **options)
+
+        monkeypatch.setattr(owner, function, watched)
+    return found
+
+
+@pytest.mark.parametrize("name", [r"\\stranger\share\x.bin", "%5C%5Cstranger/share/x.bin"])
+def test_the_library_does_not_lead_to_another_computer_either(
+    tmp_path: Path, asked: list[str], name: str
+) -> None:
+    path = gltf(tmp_path, name)
+    with pytest.raises(FileNotFoundError):
+        meshes.survey(path, "glTF")
+    (tmp_path / "x.bin").write_bytes(PLACES)  # as the one who made it meant
+    assert meshes.survey(path, "glTF").faces == 1
+    ply = tmp_path / "model.ply"
+    trimesh.Trimesh([[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 1, 2]]).export(ply)
+    data = ply.read_bytes().replace(
+        b"element vertex", b"comment TextureFile " + name.encode() + b"\nelement vertex", 1
+    )
+    ply.write_bytes(data)
+    assert meshes.survey(ply, "PLY").faces == 1
+    for content in (r"\\stranger\a\b.glb", "//stranger/a/b.glb", "https://stranger/b.glb"):
+        tile = meshes.Tile(0, np.eye(4), content, {})
+        assert meshes.local_content(tmp_path, tile) is None
+    assert asked == []
+
+
+def test_names_with_a_space_are_found(tmp_path: Path) -> None:
+    (tmp_path / "my data.bin").write_bytes(PLACES)
+    assert meshes.survey(gltf(tmp_path, "my%20data.bin"), "glTF").faces == 1
+
+
 @pytest.mark.parametrize(
     "text", ["v 1 2 nan\n", "v 1 2 3\\\n\n", "v 1 2\n", "v 1 2 3\nf 1/ 1/ 1/ 1/"]
 )
@@ -125,7 +190,7 @@ def test_stl_as_text(tmp_path: Path) -> None:
     path = tmp_path / "house.stl"
     house().export(path, file_type="stl_ascii")
     assert stereo.is_text(path)
-    theirs, _ = meshes.load_with_trimesh(str(path), "stl", False)
+    theirs, _ = meshes.load_with_trimesh(str(path), "stl", False, path.parent)
     assert np.allclose(corners(stereo.scene(path)), corners(theirs))
     house().export(tmp_path / "numbers.stl")
     assert not stereo.is_text(tmp_path / "numbers.stl")

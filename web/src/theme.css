@@ -2265,9 +2265,14 @@ summary::before {
   margin: 0 0 4px;
 }
 
+/* Stands below a box to tick, in line with its words. */
+.check-hint {
+  margin: 2px 0 16px 22px;
+}
+
 .picker-title {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
 }
 
