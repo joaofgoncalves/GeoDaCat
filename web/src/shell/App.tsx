@@ -5,7 +5,6 @@ import { useFreshResults, useSources } from "../api/queries";
 import { DetailsPanel } from "../details/DetailsPanel";
 import { FilterPanel } from "../filters/FilterPanel";
 import { en } from "../i18n/en";
-import { useAccess } from "../network/access";
 import { ClientDialog } from "../network/ClientDialog";
 import { AddServiceDialog } from "../online/AddServiceDialog";
 import { ServicesPanel } from "../online/ServicesPanel";
@@ -33,6 +32,7 @@ import { PaneButtons } from "./PaneButtons";
 import { DetailsRail, LeftRail, MapBar } from "./Rails";
 import { StatusBar } from "./StatusBar";
 import { useNarrow } from "./useNarrow";
+import { Welcome } from "./Welcome";
 
 // The map library is larger than everything else together, so the rest appears first.
 const SearchMap = lazy(() => import("../map/SearchMap"));
@@ -93,7 +93,12 @@ export function App() {
           {sources.error && <Rescue />}
         </main>
       ) : sources.data.length === 0 ? (
-        <Welcome onAdd={add} onService={() => setDialog("service")} />
+        <Welcome
+          onAdd={add}
+          onDatabase={() => setDialog("database")}
+          onService={() => setDialog("service")}
+          onGuide={() => setGuideOpen(true)}
+        />
       ) : narrow ? (
         <Stacked />
       ) : (
@@ -309,28 +314,6 @@ function Stacked() {
       <Finder />
       <LowerPane />
       {state.selected && <DetailsPanel />}
-    </main>
-  );
-}
-
-function Welcome({ onAdd, onService }: { onAdd: () => void; onService: () => void }) {
-  const { is_host, may_change, computer } = useAccess();
-  if (!computer) return <main className="welcome" />; // not known yet who is asking
-  return (
-    <main className="welcome">
-      <img src="/icon.svg" alt="" width={56} height={56} />
-      <h2>{may_change ? en.welcome.title : en.welcome.guestTitle}</h2>
-      <p>{may_change ? en.welcome.text : en.welcome.guestText}</p>
-      {may_change && (
-        <button type="button" onClick={onAdd}>
-          {en.command.addFolder}
-        </button>
-      )}
-      {is_host && (
-        <button type="button" className="text-button" onClick={onService}>
-          {en.welcome.service}
-        </button>
-      )}
     </main>
   );
 }

@@ -4,7 +4,7 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 ## First steps
 
-1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share.
+1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share. No data at hand? **Add → Example island** makes some: an invented island with heights, images, roads and a point cloud. Remove it like any other source; its files are in `%LOCALAPPDATA%\GeoDaCat\Example island`.
 2. GeoDaCat looks for data in it and in all folders below. Names appear at once, previews a little later. You can go on working meanwhile.
 3. Click a dataset in the list or its outline on the map. The panel on the right shows what is known about it.
 4. **Open folder** in that panel shows the file in Windows Explorer. The icons below it are for what one does most, such as looking closer or making a map. The rest is under **More**.

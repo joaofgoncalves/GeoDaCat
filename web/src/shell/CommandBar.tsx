@@ -11,9 +11,10 @@ import {
   Info,
   Plus,
   Settings,
+  Sparkles,
 } from "lucide-react";
 import type { Kind } from "../api/client";
-import { useResults, useSources } from "../api/queries";
+import { useAddExample, useResults, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
@@ -95,10 +96,17 @@ function AddButton({ onAdd, onDatabase, onService }: Adding) {
       </button>
     );
   }
-  const { folder, database, service } = t.adding;
+  const { folder, database, service, example } = t.adding;
+  const [, dispatch] = useAppState();
+  const island = useAddExample();
+  const hasIsland = useSources().data?.some((source) => source.name === example.name);
+  const addIsland = () =>
+    island.mutate(undefined, {
+      onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
+    });
   return (
     <Menu.Root>
-      <Menu.Trigger className="add-button">
+      <Menu.Trigger className="add-button" disabled={island.isPending}>
         <Plus size={15} /> {t.add} <ChevronDown size={14} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -108,6 +116,7 @@ function AddButton({ onAdd, onDatabase, onService }: Adding) {
               [folder, FolderPlus, onAdd],
               [database, Database, onDatabase],
               [service, Globe, onService],
+              ...(hasIsland ? [] : ([[example, Sparkles, addIsland]] as const)),
             ] as const
           ).map(([{ name, text }, Icon, onSelect]) => (
             <Menu.Item key={name} onSelect={onSelect}>

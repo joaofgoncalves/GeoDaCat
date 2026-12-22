@@ -34,6 +34,8 @@ UninstallDisplayIcon={app}\GeoDaCat Client.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=..\build\pictures\side-100.bmp,..\build\pictures\side-150.bmp,..\build\pictures\side-200.bmp
+WizardSmallImageFile=..\build\pictures\corner-100.bmp,..\build\pictures\corner-150.bmp,..\build\pictures\corner-200.bmp
 CloseApplications=no
 
 [Files]

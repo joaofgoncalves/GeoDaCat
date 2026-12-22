@@ -47,7 +47,7 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
 
 /** The first folder has a button on the first page, the others an entry in the menu. */
 export async function askForFolder(page: Page) {
-  await page.getByRole("button", { name: /^Add( folder)?$/ }).click();
+  await page.getByRole("button", { name: /^(Add$|A folder)/ }).click();
   const entry = page.getByRole("menuitem", { name: /^Folder/ });
   const field = page.getByLabel("Folder", { exact: true });
   await expect(entry.or(field)).toBeVisible();
@@ -70,7 +70,7 @@ export async function openWithData(page: Page, server: Server) {
     if (source.path !== server.demo) await page.request.delete(`/api/sources/${source.id}`);
   }
   await page.goto("/");
-  const welcome = page.getByText("Add a folder to begin");
+  const welcome = page.getByText("Where shall GeoDaCat look first?");
   await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();
   if (await welcome.isVisible()) await addFolder(page, server.demo);
   await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });

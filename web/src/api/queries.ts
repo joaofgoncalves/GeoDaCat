@@ -284,6 +284,14 @@ export const useAddSource = () => {
   });
 };
 
+export const useAddExample = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/sources/example")),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["sources"] }),
+  });
+};
+
 export const useChangeSource = () =>
   useChange(({ id, ...body }: { id: number } & SourceChange) =>
     unwrap(api.PATCH("/api/sources/{source_id}", { params: { path: { source_id: id } }, body })),

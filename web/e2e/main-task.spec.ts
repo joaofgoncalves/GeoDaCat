@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { askForFolder, test } from "./helpers";
+import { askForFolder, check, test } from "./helpers";
 
 test("add a folder, find a dataset, open its location, remove the folder", async ({
   page,
@@ -56,7 +56,21 @@ test("add a folder, find a dataset, open its location, remove the folder", async
   await page.getByRole("button", { name: "Actions for Câmara" }).click();
   await page.getByRole("menuitem", { name: "Remove…" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(page.getByText("Add a folder to begin")).toBeVisible();
+  await expect(page.getByText("Where shall GeoDaCat look first?")).toBeVisible();
+  await check(page, "the first page");
+
+  // Without data of one's own there is an island to try things on.
+  await page.getByRole("button", { name: /^An example/ }).click();
+  await expect(page.getByText("12 datasets")).toBeVisible();
+  await expect(page.getByRole("option", { name: /Terrain_10m_2023/ })).toBeVisible();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: /^Folder/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /^Example island/ })).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Actions for Example island" }).click();
+  await page.getByRole("menuitem", { name: "Remove…" }).click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByText("Where shall GeoDaCat look first?")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

@@ -10,11 +10,11 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from geodacat import secrets
+from geodacat import example, secrets
 from geodacat.api.browse import check_server
 from geodacat.api.datasets import open_in_explorer
 from geodacat.api.security import AnyCaller, host_only
-from geodacat.api.services import OpenCatalogue, RunningCrawler
+from geodacat.api.services import OpenCatalogue, Running, RunningCrawler
 from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
@@ -178,6 +178,18 @@ def add_source(
             "UPDATE source SET schedule = ?, list_only = ? WHERE id = ?",
             (new.schedule.model_dump_json(), list_only, source_id),
         )
+    crawler.request(source_id)
+    return one(source_id, catalogue, crawler)
+
+
+@router.post("/sources/example", operation_id="addExample", status_code=201,
+             dependencies=[Depends(host_only)])  # fmt: skip
+def add_example(catalogue: OpenCatalogue, crawler: RunningCrawler, services: Running) -> Source:
+    """Makes the invented island, unless it is there, and adds it like any other folder."""
+    try:
+        source_id = scan.add_source(catalogue, example.make(services.settings.data_dir))
+    except CatalogueError as error:
+        raise HTTPException(400, str(error)) from error
     crawler.request(source_id)
     return one(source_id, catalogue, crawler)
 

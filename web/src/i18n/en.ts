@@ -31,6 +31,7 @@ export const en = {
       folder: { name: "Folder", text: "On this computer, a USB drive or the network" },
       database: { name: "Database", text: "The tables of a PostGIS server" },
       service: { name: "Web service", text: "WMS, WFS, STAC and others, by their address" },
+      example: { name: "Example island", text: "Invented data, for trying things" },
     },
     menu: "Menu",
     changes: "Recent changes…",
@@ -141,9 +142,25 @@ export const en = {
   welcome: {
     guestTitle: "The catalogue is still empty",
     guestText: "Folders are added on the computer GeoDaCat runs on.",
-    title: "Add a folder to begin",
-    service: "Or add a web service",
-    text: "GeoDaCat lists the spatial data it finds there, with previews and footprints. Your files are never changed.",
+    title: "Where shall GeoDaCat look first?",
+    text: "It lists the spatial data it finds, with a picture and the place on Earth of each. Your files are never changed.",
+    ways: {
+      folder: {
+        name: "A folder",
+        text: "Your own data, on this computer, a USB drive or the network.",
+      },
+      service: {
+        name: "A web service",
+        text: "Maps and data that others publish: WMS, WFS, STAC and more. You need the address.",
+      },
+      example: {
+        name: "An example",
+        text: "An invented island with heights, satellite images, roads and a point cloud, to try everything.",
+      },
+    },
+    making: "Making the island. This takes a few seconds…",
+    database: "Add a PostGIS database",
+    guide: "Read the first steps",
   },
   sources: {
     title: "Sources",

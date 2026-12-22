@@ -105,6 +105,28 @@
         }
       }
     },
+    "/api/sources/example": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Add Example",
+        "description": "Makes the invented island, unless it is there, and adds it like any other folder.",
+        "operationId": "addExample",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/database": {
       "post": {
         "tags": [

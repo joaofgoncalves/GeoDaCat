@@ -34,6 +34,7 @@ function Build-Installer($script, $more) {
 
 if ($TestCopy) {
     if (-not (Test-Path "$app\GeoDaCat.exe")) { throw "Nothing in $AppFolder. Run: pixi run package" }
+    if (-not (Test-Path build\pictures)) { python scripts\make_icons.py pictures }
     Build-Installer client @('/DTestCopy', '/DOutput=..\build\installer-test')
     Build-Installer geodacat @('/DTestCopy', '/DCompressionMethod=zip/1', "/DAppFolder=$AppFolder")
     return
@@ -104,6 +105,7 @@ Write-Host ('    {0:N0} MB in {1:N0} files' -f ($size.Sum / 1MB), $size.Count)
 if ($SkipInstaller) { return }
 
 Write-Host '5/5 Installer'
+python scripts\make_icons.py pictures
 # Carried inside, so that other computers can get it from the catalogue itself.
 Build-Installer client @("/DOutput=..\$AppFolder\client")
 Add-Signature (Get-ChildItem "$app\client" -Filter *.exe).FullName

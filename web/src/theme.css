@@ -658,7 +658,50 @@ a {
 }
 
 .welcome p {
-  max-width: 420px;
+  max-width: 520px;
+}
+
+.welcome p .text-button + .text-button {
+  margin-left: 20px;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  width: min(760px, calc(100vw - 48px));
+  margin: 16px 0;
+}
+
+button.way {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: start;
+  padding: 18px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  color: var(--text-quiet);
+  background: var(--panel);
+  border-color: var(--line-strong);
+  border-radius: 8px;
+}
+
+button.way svg {
+  margin-bottom: 4px;
+  color: var(--accent);
+}
+
+button.way strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+button.way:hover:not(:disabled) {
+  background: var(--panel);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-small);
 }
 
 .rescue {
