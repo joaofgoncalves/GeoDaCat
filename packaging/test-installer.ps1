@@ -195,7 +195,9 @@ try {
             $tile = Invoke-WebRequest "$url/api/online/layers/$($layer.uid)/tiles/8/121/98"
             Assert ($tile.StatusCode -eq 200 -and $tile.Headers['Content-Type'] -match '^image/') 'a tile of the service'
         }
-        $page = (Invoke-RestMethod "$url/api/maps/$((Invoke-RestMethod "$url/api/maps/from-datasets" -ContentType 'application/json' -Method Post -Body "{""what"":{""uids"":[""$($layer.uid)""]}}").uid)")
+        $body = @{ what = @{ uids = @($layer.uid) } } | ConvertTo-Json -Depth 4
+        $map = Invoke-RestMethod "$url/api/maps/from-datasets" -Method Post -Body $body -ContentType 'application/json'
+        $page = Invoke-RestMethod "$url/api/maps/$($map.uid)"
         $body = @{ document = $page.document; frame = $page.document.frames[0].id; pixels = 600 } | ConvertTo-Json -Depth 40
         $drawn = Invoke-RestMethod "$url/api/maps/draw/frame" -Method Post -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json'
         Assert ($drawn.image.Length -gt 2000 -and -not $drawn.problems) "a map of the ${kind}: $($drawn.problems | ConvertTo-Json -Compress)"

@@ -7,7 +7,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 ## Where things stand
 
 - **Done:** M0 to M23, version 1.0.1. M23 brought web services as sources, backgrounds to choose from, and insets and zoom that follow the hand. The maintainer has 1.0.0 installed and asked for M23 before the public release of 1.0.
-- **Checked:** @@CHECKED@@ Terms of basemaps were read on 2026-12-22 ([ADR 16](../adr/0016-basemaps-for-print.md)). Not tried: real services with a password, a touch screen, real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the [handover of M23](../plan/M23.md#handover-notes).
+- **Checked:** all twelve checks (846 server tests; the 68 browser tests ran again by themselves after three had run out of time beside a build of another program), the installer test with web services, and the times for searching and drawing, all within their targets. Terms of basemaps were read on 2026-12-22 ([ADR 16](../adr/0016-basemaps-for-print.md)). Not tried: real services with a password, a touch screen, real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the [handover of M23](../plan/M23.md#handover-notes).
 - **Next:** the maintainer tries 1.0.1 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md), "Ideas for later" in [M23](../plan/M23.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
 
 ## How the maintainer likes to work
