@@ -9,17 +9,19 @@ interface Props {
   onClose: () => void;
   wide?: boolean;
   full?: boolean;
+  /** Keeps its height, whatever is in it. */
+  tall?: boolean;
   children: ReactNode;
 }
 
-export function Dialog({ title, open, onClose, wide, full, children }: Props) {
+export function Dialog({ title, open, onClose, wide, full, tall, children }: Props) {
   const opener = useRef<Element | null>(null);
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Radix.Portal>
         <Radix.Overlay className="dialog-shade" />
         <Radix.Content
-          className={full ? "dialog full" : wide ? "dialog wide" : "dialog"}
+          className={`dialog${full ? " full" : wide ? " wide" : ""}${tall ? " tall" : ""}`}
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement;

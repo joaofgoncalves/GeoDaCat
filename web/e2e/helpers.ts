@@ -45,8 +45,17 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
   baseURL: async ({ server }, use) => use(server.url),
 });
 
+/** The first folder has a button on the first page, the others an entry in the menu. */
+export async function askForFolder(page: Page) {
+  await page.getByRole("button", { name: /^Add( folder)?$/ }).click();
+  const entry = page.getByRole("menuitem", { name: /^Folder/ });
+  const field = page.getByLabel("Folder", { exact: true });
+  await expect(entry.or(field)).toBeVisible();
+  if (await entry.isVisible()) await entry.click();
+}
+
 export async function addFolder(page: Page, folder: string) {
-  await page.getByRole("button", { name: "Add folder" }).click();
+  await askForFolder(page);
   await page.getByLabel("Folder", { exact: true }).fill(folder);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -89,4 +98,18 @@ export async function check(page: Page, where: string) {
       `${one.id}: ${one.help}\n   ${one.nodes.map((node) => node.html.slice(0, 160)).join("\n   ")}`,
   );
   expect(found.join("\n"), where).toBe("");
+}
+
+export async function openSettings(page: Page, name: string) {
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Settings…/ }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("button", { name }).click();
+}
+
+export async function chooseLook(page: Page, name: "Light" | "Dark" | "As Windows") {
+  await openSettings(page, "Appearance");
+  await page.getByRole("radio", { name }).check({ force: true });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
 }

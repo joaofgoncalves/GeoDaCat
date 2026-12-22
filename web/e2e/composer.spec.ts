@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { check, openWithData, test, unfold } from "./helpers";
+import { check, chooseLook, openWithData, test, unfold } from "./helpers";
 
 test("dataset actions wait for the selected dataset", async ({ page, server }) => {
   await openWithData(page, server);
@@ -119,8 +119,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
 test("the composer is as easy to read in the dark look", async ({ page, server }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openWithData(page, server);
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await chooseLook(page, "Dark");
   await page.getByRole("button", { name: "Maps", exact: true }).click();
   await page.getByRole("button", { name: "New map" }).click();
   await expect(page.getByRole("region", { name: /^Page of/ })).toBeVisible();
@@ -136,8 +135,7 @@ for (const dark of [false, true]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openWithData(page, server);
     if (dark) {
-      await page.getByRole("button", { name: "More", exact: true }).click();
-      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+      await chooseLook(page, "Dark");
     }
     await page.getByRole("option", { name: /^Raster DTM_25m_2021/ }).click();
     await page.getByRole("button", { name: "Make a map" }).click();
@@ -308,8 +306,7 @@ for (const dark of [false, true]) {
   }) => {
     await openWithData(page, server);
     if (dark) {
-      await page.getByRole("button", { name: "More", exact: true }).click();
-      await page.getByRole("menuitemradio", { name: "Dark" }).click();
+      await chooseLook(page, "Dark");
     }
     await page
       .getByRole("option", { name: /Parcels/ })
@@ -373,10 +370,7 @@ for (const dark of [false, true]) {
   }) => {
     await openWithData(page, server);
     const button = (name: string) => page.getByRole("button", { name, exact: true });
-    if (dark) {
-      await button("More").click();
-      await page.getByRole("menuitemradio", { name: "Dark" }).click();
-    }
+    if (dark) await chooseLook(page, "Dark");
     await button("Maps").click();
     await button("Map help").click();
     const guide = page.getByRole("region", { name: "Map help" });

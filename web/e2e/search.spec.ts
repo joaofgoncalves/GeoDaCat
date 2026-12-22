@@ -126,7 +126,8 @@ test("overlapping data and the larger preview", async ({ page }) => {
     })
     .toBeGreaterThan(1500);
   await page.keyboard.press("Escape");
-  await details.getByRole("button", { name: "Find overlapping data" }).click();
+  await details.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Find overlapping data" }).click();
   await expect(page.getByRole("list", { name: "Active filters" })).toContainText(
     "Overlaps Parcels",
   );

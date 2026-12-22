@@ -2,14 +2,11 @@ import { Table2, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { useFreshResults, useSources } from "../api/queries";
-import { BackupsDialog } from "../backup/BackupsDialog";
 import { DetailsPanel } from "../details/DetailsPanel";
 import { FilterPanel } from "../filters/FilterPanel";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { ClientDialog } from "../network/ClientDialog";
-import { ConnectDialog } from "../network/ConnectDialog";
-import { NetworkDialog } from "../network/NetworkDialog";
 import { AddServiceDialog } from "../online/AddServiceDialog";
 import { ServicesPanel } from "../online/ServicesPanel";
 import { ChangesDialog } from "../organise/ChangesDialog";
@@ -17,6 +14,7 @@ import { ProjectsPanel } from "../organise/ProjectsPanel";
 import { useUndo } from "../organise/queries";
 import { SavedSearches } from "../organise/SavedSearches";
 import { Results } from "../results/Results";
+import { SettingsDialog, type SettingsPage } from "../settings/SettingsDialog";
 import { AddDatabaseDialog } from "../sources/AddDatabaseDialog";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
 import { SourcesPanel } from "../sources/SourcesPanel";
@@ -44,8 +42,9 @@ const Composer = lazy(() => import("../composer/Composer"));
 
 export function App() {
   const [dialog, setDialog] = useState<
-    "add" | "database" | "service" | "about" | "network" | "backups" | "changes" | "connect" | null
+    "add" | "database" | "service" | "about" | "changes" | "settings" | null
   >(null);
+  const [page, setPage] = useState<SettingsPage>("look");
   // On its own, so that F1 leaves a dialog open that somebody is filling in.
   const [isGuideOpen, setGuideOpen] = useState(false);
   const sources = useSources();
@@ -58,9 +57,11 @@ export function App() {
   const add = () => setDialog("add");
   useEffect(() => {
     const help = (event: KeyboardEvent) => {
-      if (event.key !== "F1") return;
+      const isSettings = event.key === "," && event.ctrlKey;
+      if (event.key !== "F1" && !isSettings) return;
       event.preventDefault();
-      setGuideOpen(true);
+      if (isSettings) setDialog((open) => open ?? "settings");
+      else setGuideOpen(true);
     };
     window.addEventListener("keydown", help);
     return () => window.removeEventListener("keydown", help);
@@ -71,10 +72,8 @@ export function App() {
         onAdd={add}
         onDatabase={() => setDialog("database")}
         onService={() => setDialog("service")}
-        onNetwork={() => setDialog("network")}
-        onBackups={() => setDialog("backups")}
         onChanges={() => setDialog("changes")}
-        onConnect={() => setDialog("connect")}
+        onSettings={() => setDialog("settings")}
         onGuide={() => setGuideOpen(true)}
         onAbout={() => setDialog("about")}
       />
@@ -100,14 +99,20 @@ export function App() {
       ) : (
         <SideBySide />
       )}
-      <StatusBar onNetwork={() => setDialog("network")} onAbout={() => setDialog("about")} />
+      <StatusBar
+        onNetwork={() => {
+          setPage("network");
+          setDialog("settings");
+        }}
+        onAbout={() => setDialog("about")}
+      />
       <Notice />
-      {dialog === "network" && <NetworkDialog onClose={() => setDialog(null)} />}
+      {dialog === "settings" && (
+        <SettingsDialog page={page} onPage={setPage} onClose={() => setDialog(null)} />
+      )}
       {dialog === "database" && <AddDatabaseDialog onClose={() => setDialog(null)} />}
       {dialog === "service" && <AddServiceDialog onClose={() => setDialog(null)} />}
-      {dialog === "backups" && <BackupsDialog onClose={() => setDialog(null)} />}
       {dialog === "changes" && <ChangesDialog onClose={() => setDialog(null)} />}
-      {dialog === "connect" && <ConnectDialog onClose={() => setDialog(null)} />}
       <ClientDialog />
       <AddFolderDialog open={dialog === "add"} onClose={() => setDialog(null)} />
       {dialog === "about" && <AboutDialog onClose={() => setDialog(null)} />}

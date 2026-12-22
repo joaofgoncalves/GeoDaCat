@@ -12,7 +12,8 @@ import { Problem } from "../ui/Problem";
 const t = en.backups;
 type Backup = BackupState["backups"][number];
 
-export function BackupsDialog({ onClose }: { onClose: () => void }) {
+/** The backups there are. What needs an answer opens on top. */
+export function Backups({ onRestored }: { onRestored: () => void }) {
   const client = useQueryClient();
   const [, dispatch] = useAppState();
   const [chosen, setChosen] = useState<Backup | null>(null);
@@ -39,49 +40,17 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
     onError,
     onSettled: () => setLeaving(null),
   });
-  if (chosen) {
-    return <Restore backup={chosen} onBack={() => setChosen(null)} onDone={onClose} />;
-  }
-  if (leaving) {
-    return (
-      <Dialog title={t.removeTitle(when(leaving.made_at))} open onClose={() => setLeaving(null)}>
-        <p>{t.removeText}</p>
-        <footer>
-          <button type="button" className="plain" onClick={() => setLeaving(null)}>
-            {en.cancel}
-          </button>
-          <button
-            type="button"
-            className="danger"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(leaving.name)}
-          >
-            {t.removeSubmit}
-          </button>
-        </footer>
-      </Dialog>
-    );
-  }
-  if (settings && data) {
-    return (
-      <Settings
-        state={data}
-        onSaved={(state) => {
-          keep(state);
-          setSettings(false);
-        }}
-        onBack={() => setSettings(false)}
-      />
-    );
-  }
   return (
-    <Dialog title={t.title} open onClose={onClose}>
+    <>
       <p>{t.text}</p>
       {data?.problem && (
         <p className="notice">
           <TriangleAlert size={14} /> {data.problem}
         </p>
       )}
+      <button type="button" disabled={make.isPending} onClick={() => make.mutate()}>
+        <DatabaseBackup size={15} /> {make.isPending ? t.making : t.make}
+      </button>
       <p className="quiet with-link">
         {data && (data.next ? t.next(when(data.next)) : t.noNext)}
         {data && (
@@ -117,15 +86,36 @@ export function BackupsDialog({ onClose }: { onClose: () => void }) {
       </ul>
       {data?.backups.length === 0 && <p>{t.none}</p>}
       {data && <p className="path quiet">{t.folder(data.folder)}</p>}
-      <footer>
-        <button type="button" className="plain" onClick={onClose}>
-          {en.close}
-        </button>
-        <button type="button" disabled={make.isPending} onClick={() => make.mutate()}>
-          <DatabaseBackup size={15} /> {make.isPending ? t.making : t.make}
-        </button>
-      </footer>
-    </Dialog>
+      {chosen && <Restore backup={chosen} onBack={() => setChosen(null)} onDone={onRestored} />}
+      {settings && data && (
+        <Schedule
+          state={data}
+          onSaved={(state) => {
+            keep(state);
+            setSettings(false);
+          }}
+          onBack={() => setSettings(false)}
+        />
+      )}
+      {leaving && (
+        <Dialog title={t.removeTitle(when(leaving.made_at))} open onClose={() => setLeaving(null)}>
+          <p>{t.removeText}</p>
+          <footer>
+            <button type="button" className="plain" onClick={() => setLeaving(null)}>
+              {en.cancel}
+            </button>
+            <button
+              type="button"
+              className="danger"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(leaving.name)}
+            >
+              {t.removeSubmit}
+            </button>
+          </footer>
+        </Dialog>
+      )}
+    </>
   );
 }
 
@@ -187,13 +177,13 @@ function Restore({ backup, onBack, onDone }: RestoreProps) {
   );
 }
 
-interface SettingsProps {
+interface ScheduleProps {
   state: BackupState;
   onSaved: (state: BackupState) => void;
   onBack: () => void;
 }
 
-function Settings({ state, onSaved, onBack }: SettingsProps) {
+function Schedule({ state, onSaved, onBack }: ScheduleProps) {
   const id = useId();
   const [draft, setDraft] = useState<BackupSettings>(state.settings);
   const save = useMutation({

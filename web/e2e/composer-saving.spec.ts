@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { check, openWithData, test } from "./helpers";
+import { check, openSettings, openWithData, test } from "./helpers";
 
 const saved = (page: Page) => page.getByRole("status").filter({ hasText: /^Saved$/ });
 const title = (page: Page) =>
@@ -96,8 +96,7 @@ test("who may only look can open and export a map", async ({ page, browser, serv
   await makeMap(page);
   const { hash, search } = new URL(page.url());
   await page.goto("/");
-  await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Use from other computers…" }).click();
+  await openSettings(page, "Other computers");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("switch").click();
   const address = server.url.replace("127.0.0.1", "127.0.0.2");

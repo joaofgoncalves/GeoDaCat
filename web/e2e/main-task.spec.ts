@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "./helpers";
+import { askForFolder, test } from "./helpers";
 
 test("add a folder, find a dataset, open its location, remove the folder", async ({
   page,
@@ -15,7 +15,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Add folder" }).click();
+  await askForFolder(page);
   await page.getByLabel("Folder", { exact: true }).fill("D:\\does not exist");
   await page.getByRole("button", { name: "Add and scan" }).click();
   await expect(page.getByRole("alert")).toContainText("not found");
@@ -63,7 +63,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
 test("the results work with the keyboard and in the gallery", async ({ page, server }) => {
   await page.route(/^https:/, (route) => route.abort());
   await page.goto("/");
-  await page.getByRole("button", { name: "Add folder" }).click();
+  await askForFolder(page);
   await page.getByLabel("Folder", { exact: true }).fill(server.demo);
   await page.keyboard.press("Enter");
   await expect(page.getByText("8 datasets")).toBeVisible();

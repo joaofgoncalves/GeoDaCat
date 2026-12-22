@@ -2,12 +2,11 @@ import { Copy } from "lucide-react";
 import { useState } from "react";
 import { en } from "../i18n/en";
 import { copyText } from "../ui/copy";
-import { Dialog } from "../ui/Dialog";
 
 const t = en.connect;
 
 /** How QGIS and others search the catalogue themselves. */
-export function ConnectDialog({ onClose }: { onClose: () => void }) {
+export function ConnectSteps() {
   const [copied, setCopied] = useState(false);
   const address = `${window.location.origin}/stac`;
   const copy = async () => {
@@ -15,7 +14,8 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
     setCopied(true);
   };
   return (
-    <Dialog title={t.title} open onClose={onClose}>
+    <>
+      <h3>{t.title}</h3>
       <p>{t.text}</p>
       <ol className="steps">
         {t.steps.map((step, i) => (
@@ -35,6 +35,6 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
       <p className="quiet" role="status">
         {copied ? t.copied : t.other}
       </p>
-    </Dialog>
+    </>
   );
 }

@@ -4,10 +4,10 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 ## First steps
 
-1. Choose **Add folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share.
+1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or a network share.
 2. GeoDaCat looks for data in it and in all folders below. Names appear at once, previews a little later. You can go on working meanwhile.
 3. Click a dataset in the list or its outline on the map. The panel on the right shows what is known about it.
-4. **Open folder** in that panel shows the file in Windows Explorer.
+4. **Open folder** in that panel shows the file in Windows Explorer. The icons below it are for what one does most, such as looking closer or making a map. The rest is under **More**.
 
 **GeoDaCat never changes your files.** It only reads them. What you add, such as tags and titles, is kept in the catalogue.
 
@@ -293,7 +293,7 @@ The download button above the list exports all results. The one in the selection
 
 ## Asking from QGIS or Python
 
-**⋮ → Connect QGIS** shows an address for other programs. QGIS 3.40 or newer searches the catalogue there under **Layer → Add Layer → Add Layer from STAC Catalog**, by area, date and source. Python does the same with `pystac-client`.
+**⋮ → Settings → QGIS and others** shows an address for other programs. QGIS 3.40 or newer searches the catalogue there under **Layer → Add Layer → Add Layer from STAC Catalog**, by area, date and source. Python does the same with `pystac-client`.
 
 ## Data without a place
 
@@ -312,13 +312,13 @@ Missing entries stay until you remove them.
 
 ## PostGIS databases
 
-Choose **⋮ → Add a database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. Windows keeps the password, encrypted for your account.
+Choose **Add → Database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. Windows keeps the password, encrypted for your account.
 
 ## Web services
 
 Authorities, space agencies and universities publish maps and data on the web. GeoDaCat lists them beside your own data, so that you find them again and can use them in maps.
 
-1. Choose **+** beside **Web services** on the left, or **⋮ → Add a web service**.
+1. Choose **+** beside **Web services** on the left, or **Add → Web service**.
 2. Paste an address and choose **Look**. Any address of the service will do. GeoDaCat finds out what it is. Without one at hand, try one of the examples: they cover the whole world and need no login.
 3. Tick the layers you want. You can change this later with **Edit and choose layers…**
 4. The eye beside a layer lays it on the map.
@@ -340,7 +340,7 @@ Coverages (WCS) and the own interface of ArcGIS servers are not supported. Many 
 
 ## Use from other computers
 
-Choose **⋮ → Use from other computers** and switch it on. Others on your network then open the address shown there in a browser.
+Choose **⋮ → Settings → Other computers** and switch it on. Others on your network then open the address shown there in a browser.
 
 There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. They can still open maps and export them. Use this only on a network you trust.
 
@@ -348,13 +348,13 @@ With **GeoDaCat Client** installed, other computers can open folders in their ow
 
 ## Backups
 
-GeoDaCat copies its catalogue every day, and before each update. **⋮ → Backups** changes the schedule or the folder, makes a copy now, or brings an older one back. Your data files are not part of the backup.
+GeoDaCat copies its catalogue every day, and before each update. **⋮ → Settings → Backups** changes the schedule or the folder, makes a copy now, or brings an older one back. Your data files are not part of the backup.
 
 If the file of the catalogue is ever damaged, for example after a power cut, GeoDaCat says so when it starts and lists the backups it can go back to. The damaged file is kept in a folder beside the catalogue. The next scan finds what is new since the backup.
 
 ## Light and dark
 
-**⋮ → Appearance** changes between light and dark, or follows Windows. Images are easier to judge against a dark frame.
+**⋮ → Settings → Appearance** changes between light and dark, or follows Windows. Images are easier to judge against a dark frame.
 
 ## Keyboard
 
@@ -362,6 +362,7 @@ If the file of the catalogue is ever damaged, for example after a power cut, Geo
 |---|---|
 | `F1` | This guide |
 | `Ctrl+K` | Go to the search box |
+| `Ctrl+,` | Settings |
 | `Ctrl+B` | Close or open the left side |
 | `Ctrl+I` | Close or open the details |
 | `↑` `↓` | Move through the list |

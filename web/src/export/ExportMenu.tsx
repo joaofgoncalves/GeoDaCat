@@ -40,7 +40,7 @@ export function ExportMenu(props: Props) {
     <>
       <Menu.Root>
         <Menu.Trigger className={className} aria-label={label} title={label}>
-          <Download size={15} /> {withText && t.title}
+          <Download size={className === "tile" ? 18 : 15} /> {withText && <span>{t.title}</span>}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content className="menu" align="end" sideOffset={4}>

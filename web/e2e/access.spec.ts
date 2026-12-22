@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { check, openWithData, test } from "./helpers";
+import { check, chooseLook, openSettings, openWithData, test } from "./helpers";
 
 test("every main view can be used by everyone", async ({ page, server }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -14,8 +14,16 @@ test("every main view can be used by everyone", async ({ page, server }) => {
   await page.getByRole("button", { name: "Open table" }).click();
   await expect(page.getByRole("tab", { name: "Parcels" })).toBeVisible();
   await check(page, "the attribute table");
-  for (const entry of ["Backups…", "Recent changes…", "About GeoDaCat", "User guide"]) {
-    await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: /^Web service/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const part of ["Appearance", "Backups", "Other computers", "QGIS and others"]) {
+    await openSettings(page, part);
+    await check(page, `the settings: ${part}`);
+    await page.keyboard.press("Escape");
+  }
+  for (const entry of ["Recent changes…", "About GeoDaCat", "User guide"]) {
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByRole("menuitem", { name: entry }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await check(page, entry);
@@ -26,8 +34,7 @@ test("every main view can be used by everyone", async ({ page, server }) => {
 test("the dark look and the overview are as easy to read", async ({ page, server }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openWithData(page, server);
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await chooseLook(page, "Dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("option", { name: /Parcels/ }).click();
   await expect(page.getByRole("button", { name: "Open folder" }).first()).toBeVisible();
@@ -38,8 +45,7 @@ test("the dark look and the overview are as easy to read", async ({ page, server
   await check(page, "the dark overview");
   await page.reload(); // the choice is kept
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("menuitemradio", { name: "Light" }).click();
+  await chooseLook(page, "Light");
   await page.getByRole("button", { name: "Overview" }).click();
   await check(page, "the light overview");
 
@@ -53,7 +59,7 @@ test("the tab and About say what GeoDaCat is, and who made it", async ({ page, s
   await openWithData(page, server);
   await expect(page).toHaveTitle("GeoDaCat – Geospatial Data Catalogue");
   await expect(page.locator("link[rel=icon]")).toHaveAttribute("href", "/icon.svg");
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "About GeoDaCat" }).click();
   const about = page.getByRole("dialog", { name: "About GeoDaCat" });
   await expect(about.getByText("Geospatial Data Catalogue")).toBeVisible();

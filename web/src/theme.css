@@ -1684,6 +1684,48 @@ input[type="checkbox"] {
   padding: 0 10px;
 }
 
+.dataset-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.dataset-actions > button {
+  min-height: 32px;
+}
+
+.action-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+}
+
+/* An icon with a short name below it, for what one does often. */
+button.tile {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 56px;
+  padding: 7px 2px 5px;
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 13px;
+  white-space: normal;
+  text-wrap: balance;
+  color: var(--text);
+  background: none;
+}
+
+button.tile svg {
+  flex: none;
+  color: var(--accent);
+}
+
+button.tile:hover,
+button.tile[data-state="open"] {
+  background: var(--hover);
+}
+
 .notice {
   display: flex;
   gap: 8px;
@@ -2007,6 +2049,11 @@ summary::before {
   transform: translate(-50%, -50%);
 }
 
+/* A shadow does not show on a dark page. */
+[data-theme="dark"] .dialog {
+  outline: 1px solid var(--line-strong);
+}
+
 .dialog.wide {
   width: min(820px, calc(100vw - 24px));
 }
@@ -2163,6 +2210,181 @@ summary::before {
   height: 1px;
   margin: 4px 0;
   background: var(--line);
+}
+
+/* Entries with a line that explains them. */
+.menu.explained [role="menuitem"] {
+  gap: 12px;
+  padding: 7px 14px 7px 10px;
+}
+
+.menu.explained small {
+  display: block;
+  color: var(--text-quiet);
+}
+
+.menu.explained svg {
+  color: var(--accent);
+}
+
+/* ---------- settings ---------- */
+
+.dialog.tall {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: min(620px, calc(100vh - 100px));
+  padding-bottom: 0;
+}
+
+.preferences {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  margin: 0 -20px;
+  border-top: 1px solid var(--line);
+}
+
+.preferences nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 10px 8px;
+  background: var(--canvas);
+}
+
+button.nav-item {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-weight: 400;
+  color: var(--text);
+  background: none;
+}
+
+button.nav-item svg {
+  color: var(--text-quiet);
+}
+
+button.nav-item:hover {
+  background: var(--hover);
+}
+
+button.nav-item[aria-current] {
+  font-weight: 500;
+  background: var(--panel);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+button.nav-item[aria-current] svg {
+  color: var(--accent);
+}
+
+.preferences-page {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 16px 20px 20px;
+  overflow: auto;
+}
+
+.preferences .preferences-page > * {
+  margin: 0;
+}
+
+.preferences-page > button {
+  justify-self: start;
+}
+
+.preferences-page legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.theme-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.theme-cards legend {
+  float: left;
+  width: 100%;
+}
+
+.theme-cards label {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  cursor: pointer;
+}
+
+/* A small window in the colours of the choice. */
+.theme-picture {
+  display: grid;
+  grid-template-rows: 14px 1fr;
+  grid-template-columns: 34px 1fr;
+  gap: 1px;
+  width: 132px;
+  height: 80px;
+  overflow: hidden;
+  background: #d9dfe5;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.theme-picture i {
+  background: #ffffff;
+}
+
+.theme-picture i:first-child {
+  grid-column: 1 / -1;
+}
+
+.theme-picture::after {
+  background: #dce7ea;
+  content: "";
+}
+
+.theme-picture.dark {
+  background: #2d3843;
+}
+
+.theme-picture.dark i {
+  background: #1b232b;
+}
+
+.theme-picture.dark::after {
+  background: #14191f;
+}
+
+.theme-picture.system i:first-child {
+  background: linear-gradient(105deg, #ffffff 50%, #1b232b 50%);
+}
+
+.theme-picture.system::after {
+  background: linear-gradient(105deg, #dce7ea 34%, #14191f 34%);
+}
+
+.theme-cards :checked + .theme-picture {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.theme-cards :focus-visible + .theme-picture {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .preferences {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preferences nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
 }
 
 .verdict {

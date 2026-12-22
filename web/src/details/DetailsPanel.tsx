@@ -1,35 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  Copy,
-  FolderOpen,
-  Lightbulb,
-  MapPin,
-  Pencil,
-  ScanSearch,
-  SquaresIntersect,
-  Table2,
-  TriangleAlert,
-} from "lucide-react";
+import { Lightbulb, MapPin, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api, type Details, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
-import { MapButtons } from "../composer/MapButtons";
 import { ExportDialog } from "../export/ExportDialog";
-import { ExportMenu } from "../export/ExportMenu";
-import { day, extent, fileSize, hasTable, length, moment, sceneName, shownName } from "../format";
+import { day, extent, fileSize, length, moment, shownName } from "../format";
 import { en, number } from "../i18n/en";
-import { useAccess, useOpenFolder } from "../network/access";
-import { factsOf, isPictures } from "../online/facts";
-import { ShowOnMap } from "../online/ServicesPanel";
+import { useAccess } from "../network/access";
+import { factsOf } from "../online/facts";
 import { EditDialog } from "../organise/EditDialog";
 import { hasCoordinates, PlaceDialog } from "../organise/PlaceDialog";
 import { RepairDialog } from "../repair/RepairDialog";
-import { useLayout, useShowOnMap } from "../shell/layout";
 import { PaneButtons } from "../shell/PaneButtons";
 import { useAppState } from "../state/state";
-import { copyText } from "../ui/copy";
 import { Fold } from "../ui/Fold";
 import { KindIcon } from "../ui/KindIcon";
+import { Actions, addressOf } from "./Actions";
 import { Own } from "./Own";
 import { Preview } from "./Preview";
 import { missingLayers, ProjectLayers } from "./ProjectLayers";
@@ -58,24 +44,11 @@ export function DetailsPanel() {
 }
 
 function Content({ dataset }: { dataset: Details }) {
-  const [, dispatch] = useAppState();
-  const showOnMap = useShowOnMap();
-  const openFolder = useOpenFolder();
-  const { is_host, may_change } = useAccess();
+  const { may_change } = useAccess();
   const [exporting, setExporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [[lookOf, chosenLook], setLook] = useState(["", ""]);
   const look = lookOf === dataset.uid ? chosenLook : "";
-  const layout = useLayout();
-  const { bounds } = dataset;
-  const service = factsOf(dataset);
-  const copy = async () => {
-    await copyText(addressOf(dataset, is_host));
-    dispatch({ do: "notify", text: service ? en.services.copied : t.copied });
-  };
-  const openTable = () => dispatch({ do: "openTable", uid: dataset.uid, name: dataset.name });
-  const overlapping = () =>
-    dispatch({ do: "area", area: { type: "dataset", uid: dataset.uid }, name: dataset.name });
   return (
     <div className="details-body">
       <Preview dataset={dataset} look={look} onLook={(one) => setLook([dataset.uid, one])} />
@@ -86,75 +59,11 @@ function Content({ dataset }: { dataset: Details }) {
           {dataset.title && <small>{dataset.name}</small>}
         </span>
       </h3>
-      <div className="actions">
-        {service && dataset.online && (
-          <ShowOnMap
-            uid={dataset.uid}
-            name={shownName(dataset)}
-            pictures={isPictures(service.kind)}
-            withText
-          />
-        )}
-        {dataset.format !== "PostGIS" && !service && (
-          <button type="button" onClick={() => openFolder(dataset.asset_uid)}>
-            <FolderOpen size={15} /> {t.openFolder}
-          </button>
-        )}
-        {layout && !service && canLookInto(dataset) && (
-          <button
-            type="button"
-            className="plain"
-            title={isVector(dataset) ? en.vectorLayer.openHint : en.image.openHint}
-            onClick={() => {
-              layout.open("map");
-              dispatch({
-                do: "image",
-                image: {
-                  uid: dataset.uid,
-                  name: sceneName(dataset),
-                  isVector: isVector(dataset),
-                },
-              });
-            }}
-          >
-            <ScanSearch size={15} /> {en.image.open}
-          </button>
-        )}
-        {hasTable(dataset) && (
-          <button type="button" className="plain" onClick={openTable}>
-            <Table2 size={15} /> {t.openTable}
-          </button>
-        )}
-        <button type="button" className="plain" onClick={copy}>
-          <Copy size={15} /> {service ? en.services.copy : t.copyPath}
-        </button>
-        {may_change && <MapButtons what={{ uids: [dataset.uid] }} />}
-        <ExportMenu
-          className="plain"
-          label={en.exportMenu.one}
-          withText
-          what={() => ({ uids: [dataset.uid] })}
-          count={1}
-          name={shownName(dataset)}
-          kind={dataset.kind}
-          onPictures={dataset.preview === "ready" ? () => setExporting(true) : undefined}
-        />
-        {may_change && (
-          <button type="button" className="plain" onClick={() => setEditing(true)}>
-            <Pencil size={14} /> {t.edit}
-          </button>
-        )}
-        {bounds && showOnMap && (
-          <button type="button" className="plain" onClick={() => showOnMap(bounds)}>
-            <MapPin size={15} /> {service ? en.webLayers.fit : t.zoom}
-          </button>
-        )}
-        {bounds && (
-          <button type="button" className="plain" onClick={overlapping}>
-            <SquaresIntersect size={15} /> {t.overlapping}
-          </button>
-        )}
-      </div>
+      <Actions
+        dataset={dataset}
+        onPictures={dataset.preview === "ready" ? () => setExporting(true) : undefined}
+        onEdit={() => setEditing(true)}
+      />
       {exporting && <Export dataset={dataset} look={look} onClose={() => setExporting(false)} />}
       {editing && (
         <EditDialog
@@ -211,22 +120,6 @@ function Export({
     />
   );
 }
-
-/** Drawings have shapes too, when GDAL reads them. */
-const isVector = ({ kind, format }: Details) => kind === "vector" || format === "DXF";
-
-/** Where it is, for the people at this computer. A web service has its address. */
-const addressOf = (dataset: Details, isHost: boolean) =>
-  factsOf(dataset)
-    ? dataset.full_path.replace(/^\w+:(?=https?:)/, "").replace(/#[^#]*$/, "")
-    : ((isHost ? null : dataset.network_path) ?? dataset.full_path);
-
-/** Data that can be shown on the map itself, pixel by pixel or shape by shape. */
-const canLookInto = (dataset: Details) =>
-  dataset.position === "located" &&
-  !dataset.drawn_place &&
-  dataset.online &&
-  (isVector(dataset) || (dataset.kind === "raster" && !!dataset.facts.transform));
 
 /** Data that may need a word from the user about where it is. */
 const unplaced = ["missing", "doubtful", "picture"];

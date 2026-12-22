@@ -1,7 +1,7 @@
 import { mkdirSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { openWithData, test } from "./helpers";
+import { openSettings, openWithData, test } from "./helpers";
 
 // Readers from map and table tests can hold Town.gpkg open on Windows.
 test.use({ catalogue: "moves" });
@@ -45,7 +45,7 @@ test("select several datasets, tag them, filter by the tag and take it back", as
   await page.getByRole("button", { name: "Change 3 datasets" }).click();
   await undo(page, "The description of 3 datasets was changed.");
 
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("menuitem", { name: "Recent changes…" }).click();
   const steps = page.getByRole("dialog").getByRole("listitem");
   await expect(steps).toHaveCount(2);
@@ -129,8 +129,7 @@ test("files that were moved are found again, and a backup brings everything back
   await page.keyboard.press("Enter");
   await expect(page.getByText("“important” put on 1 dataset.")).toBeVisible();
 
-  await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Backups…" }).click();
+  await openSettings(page, "Backups");
   await page.getByRole("button", { name: "Back up now" }).click();
   await expect(page.getByText("The backup was made and checked.")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -153,8 +152,7 @@ test("files that were moved are found again, and a backup brings everything back
   await expect(panel(page, "Details")).toContainText("Old town hall");
   await expect(panel(page, "Details")).toContainText("important");
 
-  await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Backups…" }).click();
+  await openSettings(page, "Backups");
   const byHand = dialog.getByRole("listitem").filter({ hasText: "Made by hand" });
   await byHand.getByRole("button", { name: "Restore…" }).click();
   await expect(dialog).toContainText("It is whole, and holds 1 source with 8 datasets. Tags: 1.");

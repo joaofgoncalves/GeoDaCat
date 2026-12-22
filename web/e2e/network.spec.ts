@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openWithData, test } from "./helpers";
+import { openSettings, openWithData, test } from "./helpers";
 
 test.beforeEach(async ({ page, server }) => openWithData(page, server));
 
@@ -39,8 +39,7 @@ test("another computer searches the catalogue, and changes only what it may", as
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 
-  await page.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Use from other computers…" }).click();
+  await openSettings(page, "Other computers");
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("switch").click(); // moves when the server agrees
   const address = server.url.replace("127.0.0.1", "127.0.0.2");

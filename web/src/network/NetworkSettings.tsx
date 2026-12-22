@@ -3,24 +3,11 @@ import { useChangeNetwork, useNetwork, useSources, useSurroundings } from "../ap
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
-import { Dialog } from "../ui/Dialog";
 
 const t = en.network;
 
-export function NetworkDialog({ onClose }: { onClose: () => void }) {
-  return (
-    <Dialog title={t.title} open onClose={onClose}>
-      <Settings />
-      <footer>
-        <button type="button" className="plain" onClick={onClose}>
-          {en.close}
-        </button>
-      </footer>
-    </Dialog>
-  );
-}
-
-function Settings() {
+/** Who else may use this catalogue. */
+export function NetworkSettings() {
   const { data: network, error } = useNetwork();
   const change = useChangeNetwork();
   const [, dispatch] = useAppState();

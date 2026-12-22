@@ -1,25 +1,37 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Check, EllipsisVertical, FolderPlus } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  Database,
+  EllipsisVertical,
+  FolderOpen,
+  FolderPlus,
+  Globe,
+  History,
+  Info,
+  Plus,
+  Settings,
+} from "lucide-react";
 import type { Kind } from "../api/client";
 import { useResults, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
 import { KindIcon } from "../ui/KindIcon";
-import { chosenTheme, type Theme } from "../ui/theme";
 import { SearchBox } from "./SearchBox";
 
 const t = en.command;
 const KINDS: Kind[] = ["raster", "vector", "pointcloud", "mesh", "cad", "project", "table"];
 
-interface Props {
+export interface Adding {
   onAdd: () => void;
   onDatabase: () => void;
   onService: () => void;
-  onNetwork: () => void;
-  onBackups: () => void;
+}
+
+interface Props extends Adding {
   onChanges: () => void;
-  onConnect: () => void;
+  onSettings: () => void;
   onGuide: () => void;
   onAbout: () => void;
 }
@@ -27,7 +39,6 @@ interface Props {
 export function CommandBar(props: Props) {
   const { is_host, may_change } = useAccess();
   const [state, dispatch] = useAppState();
-  const theme = chosenTheme.use();
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
     <header className="command-bar">
@@ -42,53 +53,74 @@ export function CommandBar(props: Props) {
         </>
       )}
       <span className="spacer" />
-      {hasSources && may_change && state.workspace === "data" && (
-        <button type="button" onClick={props.onAdd}>
-          <FolderPlus size={15} /> {t.addFolder}
-        </button>
-      )}
+      {hasSources && may_change && state.workspace === "data" && <AddButton {...props} />}
       <Menu.Root>
         <Menu.Trigger className="icon-button" aria-label={t.menu} title={t.menu}>
           <EllipsisVertical size={16} />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Content className="menu" align="end">
-            {is_host && <Menu.Item onSelect={props.onDatabase}>{t.addDatabase}</Menu.Item>}
-            {is_host && <Menu.Item onSelect={props.onService}>{t.addService}</Menu.Item>}
-            <Menu.Item onSelect={props.onChanges}>{t.changes}</Menu.Item>
-            {is_host && <Menu.Item onSelect={props.onBackups}>{t.backups}</Menu.Item>}
-            <Menu.Separator />
-            {is_host ? (
-              <Menu.Item onSelect={props.onNetwork}>{t.network}</Menu.Item>
-            ) : (
+          <Menu.Content className="menu" align="end" sideOffset={6}>
+            <Menu.Item onSelect={props.onChanges}>
+              <History size={15} /> {t.changes}
+            </Menu.Item>
+            {!is_host && (
               <Menu.Item onSelect={() => dispatch({ do: "client", uid: "" })}>
-                {en.client.menu}
+                <FolderOpen size={15} /> {en.client.menu}
               </Menu.Item>
             )}
-            <Menu.Item onSelect={props.onConnect}>{en.connect.menu}</Menu.Item>
-            <Menu.Separator />
-            <Menu.Label className="label">{t.look}</Menu.Label>
-            <Menu.RadioGroup value={theme} onValueChange={(one) => chosenTheme.set(one as Theme)}>
-              {(["light", "dark", "system"] as const).map((one) => (
-                <Menu.RadioItem key={one} value={one}>
-                  <span className="mark">
-                    <Menu.ItemIndicator>
-                      <Check size={13} />
-                    </Menu.ItemIndicator>
-                  </span>
-                  {t.themes[one]}
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioGroup>
+            <Menu.Item onSelect={props.onSettings}>
+              <Settings size={15} /> {t.settings} <kbd>Ctrl ,</kbd>
+            </Menu.Item>
             <Menu.Separator />
             <Menu.Item onSelect={props.onGuide}>
-              {t.guide} <kbd>F1</kbd>
+              <BookOpen size={15} /> {t.guide} <kbd>F1</kbd>
             </Menu.Item>
-            <Menu.Item onSelect={props.onAbout}>{t.about}</Menu.Item>
+            <Menu.Item onSelect={props.onAbout}>
+              <Info size={15} /> {t.about}
+            </Menu.Item>
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
     </header>
+  );
+}
+
+/** What a catalogue can hold. Guests can add folders only, so they need no menu. */
+function AddButton({ onAdd, onDatabase, onService }: Adding) {
+  const { is_host } = useAccess();
+  if (!is_host) {
+    return (
+      <button type="button" onClick={onAdd}>
+        <FolderPlus size={15} /> {t.addFolder}
+      </button>
+    );
+  }
+  const { folder, database, service } = t.adding;
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="add-button">
+        <Plus size={15} /> {t.add} <ChevronDown size={14} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="menu explained" align="end" sideOffset={6}>
+          {(
+            [
+              [folder, FolderPlus, onAdd],
+              [database, Database, onDatabase],
+              [service, Globe, onService],
+            ] as const
+          ).map(([{ name, text }, Icon, onSelect]) => (
+            <Menu.Item key={name} onSelect={onSelect}>
+              <Icon size={18} />
+              <span>
+                {name}
+                <small>{text}</small>
+              </span>
+            </Menu.Item>
+          ))}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 

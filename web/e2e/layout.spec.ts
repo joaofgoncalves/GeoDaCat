@@ -75,7 +75,8 @@ test("map and list close up and down, and each can have all the space", async ({
   await expect.poll(async () => (await size(page, "map")).height).toBeLessThan(35);
   await page.getByRole("option", { name: /Parcels/ }).click();
   await button(page, "Open the details").click();
-  await button(page, "Show on map").click();
+  await button(page, "More actions").click();
+  await page.getByRole("menuitem", { name: "Show on map" }).click();
   await expect.poll(async () => (await size(page, "map")).height).toBeGreaterThan(200);
   await button(page, "Open the left panel").click();
 });

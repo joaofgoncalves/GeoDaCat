@@ -5,8 +5,8 @@ import { api, unwrap } from "../api/client";
 import { isBusy, useSources } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
-import { useUpdates } from "../system/AboutDialog";
 import { NewVersion } from "../system/NewVersion";
+import { useUpdates } from "../system/Updates";
 
 const t = en.status;
 

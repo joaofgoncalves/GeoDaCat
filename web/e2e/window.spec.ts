@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { openWithData, test } from "./helpers";
+import { chooseLook, openWithData, test } from "./helpers";
 
 interface Said {
   bar?: { back: string; text: string; height: number };
@@ -37,10 +37,10 @@ test("in a window of our own the toolbar is the bar of the window", async ({ pag
   });
 
   // Nothing of ours lies under the buttons of the window.
-  const more = page.getByRole("button", { name: "More", exact: true });
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
   const width = page.viewportSize()?.width ?? 0;
   await expect(async () => {
-    const box = await more.boundingBox();
+    const box = await menu.boundingBox();
     expect((box?.x ?? width) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 138);
   }).toPass();
   expect(await latest()).toMatchObject({ bar: { back: "#ffffff", height: 43 }, ground: "#eef1f4" });
@@ -61,7 +61,6 @@ test("in a window of our own the toolbar is the bar of the window", async ({ pag
   await expect.poll(async () => (await latest()).bar?.back).toBe("#afb3b7");
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await latest()).bar?.back).toBe("#ffffff");
-  await more.click();
-  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await chooseLook(page, "Dark");
   await expect.poll(async () => (await latest()).ground).toBe("#12181e");
 });
