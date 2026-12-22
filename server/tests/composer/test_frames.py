@@ -8,7 +8,7 @@ from pyproj import Transformer
 
 from geodacat.composer import frames
 from geodacat.composer.frames import Frame
-from geodacat.geometry import GEOD
+from geodacat.geometry import GEOD, around
 
 
 @pytest.mark.parametrize(
@@ -85,3 +85,42 @@ def test_north_follows_the_projection(crs: str, centre: tuple[float, float], tur
 def test_large_maps_say_that_their_scale_varies() -> None:
     assert Frame("EPSG:8857", (0, 0), 100_000_000, 300, 150).varies()
     assert not Frame("EPSG:3763", (-8.4, 41.5), 25_000, 200, 150).varies()
+
+
+@pytest.mark.parametrize(
+    ("boxes", "expected"),
+    [
+        ([(177, -19, 180, -16), (-180, -18, -178, -15)], (177, -19, -178, -15)),  # Fiji
+        ([(-9, 37, -6, 42), (130, 30, 140, 40)], (-9, 30, 140, 42)),
+        ([(-180, 50, -65, 70), (172, 51, 180, 53)], (172, 50, -65, 70)),  # with the Aleutians
+        ([(-180, -90, 180, 90)], (-180, -90, 180, 90)),
+        ([(-10, 0, 170, 5), (0, 0, 1, 1)], (-10, 0, 170, 5)),
+    ],
+)
+def test_areas_are_as_narrow_as_the_earth_allows(
+    boxes: list[frames.Bounds], expected: frames.Bounds
+) -> None:
+    assert around(np.array(boxes)) == expected
+
+
+@pytest.mark.parametrize("crs", [None, "EPSG:4326"])
+def test_a_map_across_the_antimeridian(crs: str | None) -> None:
+    area = (177.0, -19.0, -178.0, -16.0)
+    centre, width = frames.middle_of(area)
+    assert centre == (179.5, -17.5) and 500 < width < 560
+    crs = crs or frames.automatic(centre, width, [])
+    found, scale = frames.fit(area, crs, 200, 150)
+    assert abs(found[0] - 179.5) < 0.2 and scale <= 5_000_000
+
+
+@pytest.mark.parametrize("lat", [0.0, 45.0, 60.0])
+def test_a_scale_bar_is_true_where_a_projection_stretches(lat: float) -> None:
+    frame = Frame(frames.WORLD, (0.0, lat), 50_000_000, 200, 150)
+    west, _, _, _ = frame.bounds
+    y = frame.middle[1]
+    ends = Transformer.from_crs(frame.crs, "EPSG:4326", always_xy=True).transform(
+        [frame.middle[0], frame.middle[0] + 10 * frame.unit[0]], [y, y]
+    )
+    real = GEOD.inv(ends[0][0], ends[1][0], ends[0][1], ends[1][1])[2]
+    assert 10 * frame.across == pytest.approx(real, rel=0.01)
+    assert west < 0

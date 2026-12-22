@@ -8,6 +8,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
+from functools import partial
 from pathlib import Path
 from queue import Empty, Queue
 from tempfile import TemporaryDirectory, mkdtemp
@@ -24,8 +25,9 @@ from geodacat.composer.basemaps import fetch
 from geodacat.composer.model import Layer, RasterLayer, RasterStyle, VectorLayer
 from geodacat.composer.prepare import Order
 from geodacat.crawl import jobs
-from geodacat.crawl.protection import remove_old_folders, temporary_folder
+from geodacat.crawl.protection import make_temporary_folder, remove_old_folders
 from geodacat.crawl.readers import READER
+from geodacat.databases import is_database
 
 READERS = 3
 LIMIT = 120.0  # seconds for one layer
@@ -44,6 +46,7 @@ class Prepared:
     file: Path | None = None  # None: nothing of it lies in the frame
     partial: bool = False  # a draft that leaves out some shapes
     problem: str | None = None
+    passing: bool = False  # the problem may be gone in a moment
     part: tuple[float, float, float, float] | None = None  # of the map, when not all of it
     selected: frozenset[int] | None = None
     fade: bool = False
@@ -60,13 +63,20 @@ class Layers:
         for worker in self.workers:
             self.free.put(worker)
         # Inside the folder of the readers, which gives it the label that lets them write.
-        self.home = Path(mkdtemp(prefix=f"{FOLDER}{os.getpid()}-", dir=temporary_folder()))
+        self.home = Path(mkdtemp(prefix=f"{FOLDER}{os.getpid()}-", dir=make_temporary_folder()))
         remove_old_folders(self.home, FOLDER)
         self.known: dict[str, Prepared] = {}
         self.lock = threading.Lock()
         self.preparing = [threading.Lock() for _ in range(64)]
         self.timer: threading.Timer | None = None
         self.stopped = False
+
+    def place(self, name: str) -> Path:
+        """For a new file. Programs that clean up may have taken the folder away."""
+        if not self.home.is_dir():
+            make_temporary_folder()
+            self.home.mkdir(exist_ok=True)
+        return self.home / name
 
     def basemap(self, which: str, order: Order, download: fetch.Download) -> Prepared:
         if which in ("none", "outline"):
@@ -84,9 +94,10 @@ class Layers:
             digest.update(data)
         key = digest.hexdigest()
         with self.preparing[int(key[:2], 16) % len(self.preparing)]:
-            if known := self.known.get(key):
+            known = self.known.get(key)
+            if known and known.file and known.file.is_file():
                 return known
-            out = self.home / (key + (".npy" if image else ".npz"))
+            out = self.place(key + (".npy" if image else ".npz"))
             with TemporaryDirectory(dir=self.home) as directory:
                 for (z, x, y), data in tiles.items():
                     (Path(directory) / f"{z}_{x}_{y}.tile").write_bytes(data)
@@ -155,7 +166,7 @@ class Layers:
         """`still_wanted` is asked before reading starts, so that outdated questions are left."""
         job = jobs.find_drawing(self.catalogue, uid)
         if job is None:
-            return Prepared("none", problem="The data cannot be reached at the moment.")
+            return self.why_not(uid)
         if job.kind in (*VECTOR_KINDS, "raster") and not job.crs:
             return Prepared(
                 "none",
@@ -201,8 +212,8 @@ class Layers:
             try:
                 worker = self.free.get(timeout=PATIENCE)
             except Empty:
-                return Prepared(kind, problem="Reading takes too long at the moment.")
-            out = self.home / f"{key}.{'npy' if kind == 'raster' else 'npz'}"
+                return Prepared(kind, problem="Reading takes too long at the moment.", passing=True)
+            out = self.place(f"{key}.{'npy' if kind == 'raster' else 'npz'}")
             try:
                 answer = worker.reader(job.root).ask({**task, "out": str(out)})
             finally:
@@ -210,7 +221,10 @@ class Layers:
                 self.close_later()
             if answer["status"] != "read":
                 out.unlink(missing_ok=True)
-                return Prepared(kind, problem=answer.get("problem") or "The data cannot be read.")
+                if jobs.is_lost(job.path, job.format):
+                    return self.why_not(uid)
+                problem = answer.get("problem") or "The data cannot be read."
+                return Prepared(kind, problem=problem, passing=is_database(job.root))
             found = Prepared(
                 kind,
                 None if answer.get("empty") else out,
@@ -221,6 +235,13 @@ class Layers:
                 self.keep(key, found)
             return found
 
+    def why_not(self, uid: str) -> Prepared:
+        with self.catalogue.read() as db:
+            row = db.execute("SELECT placement FROM dataset WHERE uid = ?", (uid,)).fetchone()
+        if row and row["placement"] == "empty":
+            return Prepared("none", problem="This layer holds no shapes.")
+        return Prepared("none", problem="The data cannot be reached at the moment.", passing=True)
+
     def footprints(self, uids: list[str], order: Order) -> Prepared:
         """Where datasets lie, from the catalogue itself. No file of the user is opened."""
         with self.catalogue.read() as db:
@@ -229,6 +250,8 @@ class Layers:
                     WHERE d.uid IN ({",".join("?" * len(uids))}) ORDER BY d.id, f.id""",
                 uids,
             ).fetchall()
+        if not rows:
+            return Prepared("none", problem="GeoDaCat does not know where this data lies.")
         frame = order.frame
         digest = hashlib.blake2b(repr(frame).encode(), digest_size=16)
         for row in rows:
@@ -241,14 +264,19 @@ class Layers:
         to_map = Transformer.from_crs("EPSG:4326", frame.crs, always_xy=True)
         across, down = frame.unit
         west, _, _, north = frame.bounds
-        shapes = shapely.from_wkb([row[0] for row in rows])
-        shapes = shapely.segmentize(shapes, 0.1)  # degrees: straight edges bend on most maps
-        shapes = shapely.transform(
-            shapes, lambda xy: np.column_stack(to_map.transform(xy[:, 0], xy[:, 1]))
-        )
+        known_shapes = shapely.from_wkb([row[0] for row in rows])
+        found_shapes = []
+        for box, turn in prepare.windows(to_map, frame.bounds):
+            shapes = known_shapes if box is None else prepare.cut(known_shapes, box)
+            shapes = shapely.segmentize(shapes, 0.1)  # degrees: straight edges bend on most maps
+            shapes = shapely.transform(
+                shapes, partial(prepare.moved, to_map=to_map, turn=turn, frame=frame, box=box)
+            )
+            found_shapes.append(shapes[~shapely.is_empty(shapes)])
+        shapes = np.concatenate(found_shapes)
         shapes = shapely.transform(shapes, lambda xy: (xy - (west, north)) / (across, -down))
         shapes = shapes[np.isfinite(shapely.bounds(shapes)).all(axis=1)]
-        out = self.home / f"{key}-{time.monotonic_ns()}.npz"
+        out = self.place(f"{key}-{time.monotonic_ns()}.npz")
         prepare.save(out, shapes, np.arange(len(shapes), dtype=np.int64))
         found = Prepared("vector", out)
         self.keep(key, found)

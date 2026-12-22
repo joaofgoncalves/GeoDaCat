@@ -8,6 +8,7 @@ import math
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import partial as partial_of
 from pathlib import Path
 from typing import Any
 
@@ -136,6 +137,80 @@ def raster(view: View, order: Order, out: str) -> dict[str, Any]:
 # ---------- vectors ----------
 
 
+Bounds = tuple[float, float, float, float]
+SPARE = 0.05  # of the width and height, around what the map shows
+ALL_ROUND = -720.0  # where a window begins that shows all longitudes
+PIECES = 64  # of a long edge, so that it bends as the map does
+
+
+def windows(
+    to_map: Transformer, wide: Bounds, data: Bounds | None = None
+) -> list[tuple[Bounds | None, float]]:
+    """The parts of the source's own coordinates that lie in `wide`, a rectangle of the map, each
+    with what has to be taken off its longitudes. Over the antimeridian there are two parts.
+    None when that cannot be said, as for maps that show more than the whole Earth."""
+    everything: list[tuple[Bounds | None, float]] = [(None, 0.0)]
+    west, south, east, north = wide
+    x, y = np.meshgrid(np.linspace(west, east, 21), np.linspace(south, north, 21))
+    if not np.isfinite(to_map.transform(x, y, direction=TransformDirection.INVERSE)).all():
+        return everything
+    west, south, east, north = to_map.transform_bounds(
+        *wide, densify_pts=21, direction=TransformDirection.INVERSE
+    )
+    if not all(map(math.isfinite, (west, south, east, north))):
+        return everything
+    source = to_map.source_crs
+    turns = bool(source and source.is_geographic and source.axis_info[0].unit_name == "degree")
+    if turns and east < west:
+        east += 360
+    more_x, more_y = (east - west) * SPARE, (north - south) * SPARE
+    if turns and east - west + 2 * more_x >= 360:
+        return [((ALL_ROUND, south - more_y, -ALL_ROUND, north + more_y), 0.0)]
+    first, last = (data[0], data[2]) if data else (-180.0, 180.0)
+    found: list[tuple[Bounds | None, float]] = []
+    for turn in (0.0, 360.0, -360.0) if turns else (0.0,):
+        left, right = west - more_x + turn, east + more_x + turn
+        if turn == 0 or (left < last and right > first):
+            found.append(((left, south - more_y, right, north + more_y), turn))
+    return found
+
+
+def cut(shapes: Array, box: Bounds) -> Array:
+    """Without what lies far outside the map. Places on the other side of the Earth have none in
+    most systems, and a shape that holds one would be drawn inside out, or not at all."""
+    west, south, east, north = shapely.bounds(shapes).T
+    beyond = (west < box[0]) | (south < box[1]) | (east > box[2]) | (north > box[3])
+    if beyond.any():
+        shapes = shapes.copy()
+        longest = max(min(box[2] - box[0], 360.0), box[3] - box[1]) / PIECES
+        shapes[beyond] = shapely.segmentize(shapely.clip_by_rect(shapes[beyond], *box), longest)
+    return shapes
+
+
+def moved(xy: Array, to_map: Transformer, turn: float, frame: Frame, box: Bounds | None) -> Array:
+    """Places in a window, in the coordinates of the map."""
+    x, y = to_map.transform(xy[:, 0] - turn, xy[:, 1])
+    target = to_map.target_crs
+    if box is not None and box[0] != ALL_ROUND and target and target.is_geographic:
+        # The map may go on beyond 180 degrees, but coordinates begin again there.
+        x = x + 360 * np.round((frame.middle[0] - x) / 360)
+    return np.column_stack([x, y])
+
+
+def joined(shapes: Array, numbers: Array) -> tuple[Array, Array]:
+    """One shape for each feature, also when it was read in two parts. Returns the shapes and
+    which rows they are from."""
+    _, first, which = np.unique(numbers, return_index=True, return_inverse=True)
+    if len(first) == len(numbers):
+        return shapes, np.arange(len(numbers))
+    for row in np.flatnonzero(first[which] != np.arange(len(numbers))):
+        home = first[which[row]]
+        both = [*shapely.get_parts(shapes[home]), *shapely.get_parts(shapes[row])]
+        shapes[home] = shapely.GeometryCollection(both)
+    kept = np.sort(first)
+    return shapes[kept], kept
+
+
 def vector(
     layer: Any,
     crs: str | None,
@@ -160,7 +235,6 @@ def vector(
     west, south, east, north = frame.bounds
     wide = (west - MARGIN * across, south - MARGIN * down, east + MARGIN * across,
             north + MARGIN * down)  # fmt: skip
-    look = to_map.transform_bounds(*wide, densify_pts=21, direction=TransformDirection.INVERSE)
     tolerance = THIN[order.draft] * min(across, down)
     most = DRAFT_SHAPES if order.draft else None
     started, partial, total = time.monotonic(), False, 0
@@ -169,12 +243,16 @@ def vector(
     values: list[Array] = []
     labels: list[Array] = []
     fields = list(dict.fromkeys(f for f in (field, label) if f))
-    if all(map(math.isfinite, look)):
-        layer.SetSpatialFilterRect(*look)
+    parts = windows(to_map, wide, extent_of(layer))
     try:
-        for numbers, shapes, batch in batches(layer, fields):
-            shapes = shapely.transform(shapes, lambda xy: np.column_stack(
-                to_map.transform(xy[:, 0], xy[:, 1])))  # fmt: skip
+        for (box, turn), (numbers, shapes, batch) in (
+            (part, one) for part in parts for one in within(layer, part[0], fields)
+        ):
+            if box is not None:
+                shapes = cut(shapes, box)
+            shapes = shapely.transform(
+                shapes, partial_of(moved, to_map=to_map, turn=turn, frame=frame, box=box)
+            )
             shapes = shapely.clip_by_rect(shapes, *wide)
             thin = shapely.simplify(shapes, tolerance)
             gone = shapely.is_empty(thin) & ~shapely.is_empty(shapes)  # tiny ones stay as they are
@@ -196,6 +274,10 @@ def vector(
         layer.ResetReading()
     shapes = np.concatenate(found) if found else np.array([], dtype=object)
     numbers = np.concatenate(fids) if fids else np.array([], dtype=np.int64)
+    if len(parts) > 1:
+        shapes, kept = joined(shapes, numbers)
+        numbers = numbers[kept]
+        values, labels = ([np.concatenate(v)[kept]] if v else v for v in (values, labels))
     if most:
         shapes, numbers = shapes[:most], numbers[:most]
     # Millimetres from the top left corner, with y downwards as on paper.
@@ -208,6 +290,25 @@ def vector(
         np.concatenate(labels)[:most] if labels else None,
     )
     return {"status": "read", "count": len(shapes), "partial": partial}
+
+
+def extent_of(layer: Any) -> Bounds | None:
+    """As far as the file says it at once."""
+    try:
+        found = layer.GetExtent(force=0, can_return_null=1)
+    except RuntimeError:
+        return None
+    return (found[0], found[2], found[1], found[3]) if found else None
+
+
+def within(
+    layer: Any, box: Bounds | None, fields: list[str]
+) -> Iterator[tuple[Array, Array, dict[str, Array]]]:
+    if box is None:
+        layer.SetSpatialFilter(None)
+    else:
+        layer.SetSpatialFilterRect(*box)
+    yield from batches(layer, fields)
 
 
 def save(

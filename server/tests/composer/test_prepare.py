@@ -3,12 +3,14 @@
 import sys
 import time
 from collections.abc import Iterator, Sequence
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
 import fixtures
 import numpy as np
 import pytest
+import shapely
 from api_helpers import BASE, HOST, wait_until_idle
 from fastapi.testclient import TestClient
 from numpy.typing import NDArray
@@ -18,7 +20,14 @@ from pyproj import Transformer
 from geodacat.api.app import create_app
 from geodacat.composer import draw, paint, prepare
 from geodacat.composer.frames import Frame
-from geodacat.composer.model import RasterLayer, RasterStyle, Swatch, VectorStyle
+from geodacat.composer.model import (
+    Category,
+    Classification,
+    RasterLayer,
+    RasterStyle,
+    Swatch,
+    VectorStyle,
+)
 from geodacat.composer.prepare import Order
 from geodacat.composer.service import Layers
 from geodacat.config import Settings
@@ -437,3 +446,68 @@ def test_parallel_panels_share_the_prepared_file_and_unknown_crs_is_explained(
     monkeypatch.setattr(jobs, "find_drawing", unknown)
     for name in ("relevo", "parcelas"):
         assert "coordinate system" in layers.prepare(uids[name], lisbon()).problem
+
+
+def share_of_page(crs: str, centre: tuple[float, float], scale: float, out: Path) -> float:
+    """How much of a map is sea, in a world whose only land lies around Portugal."""
+    order = Order(Frame(crs, centre, scale, 100, 80), 96)
+    land = "-9.2 36.9, -6.5 36.9, -6.5 42, -9.2 42, -9.2 36.9"
+    world = "-180 -89, 180 -89, 180 89, -180 89, -180 -89"
+    _ds, layer = memory_layer([f"POLYGON (({world}), ({land}))"])
+    assert prepare.vector(layer, None, order, str(out))["count"] == 1
+    page = shapely.box(0, 0, 100, 80)
+    with np.load(out) as data:
+        starts = data["area_starts"]
+        rings = [
+            shapely.Polygon(data["area_xy"][a:b]) for a, b in pairwise(starts.tolist()) if b - a > 3
+        ]
+    sea = rings[0]
+    for ring in rings[1:]:
+        sea = sea.symmetric_difference(ring)
+    return float(sea.intersection(page).area / page.area)
+
+
+@pytest.mark.parametrize("crs", ["EPSG:3763", "EPSG:32629", "EPSG:3035", "EPSG:4326"])
+def test_a_shape_around_the_world_on_a_map_of_a_region(crs: str, tmp_path: Path) -> None:
+    centre = (-9.2, 39.0)
+    plain = share_of_page("EPSG:3857", centre, 1_000_000, tmp_path / "plain.npz")
+    assert 0.4 < plain < 0.6
+    found = share_of_page(crs, centre, 1_000_000, tmp_path / "found.npz")
+    assert found == pytest.approx(plain, abs=0.05)
+    laea = "+proj=laea +lat_0=-25 +lon_0=134 +datum=WGS84 +units=m +no_defs"
+    far = share_of_page(laea, (134.0, -25.0), 5_000_000, tmp_path / "far.npz")
+    assert far == pytest.approx(1)
+
+
+@pytest.mark.parametrize(
+    "crs",
+    ["EPSG:3460", "EPSG:32760", "EPSG:3832", "EPSG:4326",
+     "+proj=laea +lat_0=-17 +lon_0=179 +datum=WGS84 +units=m +no_defs"],
+)  # fmt: skip
+@pytest.mark.parametrize("numbers", ["to 180", "to 360"])
+def test_both_sides_of_the_antimeridian(crs: str, numbers: str, tmp_path: Path) -> None:
+    lons = [177 + i / 8 for i in range(35)]
+    if numbers == "to 180":
+        lons = [(lon + 180) % 360 - 180 for lon in lons]
+    across = "POLYGON ((178 -18, 181 -18, 181 -16, 178 -16, 178 -18))"
+    if numbers == "to 180":
+        across = (
+            "MULTIPOLYGON (((178 -18, 180 -18, 180 -16, 178 -16, 178 -18)),"
+            "((-180 -18, -179 -18, -179 -16, -180 -16, -180 -18)))"
+        )
+    _ds, layer = memory_layer([*(f"POINT ({lon} -17)" for lon in lons), across])
+    order = Order(Frame(crs, (179.0, -17.0), 5_000_000, 180, 120), 96)
+    assert prepare.vector(layer, None, order, str(tmp_path / "v.npz"))["count"] == 36
+    shapes = paint.Shapes.load(tmp_path / "v.npz")
+    assert len(shapes.points) == 35
+    xs = np.sort(shapes.points.xy[:, 0])
+    assert xs[0] > 0 and xs[-1] < 180
+    assert np.ptp(np.diff(xs)) < 0.2  # evenly, as in the data
+    assert np.ptp(shapes.areas.xy[:, 0]) == pytest.approx(3 / (34 / 8) * np.ptp(xs), rel=0.05)
+
+
+def test_steps_of_a_yes_or_no_column() -> None:
+    colours = [Category(value=v, colour=c) for v, c in (("0", "#111111"), ("1", "#222222"))]
+    by = Classification(field="open", method="equal", classes=colours, edges=[0, 1])
+    assert paint.class_of(by, "False") == colours[0]
+    assert paint.class_of(by, "True") == colours[1]

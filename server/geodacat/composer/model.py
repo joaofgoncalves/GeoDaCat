@@ -7,6 +7,7 @@ default; then older documents stay valid. Anything else needs a new `VERSION` an
 """
 
 import json
+import re
 from collections.abc import Callable
 from typing import Annotated, Any, Final, Literal, Self
 from uuid import UUID
@@ -30,6 +31,17 @@ VERSION: Final = 1
 MOST_LAYERS, MOST_FRAMES, MOST_ELEMENTS = 30, 6, 60
 MOST_DATASETS = 2000  # in one layer of footprints
 LARGEST = 1_000_000  # characters of a document
+
+
+def drawable(value: Any) -> Any:
+    """Without control characters and halves of characters, as a copied text may hold them."""
+    if isinstance(value, str):
+        return NOT_DRAWABLE.sub("", value)
+    if isinstance(value, list):
+        return [drawable(one) for one in value]
+    if isinstance(value, dict):
+        return {key: drawable(one) for key, one in value.items()}
+    return value
 
 
 def known_system(code: str) -> str:
@@ -63,6 +75,7 @@ Anchor = Literal[
 ]  # fmt: skip
 
 INK = "#1b2530"
+NOT_DRAWABLE = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]")
 
 
 class Part(BaseModel):
@@ -410,6 +423,11 @@ class MapDocument(Part):
     layers: list[Layer] = Field(default=[], max_length=MOST_LAYERS)  # the first lies on top
     frames: list[MapFrame] = Field(default=[], max_length=MOST_FRAMES)
     elements: list[Element] = Field(default=[], max_length=MOST_ELEMENTS)
+
+    @model_validator(mode="before")
+    @classmethod
+    def only_what_can_be_drawn(cls, value: Any) -> Any:
+        return drawable(value)
 
     @model_validator(mode="after")
     def fits_together(self) -> Self:

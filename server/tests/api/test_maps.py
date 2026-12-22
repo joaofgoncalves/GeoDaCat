@@ -500,3 +500,59 @@ def test_the_list_has_small_pictures_that_follow_the_map(table: Table) -> None:
     document["elements"][0]["text"] = "Something else"
     table.save(made, 1, **document)
     assert picture() != first
+
+
+def test_data_without_a_place_is_not_a_silent_blank_page(table: Table) -> None:
+    fixtures.write_raster(table.folder / "nowhere.tif", epsg=None)
+    table.scan()
+    uid = table.datasets()["nowhere"]
+    made = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": [uid]}})
+    opened = table.send("GET", f"maps/{made['uid']}")["document"]
+    opened["layers"] = [{"id": "f", "kind": "footprints", "datasets": [uid]}]
+    table.send("PUT", f"maps/{made['uid']}", body={"revision": 1, "document": opened})
+    body = {"document": opened, "frame": opened["frames"][0]["id"], "pixels": 64}
+    drawn = table.send("POST", "maps/draw/frame", body=body)
+    assert "does not know where" in drawn["problems"][0]["problem"]
+    found = table.send("POST", "maps/check", body={"map": made["uid"]})
+    assert [one["reason"] for one in found if one["kind"] == "layer"] == ["coordinates"]
+
+
+def test_a_picture_made_while_the_data_is_away_is_not_kept(table: Table) -> None:
+    layers = [raster(table.datasets()["b"])]
+    made = table.send("POST", "maps/from-datasets", 201, {"what": {"uids": [layers[0]["dataset"]]}})
+    address = f"/api/maps/{made['uid']}/picture"
+    away = table.folder.with_name("away")
+    table.client.app.state.services.layers.close_idle()  # type: ignore[attr-defined]
+    table.folder.rename(away)
+    without = table.client.get(address)
+    table.client.app.state.services.layers.close_idle()  # type: ignore[attr-defined]
+    assert without.status_code == 200 and without.headers["cache-control"] == "no-store"
+    away.rename(table.folder)
+    with_data = table.client.get(address)
+    assert with_data.content != without.content
+    assert "max-age" in with_data.headers["cache-control"]
+
+
+def test_odd_texts_and_places_are_answered(table: Table) -> None:
+    title = {"id": "t", "kind": "title", "text": "One\x00 two\x07"}
+    made = table.make("Odd", elements=[title])
+    opened = table.send("GET", f"maps/{made['uid']}")
+    assert opened["document"]["elements"][0]["text"] == "One two"
+    raw = b'{"document": {"elements": [{"id": "t", "kind": "title", "text": "a\\ud800b"}]}}'
+    answer = table.client.post(
+        "/api/maps/draw/page", content=raw, headers={"Content-Type": "application/json"}
+    )
+    assert answer.status_code in (200, 422)
+
+    # A main map whose system cannot show its centre, and a small map that shows where it lies.
+    frames = [
+        {"id": "main", "box": {"width": 100, "height": 80}, "centre": [0, 90], "scale": 1e6,
+         "crs": "EPSG:3857"},
+        {"id": "where", "role": "locator", "parent": "main", "box": {"width": 30, "height": 30},
+         "centre": [0, 0], "scale": 1e8},
+    ]  # fmt: skip
+    for frame in ("main", "where"):
+        body = {"document": {"frames": frames}, "frame": frame, "pixels": 100, "channel": "c",
+                "number": 1, "online": False}  # fmt: skip
+        answer = table.client.post("/api/maps/draw/frame", json=body)
+        assert answer.status_code in (200, 400), answer.text

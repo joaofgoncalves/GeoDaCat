@@ -5,10 +5,11 @@ from typing import Any
 
 import shapely
 from osgeo import gdal
+from shapely.affinity import translate
 from shapely.geometry.base import BaseGeometry
 
 from geodacat.extract.crs import read_crs
-from geodacat.geometry import place_shape
+from geodacat.geometry import around, place_shape
 
 # Only formats that cannot point to other files on this computer.
 DRIVERS = ["GeoJSON", "KML", "LIBKML", "GPX", "GPKG", "FlatGeobuf", "ESRI Shapefile", "GML"]
@@ -45,13 +46,24 @@ def area_in(path: Path) -> dict[str, Any]:
                 raise RuntimeError("This file holds too many shapes for a search area.")
     if not shapes:
         raise RuntimeError("This file holds no shapes.")
-    whole = shapely.union_all(shapes)
+    whole = side_by_side(shapely.union_all(shapes))
     ring, exact = single_ring(whole)
     west, south, east, north = ring.bounds
-    if west < -180.1 or east > 180.1 or south < -90.1 or north > 90.1:
+    if west < -180.1 or west > 180.1 or east > 540 or south < -90.1 or north > 90.1:
         raise RuntimeError("The coordinates in this file are not degrees, and it does not say so.")
     return {"points": [list(p) for p in ring.exterior.coords][:-1], "exact": exact,
             "shapes": len(shapes)}  # fmt: skip
+
+
+def side_by_side(shape: BaseGeometry) -> BaseGeometry:
+    """What lies on both sides of the antimeridian, in one piece. Its longitudes go beyond 180."""
+    parts = shapely.get_parts(shape)
+    west, _, east, _ = around(shapely.bounds(parts))
+    if west <= east:
+        return shape
+    return shapely.union_all(
+        [translate(part, 360) if part.bounds[0] < west else part for part in parts], grid_size=1e-9
+    )
 
 
 def on_globe(shape: BaseGeometry, crs: str) -> BaseGeometry:

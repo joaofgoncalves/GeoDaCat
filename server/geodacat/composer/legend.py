@@ -65,7 +65,7 @@ def entries(layers: Sequence[m.Layer], legend: m.Legend) -> list[Row]:
                         children.append(
                             Row(
                                 f"{base}/{style.bands[0]}/{swatch.value}",
-                                swatch.name or f"{swatch.value:g}",
+                                swatch.name or f"{swatch.value:.10g}",
                                 layer,
                                 swatch.colour,
                             )

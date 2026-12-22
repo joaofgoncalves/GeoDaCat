@@ -5,6 +5,7 @@ import pytest
 
 from geodacat.composer import draw, legend, pages, rasters
 from geodacat.composer import model as m
+from geodacat.composer.legend import said
 
 
 def test_classes_follow_the_style_and_keep_overrides_by_value() -> None:
@@ -80,3 +81,8 @@ def test_raster_classes_are_live() -> None:
 )  # fmt: skip
 def test_numbers_are_as_exact_as_their_range(value: float, span: float, text: str) -> None:
     assert legend.said(value, span) == text
+
+
+def test_numbers_of_steps_are_written_out() -> None:
+    assert said(3_703_704.2, 1e5) == "3\u2009703\u2009704"
+    assert [said(v, 0.05) for v in (0.5, 0.62)] == ["0.5", "0.62"]

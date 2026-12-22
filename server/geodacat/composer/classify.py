@@ -1,9 +1,11 @@
 import math
 from collections import Counter
+from itertools import pairwise
 from typing import Any
 
 from geodacat.composer.breaks import breaks
 from geodacat.composer.colours import PALETTES
+from geodacat.composer.legend import said
 from geodacat.composer.model import Category, Classification
 from geodacat.extract.table import Table
 
@@ -35,11 +37,13 @@ def classify(table: Table, field: str, method: Any, steps: int) -> Classificatio
         ]
     else:
         edges = breaks(values, method, steps)
+        gap = min((b - a for a, b in pairwise(edges) if b > a), default=abs(edges[0]) or 1.0)
+        shown = [said(v, gap / 10) for v in edges]
         row = PALETTES["viridis"].colours
         classes = [
             Category(
                 value=str(v),
-                name=f"≤ {v:g}" if i == 0 else f"> {edges[i - 1]:g} to {v:g}",
+                name=f"≤ {shown[0]}" if i == 0 else f"> {shown[i - 1]} to {shown[i]}",
                 colour=row[round(i * (len(row) - 1) / max(1, len(edges) - 1))],
             )
             for i, v in enumerate(edges)

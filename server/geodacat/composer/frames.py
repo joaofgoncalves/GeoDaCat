@@ -65,6 +65,17 @@ class Frame:
         same = metres / math.sqrt(across * down)
         return same, same
 
+    @cached_property
+    def across(self) -> float:
+        """Metres of ground under a millimetre of paper from left to right, at the centre."""
+        ref = reference(self.crs)
+        assert ref is not None  # or there would be no unit
+        x, y = self.middle
+        reach = self.unit[0] / 2
+        lon, lat = ref.to_wgs84.transform([x - reach, x + reach], [y, y])
+        length = float(GEOD.inv(lon[0], lat[0], lon[1], lat[1])[2])
+        return length if math.isfinite(length) and length > 0 else self.scale / 1000
+
     @property
     def bounds(self) -> Bounds:
         """West, south, east and north, in the coordinate system of the map."""
@@ -140,6 +151,16 @@ def name_of(crs: str) -> str:
                 f"{abs(lon):.0f}° {'E' if lon >= 0 else 'W'}")  # fmt: skip
     ref = reference(crs)
     return ref.name if ref else crs
+
+
+def middle_of(area: Bounds) -> tuple[tuple[float, float], float]:
+    """The centre of an area in degrees, and its width in kilometres."""
+    west, south, east, north = area
+    if east < west:
+        east += 360
+    lat = (south + north) / 2
+    width = 111.32 * max(east - west, 1e-6) * max(0.05, math.cos(math.radians(lat)))
+    return (((west + east) / 2 + 180) % 360 - 180, lat), width
 
 
 def fit(area: Bounds, crs: str, width: float, height: float) -> tuple[tuple[float, float], float]:

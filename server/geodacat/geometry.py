@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal
 
+import numpy as np
 import shapely
+from numpy.typing import ArrayLike
 from pyproj import CRS, Geod, Transformer
 from pyproj.exceptions import CRSError
 from shapely.affinity import translate
@@ -292,3 +294,18 @@ def measure(corners: Sequence[Point], size: tuple[int, int], crs: str | None) ->
             x, y = -b / turned, a / turned  # the y of a picture grows downwards
             north = math.degrees(math.atan2(x, -y))
     return Ground(metres, north, varies)
+
+
+def around(boxes: ArrayLike) -> tuple[float, float, float, float]:
+    """West, south, east and north of boxes in degrees. West is greater than east when they lie
+    on both sides of the antimeridian and are closer together that way."""
+    west, south, east, north = np.asarray(boxes, dtype=np.float64).T
+    order = np.argsort(west)
+    reached = np.maximum.accumulate(east[order])
+    gaps = west[order][1:] - reached[:-1]  # between one group of boxes and the next
+    if len(gaps):
+        widest = int(np.argmax(gaps))
+        if gaps[widest] > west.min() + 360 - east.max():
+            return (float(west[order][widest + 1]), float(south.min()),
+                    float(reached[widest]), float(north.max()))  # fmt: skip
+    return float(west.min()), float(south.min()), float(east.max()), float(north.max())

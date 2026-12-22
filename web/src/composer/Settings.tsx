@@ -136,6 +136,7 @@ function NumberField({
   min,
   max,
   step = 1,
+  whenDone = false,
   onChange,
 }: {
   label: string;
@@ -143,6 +144,8 @@ function NumberField({
   min: number;
   max: number;
   step?: number;
+  /** Not at each digit: 210 begins with 2 and 21. */
+  whenDone?: boolean;
   onChange: (value: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value ?? ""));
@@ -155,6 +158,10 @@ function NumberField({
       ),
     [value, min],
   );
+  const take = (text: string) => {
+    const number = Number(text);
+    if (text !== "" && number !== value && number >= min && number <= max) onChange(number);
+  };
   return (
     <Field label={label}>
       {(id) => (
@@ -168,9 +175,11 @@ function NumberField({
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
-            const number = Number(event.target.value);
-            if (event.target.value !== "" && number >= min && number <= max) onChange(number);
+            const isTyped = "inputType" in event.nativeEvent; // not with the small arrows
+            if (!whenDone || !isTyped) take(event.target.value);
           }}
+          onBlur={() => whenDone && take(draft)}
+          onKeyDown={(event) => event.key === "Enter" && whenDone && take(draft)}
         />
       )}
     </Field>
@@ -278,6 +287,7 @@ function PageSettings({
             value={width}
             min={10}
             max={2000}
+            whenDone
             onChange={(value) => onChange(resize(doc, value, height, enlarge))}
           />
           <NumberField
@@ -285,6 +295,7 @@ function PageSettings({
             value={height}
             min={10}
             max={2000}
+            whenDone
             onChange={(value) => onChange(resize(doc, width, value, enlarge))}
           />
         </>
@@ -294,6 +305,7 @@ function PageSettings({
         value={margin}
         min={0}
         max={Math.min(200, Math.min(width, height) / 2 - 1)}
+        whenDone
         onChange={(value) => onChange(resize(doc, width, height, false, value))}
       />
       <Field label={t.font}>

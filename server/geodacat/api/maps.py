@@ -6,7 +6,7 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -43,6 +43,7 @@ from geodacat.composer.rasters import colour
 from geodacat.composer.service import Layers, Prepared
 from geodacat.composer.store import MapEntry, OpenedMap, Saved
 from geodacat.errors import NotThere, Refused
+from geodacat.geometry import around
 from geodacat.organise import changes, projects
 from geodacat.organise.selection import Selection
 
@@ -393,9 +394,9 @@ class Pick(PageRequest):
 def map_location(wanted: Pick, catalogue: OpenCatalogue) -> model.Location:
     part = frame_in(wanted.document, wanted.frame)
     with catalogue.read() as db:
-        frames = pages.views(wanted.document, store.systems(db, wanted.document))
+        systems = store.systems(db, wanted.document)
     try:
-        return notes.location(frames[part.id], wanted.x, wanted.y)
+        return notes.location(pages.views(wanted.document, systems)[part.id], wanted.x, wanted.y)
     except ValueError as exc:
         raise Refused(str(exc)) from exc
 
@@ -408,9 +409,10 @@ def draw_frame(
     still_wanted = newest.arrived(wanted.channel, wanted.number)
     map_frame = frame_in(wanted.document, wanted.frame)
     with catalogue.read() as db:
-        found = pages.views(wanted.document, store.systems(db, wanted.document))
-        frame = found[map_frame.id]
+        systems = store.systems(db, wanted.document)
     try:
+        found = pages.views(wanted.document, systems)
+        frame = found[map_frame.id]
         north = frame.north()
     except ValueError as error:
         raise Refused(str(error)) from error
@@ -529,11 +531,9 @@ def fit_map(wanted: FitRequest, catalogue: OpenCatalogue) -> Fitted:
         systems = store.systems(db, wanted.document)
     if not rows:
         raise Refused("None of these layers has a known place.")
-    west, south, east, north = shapely.total_bounds(shapely.from_wkb([row[0] for row in rows]))
-    area = (float(west), float(south), float(east), float(north))
+    area = around(shapely.bounds(shapely.from_wkb([row[0] for row in rows])))
     box = map_frame.box
-    centre = ((west + east) / 2, (south + north) / 2)
-    width = 111.32 * (east - west) * max(0.05, float(np.cos(np.radians(centre[1]))))
+    centre, width = frames.middle_of(area)
     crs = map_frame.crs or frames.automatic(centre, width, systems)
     found, scale = frames.fit(area, crs, box.width, box.height)
     return Fitted(centre=found, scale=scale, crs=crs)
@@ -693,9 +693,12 @@ def map_picture(uid: UUID, catalogue: OpenCatalogue, layers: RunningLayers) -> R
     with one_by_one:
         if key not in kept:
             try:
-                kept[key] = snapshot(opened.document, systems, info, layers, SMALL)
+                data, is_passing = snapshot(opened.document, systems, info, layers, SMALL)
             except ValueError as error:
                 raise Refused(str(error)) from error
+            if is_passing:  # as while a drive is away
+                return Response(data, media_type="image/png", headers={"Cache-Control": "no-store"})
+            kept[key] = data
             while len(kept) > MOST_KEPT:
                 kept.popitem(last=False)
         data = kept[key]
@@ -726,7 +729,7 @@ def remove_map(uid: UUID, catalogue: OpenCatalogue) -> Change:
     return remove_maps(SomeMaps(maps=[uid]), catalogue)
 
 
-def described(names: list[str], **more: str | None) -> dict[str, str | int | None]:
+def described(names: list[str], **more: str | None) -> dict[str, Any]:
     """How the list of changes names one map or several."""
     return {"name": names[0], "count": len(names), **more}
 

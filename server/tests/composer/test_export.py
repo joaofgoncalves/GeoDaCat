@@ -366,3 +366,27 @@ def test_series_cancel_discards_partial_zip(desk: Desk, monkeypatch: pytest.Monk
     wait_for(lambda: progress.finished and not (exports.home / progress.uid).exists(), 20)
     assert progress.state == "cancelled" and progress.file is None
     exports.stop()
+
+
+def test_series_across_the_antimeridian() -> None:
+    from osgeo import ogr
+
+    from geodacat.composer.series import Area, Series, collect
+
+    ds = ogr.GetDriverByName("Memory").CreateDataSource("")
+    layer = ds.CreateLayer("areas", geom_type=ogr.wkbUnknown)
+    layer.CreateField(ogr.FieldDefn("name", ogr.OFTString))
+    west = "((177 -19, 180 -19, 180 -16, 177 -16, 177 -19))"
+    east = "((-180 -19, -178 -19, -178 -16, -180 -16, -180 -19))"
+    for name, shape in (
+        ("Fiji", f"MULTIPOLYGON ({west}, {east})"),
+        ("Two halves", f"POLYGON {west}"),
+        ("Two halves", f"POLYGON {east}"),
+    ):
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetField("name", name)
+        feature.SetGeometry(ogr.CreateGeometryFromWkt(shape))
+        layer.CreateFeature(feature)
+    found = collect(layer, "EPSG:4326", Series(layer="areas", field="name", group=True))["areas"]
+    assert [Area(**one).title for one in found] == ["Fiji", "Two halves"]
+    assert all(one["bounds"] == (177, -19, -178, -16) for one in found)

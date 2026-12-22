@@ -64,12 +64,13 @@ def findings(db: sqlite3.Connection, doc: m.MapDocument, dpi: int, name: str = "
         if "offline" in status:
             report(layer, "offline")
         swatches: list[str] = []
-        if not isinstance(layer, m.FootprintLayer) and status == {"ready"}:
-            row = db.execute(
-                "SELECT position FROM dataset WHERE uid=?", (str(layer.dataset),)
+        if status == {"ready"} and not any(
+            db.execute(
+                "SELECT 1 FROM dataset WHERE uid=? AND position='located'", (str(uid),)
             ).fetchone()
-            if row and row[0] != "located":
-                report(layer, "coordinates")
+            for uid in ids
+        ):
+            report(layer, "coordinates")
         if isinstance(layer, m.RasterLayer):
             row = db.execute(
                 "SELECT pixel_size FROM dataset WHERE uid=?", (str(layer.dataset),)

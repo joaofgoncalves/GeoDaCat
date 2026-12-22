@@ -46,4 +46,4 @@ const isRecord = (one: unknown): one is Record<string, unknown> =>
 const isList = (one: unknown): one is Item[] =>
   Array.isArray(one) && one.every((item) => isRecord(item) && typeof item.id === "string");
 
-const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);

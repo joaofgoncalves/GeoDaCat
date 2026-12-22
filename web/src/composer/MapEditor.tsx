@@ -13,7 +13,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Group, Panel, Separator, useDefaultLayout } from "react-resizable-panels";
 import { api, type Selection, unwrap } from "../api/client";
 import { en } from "../i18n/en";
@@ -39,19 +39,34 @@ import {
 import { ExportMapDialog } from "./ExportMapDialog";
 import { begin, did, type History, redo, undo } from "./history";
 import { PageView } from "./PageView";
-import { type FramePicture, type OpenedMap, saveMap, useMapChange, useOpenedMap } from "./queries";
+import {
+  type FramePicture,
+  isLight,
+  type OpenedMap,
+  openMap,
+  saveMap,
+  useMapChange,
+  useOpenedMap,
+} from "./queries";
 import { rebase } from "./rebase";
 import { Settings } from "./Settings";
+import { Saver, type SaveState } from "./saving";
 
 const t = en.composer;
-const QUIET = 1000; // milliseconds after the last change, then it is saved
+
+/** Whether Ctrl+Z belongs to what is being typed. */
+const takesText = (target: HTMLElement) =>
+  target.tagName === "TEXTAREA" ||
+  (target instanceof HTMLInputElement &&
+    !["checkbox", "radio", "range", "color", "button", "file"].includes(target.type));
 
 export type Chosen = { kind: "layer" | "frame" | "element"; id: string; group?: string[] } | null;
 
 export function MapEditor({ uid }: { uid: string }) {
   const opened = useOpenedMap(uid);
   const [, dispatch] = useAppState();
-  if (opened.error)
+  // A map that is open stays open: what the user did in it is not saved yet, perhaps.
+  if (opened.error && !opened.data)
     return (
       <main className="composer">
         <p className="bad pad" role="alert">
@@ -82,77 +97,67 @@ function Editor({ opened }: { opened: OpenedMap }) {
   const [history, setHistory] = useState<History<MapDocument>>(() => begin(opened.document));
   const doc = history.present;
   const [chosen, setChosen] = useState<Chosen>(null);
-  const [status, setStatus] = useState<"saved" | "saving" | "unsaved">("saved");
+  const [status, setStatus] = useState<SaveState>("saved");
   const [pictures, setPictures] = useState<Record<string, FramePicture>>({});
   const [adding, setAdding] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const revision = useRef(opened.revision);
-  const saved = useRef(opened.document);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saver] = useState(
+    () =>
+      new Saver<MapDocument>(opened, {
+        save: (revision, document) => saveMap(uid, revision, document),
+        load: () => openMap(uid),
+        onState: setStatus,
+        onProblem: (problem) =>
+          dispatch({ do: "notify", text: `${t.notSaved} ${problem.message}`, bad: true }),
+        onOther: (base, now) => setHistory((old) => did(old, rebase(base, old.present, now))),
+        onSaved: (kept) =>
+          client.setQueryData<OpenedMap>(["maps", uid], (old) => old && { ...old, ...kept }),
+      }),
+  );
 
   // Bound to the version it was made from, because some changes wait for an answer of the server.
   const change = useCallback(
-    (next: MapDocument) =>
-      setHistory((old) => did(old, withCredits(rebase(doc, next, old.present), old.present))),
-    [doc],
-  );
-
-  const saveNow = useCallback(
-    async (wanted: MapDocument) => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-      if (wanted === saved.current) return;
-      setStatus("saving");
-      try {
-        const done = await saveMap(uid, revision.current, wanted);
-        revision.current = done.revision;
-        saved.current = wanted;
-        setStatus("saved");
-      } catch (error) {
-        setStatus("unsaved");
-        dispatch({
-          do: "notify",
-          text: error instanceof Error ? error.message : t.unsaved,
-          bad: true,
-        });
-        // Most likely another window saved first. Its version is shown from now on.
-        const fresh = (await client.fetchQuery({
-          queryKey: ["maps", uid],
-          queryFn: () => unwrap(api.GET("/api/maps/{uid}", { params: { path: { uid } } })),
-        })) as OpenedMap;
-        revision.current = fresh.revision;
-        saved.current = fresh.document;
-        setHistory(begin(fresh.document));
-        setStatus("saved");
-      }
+    (next: MapDocument) => {
+      if (may_change)
+        setHistory((old) => did(old, withCredits(rebase(doc, next, old.present), old.present)));
     },
-    [uid, dispatch, client],
+    [doc, may_change],
   );
 
   // Saves by itself, a moment after the last change.
   useEffect(() => {
-    if (timer.current) clearTimeout(timer.current);
-    if (doc === saved.current || !may_change) {
-      setStatus("saved");
-      return;
-    }
-    setStatus("unsaved");
-    timer.current = setTimeout(() => void saveNow(doc), QUIET);
-  }, [doc, saveNow, may_change]);
+    if (may_change) saver.want(doc);
+  }, [doc, saver, may_change]);
 
-  // Layers added from the list of datasets while the map was open elsewhere.
+  // Layers added from the list of datasets, or changes in another window.
+  useEffect(() => saver.heard(opened), [opened, saver]);
+
   useEffect(() => {
-    if (opened.revision > revision.current) {
-      revision.current = opened.revision;
-      saved.current = opened.document;
-      setHistory((old) => did(old, opened.document));
-    }
-  }, [opened]);
+    const hide = () => document.visibilityState === "hidden" && void saver.now();
+    const leave = (event: BeforeUnloadEvent) => {
+      if (!saver.isOpen) return;
+      const isSafe = !saver.isStuck && isLight(saver.latest);
+      void saver.now();
+      if (!isSafe) event.preventDefault(); // the browser asks
+    };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("beforeunload", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("beforeunload", leave);
+      if (!saver.isOpen) return;
+      // Whoever opens the map again at once finds it as it was left.
+      client.setQueryData<OpenedMap>(
+        ["maps", uid],
+        (old) => old && { ...old, document: saver.latest },
+      );
+      void saver.now();
+    };
+  }, [saver, client, uid]);
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || !event.ctrlKey) return;
+      if (!event.ctrlKey || takesText(event.target as HTMLElement)) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) setHistory(undo);
       else if (key === "y" || (key === "z" && event.shiftKey)) setHistory(redo);
@@ -164,20 +169,15 @@ function Editor({ opened }: { opened: OpenedMap }) {
   }, []);
 
   const addLayers = async (what: Selection) => {
-    await saveNow(doc);
+    if (!(await saver.now())) return;
     try {
-      const done = await unwrap(
+      await unwrap(
         api.POST("/api/maps/{uid}/layers", {
           params: { path: { uid } },
-          body: { what, revision: revision.current },
+          body: { what, revision: saver.revision },
         }),
       );
-      const fresh = (await unwrap(
-        api.GET("/api/maps/{uid}", { params: { path: { uid } } }),
-      )) as OpenedMap;
-      revision.current = done.revision;
-      saved.current = fresh.document;
-      change(fresh.document);
+      saver.heard(await openMap(uid));
     } catch (error) {
       dispatch({ do: "notify", text: error instanceof Error ? error.message : "", bad: true });
     }
@@ -208,7 +208,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
           type="button"
           className="plain"
           onClick={async () => {
-            await saveNow(doc);
+            await saver.now();
             dispatch({ do: "workspace", workspace: "maps" });
           }}
         >
@@ -238,13 +238,12 @@ function Editor({ opened }: { opened: OpenedMap }) {
           <Redo2 size={16} />
         </button>
         <span className="quiet save-state" role="status">
-          {t[status]}
+          {may_change ? t[status] : t.onlyLooking}
         </span>
         <button
           type="button"
           onClick={async () => {
-            await saveNow(doc);
-            setExporting(true);
+            if (!may_change || (await saver.now())) setExporting(true);
           }}
         >
           <Download size={15} /> {t.export}
@@ -266,6 +265,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
           <aside className="composer-side" aria-label={t.layers}>
             <LayerList
               doc={doc}
+              mayChange={may_change}
               chosen={chosen}
               problems={problems}
               partial={partial}
@@ -289,7 +289,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
             doc={doc}
             chosen={chosen}
             onChoose={setChosen}
-            onChange={change}
+            onChange={may_change ? change : undefined}
             onPicture={onPicture}
           />
         </Panel>
@@ -301,15 +301,22 @@ function Editor({ opened }: { opened: OpenedMap }) {
           maxSize="45%"
           groupResizeBehavior={stacked ? "preserve-relative-size" : "preserve-pixel-size"}
         >
-          <aside className="composer-side settings" aria-label={t.settings}>
-            <Settings
-              uid={uid}
-              doc={doc}
-              chosen={chosen}
-              pictures={pictures}
-              onChange={change}
-              onChoose={setChosen}
-            />
+          {/* Without controls to go to, it is the panel itself that the keys scroll. */}
+          <aside
+            className="composer-side settings"
+            aria-label={t.settings}
+            tabIndex={may_change ? undefined : 0}
+          >
+            <fieldset className="as-is" disabled={!may_change}>
+              <Settings
+                uid={uid}
+                doc={doc}
+                chosen={chosen}
+                pictures={pictures}
+                onChange={change}
+                onChoose={setChosen}
+              />
+            </fieldset>
           </aside>
         </Panel>
       </Group>
@@ -394,6 +401,7 @@ const layerName = (layer: Layer) => layer.name || layer.id;
 
 function LayerList({
   doc,
+  mayChange,
   chosen,
   problems,
   partial,
@@ -401,6 +409,7 @@ function LayerList({
   onChange,
   onAdd,
 }: ListProps & {
+  mayChange: boolean;
   problems: Record<string, string>;
   partial: Set<string>;
   onChange: (doc: MapDocument) => void;
@@ -429,6 +438,7 @@ function LayerList({
         {doc.layers.map((layer, index) => {
           const name = layerName(layer);
           const isChosen = chosen?.kind === "layer" && chosen.id === layer.id;
+          const isFixed = layer.locked || !mayChange;
           return (
             <li
               key={layer.id}
@@ -439,7 +449,7 @@ function LayerList({
               ]
                 .filter(Boolean)
                 .join(" ")}
-              draggable={!layer.locked && doc.layers.length > 1}
+              draggable={!isFixed && doc.layers.length > 1}
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = "move";
                 event.dataTransfer.setData("text/plain", name);
@@ -464,7 +474,7 @@ function LayerList({
                 <button
                   type="button"
                   className="icon-button"
-                  disabled={layer.locked}
+                  disabled={isFixed}
                   aria-label={t.show(name)}
                   aria-pressed={layer.visible}
                   title={t.visible}
@@ -498,7 +508,7 @@ function LayerList({
                     className="icon-button"
                     aria-label={t.up(name)}
                     title={t.up(name)}
-                    disabled={layer.locked || doc.layers[index - 1]?.locked || index === 0}
+                    disabled={isFixed || doc.layers[index - 1]?.locked || index === 0}
                     onClick={() => onChange(moveLayer(doc, layer.id, -1))}
                   >
                     <ArrowUp size={13} />
@@ -509,9 +519,7 @@ function LayerList({
                     aria-label={t.down(name)}
                     title={t.down(name)}
                     disabled={
-                      layer.locked ||
-                      doc.layers[index + 1]?.locked ||
-                      index === doc.layers.length - 1
+                      isFixed || doc.layers[index + 1]?.locked || index === doc.layers.length - 1
                     }
                     onClick={() => onChange(moveLayer(doc, layer.id, 1))}
                   >
@@ -520,7 +528,7 @@ function LayerList({
                   <button
                     type="button"
                     className="icon-button"
-                    disabled={layer.locked}
+                    disabled={isFixed}
                     aria-label={t.removeLayer(name)}
                     title={t.removeLayer(name)}
                     onClick={() => onChange(removeLayer(doc, layer.id))}

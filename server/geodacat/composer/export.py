@@ -427,8 +427,9 @@ def prepared(
 
 def snapshot(
     document: MapDocument, systems: list[str], info: store.Details, layers: Layers, side: int
-) -> bytes:
-    """The page as a small PNG for the list of maps. Never asks for tiles from the internet."""
+) -> tuple[bytes, bool]:
+    """The page as a small PNG for the list of maps, and whether it may look better in a moment.
+    Never asks for tiles from the internet."""
     width, height = document.page.width, document.page.height
     dpi = side / max(width, height) * draw.INCH
     found = pages.layout(document, systems, info)
@@ -440,13 +441,14 @@ def snapshot(
             if part.role == "locator"
             else [(layer, prepared(layers, layer, order)) for layer in document.shown(part)]
         )
-    return draw.png(
+    picture = draw.png(
         lambda sheet: pages.draw_page(sheet, document, found, ready, {}),
         width,
         height,
         dpi,
         document.page.background or "#ffffff",
     )
+    return picture, any(done.passing for shown in ready.values() for _, done in shown)
 
 
 def picture_dpi(document: MapDocument) -> float:

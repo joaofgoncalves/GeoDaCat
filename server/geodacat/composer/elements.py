@@ -191,7 +191,7 @@ def lines(found: list[str], look: Lettering, width: float | None, sheet: Sheet) 
 
 def scale_bar(element: ScaleBar, font: str, frame: Frame, sheet: Sheet) -> Drawn:
     """Blocks of a round length, true at the centre of the map."""
-    metres = frame.scale / 1000  # under a millimetre of paper
+    metres = frame.across  # under a millimetre of paper
     bar = choose_bar((element.box.width or LONGEST_BAR) * metres)
     length = bar.metres / metres
     look = Lettering(element.size, element.colour, font=font)

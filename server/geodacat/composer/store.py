@@ -190,6 +190,37 @@ def showing(db: sqlite3.Connection, uid: str) -> list[MapName]:
     return [MapName(**dict(row)) for row in rows]
 
 
+def exchange(
+    db: sqlite3.Connection, uid: str, other: str, only: dict[str, list[str]] | None = None
+) -> dict[str, list[str]]:
+    """Puts another dataset in the place of one that goes. Returns the layers of each map that
+    showed it, to be given as `only` when this is taken back."""
+    changed: dict[str, list[str]] = {}
+    for number, text in db.execute(
+        "SELECT map_id, document FROM map_content WHERE instr(document, ?) > 0", (uid,)
+    ).fetchall():
+        document = json.loads(text)
+        layers = [
+            layer
+            for layer in document["layers"]
+            if uid in (layer.get("dataset"), *layer.get("datasets", []))
+            and (only is None or layer["id"] in only.get(str(number), []))
+        ]
+        for layer in layers:
+            if "dataset" in layer:
+                layer["dataset"] = other
+            else:
+                shown = [other if one == uid else one for one in layer["datasets"]]
+                layer["datasets"] = list(dict.fromkeys(shown))
+        if layers:
+            changed[str(number)] = [layer["id"] for layer in layers]
+            db.execute(
+                "UPDATE map_content SET document = ?, revision = revision + 1 WHERE map_id = ?",
+                (json.dumps(document, ensure_ascii=False, separators=(",", ":")), number),
+            )
+    return changed
+
+
 def would_lose(db: sqlite3.Connection, source: int | None, missing: bool) -> list[MapName]:
     """The maps that lose layers when a source, or all missing entries, leave the catalogue."""
     rows = db.execute(

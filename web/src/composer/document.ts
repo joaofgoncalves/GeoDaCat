@@ -551,11 +551,13 @@ export function panned(frame: MapFrame, right: number, down: number, north: numb
   const metres = frame.scale / 1000;
   const [lon, lat] = frame.centre;
   const across = Math.max(0.05, Math.cos((lat * Math.PI) / 180)) * METRES_PER_DEGREE;
+  const turned = lon - (east * metres) / across + 180;
+  const last = frame.crs === "EPSG:3857" ? 85 : 89.9; // the poles are endlessly far away in it
   return {
     ...frame,
     centre: [
-      ((lon - (east * metres) / across + 540) % 360) - 180,
-      Math.max(-85, Math.min(85, lat + (south * metres) / METRES_PER_DEGREE)),
+      turned - 360 * Math.floor(turned / 360) - 180,
+      Math.max(-last, Math.min(last, lat + (south * metres) / METRES_PER_DEGREE)),
     ],
   };
 }

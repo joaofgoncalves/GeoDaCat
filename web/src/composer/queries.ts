@@ -25,11 +25,13 @@ export const useMaps = () =>
     refetchInterval: OTHERS,
   });
 
+export const openMap = async (uid: string) =>
+  (await unwrap(api.GET("/api/maps/{uid}", { params: { path: { uid } } }))) as OpenedMap;
+
 export const useOpenedMap = (uid: string) =>
   useQuery({
     queryKey: ["maps", uid],
-    queryFn: async () =>
-      (await unwrap(api.GET("/api/maps/{uid}", { params: { path: { uid } } }))) as OpenedMap,
+    queryFn: () => openMap(uid),
     retry: false,
   });
 
@@ -94,8 +96,23 @@ export function useMapChange() {
   });
 }
 
+const FAREWELL = 50_000; // bytes; browsers send at most 64 kB for a page that is being closed
+
+/** Whether the browser finishes sending this map when its window is closed meanwhile. */
+export const isLight = (document: MapDocument) =>
+  new TextEncoder().encode(JSON.stringify(document)).length < FAREWELL;
+
 export const saveMap = (uid: string, revision: number, document: MapDocument) =>
-  unwrap(api.PUT("/api/maps/{uid}", { params: { path: { uid } }, body: { revision, document } }));
+  unwrap(
+    api.PUT("/api/maps/{uid}", {
+      params: { path: { uid } },
+      body: { revision, document },
+      keepalive: isLight(document),
+    }),
+  );
+
+/** The answer to a question that a newer one has overtaken. */
+class Overtaken extends Error {}
 
 /** Where everything lies on the page, with a drawing of each element. */
 export function usePageLayout(document: MapDocument, name = "") {
@@ -131,11 +148,13 @@ export function useFramePicture(
       ]),
     [document.font, document.layers, document.frames, frame, pixels],
   );
+  const wanted = useRef(key);
+  wanted.current = key;
   return useQuery({
     queryKey: ["map-frame", uid, frame.id, key, online],
-    queryFn: () => {
+    queryFn: async () => {
       number.current += 1;
-      return unwrap(
+      const picture = await unwrap(
         api.POST("/api/maps/draw/frame", {
           body: {
             document,
@@ -147,11 +166,15 @@ export function useFramePicture(
           },
         }),
       );
+      if (!picture.image) throw new Overtaken(t.drawing); // nothing to keep
+      return picture;
     },
     enabled: pixels >= 16,
     placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
+    // Wanted again already, as after a change and its undoing.
+    retry: (count, error) => error instanceof Overtaken && wanted.current === key && count < 5,
+    retryDelay: 50,
   });
 }
 

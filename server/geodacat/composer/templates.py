@@ -2,7 +2,6 @@
 to them at a round scale, title, scale bar and north arrow in their places."""
 
 import json
-import math
 import sqlite3
 from collections.abc import Callable
 from typing import Any, Literal
@@ -24,6 +23,7 @@ from geodacat.composer.model import (
     VectorStyle,
 )
 from geodacat.errors import Refused
+from geodacat.geometry import around
 
 DRAWN_DRAWINGS = ("DXF",)  # drawings whose content GDAL can draw; DWG and IFC only describe
 PAGE = {"width": 297.0, "height": 210.0, "margin": 10.0}
@@ -118,8 +118,7 @@ def area_of(db: sqlite3.Connection, uids: list[str]) -> tuple[float, float, floa
     ).fetchall()
     if not rows:
         return None
-    west, south, east, north = shapely.total_bounds(shapely.from_wkb([row[0] for row in rows]))
-    return float(west), float(south), float(east), float(north)
+    return around(shapely.bounds(shapely.from_wkb([row[0] for row in rows])))
 
 
 def starting(
@@ -169,9 +168,7 @@ def fitted(db: sqlite3.Connection, document: MapDocument, systems: list[str]) ->
     if area is None or not document.frames:
         return document
     first = document.frames[0]
-    west, south, east, north = area
-    centre = ((west + east) / 2, (south + north) / 2)
-    width = 111.32 * max(east - west, 1e-6) * max(0.05, math.cos(math.radians(centre[1])))
+    centre, width = frames.middle_of(area)
     crs = first.crs or frames.automatic(centre, width, systems)
     found, scale = frames.fit(area, crs, first.box.width, first.box.height)
     moved = first.model_copy(update={"centre": found, "scale": scale})

@@ -102,11 +102,14 @@ def line_of(look: LineLook) -> draw.Line:
     return draw.Line(look.colour, look.width, look.dash, look.casing, look.casing_width)
 
 
+YES_OR_NO = {"True": 1.0, "False": 0.0}
+
+
 def class_of(by: Classification, value: str) -> Category | None:
     if by.method == "categories":
         return next((s for s in by.classes if s.value == value), by.other)
     try:
-        number = float(value)
+        number = YES_OR_NO[value] if value in YES_OR_NO else float(value)
     except ValueError:
         return by.other
     if not math.isfinite(number):

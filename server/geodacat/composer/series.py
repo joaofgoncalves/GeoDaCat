@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 from pydantic import BaseModel
 from pyproj import Transformer
 
@@ -10,6 +11,7 @@ from geodacat.composer import frames, pages
 from geodacat.composer import model as m
 from geodacat.composer.service import Layers
 from geodacat.errors import Refused
+from geodacat.geometry import around
 
 
 class Series(BaseModel):
@@ -34,6 +36,7 @@ def collect(layer: Any, crs: str | None, options: Series) -> dict[str, Any]:
         return {"status": "missing"}
     convert = Transformer.from_crs(source, "EPSG:4326", always_xy=True)
     areas: dict[str, Area] = {}
+    places: dict[str, list[frames.Bounds]] = {}
     for feature in layer:
         geo = feature.GetGeometryRef()
         if not geo or geo.IsEmpty():
@@ -41,22 +44,30 @@ def collect(layer: Any, crs: str | None, options: Series) -> dict[str, Any]:
         fid = feature.GetFID()
         title = feature.GetFieldAsString(options.field) if options.field else str(fid)
         key = title if options.group else str(fid)
-        left, right, bottom, top = geo.GetEnvelope()
-        bounds = convert.transform_bounds(left, bottom, right, top, errcheck=True)
+        found = boxes(geo, convert)
         if key not in areas:
             if len(areas) >= 500:
                 return {"status": "overflow"}
-            areas[key] = Area(title[:300] or "(blank)", bounds)
-        area = areas[key]
-        west, south, east, north = area.bounds
-        area.bounds = (
-            min(west, bounds[0]),
-            min(south, bounds[1]),
-            max(east, bounds[2]),
-            max(north, bounds[3]),
-        )
-        area.ids.append(fid)
+            areas[key] = Area(title[:300] or "(blank)", found[0])
+            places[key] = []
+        areas[key].ids.append(fid)
+        places[key] += found
+    for key, area in areas.items():
+        area.bounds = around(np.array(places[key]))
     return {"status": "read", "areas": [vars(area) for area in areas.values()]}
+
+
+def boxes(shape: Any, convert: Transformer) -> list[frames.Bounds]:
+    """Where a shape lies, in degrees. The parts of one that seems to go around the Earth are
+    looked at singly, because it may only lie on both sides of the antimeridian."""
+    left, right, bottom, top = shape.GetEnvelope()
+    west, south, east, north = convert.transform_bounds(left, bottom, right, top, errcheck=True)
+    if east < west:
+        return [(west, south, 180.0, north), (-180.0, south, east, north)]
+    if east - west > 180 and shape.GetGeometryCount() > 1:
+        parts = [shape.GetGeometryRef(i) for i in range(shape.GetGeometryCount())]
+        return [box for part in parts if not part.IsEmpty() for box in boxes(part, convert)]
+    return [(west, south, east, north)]
 
 
 def plan(doc: m.MapDocument, layers: Layers, options: Series) -> list[Area]:
@@ -81,7 +92,7 @@ def page(doc: m.MapDocument, systems: list[str], options: Series, area: Area) ->
         if part.role != "map" or all(x.id != options.layer for x in copy.shown(part)):
             continue
         west, south, east, north = area.bounds
-        part.centre = ((west + east) / 2, (south + north) / 2)
+        part.centre = frames.middle_of(area.bounds)[0]
         frame = pages.frame_of(part, systems)
         part.centre, scale = frames.fit(area.bounds, frame.crs, frame.width, frame.height)
         if not options.fixed and (west != east or south != north):

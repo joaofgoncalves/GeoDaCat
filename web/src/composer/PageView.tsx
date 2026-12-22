@@ -23,7 +23,8 @@ interface Props {
   doc: MapDocument;
   chosen: Chosen;
   onChoose: (chosen: Chosen) => void;
-  onChange: (doc: MapDocument) => void;
+  /** Missing for those who may only look. */
+  onChange?: (doc: MapDocument) => void;
   onPicture: (frame: string, picture: FramePicture) => void;
 }
 
@@ -116,9 +117,9 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
                 zoom={zoom}
                 isChosen={selected.includes(part.id)}
                 onChoose={(e) => onChoose(selectItem(chosen, "element", part.id, e.shiftKey))}
-                locked={element.locked}
+                locked={element.locked || !onChange}
                 onMove={(right, down, keyboard) => {
-                  if (layout.data)
+                  if (layout.data && onChange)
                     onChange(
                       arrange(
                         doc,
@@ -131,13 +132,14 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
                     );
                 }}
                 onRemove={() => {
-                  onChange(removeElement(doc, part.id));
+                  onChange?.(removeElement(doc, part.id));
                   onChoose(null);
                 }}
               />
             );
           })}
           {chosen &&
+            onChange &&
             layout.data &&
             [...layout.data.frames, ...layout.data.elements]
               .filter(
@@ -163,7 +165,7 @@ export function PageView({ uid, name, doc, chosen, onChoose, onChange, onPicture
               )}
         </div>
       )}
-      {zoomable && <ZoomBar doc={doc} frame={zoomable} onChange={onChange} />}
+      {zoomable && onChange && <ZoomBar doc={doc} frame={zoomable} onChange={onChange} />}
       {layout.error && (
         <p className="bad page-problem" role="alert">
           {layout.error.message}
@@ -222,7 +224,7 @@ function FrameView({
   zoom: number;
   isChosen: boolean;
   onChoose: (e: { shiftKey: boolean }) => void;
-  onChange: (doc: MapDocument) => void;
+  onChange?: (doc: MapDocument) => void;
   onPicture: (frame: string, picture: FramePicture) => void;
 }) {
   const grid = layout?.grids[frame.id];
@@ -244,7 +246,7 @@ function FrameView({
   }, [picture.data, frame.id, onPicture]);
   const north = shown?.north ?? 0;
   const pan = (right: number, down: number) =>
-    onChange(changeFrame(doc, frame.id, panned(frame, right, down, north)));
+    onChange?.(changeFrame(doc, frame.id, panned(frame, right, down, north)));
   const { shift, handlers } = useDrag(zoom, pan);
   const element = useRef<HTMLDivElement>(null);
   const zoomRef = useRef({ doc, frame, onChange });
@@ -254,7 +256,7 @@ function FrameView({
     if (!current) return;
     const wheel = (event: WheelEvent) => {
       const now = zoomRef.current;
-      if (now.frame.lock_scale || event.ctrlKey) return;
+      if (!now.onChange || now.frame.lock_scale || event.ctrlKey) return;
       event.preventDefault();
       const scale = zoomed(now.frame.scale, event.deltaY < 0);
       now.onChange(changeFrame(now.doc, now.frame.id, { scale }));
@@ -298,12 +300,14 @@ function FrameView({
           const step = steps[event.key];
           if (step) pan(step[0], step[1]);
           else if (event.key === "+" || event.key === "-")
-            onChange(changeFrame(doc, frame.id, { scale: zoomed(frame.scale, event.key === "+") }));
+            onChange?.(
+              changeFrame(doc, frame.id, { scale: zoomed(frame.scale, event.key === "+") }),
+            );
           else if (event.key === "Enter" || event.key === " ") onChoose(event);
           else return;
           event.preventDefault();
         }}
-        {...(frame.lock_centre || frame.role === "locator" ? {} : handlers)}
+        {...(!onChange || frame.lock_centre || frame.role === "locator" ? {} : handlers)}
       >
         {shown?.image && (
           <img
@@ -333,7 +337,9 @@ function FrameView({
       {/* Beside the map, not in it: its name must say everything that it shows. */}
       <span className="frame-note" style={where} aria-live="polite">
         {picture.isFetching && <span className="drawing">{t.drawing}</span>}
-        {picture.error && <span className="bad drawing">{picture.error.message}</span>}
+        {picture.error && !picture.isFetching && (
+          <span className="bad drawing">{picture.error.message}</span>
+        )}
       </span>
     </>
   );
