@@ -1034,12 +1034,17 @@ export const en = {
     placeholders:
       "Insert {name}, {date}, {scale}, {crs} or {sources} for text that updates with the map.",
     addedLogo: (name: string) => `A picture was added to “${name}”.`,
+    web: {
+      drawnThere: "The web service draws this layer, and decides about its colours.",
+      putLegend: "Put this legend on the page",
+      noLegend: "The service does not hand over its legend at the moment.",
+    },
     elementKinds: {
       credits: "Basemap credits",
       sources: "Sources",
       crs: "Coordinate system",
       date: "Date",
-      logo: "Logo",
+      logo: "Logo or picture",
       legend: "Legend",
       title: "Title",
       text: "Text",

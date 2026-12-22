@@ -174,3 +174,37 @@ test("web services can be read in the dark theme", async ({ page, server }) => {
   await page.getByRole("button", { name: "Background", exact: true }).click();
   await check(page, "the backgrounds, dark");
 });
+
+test("a finished map shows a web layer with another date and its legend", async ({
+  page,
+  server,
+}) => {
+  await openWithData(page, server);
+  await add(page, `${servicesOf(server.url)}/wms`);
+  await page.getByRole("button", { name: "Add 3 layers" }).click();
+  await page.getByRole("option", { name: /Rain/ }).click();
+  await page.getByRole("button", { name: "Make a map" }).click();
+  const view = page.getByRole("region", { name: /^Page of/ });
+  await expect(view.locator(".page-frame img")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".layer-row .layer-name", { hasText: "Rain" }).click();
+  const settings = page.getByRole("complementary", { name: "Settings" });
+  await expect(settings.getByText(/The web service draws this layer/)).toBeVisible();
+  const drawn = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/api/maps/draw/frame") &&
+      request.postData()?.includes('"time":"2024-02-29"') === true,
+  );
+  await settings.getByRole("button", { name: "Earlier" }).click();
+  await drawn;
+  await expect(settings.getByLabel("Date")).toHaveValue("2024-02-29");
+  await check(page, "the settings of a web layer");
+
+  await page.getByRole("button", { name: "Add layer" }).click();
+  await page.getByLabel("Search the catalogue").fill("cover");
+  await page.getByRole("checkbox", { name: /Land cover 2020/ }).check();
+  await page.getByRole("button", { name: "Add 1 layer" }).click();
+  await page.locator(".layer-row .layer-name", { hasText: "Land cover 2020" }).click();
+  await settings.getByRole("button", { name: "Put this legend on the page" }).click();
+  await expect(view.getByRole("button", { name: "Logo or picture" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+});

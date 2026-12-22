@@ -1,8 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Eye,
   EyeOff,
@@ -18,6 +16,7 @@ import { api, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
 import { en } from "../i18n/en";
 import { factsOf } from "../online/facts";
+import { Legend } from "../online/Legend";
 import {
   changed,
   moved,
@@ -28,7 +27,7 @@ import {
   tilesOf,
   without,
 } from "../online/shown";
-import { fromField, momentsOf, shownTime, stepped, type Times, toField } from "../online/times";
+import { TimeChoice } from "../online/TimeChoice";
 import { useAppState } from "../state/state";
 import { stored } from "../ui/stored";
 import { chosenBackground, withNames } from "./basemap";
@@ -139,6 +138,7 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
   const [, dispatch] = useAppState();
   const [open, setOpen] = useState(false);
   const [isAway, setAway] = useState(false);
+  const [withoutLegend, setWithoutLegend] = useState<string | null>(null);
   const facts = factsOf(dataset);
   const set = (change: Partial<ShownLayer>) =>
     shownLayers.set(changed(shownLayers.get(), uid, change));
@@ -275,7 +275,9 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
               </select>
             </label>
           )}
-          <Legend key={style} uid={uid} style={style} name={name} />
+          {withoutLegend !== style && (
+            <Legend uid={uid} style={style} name={name} onNone={() => setWithoutLegend(style)} />
+          )}
           <div className="web-actions">
             {dataset?.bounds && (
               <button
@@ -335,84 +337,6 @@ function useScaleNote(map: MapLibre, from?: number, to?: number): string | null 
   if (to && scale > to) return t.closer;
   if (from && scale < from) return t.farther;
   return null;
-}
-
-export function TimeChoice({
-  times,
-  time,
-  onChange,
-}: {
-  times: Times;
-  time: string;
-  onChange: (time: string) => void;
-}) {
-  const moments = momentsOf(times);
-  const now = time || times.default;
-  const go = (by: -1 | 1) => {
-    const next = stepped(moments, now, by);
-    if (next) onChange(next);
-  };
-  const { kind } = moments;
-  return (
-    <div className="time-choice">
-      <button
-        type="button"
-        className="icon-button"
-        aria-label={t.earlier}
-        title={t.earlier}
-        disabled={!stepped(moments, now, -1)}
-        onClick={() => go(-1)}
-      >
-        <ChevronLeft size={14} />
-      </button>
-      {kind === "list" ? (
-        <select value={now} aria-label={t.date} onChange={(event) => onChange(event.target.value)}>
-          {!moments.values.includes(now) && <option value={now}>{shownTime(now)}</option>}
-          {moments.values.map((value) => (
-            <option key={value} value={value}>
-              {shownTime(value)}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          type={moments.withClock ? "datetime-local" : "date"}
-          aria-label={t.date}
-          value={toField(now, moments.withClock)}
-          min={toField(moments.from, moments.withClock)}
-          max={toField(moments.to, moments.withClock)}
-          onChange={(event) => {
-            const next = fromField(event.target.value, moments);
-            if (next) onChange(next);
-          }}
-        />
-      )}
-      <button
-        type="button"
-        className="icon-button"
-        aria-label={t.later}
-        title={t.later}
-        disabled={!stepped(moments, now, 1)}
-        onClick={() => go(1)}
-      >
-        <ChevronRight size={14} />
-      </button>
-    </div>
-  );
-}
-
-export function Legend({ uid, style, name }: { uid: string; style: string; name: string }) {
-  const [isThere, setThere] = useState(true);
-  if (!isThere) return null;
-  const query = style ? `?style=${encodeURIComponent(style)}` : "";
-  return (
-    <img
-      className="web-legend"
-      src={`/api/online/layers/${uid}/legend${query}`}
-      alt={t.legend(name)}
-      onError={() => setThere(false)}
-    />
-  );
 }
 
 // ---------- asking about a place ----------

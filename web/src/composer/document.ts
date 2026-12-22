@@ -496,6 +496,15 @@ export function addElement(doc: MapDocument, kind: Element["kind"]): MapDocument
   return made ? { ...doc, elements: [...doc.elements, made] } : doc;
 }
 
+/** A picture that was put onto the page, in the size that it would have on a screen. */
+export function addLogo(doc: MapDocument, picture: number, pixels: number): MapDocument {
+  const next = addElement(doc, "logo");
+  const made = next.elements.at(-1);
+  if (!made) return doc;
+  const width = Math.round(Math.min(doc.page.width / 3, Math.max(10, (pixels * 25.4) / 96)));
+  return changeElement(next, made.id, { picture, panel: true, box: { ...made.box, width } });
+}
+
 export function withCredits(doc: MapDocument, old: MapDocument) {
   const needed = (d: MapDocument) =>
     d.frames.some((f) => f.role === "locator" || f.basemap !== "none") ||

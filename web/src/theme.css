@@ -5481,6 +5481,10 @@ abbr.badge {
   accent-color: var(--accent);
 }
 
+.item-settings .time-choice {
+  padding: 0;
+}
+
 .web-legend {
   max-width: 100%;
   max-height: 220px;

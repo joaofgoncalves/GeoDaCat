@@ -1,9 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { api, explain, unwrap } from "../api/client";
+import { api, unwrap } from "../api/client";
+import { useDataset } from "../api/queries";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
+import { factsOf, isPictures } from "../online/facts";
 import { Basemap, useOnline } from "./Basemap";
 import {
   ANCHORS,
@@ -32,12 +34,13 @@ import {
 import type { Chosen } from "./MapEditor";
 import { Notes } from "./notes/Notes";
 import { Personal, Remember } from "./Personal";
-import type { FramePicture } from "./queries";
+import { type FramePicture, uploadPicture } from "./queries";
 import { Choice, Select } from "./style/Controls";
 import { LegendSettings } from "./style/Legend";
 import { Qgis } from "./style/Qgis";
 import { Raster } from "./style/Raster";
 import { Shape, Vector } from "./style/Vector";
+import { Web } from "./style/Web";
 
 const t = en.composer;
 const FONTS = [
@@ -82,6 +85,7 @@ export function Settings({ uid, doc, chosen, pictures, onChange, onChoose }: Pro
       {layer ? (
         <LayerSettings
           key={layer.id}
+          uid={uid}
           omitted={Object.values(pictures).reduce(
             (sum, p) => sum + (p.omitted?.[layer.id] ?? 0),
             0,
@@ -328,11 +332,13 @@ function PageSettings({
 }
 
 function LayerSettings({
+  uid,
   omitted,
   doc,
   layer,
   onChange,
 }: {
+  uid: string;
   doc: MapDocument;
   omitted: number;
   layer: Layer;
@@ -341,6 +347,8 @@ function LayerSettings({
   const targets = doc.layers.filter((l) => !l.locked && l.kind === layer.kind && l.id !== layer.id);
   const [copied, setCopied] = useState(false);
   const set = (change: Partial<Layer>) => onChange(changeLayer(doc, layer.id, change));
+  const service = factsOf(useDataset(layer.kind === "raster" ? layer.dataset : null).data);
+  const isWeb = service !== null && isPictures(service.kind);
   return (
     <div className="settings-fields">
       {layer.locked && <p className="quiet">{t.lockedHint}</p>}
@@ -372,6 +380,8 @@ function LayerSettings({
         </Field>
         {layer.kind === "vector" ? (
           <Vector layer={layer} omitted={omitted} change={(style) => set({ style })} />
+        ) : layer.kind === "raster" && isWeb ? (
+          <Web map={uid} doc={doc} layer={layer} set={set} onChange={onChange} />
         ) : layer.kind === "raster" ? (
           <Raster uid={layer.dataset} style={layer.style} change={(style) => set({ style })} />
         ) : layer.kind === "relief" ? (
@@ -716,17 +726,7 @@ function ElementSettings({
   const set = (change: Partial<Element>) => onChange(changeElement(doc, element.id, change));
   const box = element.box;
   const upload = useMutation({
-    mutationFn: async (file: File) => {
-      if (file.size > 5000000) throw new Error(t.tooLarge);
-      const response = await fetch(`/api/maps/${uid}/pictures`, {
-        method: "POST",
-        body: file,
-        headers: { "Content-Type": "application/octet-stream" },
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(explain(body));
-      return body.picture as number;
-    },
+    mutationFn: (file: File) => uploadPicture(uid, file),
     onSuccess: (picture) => set({ picture }),
   });
   return (

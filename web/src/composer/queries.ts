@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
-import { api, type Selection, unwrap } from "../api/client";
+import { api, explain, type Selection, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import { OTHERS } from "../organise/queries";
@@ -71,6 +71,19 @@ export function useAddToMap() {
     onError: (error) => dispatch({ do: "notify", text: error.message, bad: true }),
     onSettled: changed,
   });
+}
+
+/** Keeps a picture with a map, for a logo or a legend. */
+export async function uploadPicture(map: string, picture: Blob): Promise<number> {
+  if (picture.size > 5_000_000) throw new Error(en.composer.tooLarge);
+  const response = await fetch(`/api/maps/${map}/pictures`, {
+    method: "POST",
+    body: picture,
+    headers: { "Content-Type": "application/octet-stream" },
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(explain(body));
+  return body.picture;
 }
 
 export function useMapChange() {
