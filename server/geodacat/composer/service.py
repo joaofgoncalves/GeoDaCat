@@ -7,7 +7,7 @@ import shutil
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 from pathlib import Path
 from queue import Empty, Queue
@@ -28,12 +28,16 @@ from geodacat.crawl import jobs
 from geodacat.crawl.protection import make_temporary_folder, remove_old_folders
 from geodacat.crawl.readers import READER
 from geodacat.databases import is_database
+from geodacat.online import client, plans
+from geodacat.online import layers as web
+from geodacat.online.address import is_service
 
 READERS = 3
 LIMIT = 120.0  # seconds for one layer
 PATIENCE = 60.0  # seconds to wait for a free reader
 LET_GO = 20.0  # seconds after which the files are closed
 BUDGET = 1_000_000_000  # bytes of prepared layers that are kept
+SCREEN = 150.0  # dots per inch asked from a WMS, or its writing and lines get too fine to see
 FOLDER = "prepared-"  # one for each process and pool, because two GeoDaCats may run
 VECTOR_KINDS = ("vector", "table", "cad")
 
@@ -52,12 +56,26 @@ class Prepared:
     fade: bool = False
 
 
+def never() -> bool:
+    return False
+
+
+def with_file(job: jobs.DrawJob, there: client.Local) -> jobs.DrawJob:
+    """The same layer, but the shapes that a web service has handed over."""
+    assert there.path
+    return replace(
+        job, root=there.path.parent, path=there.path, format=there.format, layer=web.LAYER,
+        crs=there.crs,
+    )  # fmt: skip
+
+
 class Layers:
     def __init__(
         self, catalogue: Catalogue, command: tuple[str, ...] = READER, limit: float = LIMIT,
         budget: int = BUDGET, readers: int = READERS,
     ) -> None:  # fmt: skip
         self.catalogue, self.budget = catalogue, budget
+        self.online = client.of(catalogue)
         self.workers = [jobs.Worker(catalogue, None, command, limit) for _ in range(readers)]
         self.free: Queue[jobs.Worker] = Queue()
         for worker in self.workers:
@@ -133,6 +151,16 @@ class Layers:
             job.kind != kind and not (kind == "vector" and job.kind in VECTOR_KINDS)
         ):
             return {}
+        if is_service(job.root):
+            if job.kind == "raster":
+                return {}  # it comes with its colours
+            try:
+                there = self.online.shapes(str(job.path), None, web.FOR_TABLE, self.ask_next)
+            except client.Unanswered:
+                return {}
+            if there.path is None:
+                return {}
+            job = with_file(job, there)
         try:
             worker = self.free.get(timeout=PATIENCE)
         except Empty:
@@ -162,8 +190,10 @@ class Layers:
         still_wanted: Callable[[], bool] = lambda: True,
         *,
         layer: Layer | None = None,
+        online: bool = True,
     ) -> Prepared:
-        """`still_wanted` is asked before reading starts, so that outdated questions are left."""
+        """`still_wanted` is asked before reading starts, so that outdated questions are left.
+        Without `online`, web services are shown as far as their answers are still known."""
         job = jobs.find_drawing(self.catalogue, uid)
         if job is None:
             return self.why_not(uid)
@@ -179,6 +209,20 @@ class Layers:
             kind = "vector"
         else:
             return Prepared("none", problem="This kind of data can only be shown as footprints.")
+        is_part = False
+        if is_service(job.root):
+            wanted = still_wanted if online else never
+            try:
+                if kind == "raster":
+                    return self.web_picture(job, order, layer, wanted)
+                there = self.web_shapes(job, order, wanted)
+            except client.Unanswered as error:
+                return Prepared(kind, problem=str(error), passing=True)
+            except client.NotPossible as error:
+                return Prepared(kind, problem=str(error))
+            if there.path is None:
+                return Prepared(kind)
+            job, is_part = with_file(job, there), there.partial
         task: dict[str, Any] = {
             "do": "prepare", "path": str(job.path), "format": job.format, "layer": job.layer,
             "kind": kind, "crs": job.crs, "frame": asdict(order.frame), "dpi": order.dpi,
@@ -228,12 +272,63 @@ class Layers:
             found = Prepared(
                 kind,
                 None if answer.get("empty") else out,
-                answer.get("partial", False),
+                answer.get("partial", False) or is_part,
                 part=order.part,
             )
             if not final_pixels:
                 self.keep(key, found)
             return found
+
+    def ask_next(self, task: dict[str, Any]) -> dict[str, Any]:
+        """The reader that is free first."""
+        try:
+            worker = self.free.get(timeout=PATIENCE)
+        except Empty:
+            return {"status": "unreadable", "problem": "Reading takes too long at the moment."}
+        try:
+            return worker.local.ask(task)
+        finally:
+            self.free.put(worker)
+            self.close_later()
+
+    def web_picture(
+        self, job: jobs.DrawJob, order: Order, layer: Layer | None, wanted: Callable[[], bool]
+    ) -> Prepared:
+        """Comes in the system of the map, so that its writing stays sharp and upright."""
+        look = layer.web if isinstance(layer, RasterLayer) and layer.web else None
+        chosen = plans.Look(look.style, look.time) if look else plans.Look()
+        frame = order.frame
+        dpi = min(order.dpi, SCREEN) if job.format == "WMS" else order.dpi
+        # All of the map at once, also when only a strip of it is wanted: a service writes names
+        # into each picture anew, and they would not fit together.
+        whole = self.online.picture(
+            str(job.path), frame.crs, frame.bounds, replace(order, part=None, dpi=dpi).size(),
+            chosen, self.ask_next, wanted,
+        )  # fmt: skip
+        if whole.path is None:
+            return Prepared("raster", part=order.part)
+        said = [whole.path.name, order.part, order.size()]
+        key = f"web-{hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()}"
+        with self.lock:
+            known = self.known.get(key)
+            if known and (known.file is None or known.file.is_file()):
+                return known
+        out = self.place(f"{key}-{uuid4().hex[:6]}.npy")
+        part = frame.bounds_of(*order.box)
+        there = self.online.cut(whole, frame.bounds, part, order.size(), out, self.ask_next)
+        found = Prepared("raster", out if there else None, part=order.part)
+        if order.draft:  # an export takes its strips away by itself
+            self.keep(key, found)
+        return found
+
+    def web_shapes(
+        self, job: jobs.DrawJob, order: Order, wanted: Callable[[], bool]
+    ) -> client.Local:
+        frame = order.frame
+        seen = plans.seen_from(frame.crs, frame.bounds, "EPSG:4326")
+        if seen is not None and seen[2] - seen[0] < 180:
+            seen = web.around_view(seen)
+        return self.online.shapes(str(job.path), seen, web.FOR_MAP, self.ask_next, wanted)
 
     def why_not(self, uid: str) -> Prepared:
         with self.catalogue.read() as db:

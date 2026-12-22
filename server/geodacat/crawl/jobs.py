@@ -23,15 +23,19 @@ from geodacat.crawl import moves
 from geodacat.crawl.listing import is_cloud_only
 from geodacat.crawl.readers import (
     FOR_NETWORK,
+    PREVIEW,
     READER,
     TIME_LIMIT,
     Answer,
     Drawing,
     ReaderProcess,
 )
-from geodacat.databases import is_database, joined
+from geodacat.databases import has_files, is_database, joined
 from geodacat.ids import now
+from geodacat.online import client, layers
+from geodacat.online.address import is_service
 from geodacat.paths import extended, has_content, on_network
+from geodacat.preview.image import Output
 from geodacat.scenes import FORMAT as SCENE
 
 log = logging.getLogger(__name__)
@@ -49,7 +53,7 @@ class Job:
     """Read the facts of one asset."""
 
     asset_id: int
-    root: Path | str  # a folder, or the address of a database
+    root: Path | str  # a folder, or the address of a database or web service
     path: Path | str
     format: str
     members: tuple[str, ...]
@@ -62,7 +66,7 @@ class DrawJob:
 
     dataset_id: int
     uid: str
-    root: Path | str  # a folder, or the address of a database
+    root: Path | str  # a folder, or the address of a database or web service
     path: Path | str
     format: str
     layer: str
@@ -191,7 +195,7 @@ def claim(catalogue: Catalogue) -> Job | None:
 
 
 def place_of(row: sqlite3.Row) -> tuple[Path | str, Path | str]:
-    if is_database(row["root"]):
+    if not has_files(row["root"]):
         return row["root"], joined(row["root"], row["path"])
     return Path(row["root"]), Path(row["root"]) / row["path"]
 
@@ -232,10 +236,12 @@ def draw_lost_pictures(catalogue: Catalogue, thumbs: Path) -> None:
 
 
 def claim_drawing(catalogue: Catalogue) -> DrawJob | None:
+    """Web services are only asked for what somebody has looked at."""
     with catalogue.write() as db:
         row = db.execute(
             f"""{DRAWABLE} AND p.state = 'waiting' AND p.running = 0
                   AND s.paused = 0 AND s.list_only = 0
+                  AND (s.service IS NULL OR p.priority > 0)
                 ORDER BY p.priority DESC, p.dataset_id LIMIT 1"""
         ).fetchone()
         if row is None:
@@ -350,6 +356,7 @@ class Worker:
         self.local = ReaderProcess(command, limit)
         self.remote = ReaderProcess((*command, *FOR_NETWORK), limit)
         self.is_remote = lru_cache(needs_network_rights)
+        self.online = client.of(catalogue)
         self.aborted = False
 
     def step(self) -> bool:
@@ -373,7 +380,7 @@ class Worker:
 
     def read(self, job: Job) -> bool:
         files = [job.path, *(Path(job.path).parent / name for name in job.members)]
-        if not is_database(job.root) and any(map(is_cloud_only, files)):
+        if has_files(job.root) and any(map(is_cloud_only, files)):
             with self.catalogue.write() as db:
                 db.execute("DELETE FROM job WHERE asset_id = ?", (job.asset_id,))
                 db.execute(
@@ -381,11 +388,11 @@ class Worker:
                     (job.asset_id,),
                 )
             return True
-        answer = self.reader(job.root).read(job.path, job.format, job.members)
+        answer = self.facts(job)
         if self.aborted:
             self.give_back("job", "asset_id", job.asset_id)
             return False
-        if answer.status == "unreadable" and self.is_away(job.root):
+        if answer.status == "unreadable" and (answer.away or self.is_away(job.root)):
             self.give_back("job", "asset_id", job.asset_id, job.root)
             return True
         # Looks at the disk, which may take a while, so it is done before others must wait.
@@ -398,16 +405,16 @@ class Worker:
         return True
 
     def draw(self, job: DrawJob, thumbs: Path) -> bool:
-        if not is_database(job.root) and is_cloud_only(job.path):
+        if has_files(job.root) and is_cloud_only(job.path):
             with self.catalogue.write() as db:
                 save_drawing(db, job.dataset_id, job.signature, Drawing(None, problem=IN_CLOUD))
             return True
         with LARGE_DRAWINGS if job.kind == "pointcloud" else nullcontext():
-            made = self.reader(job.root).draw(job.path, job.format, job.layer, job.kind, job.crs)
+            made = self.picture(job)
         if self.aborted:
             self.give_back("preview", "dataset_id", job.dataset_id)
             return False
-        if not made.image and self.is_away(job.root):
+        if not made.image and (made.away or self.is_away(job.root)):
             self.give_back("preview", "dataset_id", job.dataset_id, job.root)
             return True
         self.keep(job, made, thumbs)
@@ -419,6 +426,26 @@ class Worker:
                 if row:
                     forget_signature(db, row[0])
         return True
+
+    def facts(self, job: Job) -> Answer:
+        if not is_service(job.root):
+            return self.reader(job.root).read(job.path, job.format, job.members)
+        with self.catalogue.read() as db:
+            options = layers.options_of(db, str(job.root))
+        try:
+            return layers.describe(self.online, str(job.path), options, self.local.ask)
+        except client.Unanswered as error:
+            return Answer("unreadable", problem=str(error), away=error.is_away)
+
+    def picture(self, job: DrawJob, output: Output = PREVIEW) -> Drawing:
+        if not is_service(job.root):
+            return self.reader(job.root).draw(
+                job.path, job.format, job.layer, job.kind, job.crs, output
+            )
+        try:
+            return layers.draw(self.online, str(job.path), output, self.local)
+        except client.Unanswered as error:
+            return Drawing(None, problem=str(error), away=error.is_away)
 
     def reader(self, root: Path | str) -> ReaderProcess:
         return self.remote if self.is_remote(root) else self.local
@@ -458,6 +485,8 @@ class Worker:
 
     def is_away(self, root: Path | str) -> bool:
         """After a failure: is it the file, or has its drive or server gone?"""
+        if is_service(root):
+            return False  # the failure has said so itself
         if is_database(root):
             return bool(self.local.ask({"do": "tables", "path": str(root)})["status"] != "read")
         return not has_content(root)

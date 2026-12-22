@@ -121,6 +121,16 @@ def area_of(db: sqlite3.Connection, uids: list[str]) -> tuple[float, float, floa
     return around(shapely.bounds(shapely.from_wkb([row[0] for row in rows])))
 
 
+def own_data(db: sqlite3.Connection, uids: list[str]) -> list[str]:
+    """Without layers of web services, which often cover the world, unless there is nothing else."""
+    rows = db.execute(
+        """SELECT uid FROM dataset WHERE uid IN (SELECT value FROM json_each(?))
+             AND facts ->> '$.service' IS NULL""",
+        (json.dumps(uids),),
+    )
+    return [row[0] for row in rows] or uids
+
+
 def starting(
     db: sqlite3.Connection, ids: list[int], systems: list[str], first: First | None = None
 ) -> tuple[str, MapDocument]:
@@ -164,7 +174,7 @@ def explains(document: MapDocument) -> bool:
 def fitted(db: sqlite3.Connection, document: MapDocument, systems: list[str]) -> MapDocument:
     """The first map centred on all its layers, at a round scale."""
     uids = document.datasets()
-    area = area_of(db, uids)
+    area = area_of(db, own_data(db, uids))
     if area is None or not document.frames:
         return document
     first = document.frames[0]

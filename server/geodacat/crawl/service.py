@@ -19,8 +19,10 @@ from geodacat.crawl.looking import Lookers
 from geodacat.crawl.protection import temporary_folder
 from geodacat.crawl.readers import READER, TIME_LIMIT, Drawing
 from geodacat.crawl.schedule import Schedule, next_due
-from geodacat.databases import is_database
+from geodacat.databases import has_files
 from geodacat.geometry import from_globe
+from geodacat.online import client, layers
+from geodacat.online.address import is_service
 from geodacat.paths import extended, has_content, on_network
 from geodacat.preview.image import Output, encode
 
@@ -61,6 +63,7 @@ class Crawler:
         self.last_drawing = time.monotonic()
         self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT)
         self.lookers = Lookers(catalogue, command)
+        self.online = client.of(catalogue)
         self.looking = Lock()
         self.letting_go: Timer | None = None
         self.working = 0  # readers that found something to do; only a hint, so without a lock
@@ -95,6 +98,7 @@ class Crawler:
         self.lookers.close()
         for worker in (*self.workers, self.viewer, self.browser):
             worker.close()
+        self.online.close()
 
     def request(self, source_id: int, accept_missing: bool = False) -> None:
         """Queues a source for a scan. Asking twice has no further effect."""
@@ -139,9 +143,7 @@ class Crawler:
 
     def _draw(self, job: jobs.DrawJob, output: Output) -> Drawing:
         self.last_drawing = time.monotonic()
-        return self.viewer.reader(job.root).draw(
-            job.path, job.format, job.layer, job.kind, job.crs, output
-        )
+        return self.viewer.picture(job, output)
 
     def export_picture(self, uid: str, output: Output) -> Drawing | None:
         """Draws a picture for the user to keep. None when the file is not available now."""
@@ -184,11 +186,23 @@ class Crawler:
             "path": str(job.path), "format": job.format, "layer": job.layer, "crs": job.crs,
             **question,
         }  # fmt: skip
+        root = job.root
+        if is_service(root):
+            try:
+                there = layers.table_task(self.online, task, self.lookers.ask_next)
+            except client.Unanswered as error:
+                return {"status": "unreadable", "problem": str(error)}
+            if there is None:
+                return {"status": "read", **layers.NOTHING}
+            task, root = there, ""
         with self.looking:
             if self.letting_go:
                 self.letting_go.cancel()
             try:
-                return self.browser.reader(job.root).ask(task)
+                answer = self.browser.reader(root).ask(task)
+                if task.get("is_part"):  # the service has more than was fetched
+                    answer["partial"] = True
+                return answer
             finally:
                 # An open file cannot be renamed or deleted in Explorer, so do not keep it long.
                 self.letting_go = Timer(LET_GO, self._let_go)
@@ -273,9 +287,11 @@ class Crawler:
             if row["paused"] or self.is_listing(row["id"]):
                 continue
             root = Path(row["path"])
-            if is_database(row["path"]):
+            if not has_files(row["path"]):
                 if not row["online"]:
-                    if self.looks % SELDOM == 1:
+                    # A stranger's service is not asked every few minutes for days.
+                    pause = SELDOM * 6 if is_service(row["path"]) else SELDOM
+                    if self.looks % pause == 1:
                         self.request(row["id"])
                     continue
             elif not row["online"]:

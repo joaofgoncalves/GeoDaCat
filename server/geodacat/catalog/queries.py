@@ -5,9 +5,10 @@ import sqlite3
 from typing import Any
 
 from geodacat.catalog import hints, uses
-from geodacat.databases import is_database
+from geodacat.databases import has_files, is_database
 from geodacat.geometry import around
 from geodacat.network.shares import network_path
+from geodacat.online.address import kind_of
 from geodacat.organise import edits, projects
 
 Row = dict[str, Any]
@@ -143,7 +144,9 @@ def sources(db: sqlite3.Connection) -> list[Row]:
         db.execute(
             """SELECT a.source_id, count(*) FROM preview p JOIN dataset d ON d.id = p.dataset_id
                JOIN asset a ON a.id = d.asset_id
+               JOIN source s ON s.id = a.source_id
                WHERE p.state = 'waiting' AND a.state = 'current' AND d.present = 1
+                 AND (s.service IS NULL OR p.priority > 0)
                GROUP BY a.source_id"""
         ).fetchall()
     )
@@ -152,7 +155,8 @@ def sources(db: sqlite3.Connection) -> list[Row]:
         source = dict(row)
         count_of = states.get(source["id"], {})
         run = db.execute(
-            """SELECT started_at, finished_at, outcome, json_array_length(problems) AS unlisted
+            """SELECT started_at, finished_at, outcome, json_array_length(problems) AS unlisted,
+                      CASE WHEN outcome = 'offline' THEN problems ->> '$[0][1]' END AS problem
                FROM scan_run WHERE source_id = ? ORDER BY id DESC LIMIT 1""",
             (source["id"],),
         ).fetchone()
@@ -160,9 +164,10 @@ def sources(db: sqlite3.Connection) -> list[Row]:
             source
             | {
                 "network_path": source["path"]
-                if is_database(source["path"])
+                if not has_files(source["path"])
                 else source["network_path"] or network_path(source["path"]),
                 "is_database": is_database(source["path"]),
+                "service": kind_of(source["path"]) or None,
                 "own_network_path": source["network_path"],
                 "include": json.loads(source["include"]),
                 "exclude": json.loads(source["exclude"]),

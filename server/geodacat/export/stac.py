@@ -23,6 +23,7 @@ PROJECTION = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
 EO = "https://stac-extensions.github.io/eo/v2.0.0/schema.json"
 SAT = "https://stac-extensions.github.io/sat/v1.1.0/schema.json"
 VIEW = "https://stac-extensions.github.io/view/v1.0.0/schema.json"
+WEB_MAPS = "https://stac-extensions.github.io/web-map-links/v1.2.0/schema.json"
 FILE = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
 MEDIA = {
     "GeoTIFF": "image/tiff; application=geotiff",
@@ -67,7 +68,7 @@ def utc(moment: str) -> str:
 
 def address(path: str) -> str:
     """`D:\\Maps\\a b.tif` as `file:///D:/Maps/a%20b.tif`, and shares as `file://nas/Maps/…`."""
-    if is_database(path):
+    if is_database(path) or path.startswith(("https://", "http://")):
         return path
     plain = PureWindowsPath(path).as_posix()
     return f"file:{quote(plain)}" if plain.startswith("//") else f"file:///{quote(plain, ':/')}"
@@ -82,7 +83,11 @@ def item(one: Listed, links: list[Json] | None = None, collection: str | None = 
         asset["type"] = media
         if record.format == "GeoTIFF" and one.facts.get("cloud_optimized"):
             asset["type"] += "; profile=cloud-optimized"
-    asset["file:size"] = record.size_bytes
+    service = one.facts.get("service")
+    if service:
+        extensions = []
+    else:
+        asset["file:size"] = record.size_bytes
     if record.network_path and record.network_path != record.path:
         asset["alternate"] = {"network": {"href": address(record.network_path)}}
     if bands := one.facts.get("bands"):
@@ -150,11 +155,31 @@ def item(one: Listed, links: list[Json] | None = None, collection: str | None = 
         "links": links or [],
         "assets": {"data": asset, **band_assets(one)},
     }
+    if service and (link := web_map(record, service)):
+        extensions.append(WEB_MAPS)
+        found["links"] = [*found["links"], link]
     if record.link:
         found["links"] = [*found["links"], {"rel": "about", "href": record.link}]
     if collection:
         found["collection"] = collection
     return found
+
+
+def web_map(record: Record, service: Json) -> Json | None:
+    """How to show a layer of a web service."""
+    if (kind := service["kind"]) == "wms":
+        return {
+            "rel": "wms", "href": record.path, "type": service.get("format", "image/png"),
+            "wms:layers": [record.layer],
+        }  # fmt: skip
+    if kind == "wmts":
+        return {
+            "rel": "wmts", "href": record.path, "type": service.get("format", "image/png"),
+            "wmts:layer": record.layer,
+        }  # fmt: skip
+    if kind == "tiles" and "{s}" not in record.path:
+        return {"rel": "xyz", "href": record.path}
+    return None
 
 
 def band_assets(one: Listed) -> Json:

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from geodacat.online.address import KINDS
+
 
 @dataclass(frozen=True)
 class Format:
@@ -63,6 +65,7 @@ FORMATS = (
     Format("ArcMap document", (".mxd",), "own"),
     Format("DXF", (".dxf",), "vector"),
     Format("PostGIS", (), "own"),
+    *(Format(name, (), "own") for name in KINDS.values()),  # layers of web services
     Format("DWG", (".dwg",), "own"),
     Format("IFC", (".ifc",), "own"),
     Format("ECW", (".ecw",), "own"),

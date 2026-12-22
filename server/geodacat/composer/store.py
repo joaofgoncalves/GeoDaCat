@@ -306,6 +306,7 @@ def move(db: sqlite3.Connection, uids: list[str], project: int | None) -> int:
 class Details:
     name: str = ""
     sources: str = ""
+    web: tuple[str, ...] = ()  # credits of web services, which must stand on every map
     logos: dict[int, draw.Array] = field(default_factory=dict)
 
 
@@ -344,7 +345,9 @@ def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details
                 ).fetchone()
                 if not row:
                     continue
-                credit = row["credit"] or json.loads(row["facts"]).get("copyright")
+                facts = json.loads(row["facts"])
+                service = facts.get("service") or {}
+                credit = row["credit"] or facts.get("copyright") or service.get("credit")
                 if not credit:
                     credit = ", ".join(
                         v
@@ -355,7 +358,26 @@ def details(db: sqlite3.Connection, document: MapDocument, name: str) -> Details
                     )
                 credits[str(credit or row["name"])] = None
         found.sources = " · ".join(credits)[:5000]
+    else:
+        found.web = web_credits(db, document)
     return found
+
+
+def web_credits(db: sqlite3.Connection, document: MapDocument) -> tuple[str, ...]:
+    shown = {
+        str(layer.dataset)
+        for frame in document.frames
+        for layer in document.shown(frame)
+        if isinstance(layer, model.RasterLayer | model.VectorLayer)
+    }
+    rows = db.execute(
+        """SELECT DISTINCT coalesce(nullif(e.credit, ''), d.facts ->> '$.service.credit') AS credit
+           FROM dataset d LEFT JOIN edit e ON e.dataset_id = d.id
+           WHERE d.uid IN (SELECT value FROM json_each(?)) AND d.facts ->> '$.service' IS NOT NULL
+           ORDER BY credit""",
+        (json.dumps(sorted(shown)),),
+    )
+    return tuple(row["credit"][:500] for row in rows if row["credit"])
 
 
 class LayoutName(BaseModel):

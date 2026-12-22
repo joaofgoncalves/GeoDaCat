@@ -9,7 +9,7 @@ import threading
 import time
 import zipfile
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,6 +24,8 @@ from geodacat.crawl.readers import READER
 from geodacat.databases import is_database
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid
+from geodacat.online import client, layers
+from geodacat.online.address import is_service
 from geodacat.paths import extended
 
 log = logging.getLogger(__name__)
@@ -213,6 +215,11 @@ class Orders:
         job = jobs.draw_job(row)
         is_vector = job.kind in ("vector", "table", "cad")
         wanted = wishes.vector if is_vector else wishes.raster
+        if is_service(job.root):
+            if not is_vector:
+                raise Failed("A web service hands over pictures of this, not the data itself.")
+            job = self._fetch(progress, row["name"], job, clip)
+            wanted = "gpkg" if wanted == "original" else wanted
         if not is_vector and job.kind != "raster":
             wanted = "original"  # point clouds, models and projects stay as they are
         if wanted == "original":
@@ -248,6 +255,28 @@ class Orders:
             progress.incomplete.append((row["name"], answer["missing"]))
         if not appends:
             take_over(work, content, name)
+
+    def _fetch(
+        self, progress: Progress, name: str, job: jobs.DrawJob, clip: BaseGeometry | None
+    ) -> jobs.DrawJob:
+        """The shapes of a web service as a file. Raises Outside or Failed."""
+        online = client.of(self.catalogue)
+        bounds = tuple(clip.bounds) if clip is not None else None
+        try:
+            there = online.shapes(
+                str(job.path), bounds, layers.FOR_COPY, lambda task: self._ask(None, task),
+                lambda: progress.state == "running",
+            )  # fmt: skip
+        except client.Unanswered as error:
+            raise Failed(str(error)) from error
+        if there.path is None:
+            raise Outside
+        if there.partial:
+            progress.incomplete.append((name, f"The first {layers.FOR_COPY:,} shapes only."))
+        return replace(
+            job, root=there.path.parent, path=there.path, format=there.format,
+            layer=layers.LAYER, crs=there.crs,
+        )  # fmt: skip
 
     def _ask(self, root: Path | str | None, task: dict[str, Any]) -> dict[str, Any]:
         assert self.worker

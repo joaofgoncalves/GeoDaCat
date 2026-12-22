@@ -237,6 +237,23 @@ def prepared(task: Task) -> dict[str, Any]:
     )
 
 
+WEB = ("service", "web-picture", "web-shapes", "web-words")
+
+
+def from_web(task: Task) -> dict[str, Any]:
+    """Takes apart what the server process fetched. Readers have no internet (ADR 19)."""
+    from geodacat.extract import gathered, services
+
+    if task["do"] == "service":
+        try:
+            return {"status": "read", "service": services.read(Path(task["path"]))}
+        except services.NotAService as error:
+            return {"status": "unknown", "problem": str(error)}
+    if task["do"] == "web-picture":
+        return gathered.picture(task)
+    return gathered.shapes(task) if task["do"] == "web-shapes" else gathered.words(task)
+
+
 def answer(task: Task, read: Read) -> dict[str, Any]:
     try:
         if task["do"] in ("prepare", "first_look") and task.get("format") in borrowed.PLUGINS:
@@ -271,6 +288,8 @@ def answer(task: Task, read: Read) -> dict[str, Any]:
             return {"status": "read", "tables": postgis.list_tables(task["path"], task["password"])}
         if task["do"] == "draw":
             return picture(task)
+        if task["do"] in WEB:
+            return from_web(task)
         if task["do"] == "area":
             return {"status": "read", **area_in(Path(task["path"]))}
         if task["do"] == "convert":

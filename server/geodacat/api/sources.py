@@ -20,8 +20,9 @@ from geodacat.catalog.database import CatalogueError
 from geodacat.crawl import jobs, scan
 from geodacat.crawl.readers import ReaderProcess
 from geodacat.crawl.schedule import Schedule, next_due
-from geodacat.databases import Address, is_database
+from geodacat.databases import Address, has_files
 from geodacat.errors import Refused
+from geodacat.online import client
 from geodacat.paths import cloud_drive, extended
 
 router = APIRouter(prefix="/api", tags=["sources"])
@@ -33,6 +34,7 @@ class LastScan(BaseModel):
     finished_at: str | None
     outcome: str | None
     unlisted: int
+    problem: str | None  # why a database or web service does not answer
 
 
 class ScanRun(BaseModel):
@@ -50,6 +52,8 @@ class Source(BaseModel):
     name: str
     path: str
     is_database: bool
+    service: Literal["wms", "wmts", "wfs", "features", "stac", "tiles"] | None
+    shelf: str  # the group in which the user has put a web service
     network_path: str | None  # the same folder for other computers
     own_network_path: str | None  # where the user gave it
     online: bool
@@ -263,8 +267,8 @@ def reveal_source(source_id: int, catalogue: OpenCatalogue, folder: int | None =
         ).fetchone()
     if row is None:
         raise HTTPException(404, "This folder is no longer in the catalogue.")
-    if is_database(row[0]):
-        raise HTTPException(409, "A database has no folder.")
+    if not has_files(row[0]):
+        raise HTTPException(409, "There is no folder, because this is on a server.")
     path = Path(row[0]) / row[1]
     if not Path(extended(path)).is_dir():
         raise HTTPException(409, f"{path} cannot be reached at the moment.")
@@ -277,8 +281,10 @@ def remove_source(
 ) -> None:
     """Forgets a folder. The data itself is not touched."""
     source = one(source_id, catalogue, crawler)
-    if source.is_database:
+    if not has_files(source.path):
         secrets.forget(source.path)
+    if source.service:
+        client.of(catalogue).forget(source.path)
     with catalogue.write() as db:
         uids = db.execute(
             """SELECT d.uid FROM dataset d JOIN asset a ON a.id = d.asset_id

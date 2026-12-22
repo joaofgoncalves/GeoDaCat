@@ -17,8 +17,10 @@ from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Rules, join, walk
 from geodacat.crawl.readers import READER, TIME_LIMIT, Answer, ReaderProcess
-from geodacat.databases import FORMAT, Address, is_database
+from geodacat.databases import FORMAT, Address, has_files, is_database
 from geodacat.ids import from_ns, new_uid, now
+from geodacat.online import address as online
+from geodacat.online import client, layers
 from geodacat.organise.work import WORKED_WITH
 from geodacat.paths import extended
 from geodacat.scenes import FORMAT as SCENE
@@ -68,6 +70,26 @@ def add_database(catalogue: Catalogue, address: Address) -> int:
         added = db.execute(
             "INSERT INTO source (uid, path, name, created_at) VALUES (?, ?, ?, ?)",
             (new_uid(), str(address), address.database, now()),
+        )
+    assert added.lastrowid
+    return added.lastrowid
+
+
+def add_service(
+    catalogue: Catalogue, address: online.Address, name: str, options: layers.Options, shelf: str
+) -> int:
+    with catalogue.write() as db:
+        values = (name, options.model_dump_json(), shelf)
+        row = db.execute("SELECT id FROM source WHERE path = ?", (str(address),)).fetchone()
+        if row:
+            db.execute(
+                "UPDATE source SET name = ?, service = ?, shelf = ? WHERE id = ?", (*values, row[0])
+            )
+            return int(row[0])
+        added = db.execute(
+            """INSERT INTO source (uid, path, name, service, shelf, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (new_uid(), str(address), *values, now()),
         )
     assert added.lastrowid
     return added.lastrowid
@@ -142,11 +164,14 @@ def list_source(
     result = Listing()
     found: dict[str, Asset] = {}
     files = 0
-    if is_database(source["path"]):
-        for asset in tables_of(source["path"], result.problems):
-            files += 1
-            found[asset.path.lower()] = asset
-    places = () if is_database(source["path"]) else walk(source["path"], rules, result.problems)
+    if not has_files(source["path"]):
+        if is_database(source["path"]):
+            assets = tables_of(source["path"], result.problems)
+        else:
+            assets = layers_of(catalogue, source, result.problems)
+        files = len(assets)
+        found = {asset.path.lower(): asset for asset in assets}
+    places = walk(source["path"], rules, result.problems) if has_files(source["path"]) else ()
     for folder in places:
         files += len(folder.files)
         for asset in group(folder, rules):
@@ -209,6 +234,22 @@ def tables_of(root: str, problems: list[tuple[str, str]]) -> list[Asset]:
         )
         for t in answer["tables"]
     ]  # fmt: skip
+
+
+def layers_of(
+    catalogue: Catalogue, source: sqlite3.Row, problems: list[tuple[str, str]]
+) -> list[Asset]:
+    """The chosen layers of a web service in the place of files."""
+    options = layers.Options.model_validate_json(source["service"] or "{}")
+    reader = ReaderProcess()
+    try:
+        service = client.of(catalogue).renew(source["path"], reader.ask, options)
+    except client.Unanswered as error:
+        problems.append(("", str(error)))
+        return []
+    finally:
+        reader.close()
+    return layers.assets_of(source["path"], service, options)
 
 
 def compare(

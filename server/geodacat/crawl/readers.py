@@ -35,6 +35,7 @@ class Answer:
     documents: list[Document] = field(default_factory=list)
     fingerprint: str | None = None
     problem: str | None = None
+    away: bool = False  # not the layer fails, but its web service does not answer
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,7 @@ class Drawing:
     problem: str | None = None
     facts: dict[str, Any] = field(default_factory=dict)  # better than those of the first look
     looks: dict[str, bytes] = field(default_factory=dict)
+    away: bool = False
 
 
 class ReaderProcess:

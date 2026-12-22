@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "paths": {
     "/api/health": {
@@ -5516,6 +5516,613 @@
         }
       }
     },
+    "/api/online/examples": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "List Examples",
+        "description": "Services for the whole world that anybody may use. Looked up by hand, not on the web.",
+        "operationId": "listExampleServices",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Example"
+                  },
+                  "type": "array",
+                  "title": "Response Listexampleservices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/find": {
+      "post": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Find Services",
+        "description": "What answers at an address. Nothing is added yet.",
+        "operationId": "findServices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FoundService"
+                  },
+                  "type": "array",
+                  "title": "Response Findservices"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/services": {
+      "post": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Add Service",
+        "description": "Adds a web service, after trying it. Windows keeps passwords and keys, not the catalogue.",
+        "operationId": "addService",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewService"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/services/{source_id}": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Get Service",
+        "operationId": "getService",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Service"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Change Service",
+        "operationId": "changeService",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/services/{source_id}/offer": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "List Offered",
+        "description": "Everything the service has, ticked or not.",
+        "operationId": "listOfferedLayers",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceLayer"
+                  },
+                  "title": "Response Listofferedlayers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/services/{source_id}/layers": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "List Layers",
+        "description": "The layers of a service that are in the catalogue, in the order of their groups.",
+        "operationId": "listServiceLayers",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShelvedLayer"
+                  },
+                  "title": "Response Listservicelayers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/services/{source_id}/touched": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Count Touched",
+        "description": "Names of layers that carry tags, a title or the like. The window asks before they go.",
+        "operationId": "countTouchedLayers",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Source Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Counttouchedlayers"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/layers/{uid}/tiles/{z}/{x}/{y}": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Get Tile",
+        "description": "A square of the layer on the map of the catalogue. 204 where the layer has nothing.",
+        "operationId": "getServiceTile",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "z",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Z"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Y"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Style"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[\\w:.+/-]*$",
+              "default": "",
+              "title": "Time"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                256,
+                512
+              ],
+              "type": "integer",
+              "default": 256,
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/layers/{uid}/legend": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Get Legend",
+        "operationId": "getServiceLegend",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Style"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/online/layers/{uid}/place": {
+      "get": {
+        "tags": [
+          "online"
+        ],
+        "summary": "Ask About Place",
+        "description": "What the service knows about a place that somebody clicked.",
+        "operationId": "askServiceAboutPlace",
+        "parameters": [
+          {
+            "name": "uid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uid"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Longitude"
+            }
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 85,
+              "minimum": -85,
+              "title": "Latitude"
+            }
+          },
+          {
+            "name": "zoom",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 24,
+              "minimum": 0,
+              "title": "Zoom"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 300,
+              "default": "",
+              "title": "Style"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[\\w:.+/-]*$",
+              "default": "",
+              "title": "Time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceFacts"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rescue": {
       "get": {
         "tags": [
@@ -7584,6 +8191,57 @@
         ],
         "title": "EditChange"
       },
+      "Example": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wms",
+              "wmts",
+              "wfs",
+              "features",
+              "stac",
+              "tiles"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "terms_url": {
+            "type": "string",
+            "title": "Terms Url"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "address",
+          "about",
+          "terms",
+          "terms_url",
+          "subject"
+        ],
+        "title": "Example"
+      },
       "ExportProblem": {
         "properties": {
           "layer": {
@@ -8277,6 +8935,73 @@
           "new"
         ],
         "title": "FoundPair"
+      },
+      "FoundService": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wms",
+              "wmts",
+              "wfs",
+              "features",
+              "stac",
+              "tiles"
+            ],
+            "title": "Kind"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "known": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "abstract": {
+            "type": "string",
+            "title": "Abstract"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "layers": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceLayer"
+            },
+            "type": "array",
+            "title": "Layers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "address",
+          "known",
+          "title",
+          "abstract",
+          "provider",
+          "terms",
+          "layers"
+        ],
+        "title": "FoundService",
+        "description": "What answers at an address."
       },
       "FramePicture": {
         "properties": {
@@ -9089,6 +9814,17 @@
           "unlisted": {
             "type": "integer",
             "title": "Unlisted"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
           }
         },
         "type": "object",
@@ -9096,7 +9832,8 @@
           "started_at",
           "finished_at",
           "outcome",
-          "unlisted"
+          "unlisted",
+          "problem"
         ],
         "title": "LastScan"
       },
@@ -10522,6 +11259,80 @@
         ],
         "title": "NewProject"
       },
+      "NewService": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Address"
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "User",
+            "default": ""
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Password",
+            "default": ""
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wms",
+              "wmts",
+              "wfs",
+              "features",
+              "stac",
+              "tiles"
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          },
+          "shelf": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Shelf",
+            "default": ""
+          },
+          "options": {
+            "$ref": "#/components/schemas/Options",
+            "default": {
+              "credit": "",
+              "title": "",
+              "provider": "",
+              "terms": "",
+              "abstract": "",
+              "from_zoom": 0,
+              "to_zoom": 19
+            }
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule",
+            "default": {
+              "every": "week",
+              "hours": 6,
+              "at": "03:00",
+              "weekday": 0
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "address",
+          "kind"
+        ],
+        "title": "NewService",
+        "description": "The address as somebody pasted it, because keys in it are taken out here."
+      },
       "NewSource": {
         "properties": {
           "include": {
@@ -10830,6 +11641,67 @@
           "project"
         ],
         "title": "OpenedMap"
+      },
+      "Options": {
+        "properties": {
+          "layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers"
+          },
+          "credit": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Credit",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": ""
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms",
+            "default": ""
+          },
+          "abstract": {
+            "type": "string",
+            "title": "Abstract",
+            "default": ""
+          },
+          "from_zoom": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "From Zoom",
+            "default": 0
+          },
+          "to_zoom": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 0.0,
+            "title": "To Zoom",
+            "default": 19
+          }
+        },
+        "type": "object",
+        "title": "Options",
+        "description": "What the user chose about a service."
       },
       "OrderRequest": {
         "properties": {
@@ -11366,6 +12238,45 @@
         "title": "PlaceChange",
         "description": "Either a coordinate system or an area. Neither: back to what the file says."
       },
+      "PlaceFacts": {
+        "properties": {
+          "can_ask": {
+            "type": "boolean",
+            "title": "Can Ask"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_ask",
+          "lines"
+        ],
+        "title": "PlaceFacts"
+      },
+      "PlaceLine": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "title": "PlaceLine"
+      },
       "PlacedPart": {
         "properties": {
           "id": {
@@ -11803,6 +12714,33 @@
         "type": "object",
         "title": "Query"
       },
+      "Question": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Address"
+          },
+          "user": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "User",
+            "default": ""
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "Question"
+      },
       "Range": {
         "properties": {
           "query": {
@@ -11929,6 +12867,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RasterStyle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "web": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebLook"
               },
               {
                 "type": "null"
@@ -12966,6 +13914,224 @@
         ],
         "title": "Series"
       },
+      "Service": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "abstract": {
+            "type": "string",
+            "title": "Abstract"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "terms": {
+            "type": "string",
+            "title": "Terms"
+          },
+          "options": {
+            "$ref": "#/components/schemas/Options"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "has_keys": {
+            "type": "boolean",
+            "title": "Has Keys"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "title",
+          "abstract",
+          "provider",
+          "terms",
+          "options",
+          "user",
+          "has_password",
+          "has_keys"
+        ],
+        "title": "Service"
+      },
+      "ServiceChange": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "shelf": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layers"
+          },
+          "all_layers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Layers"
+          },
+          "credit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Credit"
+          },
+          "from_zoom": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Zoom"
+          },
+          "to_zoom": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 24.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Zoom"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "ServiceChange"
+      },
+      "ServiceLayer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "abstract": {
+            "type": "string",
+            "title": "Abstract"
+          },
+          "credit": {
+            "type": "string",
+            "title": "Credit"
+          },
+          "bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "folder",
+          "abstract",
+          "credit",
+          "bounds"
+        ],
+        "title": "ServiceLayer"
+      },
       "Share": {
         "properties": {
           "value": {
@@ -12988,6 +14154,63 @@
           "size"
         ],
         "title": "Share"
+      },
+      "ShelvedLayer": {
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "waiting",
+              "failed",
+              "gone"
+            ],
+            "title": "State"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uid",
+          "name",
+          "title",
+          "folder",
+          "kind",
+          "state",
+          "problem"
+        ],
+        "title": "ShelvedLayer",
+        "description": "A layer that is in the catalogue."
       },
       "Sibling": {
         "properties": {
@@ -13098,6 +14321,29 @@
           "is_database": {
             "type": "boolean",
             "title": "Is Database"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "wms",
+                  "wmts",
+                  "wfs",
+                  "features",
+                  "stac",
+                  "tiles"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "shelf": {
+            "type": "string",
+            "title": "Shelf"
           },
           "network_path": {
             "anyOf": [
@@ -13237,6 +14483,8 @@
           "name",
           "path",
           "is_database",
+          "service",
+          "shelf",
           "network_path",
           "own_network_path",
           "online",
@@ -14671,6 +15919,27 @@
         ],
         "title": "Wanted",
         "description": "`source`: the whole source lies in `folder` now. `files`: look for missing files there;\nof one source, of one file, or all. Without a folder, everywhere in the catalogue."
+      },
+      "WebLook": {
+        "properties": {
+          "style": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Style",
+            "default": ""
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[\\w:.+/-]*$",
+            "title": "Time",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WebLook",
+        "description": "What is chosen for a layer of a web service that hands over pictures."
       },
       "geodacat__composer__export__Wishes": {
         "properties": {

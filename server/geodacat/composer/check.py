@@ -7,7 +7,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel
 
-from geodacat.composer import colours, elements, pages, store
+from geodacat.composer import colours, pages, store
 from geodacat.composer import model as m
 
 
@@ -97,9 +97,7 @@ def findings(db: sqlite3.Connection, doc: m.MapDocument, dpi: int, name: str = "
             rgb = np.array([list(bytes.fromhex(c[1:])) for c in swatches])
             if np.min(np.abs(np.diff(rgb @ [0.2126, 0.7152, 0.0722]))) < 12:
                 report(layer, "grey")
-    if elements.credits(doc) and not any(
-        isinstance(e, m.Credits) and e.visible for e in doc.elements
-    ):
+    if layout.credits and not any(isinstance(e, m.Credits) and e.visible for e in doc.elements):
         report(doc.frames[0], "credits")
     visible: list[m.MapFrame | m.Element] = [
         part for part in (*doc.frames, *doc.elements) if part.id in layout.placed

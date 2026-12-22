@@ -76,6 +76,7 @@ class Layout:
     placed: dict[str, Placed]  # maps and elements
     drawn: dict[str, Drawn]  # elements only
     grids: dict[str, Drawn]
+    credits: str = ""  # what has to stand on the page
 
 
 def bounded(picture: Drawn, element: Element, page: PageSetup) -> Drawn:
@@ -149,7 +150,8 @@ def layout(
             picture = bounded(picture, element, document.page)
             pictures[element.id] = picture
             placed[element.id] = place(element.box, picture.width, picture.height, document.page)
-    if content := credits(document):
+    content = credits(document, others=details.web if details else ())
+    if content:
         item = next((e for e in document.elements if isinstance(e, Credits) and e.visible), None)
         if item is None:
             key = "auto-credits"
@@ -180,7 +182,7 @@ def layout(
     grids = {
         f.id: grid.overlay(found[f.id], f.grid, document.font) for f in document.frames if f.grid
     }
-    return Layout(found, placed, pictures, grids)
+    return Layout(found, placed, pictures, grids, content)
 
 
 def draw_frame(

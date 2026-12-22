@@ -1,5 +1,6 @@
 """Readers that keep rasters open while somebody looks at them on the map."""
 
+from pathlib import Path
 from queue import Empty, Queue
 from threading import Lock, Timer
 from typing import Any
@@ -36,12 +37,16 @@ class Lookers:
             "path": str(job.path), "format": job.format, "layer": job.layer, "crs": job.crs,
             **question,
         }  # fmt: skip
+        return self.ask_next(task, job.root)
+
+    def ask_next(self, task: dict[str, Any], root: Path | str = "") -> dict[str, Any]:
+        """Asks the reader that is free first."""
         try:
             worker = self.free.get(timeout=PATIENCE)
         except Empty:
             return {"status": "unreadable", "problem": "Reading takes too long at the moment."}
         try:
-            return worker.reader(job.root).ask(task)
+            return worker.reader(root).ask(task)
         finally:
             self.free.put(worker)
             self.close_later()

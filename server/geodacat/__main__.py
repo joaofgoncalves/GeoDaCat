@@ -111,14 +111,14 @@ def run_forget_passwords(settings: Settings) -> int:
     import sqlite3
 
     from geodacat import secrets
-    from geodacat.databases import is_database
+    from geodacat.databases import has_files
 
     file = settings.data_dir / "catalogue.sqlite"
     if not file.is_file():
         return 0
     with closing(sqlite3.connect(f"{file.as_uri()}?mode=ro", uri=True)) as db:
         for (path,) in db.execute("SELECT path FROM source").fetchall():
-            if is_database(path):
+            if not has_files(path):
                 secrets.forget(path)
     return 0
 

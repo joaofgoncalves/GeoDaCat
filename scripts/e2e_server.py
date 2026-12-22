@@ -14,6 +14,7 @@ from pathlib import Path
 import demo_clouds
 import demo_data
 import demo_scenes
+import demo_services
 
 from geodacat.api.security import Rules
 from geodacat.config import Settings, default_web_dir
@@ -36,4 +37,5 @@ if __name__ == "__main__":
     setattr(service, "own_addresses", lambda: [GUESTS])  # noqa: B010
     rules = Rules(is_host=lambda client, server: server != GUESTS)
     settings = Settings(data_dir=work / "catalogue", web_dir=default_web_dir(), port=port)
-    serve(settings, rules=rules)
+    with demo_services.running(port + 10):  # invented web services
+        serve(settings, rules=rules)

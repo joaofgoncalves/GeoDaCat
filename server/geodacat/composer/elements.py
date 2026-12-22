@@ -52,7 +52,8 @@ class Drawn:
         return draw.svg(self.paint, self.width, self.height).decode("utf-8")
 
 
-def credits(document: MapDocument, full: bool = False) -> str:
+def credits(document: MapDocument, full: bool = False, others: Sequence[str] = ()) -> str:
+    """Of backgrounds, and of `others` that must be named too."""
     sources = dict.fromkeys(
         fetch.SOURCES["outline" if f.role == "locator" else f.basemap]
         for f in document.frames
@@ -60,10 +61,11 @@ def credits(document: MapDocument, full: bool = False) -> str:
     )
     if any(isinstance(layer, ReliefLayer) for f in document.frames for layer in document.shown(f)):
         sources[fetch.RELIEF] = None
-    return " · ".join(
+    named = [
         fetch.TERRAIN_NOTES if source == fetch.RELIEF and full else source.credit
         for source in sources
-    )
+    ]
+    return " · ".join(dict.fromkeys([*named, *others]))
 
 
 def credit_box(document: MapDocument, sheet: Sheet, item: Credits, content: str) -> Drawn:

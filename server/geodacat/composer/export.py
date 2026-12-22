@@ -232,7 +232,7 @@ def book(
                 document.page.height,
                 wishes.title,
                 wishes.author,
-                elements.credits(document, full=True),
+                elements.credits(document, full=True, others=info.web),
             )
         return out
     archive = out.with_suffix(".zip")
@@ -251,7 +251,7 @@ def write(
     download:fetch.Download|None=None,
 ) -> None:  # fmt: skip
     found = pages.layout(document, systems, info)
-    notes = elements.credits(document, full=True)
+    notes = elements.credits(document, full=True, others=info.web if info else ())
     width, height = document.page.width, document.page.height
     visible = {f.id: document.shown(f) for f in document.frames}
     vector = wishes.format in ("pdf", "svg")
@@ -414,15 +414,16 @@ def write(
 
 
 def prepared(
-    layers: Layers, layer: Layer, order: Order, download: fetch.Download | None = None
-) -> Prepared:
+    layers: Layers, layer: Layer, order: Order, download: fetch.Download | None = None,
+    online: bool = True,
+) -> Prepared:  # fmt: skip
     if isinstance(layer, ReliefLayer):
         return layers.basemap(
             "relief", order, download or fetch.Download(layers.catalogue.path.parent)
         )
     if isinstance(layer, FootprintLayer):
         return layers.footprints([str(uid) for uid in layer.datasets], order)
-    return layers.prepare(str(layer.dataset), order, layer=layer)
+    return layers.prepare(str(layer.dataset), order, layer=layer, online=online)
 
 
 def snapshot(
@@ -439,7 +440,7 @@ def snapshot(
         ready[part.id] = (
             []
             if part.role == "locator"
-            else [(layer, prepared(layers, layer, order)) for layer in document.shown(part)]
+            else [(one, prepared(layers, one, order, online=False)) for one in document.shown(part)]
         )
     picture = draw.png(
         lambda sheet: pages.draw_page(sheet, document, found, ready, {}),

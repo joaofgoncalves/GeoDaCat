@@ -10,6 +10,7 @@ from typing import Self
 from urllib.parse import quote, unquote, urlsplit
 
 from geodacat.errors import Refused
+from geodacat.online import address as online
 
 PREFIX = "postgresql://"
 FORMAT = "PostGIS"
@@ -17,6 +18,11 @@ FORMAT = "PostGIS"
 
 def is_database(path: str | Path) -> bool:
     return str(path).startswith(PREFIX)
+
+
+def has_files(path: str | Path) -> bool:
+    """Whether a source is a folder, and neither a database nor a web service."""
+    return not (is_database(path) or online.is_service(path))
 
 
 @dataclass(frozen=True)
@@ -50,7 +56,9 @@ class Address:
 
 
 def joined(root: str, path: str) -> str:
-    """The address of a table, or the path of a file."""
+    """The address of a table or of the layer of a web service, or the path of a file."""
+    if online.is_service(root):
+        return online.joined(root, path)
     return f"{root}/{path}" if is_database(root) else str(Path(root) / path)
 
 

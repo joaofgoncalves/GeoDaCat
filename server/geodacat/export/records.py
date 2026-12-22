@@ -10,9 +10,10 @@ from typing import Any
 import shapely
 from shapely.geometry.base import BaseGeometry
 
-from geodacat.databases import is_database, joined
+from geodacat.databases import has_files, joined
 from geodacat.geometry import around
 from geodacat.network.shares import network_path
+from geodacat.online.address import Address, is_service
 from geodacat.organise import projects
 
 AT_ONCE = 2000
@@ -81,7 +82,7 @@ def listed(db: sqlite3.Connection, ids: list[int]) -> Iterator[Listed]:
 
     @cache
     def root_for_others(path: str, own: str | None) -> str | None:
-        return path if is_database(path) else own or network_path(path)
+        return path if not has_files(path) else own or network_path(path)
 
     @cache
     def trail(project: int) -> str:
@@ -116,11 +117,17 @@ def listed(db: sqlite3.Connection, ids: list[int]) -> Iterator[Listed]:
                 parts = shapely.bounds(shapely.get_parts(shape))
                 bounds = tuple(round(v, 7) for v in around(parts))
             others = root_for_others(row["source_path"], row["source_network_path"])
+            known = {name: row[name] for name in FROM_ROW}
+            path = joined(row["source_path"], row["path"])
+            for_all = joined(others, row["path"]) if others else None
+            if is_service(row["source_path"]):  # so that other programs understand it
+                path = for_all = Address.parse(row["source_path"]).url
+                known["layer"] = row["path"]
             yield Listed(
                 Record(
-                    **{name: row[name] for name in FROM_ROW},
-                    path=joined(row["source_path"], row["path"]),
-                    network_path=joined(others, row["path"]) if others else None,
+                    **known,
+                    path=path,
+                    network_path=for_all,
                     tags=", ".join(tags.get(dataset_id, ())) or None,
                     projects="; ".join(sorted(members.get(dataset_id, ()))) or None,
                     **dict(zip(("west", "south", "east", "north"), bounds, strict=True)),

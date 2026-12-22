@@ -64,6 +64,7 @@ const doc: MapDocument = {
       id: "b",
       kind: "raster",
       style: null,
+      web: null,
       dataset: "u2",
       name: "DTM",
       locked: false,

@@ -1920,6 +1920,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/online/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Examples
+         * @description Services for the whole world that anybody may use. Looked up by hand, not on the web.
+         */
+        get: operations["listExampleServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Services
+         * @description What answers at an address. Nothing is added yet.
+         */
+        post: operations["findServices"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Service
+         * @description Adds a web service, after trying it. Windows keeps passwords and keys, not the catalogue.
+         */
+        post: operations["addService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/services/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Service */
+        get: operations["getService"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Service */
+        patch: operations["changeService"];
+        trace?: never;
+    };
+    "/api/online/services/{source_id}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Offered
+         * @description Everything the service has, ticked or not.
+         */
+        get: operations["listOfferedLayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/services/{source_id}/layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Layers
+         * @description The layers of a service that are in the catalogue, in the order of their groups.
+         */
+        get: operations["listServiceLayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/services/{source_id}/touched": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count Touched
+         * @description Names of layers that carry tags, a title or the like. The window asks before they go.
+         */
+        get: operations["countTouchedLayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/layers/{uid}/tiles/{z}/{x}/{y}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tile
+         * @description A square of the layer on the map of the catalogue. 204 where the layer has nothing.
+         */
+        get: operations["getServiceTile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/layers/{uid}/legend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Legend */
+        get: operations["getServiceLegend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/online/layers/{uid}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask About Place
+         * @description What the service knows about a place that somebody clicked.
+         */
+        get: operations["askServiceAboutPlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rescue": {
         parameters: {
             query?: never;
@@ -2652,6 +2847,26 @@ export interface components {
             what: components["schemas"]["Selection"];
             edit: components["schemas"]["Edit"];
         };
+        /** Example */
+        Example: {
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
+            /** Address */
+            address: string;
+            /** About */
+            about: string;
+            /** Terms */
+            terms: string;
+            /** Terms Url */
+            terms_url: string;
+            /** Subject */
+            subject: string;
+        };
         /** ExportProblem */
         ExportProblem: {
             /** Layer */
@@ -2933,6 +3148,31 @@ export interface components {
             /** New */
             new: string;
         };
+        /**
+         * FoundService
+         * @description What answers at an address.
+         */
+        FoundService: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
+            /** Address */
+            address: string;
+            /** Known */
+            known: number | null;
+            /** Title */
+            title: string;
+            /** Abstract */
+            abstract: string;
+            /** Provider */
+            provider: string;
+            /** Terms */
+            terms: string;
+            /** Layers */
+            layers: components["schemas"]["ServiceLayer"][];
+        };
         /** FramePicture */
         FramePicture: {
             /** Background Problem */
@@ -3196,6 +3436,8 @@ export interface components {
             outcome: string | null;
             /** Unlisted */
             unlisted: number;
+            /** Problem */
+            problem: string | null;
         };
         /** LayerProblem */
         LayerProblem: {
@@ -3806,6 +4048,60 @@ export interface components {
              */
             description?: string;
         };
+        /**
+         * NewService
+         * @description The address as somebody pasted it, because keys in it are taken out here.
+         */
+        NewService: {
+            /** Address */
+            address: string;
+            /**
+             * User
+             * @default
+             */
+            user?: string;
+            /**
+             * Password
+             * @default
+             */
+            password?: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "wms" | "wmts" | "wfs" | "features" | "stac" | "tiles";
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Shelf
+             * @default
+             */
+            shelf?: string;
+            /**
+             * @default {
+             *       "credit": "",
+             *       "title": "",
+             *       "provider": "",
+             *       "terms": "",
+             *       "abstract": "",
+             *       "from_zoom": 0,
+             *       "to_zoom": 19
+             *     }
+             */
+            options?: components["schemas"]["Options"];
+            /**
+             * @default {
+             *       "every": "week",
+             *       "hours": 6,
+             *       "at": "03:00",
+             *       "weekday": 0
+             *     }
+             */
+            schedule?: components["schemas"]["Schedule"];
+        };
         /** NewSource */
         NewSource: {
             /**
@@ -3947,6 +4243,49 @@ export interface components {
             datasets: components["schemas"]["UsedDataset"][];
             /** Project */
             project: number | null;
+        };
+        /**
+         * Options
+         * @description What the user chose about a service.
+         */
+        Options: {
+            /** Layers */
+            layers?: string[] | null;
+            /**
+             * Credit
+             * @default
+             */
+            credit?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Provider
+             * @default
+             */
+            provider?: string;
+            /**
+             * Terms
+             * @default
+             */
+            terms?: string;
+            /**
+             * Abstract
+             * @default
+             */
+            abstract?: string;
+            /**
+             * From Zoom
+             * @default 0
+             */
+            from_zoom?: number;
+            /**
+             * To Zoom
+             * @default 19
+             */
+            to_zoom?: number;
         };
         /** OrderRequest */
         OrderRequest: {
@@ -4158,6 +4497,20 @@ export interface components {
                 number
             ][] | null;
         };
+        /** PlaceFacts */
+        PlaceFacts: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Lines */
+            lines: components["schemas"]["PlaceLine"][];
+        };
+        /** PlaceLine */
+        PlaceLine: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /** PlacedPart */
         PlacedPart: {
             /** Id */
@@ -4314,6 +4667,21 @@ export interface components {
              */
             pictures?: boolean;
         };
+        /** Question */
+        Question: {
+            /** Address */
+            address: string;
+            /**
+             * User
+             * @default
+             */
+            user?: string;
+            /**
+             * Password
+             * @default
+             */
+            password?: string;
+        };
         /** Range */
         Range: {
             /**
@@ -4409,6 +4777,7 @@ export interface components {
              */
             dataset: string;
             style?: components["schemas"]["RasterStyle"] | null;
+            web?: components["schemas"]["WebLook"] | null;
         };
         /** RasterStyle */
         RasterStyle: {
@@ -4864,6 +5233,61 @@ export interface components {
              */
             fade?: boolean;
         };
+        /** Service */
+        Service: {
+            source: components["schemas"]["Source"];
+            /** Title */
+            title: string;
+            /** Abstract */
+            abstract: string;
+            /** Provider */
+            provider: string;
+            /** Terms */
+            terms: string;
+            options: components["schemas"]["Options"];
+            /** User */
+            user: string;
+            /** Has Password */
+            has_password: boolean;
+            /** Has Keys */
+            has_keys: boolean;
+        };
+        /** ServiceChange */
+        ServiceChange: {
+            /** Name */
+            name?: string | null;
+            /** Shelf */
+            shelf?: string | null;
+            /** Layers */
+            layers?: string[] | null;
+            /** All Layers */
+            all_layers?: boolean | null;
+            /** Credit */
+            credit?: string | null;
+            /** From Zoom */
+            from_zoom?: number | null;
+            /** To Zoom */
+            to_zoom?: number | null;
+            /** User */
+            user?: string | null;
+            /** Password */
+            password?: string | null;
+        };
+        /** ServiceLayer */
+        ServiceLayer: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Folder */
+            folder: string;
+            /** Abstract */
+            abstract: string;
+            /** Credit */
+            credit: string;
+            /** Bounds */
+            bounds: number[] | null;
+        };
         /** Share */
         Share: {
             /** Value */
@@ -4872,6 +5296,29 @@ export interface components {
             count: number;
             /** Size */
             size: number;
+        };
+        /**
+         * ShelvedLayer
+         * @description A layer that is in the catalogue.
+         */
+        ShelvedLayer: {
+            /** Uid */
+            uid: string;
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Folder */
+            folder: string;
+            /** Kind */
+            kind: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "waiting" | "failed" | "gone";
+            /** Problem */
+            problem: string | null;
         };
         /** Sibling */
         Sibling: {
@@ -4908,6 +5355,10 @@ export interface components {
             path: string;
             /** Is Database */
             is_database: boolean;
+            /** Service */
+            service: ("wms" | "wmts" | "wfs" | "features" | "stac" | "tiles") | null;
+            /** Shelf */
+            shelf: string;
             /** Network Path */
             network_path: string | null;
             /** Own Network Path */
@@ -5545,6 +5996,22 @@ export interface components {
             source?: number | null;
             /** Asset */
             asset?: string | null;
+        };
+        /**
+         * WebLook
+         * @description What is chosen for a layer of a web service that hands over pictures.
+         */
+        WebLook: {
+            /**
+             * Style
+             * @default
+             */
+            style?: string;
+            /**
+             * Time
+             * @default
+             */
+            time?: string;
         };
         /** Wishes */
         geodacat__composer__export__Wishes: {
@@ -9369,6 +9836,357 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Change"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listExampleServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Example"][];
+                };
+            };
+        };
+    };
+    findServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundService"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewService"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Service"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changeService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listOfferedLayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceLayer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listServiceLayers: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelvedLayer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    countTouchedLayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getServiceTile: {
+        parameters: {
+            query?: {
+                style?: string;
+                time?: string;
+                size?: 256 | 512;
+            };
+            header?: never;
+            path: {
+                uid: string;
+                z: number;
+                x: number;
+                y: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getServiceLegend: {
+        parameters: {
+            query?: {
+                style?: string;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    askServiceAboutPlace: {
+        parameters: {
+            query: {
+                longitude: number;
+                latitude: number;
+                zoom: number;
+                style?: string;
+                time?: string;
+            };
+            header?: never;
+            path: {
+                uid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceFacts"];
                 };
             };
             /** @description Validation Error */

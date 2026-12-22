@@ -310,6 +310,8 @@ def test_an_upgrade_that_fails_again_and_again_keeps_the_first_copy(
         db.execute("DROP TRIGGER map_delete")
         db.execute("DROP INDEX map_project")
         db.execute("ALTER TABLE map DROP COLUMN project_id")
+        db.execute("ALTER TABLE source DROP COLUMN service")
+        db.execute("ALTER TABLE source DROP COLUMN shelf")
         for when in ("UPDATE", "DELETE"):  # as version 13 left it, as far as the next one minds
             db.execute(f"CREATE TRIGGER map_{when} AFTER {when} ON map BEGIN SELECT 1; END")
 

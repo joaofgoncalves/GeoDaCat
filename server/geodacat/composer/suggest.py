@@ -9,6 +9,7 @@ import numpy as np
 from geodacat.composer.colours import PALETTES
 from geodacat.composer.legends import official
 from geodacat.composer.model import RasterStyle, Swatch
+from geodacat.online.address import KINDS, PICTURES
 from geodacat.preview.raster import is_elevation
 from geodacat.preview.view import INDICES, Style, View
 
@@ -31,6 +32,9 @@ COLOURS = tuple(
 )
 
 
+PICTURE_SERVICES = tuple(KINDS[kind] for kind in PICTURES)
+
+
 def geometry(name: str | None) -> Literal["point", "line", "area", "mixed"]:
     value = (name or "").lower()
     if "point" in value:
@@ -43,8 +47,8 @@ def geometry(name: str | None) -> Literal["point", "line", "area", "mixed"]:
 
 
 def order(row: dict[str, Any]) -> int:
-    if row["kind"] == "raster":
-        return 3
+    if row["kind"] == "raster":  # what covers everything lies lowest
+        return 4 if row.get("format") in PICTURE_SERVICES else 3
     return {"point": 0, "line": 1, "mixed": 1, "area": 2}[geometry(row.get("geometry_type"))]
 
 

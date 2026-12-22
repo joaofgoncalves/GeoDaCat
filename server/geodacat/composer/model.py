@@ -256,10 +256,18 @@ class RasterStyle(Part):
         return self
 
 
+class WebLook(Part):
+    """What is chosen for a layer of a web service that hands over pictures."""
+
+    style: Annotated[str, StringConstraints(max_length=300)] = ""  # empty: the usual one
+    time: Annotated[str, StringConstraints(max_length=100, pattern=r"^[\w:.+/-]*$")] = ""
+
+
 class RasterLayer(AnyLayer):
     kind: Literal["raster"] = "raster"
     dataset: UUID
     style: RasterStyle | None = None
+    web: WebLook | None = None
 
 
 class VectorLayer(AnyLayer):
