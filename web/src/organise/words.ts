@@ -45,6 +45,10 @@ export function sayStep({ what, detail }: Pick<Step, "what" | "detail">): string
       return en.tags.gone(name);
     case "edit":
       return en.edit.saved(count);
+    case "set-aside":
+      return en.aside.hidden(count);
+    case "taken-back":
+      return en.aside.shown(count);
     case "place":
       return en.place.placed(count);
     case "project-made":

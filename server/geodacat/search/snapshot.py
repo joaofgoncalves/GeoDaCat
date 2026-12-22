@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from geodacat.catalog import hints
+from geodacat.organise.edits import ASIDE
 
 Ints = NDArray[np.int64]
 Floats = NDArray[np.float64]
@@ -70,6 +71,7 @@ class Snapshot:
     sources: Ints
     folders: Ints
     sizes: Ints
+    aside: NDArray[np.bool_]  # stay out of the results until somebody asks
     years: Ints  # 0 means unknown
     text: dict[str, Coded]
     order: dict[str, list[Any]]  # what to compare when sorting
@@ -187,7 +189,7 @@ def load(db: sqlite3.Connection) -> Snapshot:
     started = time.perf_counter()
     revision, marks = current_revision(db)
     rows = db.execute(
-        """SELECT d.id, d.uid, d.kind, d.format, coalesce(o.crs, d.crs_code),
+        f"""SELECT d.id, d.uid, d.kind, d.format, coalesce(o.crs, d.crs_code),
                   coalesce(o.crs_name, d.crs_name), coalesce(e.theme, d.theme), d.geometry_type,
                   coalesce(o.position, d.position), coalesce(e.year, d.year),
                   d.pixel_size, d.sort_name, a.source_id,
@@ -196,16 +198,17 @@ def load(db: sqlite3.Connection) -> Snapshot:
                   -- A year that the user corrected is right, so the date must be wrong.
                   CASE WHEN e.year IS NULL THEN d.acquired END,
                   a.id, a.modified_at, a.path,
-                  CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END
+                  CASE WHEN s.online = 0 THEN 'offline' ELSE a.state END,
+                  {ASIDE}
            FROM dataset d JOIN asset a ON a.id = d.asset_id JOIN source s ON s.id = a.source_id
            LEFT JOIN edit e ON e.dataset_id = d.id
            LEFT JOIN own_place o ON o.dataset_id = d.id WHERE d.present = 1 ORDER BY d.id"""
     )
-    columns = columns_of(rows, 25, TEXTS)
+    columns = columns_of(rows, 26, TEXTS)
     ids, uids, kinds, formats, crs, crs_names, themes, geometries = columns[:8]
     positions, years, pixels, names, sources, folders, sizes = columns[8:15]
     missions, levels, tiles, clouds, marks_, acquired, assets = columns[15:22]
-    modified, paths, states = columns[22:]
+    modified, paths, states, aside = columns[22:]
     id_array = np.asarray(ids, dtype=np.int64)
 
     limits = [limit for limit, _ in RESOLUTIONS]
@@ -239,6 +242,7 @@ def load(db: sqlite3.Connection) -> Snapshot:
         sources=np.asarray(sources, dtype=np.int64),
         folders=np.asarray(folders, dtype=np.int64),
         sizes=np.asarray(sizes, dtype=np.int64),
+        aside=np.asarray(aside, dtype=bool),
         years=np.asarray([y or 0 for y in years], dtype=np.int64),
         text={
             "kind": Coded.of(kinds),

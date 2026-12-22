@@ -1,5 +1,17 @@
+import * as Menu from "@radix-ui/react-dropdown-menu";
 import * as Popover from "@radix-ui/react-popover";
-import { FolderInput, FolderMinus, MapPin, Pencil, Plus, Tag, X } from "lucide-react";
+import {
+  Ellipsis,
+  Eye,
+  EyeOff,
+  FolderInput,
+  FolderMinus,
+  MapPin,
+  Pencil,
+  Plus,
+  Tag,
+  X,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
@@ -7,7 +19,7 @@ import { markedCount, selectionOf, useAppState } from "../state/state";
 import { ChooseProject } from "./ChooseProject";
 import { EditDialog } from "./EditDialog";
 import { PlaceDialog } from "./PlaceDialog";
-import { useChangeTags, useProjectItems, useTagsAmong } from "./queries";
+import { useChangeTags, useProjectItems, useSetAside, useTagsAmong } from "./queries";
 import { TagInput } from "./TagInput";
 
 const t = en.selection;
@@ -62,6 +74,7 @@ export function SelectionBar({ total, children }: Props) {
         </>
       )}
       {children}
+      {may_change && <More />}
       <button
         type="button"
         className="icon-button"
@@ -74,6 +87,34 @@ export function SelectionBar({ total, children }: Props) {
       {placing && <PlaceDialog what={what} count={count} onClose={() => setPlacing(false)} />}
       {editing && <EditDialog what={what} count={count} onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+/** What one needs seldom: correcting the guess about what is map data. */
+function More() {
+  const [state, dispatch] = useAppState();
+  const setAside = useSetAside();
+  const say = (aside: boolean) =>
+    setAside.mutate(
+      { what: selectionOf(state), aside },
+      { onSuccess: () => aside && !state.pictures && dispatch({ do: "unmark" }) },
+    );
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="icon-button" aria-label={t.more} title={t.more}>
+        <Ellipsis size={15} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="menu" side="top" align="end" sideOffset={8}>
+          <Menu.Item onSelect={() => say(true)}>
+            <EyeOff size={15} /> {t.hide}
+          </Menu.Item>
+          <Menu.Item onSelect={() => say(false)}>
+            <Eye size={15} /> {t.keep}
+          </Menu.Item>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 

@@ -8,6 +8,7 @@ from typing import Any
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid, now
 from geodacat.organise.changes import new_id
+from geodacat.organise.edits import ASIDE
 
 LONGEST = 200
 BELOW = """WITH RECURSIVE below (id) AS (
@@ -178,13 +179,13 @@ def from_folders(
     project_of = {top["id"]: (first, 0)}
     found: dict[int, list[int]] = {}
     for row in db.execute(
-        """WITH RECURSIVE below (id, parent_id, name, path) AS (
+        f"""WITH RECURSIVE below (id, parent_id, name, path) AS (
              SELECT id, parent_id, name, path FROM folder WHERE id = ?
              UNION ALL SELECT f.id, f.parent_id, f.name, f.path
                FROM folder f JOIN below b ON f.parent_id = b.id)
            SELECT b.id, b.parent_id, b.name,
              (SELECT json_group_array(d.id) FROM asset a JOIN dataset d ON d.asset_id = a.id
-              WHERE a.folder_id = b.id AND d.present = 1 AND d.position <> 'picture') AS datasets
+              WHERE a.folder_id = b.id AND d.present = 1 AND NOT {ASIDE}) AS datasets
            FROM below b ORDER BY b.path COLLATE NOCASE""",
         (top["id"],),
     ).fetchall():

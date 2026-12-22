@@ -29,7 +29,7 @@ test("draw where a picture belongs, and take it back", async ({ page, server }) 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Undone.")).toBeVisible();
   await expect(details.getByText("Extent")).toBeHidden();
-  await page.getByRole("button", { name: "Hide pictures without a position" }).click();
+  await page.getByRole("button", { name: "Hide what is not map data" }).click();
 });
 
 test("coordinate systems are found by name and code", async ({ page, server }) => {

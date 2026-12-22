@@ -90,6 +90,28 @@ def test_a_step_from_before_maps_had_projects_can_still_be_undone(tmp_path: Path
         ]
 
 
+def test_models_of_a_catalogue_of_version_15_are_set_aside(tmp_path: Path) -> None:
+    db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
+    migrate(db, target=15)
+    for name, known in (("cup", "false"), ("terrain", "true")):
+        db.execute(
+            """UPDATE dataset SET kind = 'mesh', format = 'STL', placement = 'no-crs',
+                 position = 'missing', facts = ? WHERE id = ?""",
+            (f'{{"has_coordinates": {known}, "offset": null}}', add_dataset(db, name)),
+        )
+    db.execute("INSERT INTO edit (dataset_id, title, changed_at) VALUES (1, 'Cup', '')")
+    db.execute("BEGIN")
+    with changes.recorded(db, "edit") as batch:
+        db.execute("UPDATE edit SET title = 'Mug'")
+    db.execute("COMMIT")
+    db.close()
+    with Catalogue(tmp_path) as catalogue, catalogue.write() as writer:
+        found = dict(writer.execute("SELECT name, aside FROM dataset").fetchall())
+        assert found == {"cup": 1, "terrain": 0}
+        changes.undo(writer, batch.id)
+        assert tuple(writer.execute("SELECT title, aside FROM edit").fetchone()) == ("Cup", None)
+
+
 def test_the_catalogue_is_copied_before_an_upgrade(tmp_path: Path) -> None:
     db = sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)
     migrate(db, target=3)

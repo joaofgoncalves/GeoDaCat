@@ -59,7 +59,9 @@ def save_dataset(db: sqlite3.Connection, asset_id: int, dataset: Dataset) -> int
         db.execute("DELETE FROM preview WHERE dataset_id = ?", (row[0],))
     else:
         db.execute(
-            """INSERT INTO preview (dataset_id) VALUES (?) ON CONFLICT (dataset_id) DO UPDATE
+            # What is hardly map data is drawn last.
+            """INSERT INTO preview (dataset_id, priority)
+               SELECT id, -aside FROM dataset WHERE id = ? ON CONFLICT (dataset_id) DO UPDATE
                SET state = 'waiting', attempts = 0, problem = NULL""",
             (row[0],),
         )

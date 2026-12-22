@@ -16,9 +16,11 @@ from geodacat.catalog.backup import NAME, backup, check, is_writable
 from geodacat.catalog.database import APPLICATION_ID, Catalogue, migrate, migration_files
 from geodacat.crawl.schedule import Schedule, next_due
 from geodacat.errors import NotThere, Refused
+from geodacat.organise.edits import ASIDE
 
 log = logging.getLogger(__name__)
 KEY = "backup"
+ASIDE_SINCE = 16  # the version of the catalogue that knows what is hardly map data
 WATCH = 60.0  # seconds between looks at the clock
 BY_HAND, BY_SCHEDULE, BEFORE_RESTORE = "by hand", "by schedule", "before restoring"
 # These belong to this computer and not to the catalogue. Bringing them back from an old copy
@@ -245,13 +247,14 @@ def look_into(file: Path) -> Contents:
                     return 0
                 return int(db.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0])
 
+            # The same number that the search shows.
+            without = " AND position <> 'picture'" if version > 2 else ""
+            if version >= ASIDE_SINCE:
+                without = f" AND NOT {ASIDE}"
             return Contents(
                 version=version,
                 sources=count("source"),
-                datasets=count(
-                    "dataset",
-                    "WHERE present = 1" + (" AND position <> 'picture'" if version > 2 else ""),
-                ),
+                datasets=count("dataset d", f"WHERE present = 1{without}"),
                 tags=count("tag"),
                 projects=count("collection"),
             )

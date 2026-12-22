@@ -63,7 +63,7 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
                    s.path AS source_path, s.network_path AS source_network_path,
                    p.partial AS preview_partial, coalesce(o.ring, p.corners) AS corners,
                    o.ring IS NOT NULL AS drawn_place, d.position AS scanned_position,
-                   d.scene, d.acquired_from, d.hints,
+                   {edits.ASIDE} AS aside, d.scene, d.acquired_from, d.hints,
                    p.problem AS preview_problem, d.outlined, a.fingerprint,
                    d.theme AS scanned_theme, d.theme_why, d.year AS scanned_year,
                    CASE WHEN e.year IS NULL THEN d.year_from END AS year_from
@@ -133,13 +133,13 @@ def sources(db: sqlite3.Connection) -> list[Row]:
     ):
         states.setdefault(source, {})[state] = number
     found_datasets: dict[int, int] = {}
-    pictures: dict[int, int] = {}
-    for source, is_picture, number in db.execute(
-        """SELECT a.source_id, d.position = 'picture', count(*)
+    aside: dict[int, int] = {}
+    for source, is_aside, number in db.execute(
+        f"""SELECT a.source_id, {edits.ASIDE}, count(*)
            FROM dataset d JOIN asset a ON a.id = d.asset_id
            WHERE d.present = 1 GROUP BY 1, 2"""
     ):
-        (pictures if is_picture else found_datasets)[source] = number
+        (aside if is_aside else found_datasets)[source] = number
     to_draw = dict(
         db.execute(
             """SELECT a.source_id, count(*) FROM preview p JOIN dataset d ON d.id = p.dataset_id
@@ -174,7 +174,7 @@ def sources(db: sqlite3.Connection) -> list[Row]:
                 "schedule": json.loads(source["schedule"]),
                 "assets": sum(count_of.values()) - count_of.get("not-spatial", 0),
                 "datasets": found_datasets.get(source["id"], 0),
-                "pictures": pictures.get(source["id"], 0),
+                "aside": aside.get(source["id"], 0),
                 "unreadable": count_of.get("unreadable", 0),
                 "missing": count_of.get("missing", 0),
                 "cloud_only": count_of.get("cloud-only", 0),
@@ -204,8 +204,8 @@ def folders(db: sqlite3.Connection, source: int, parent: int | None) -> list[Row
     result = []
     for row in rows:
         number = db.execute(
-            """SELECT count(*) FROM asset a JOIN dataset d ON d.asset_id = a.id AND d.present = 1
-               WHERE d.position <> 'picture' AND a.source_id = ? AND a.path >= ? AND a.path < ?""",
+            f"""SELECT count(*) FROM asset a JOIN dataset d ON d.asset_id = a.id AND d.present = 1
+               WHERE NOT {edits.ASIDE} AND a.source_id = ? AND a.path >= ? AND a.path < ?""",
             (source, row["path"] + "/", row["path"] + "0"),
         ).fetchone()[0]
         result.append({**dict(row), "datasets": number})

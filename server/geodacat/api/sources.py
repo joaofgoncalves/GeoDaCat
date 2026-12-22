@@ -67,8 +67,8 @@ class Source(BaseModel):
     held: int  # files gone at once, waiting for the user's word
     activity: Activity
     assets: int
-    datasets: int  # without pictures
-    pictures: int  # plots, scans and photos without a position
+    datasets: int  # without those set aside
+    aside: int  # plots, photos and 3D models without a position
     unreadable: int
     missing: int
     cloud_only: int

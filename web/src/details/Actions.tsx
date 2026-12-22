@@ -2,6 +2,7 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
   Copy,
   Ellipsis,
+  EyeOff,
   FolderOpen,
   Map as MapIcon,
   MapPin,
@@ -20,6 +21,7 @@ import { en } from "../i18n/en";
 import { useAccess, useOpenFolder } from "../network/access";
 import { factsOf, isPictures } from "../online/facts";
 import { ShowOnMap } from "../online/ServicesPanel";
+import { useSetAside } from "../organise/queries";
 import { useLayout, useShowOnMap } from "../shell/layout";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
@@ -58,6 +60,7 @@ export function Actions({ dataset, onPictures, onEdit }: Props) {
   const openFolder = useOpenFolder();
   const make = useMakeMap();
   const add = useAddToMap();
+  const setAside = useSetAside();
   const { uid, bounds } = dataset;
   const what = { uids: [uid] };
   const service = factsOf(dataset);
@@ -158,6 +161,11 @@ export function Actions({ dataset, onPictures, onEdit }: Props) {
               <Menu.Item onSelect={copy}>
                 <Copy size={15} /> {service ? en.services.copy : t.copyPath}
               </Menu.Item>
+              {may_change && !dataset.aside && (
+                <Menu.Item onSelect={() => setAside.mutate({ what, aside: true })}>
+                  <EyeOff size={15} /> {en.selection.hide}
+                </Menu.Item>
+              )}
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Lightbulb, MapPin, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, Lightbulb, MapPin, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { api, type Details, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
@@ -10,6 +10,7 @@ import { useAccess } from "../network/access";
 import { factsOf } from "../online/facts";
 import { EditDialog } from "../organise/EditDialog";
 import { hasCoordinates, PlaceDialog } from "../organise/PlaceDialog";
+import { useSetAside } from "../organise/queries";
 import { RepairDialog } from "../repair/RepairDialog";
 import { PaneButtons } from "../shell/PaneButtons";
 import { useAppState } from "../state/state";
@@ -136,8 +137,11 @@ function Notices({ dataset }: { dataset: Details }) {
   else if (state === "missing" && dataset.problem) found.push(dataset.problem);
   else if (state === "missing" || state === "waiting") found.push(t.notices[state]);
   if (state === "unreadable") found.push(`${t.notices.unreadable} ${dataset.problem ?? ""}`);
-  if (dataset.position === "picture") found.push(t.notices.picture);
-  else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);
+  if (dataset.position === "picture") {
+    if (!dataset.aside) found.push(t.notices.picture);
+  } else if (dataset.aside && dataset.own.aside !== true) {
+    // The notice about being left out says it already.
+  } else if (placement === "no-crs" && !hasCoordinates(dataset)) found.push(t.notices.nowhere);
   else if (placement !== "placed" && placement !== "none") found.push(t.notices[placement]);
   if (facts.crs_assumed) found.push(t.notices.assumed);
   const advice = dataset.hints.map((hint) => t.hints[hint]).filter(Boolean);
@@ -145,6 +149,7 @@ function Notices({ dataset }: { dataset: Details }) {
   if (gone > 0) found.push(t.project.missing(gone));
   return (
     <>
+      {dataset.aside && <Aside dataset={dataset} />}
       {found.map((text) => (
         <p key={text} className="notice">
           <TriangleAlert size={14} /> {text}
@@ -178,6 +183,31 @@ function Notices({ dataset }: { dataset: Details }) {
           asset={{ uid: dataset.asset_uid, name: dataset.name }}
           onClose={() => setFinding(false)}
         />
+      )}
+    </>
+  );
+}
+
+/** Why it is not among the results, and the way back. */
+function Aside({ dataset }: { dataset: Details }) {
+  const { may_change } = useAccess();
+  const setAside = useSetAside();
+  const { own, position, uid } = dataset;
+  const why = own.aside ? "yours" : position === "picture" ? "picture" : "model";
+  return (
+    <>
+      <p className="notice mild">
+        <EyeOff size={14} /> {en.aside[why]}
+      </p>
+      {may_change && (
+        <button
+          type="button"
+          className="plain"
+          disabled={setAside.isPending}
+          onClick={() => setAside.mutate({ what: { uids: [uid] }, aside: false })}
+        >
+          <Eye size={14} /> {en.selection.keep}
+        </button>
       )}
     </>
   );

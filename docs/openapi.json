@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.0.4"
+    "version": "1.0.5"
   },
   "paths": {
     "/api/health": {
@@ -7885,6 +7885,10 @@
             "type": "string",
             "title": "Scanned Position"
           },
+          "aside": {
+            "type": "boolean",
+            "title": "Aside"
+          },
           "scanned_theme": {
             "anyOf": [
               {
@@ -8044,6 +8048,7 @@
           "hints",
           "drawn_place",
           "scanned_position",
+          "aside",
           "scanned_theme",
           "theme_why",
           "scanned_year",
@@ -8235,6 +8240,17 @@
               }
             ],
             "title": "Link"
+          },
+          "aside": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aside"
           }
         },
         "additionalProperties": false,
@@ -13241,9 +13257,9 @@
             "type": "integer",
             "title": "Total"
           },
-          "hidden_pictures": {
+          "hidden": {
             "type": "integer",
-            "title": "Hidden Pictures"
+            "title": "Hidden"
           },
           "items": {
             "items": {
@@ -13273,7 +13289,7 @@
         "type": "object",
         "required": [
           "total",
-          "hidden_pictures",
+          "hidden",
           "items",
           "facets"
         ],
@@ -14573,9 +14589,9 @@
             "type": "integer",
             "title": "Datasets"
           },
-          "pictures": {
+          "aside": {
             "type": "integer",
-            "title": "Pictures"
+            "title": "Aside"
           },
           "unreadable": {
             "type": "integer",
@@ -14631,7 +14647,7 @@
           "activity",
           "assets",
           "datasets",
-          "pictures",
+          "aside",
           "unreadable",
           "missing",
           "cloud_only",

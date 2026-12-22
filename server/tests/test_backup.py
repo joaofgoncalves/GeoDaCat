@@ -303,17 +303,8 @@ def test_the_oldest_copy_can_be_restored_too(tmp_path: Path) -> None:
 def test_an_upgrade_that_fails_again_and_again_keeps_the_first_copy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    Catalogue(tmp_path).close()
-    with closing(sqlite3.connect(tmp_path / "catalogue.sqlite")) as db:
-        db.execute("PRAGMA user_version = 13")
-        db.execute("DROP TRIGGER map_update")
-        db.execute("DROP TRIGGER map_delete")
-        db.execute("DROP INDEX map_project")
-        db.execute("ALTER TABLE map DROP COLUMN project_id")
-        db.execute("ALTER TABLE source DROP COLUMN service")
-        db.execute("ALTER TABLE source DROP COLUMN shelf")
-        for when in ("UPDATE", "DELETE"):  # as version 13 left it, as far as the next one minds
-            db.execute(f"CREATE TRIGGER map_{when} AFTER {when} ON map BEGIN SELECT 1; END")
+    with closing(sqlite3.connect(tmp_path / "catalogue.sqlite", isolation_level=None)) as db:
+        migrate(db, target=13)
 
     def full(_: sqlite3.Connection) -> None:
         raise sqlite3.OperationalError("database or disk is full")

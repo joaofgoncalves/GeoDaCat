@@ -81,7 +81,7 @@ export function useResults(first: number, last: number) {
   const { head, rows, error } = usePages(options, first, last, (answer) => answer.items);
   return {
     total: head.data?.total ?? 0,
-    hiddenPictures: head.data?.hidden_pictures ?? 0,
+    hidden: head.data?.hidden ?? 0,
     facets: head.data?.facets ?? null,
     row: (index: number) => rows.get(index),
     loaded: head.data !== undefined,

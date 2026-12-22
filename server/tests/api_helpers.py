@@ -58,6 +58,6 @@ class Scanned:
         return found
 
     def item(self, name: str) -> dict[str, Any]:
-        items = self.search(text=f'"{name}"')["items"]
+        items = self.search(text=f'"{name}"', pictures=True)["items"]
         found: dict[str, Any] = next(i for i in items if i["name"] == name)
         return found

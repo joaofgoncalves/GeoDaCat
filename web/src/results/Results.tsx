@@ -90,7 +90,7 @@ export function Results({ isClosed }: { isClosed: boolean }) {
           {results.loaded && t.count(results.total)}
         </p>
         {place?.project && <MapsOfProject id={place.project} />}
-        <Pictures hidden={results.hiddenPictures} />
+        <Pictures hidden={results.hidden} />
         <span className="spacer" />
         {results.total > 0 && (
           <ExportMenu
@@ -207,7 +207,7 @@ function MapsOfProject({ id }: { id: number }) {
   );
 }
 
-/** Plots and scans are rasters too, but rarely what somebody looks for in a map catalogue. */
+/** Plots, scans and models for printing are rarely what somebody looks for in a map catalogue. */
 function Pictures({ hidden }: { hidden: number }) {
   const [state, dispatch] = useAppState();
   if (hidden === 0 && !state.pictures) return null;

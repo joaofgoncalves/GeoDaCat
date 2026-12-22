@@ -17,7 +17,7 @@ def test_the_island_shows_what_geodacat_can_do(client: TestClient, settings: Set
     source = client.post("/api/sources/example").json()
     assert source["name"] == example.NAME
     source = wait_until_idle(client, source["id"])
-    assert source["unreadable"] == source["pictures"] == 0
+    assert source["unreadable"] == source["aside"] == 0
     found: dict[str, Any] = client.post("/api/search", json={"query": {}, "limit": 60}).json()
     items = {item["name"]: item for item in found["items"]}
     assert len(items) == source["datasets"] == 12

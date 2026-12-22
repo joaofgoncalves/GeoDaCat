@@ -45,14 +45,32 @@ test("filters narrow the results, show in the address, and Back undoes them", as
 });
 
 test("plots are hidden until they are wanted", async ({ page }) => {
-  await expect(page.getByText("1 picture without a position is hidden")).toBeVisible();
+  await expect(page.getByText("1 that is not map data is hidden")).toBeVisible();
   await page.getByRole("button", { name: "Show", exact: true }).click();
   await count(page, "9 datasets");
   await page.getByRole("option", { name: /Residuals_plot/ }).click();
-  await expect(page.getByText("An image without a position")).toBeVisible();
+  await expect(page.getByText("This picture says nothing about a place")).toBeVisible();
   await page.reload();
   await count(page, "9 datasets"); // the choice is remembered
-  await page.getByRole("button", { name: "Hide pictures without a position" }).click();
+  await page.getByRole("button", { name: "Hide what is not map data" }).click();
+  await count(page, "8 datasets");
+});
+
+test("a wrong guess about what is map data can be corrected", async ({ page }) => {
+  await page.getByRole("option", { name: /Roads/ }).click({ modifiers: ["ControlOrMeta"] });
+  await page.getByRole("toolbar").getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Hide from results" }).click();
+  await count(page, "7 datasets");
+  await expect(page.getByText("2 that are not map data are hidden")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await count(page, "8 datasets");
+
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await page.getByRole("option", { name: /Residuals_plot/ }).click();
+  await page.getByRole("button", { name: "Always show in results" }).click();
+  await page.getByRole("button", { name: "Hide what is not map data" }).click();
+  await count(page, "9 datasets");
+  await page.getByRole("button", { name: "Undo" }).click();
   await count(page, "8 datasets");
 });
 

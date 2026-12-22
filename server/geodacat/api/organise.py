@@ -196,7 +196,10 @@ def edit_datasets(
     fields = sorted(wanted.edit.model_fields_set)
     with catalogue.write() as db:
         ids = wanted.what.resolve(db, engine)
-        with changes.recorded(db, "edit", fields=fields, count=len(ids)) as batch:
+        what = "edit"
+        if fields == ["aside"]:
+            what = "set-aside" if wanted.edit.aside else "taken-back"
+        with changes.recorded(db, what, fields=fields, count=len(ids)) as batch:
             changed = edits.change(db, ids, wanted.edit)
     wake_for_texts(crawler)
     return outcome(changed, batch)

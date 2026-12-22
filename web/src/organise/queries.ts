@@ -118,6 +118,14 @@ export const useEdit = () =>
     (_, { changed }) => en.edit.saved(changed),
   );
 
+/** Leaves datasets out of the results, or never does so, whatever they look like. */
+export const useSetAside = () =>
+  useOrganise(
+    ({ what, aside }: { what: Selection; aside: boolean }) =>
+      unwrap(api.POST("/api/datasets/edit", { body: { what, edit: { aside } } })),
+    ({ aside }, { changed }) => (aside ? en.aside.hidden(changed) : en.aside.shown(changed)),
+  );
+
 interface Place {
   what: Selection;
   crs: string | null;

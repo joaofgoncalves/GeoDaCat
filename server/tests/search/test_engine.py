@@ -15,6 +15,7 @@ from geodacat.catalog.database import Catalogue
 from geodacat.catalog.datasets import save_dataset
 from geodacat.extract.model import Dataset
 from geodacat.ids import new_uid
+from geodacat.organise import changes, edits
 from geodacat.search import engine
 from geodacat.search.areas import shape_of
 from geodacat.search.engine import Engine
@@ -249,7 +250,50 @@ def test_pictures_are_hidden_until_wanted(shelf: Shelf) -> None:
     assert shelf.facets()["kind"] == {"raster": 1}
     assert shelf.facets()["position"] == {"picture": 1, "missing": 1}
     with shelf.catalogue.read() as db:
-        assert shelf.engine.search(db, Query()).hidden_pictures == 1
+        assert shelf.engine.search(db, Query()).hidden == 1
+
+
+def model(more: dict[str, Any] | None = None, **facts: Any) -> dict[str, Any]:
+    facts = {"has_coordinates": False, "offset": None, **facts}
+    usual = {"kind": "mesh", "format": "STL", "placement": "no-crs", "facts": facts}
+    return usual | (more or {})
+
+
+def test_models_without_a_sign_of_a_place_are_hidden(shelf: Shelf) -> None:
+    shelf.add("cup", **model())
+    shelf.add("dots", **model({"kind": "pointcloud", "format": "PLY"}))
+    shelf.add("with offset", **model(offset=[500_000.0, 4_600_000.0, 0.0]))
+    shelf.add("far from zero", **model(has_coordinates=True))
+    shelf.add("with system", **model({"crs_name": "a local one"}))
+    shelf.add("city", **model({"format": "CityJSON"}))
+    shelf.add("roads", placement="no-crs", facts={"has_coordinates": False})
+    seen = ["city", "far from zero", "roads", "with offset", "with system"]
+    assert shelf.find(sort="name") == seen
+    assert len(shelf.find(pictures=True)) == 7
+    assert len(shelf.find(choices={"position": ["missing"]})) == 7
+    assert shelf.facets()["kind"] == {"mesh": 4, "vector": 1}
+    assert shelf.facets()["position"] == {"missing": 7}
+
+
+def test_the_word_of_the_user_counts_more_than_the_guess(shelf: Shelf) -> None:
+    shelf.add("cup", **model())
+    shelf.add("roads", box(0, 0, 1, 1))
+    with shelf.catalogue.write() as db:
+        cup, roads = (r[0] for r in db.execute("SELECT id FROM dataset ORDER BY name"))
+        with changes.recorded(db, "edit") as shown:
+            edits.change(db, [cup], edits.Edit(aside=False))
+        with changes.recorded(db, "edit") as hidden:
+            edits.change(db, [roads], edits.Edit(aside=True))
+    assert shelf.find() == ["cup"]
+    # Choosing "on the map" does not bring back what somebody has hidden.
+    assert shelf.find(choices={"position": ["located"]}) == []
+    with shelf.catalogue.write() as db:
+        changes.undo(db, shown.id)
+        changes.undo(db, hidden.id)
+    assert shelf.find() == ["roads"]
+    with shelf.catalogue.write() as db:
+        db.execute("INSERT INTO own_place VALUES (?, 'EPSG:3763', '', NULL, 'located', '')", (cup,))
+    assert shelf.find(sort="name") == ["cup", "roads"]
 
 
 def test_changes_are_seen_at_once(shelf: Shelf) -> None:

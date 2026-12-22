@@ -131,7 +131,7 @@ def test_own_words_take_the_place_of_the_recognised_ones(desk: Desk) -> None:
     assert (found["title"], found["theme"], found["year"]) == ("Zona ribeirinha", "Own theme", 1998)
     assert (found["scanned_theme"], found["scanned_year"]) == (before["theme"], before["year"])
     assert found["year_from"] is None
-    assert found["own"] == edit | {"credit": None, "licence": None}
+    assert found["own"] == edit | {"credit": None, "licence": None, "aside": None}
     assert desk.names(text="ribeirinha") == desk.names(text='"on foot"') == [name]
     assert facet(desk, "theme")["Own theme"] == 1
     assert desk.names(choices={"year_from": 1998, "year_to": 1998}) == [name]

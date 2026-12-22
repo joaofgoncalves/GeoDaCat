@@ -18,7 +18,7 @@ TABLES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "edit": (
         ("dataset_id",),
         ("dataset_id", "title", "description", "theme", "year", "credit", "licence", "link",
-         "changed_at"),
+         "aside", "changed_at"),
     ),
     "own_place": (
         ("dataset_id",),

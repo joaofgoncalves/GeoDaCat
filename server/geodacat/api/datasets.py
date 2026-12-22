@@ -153,6 +153,7 @@ class Details(Item):
     hints: list[Literal["no-pyramids", "not-compressed", "empty"]]
     drawn_place: bool  # as an area on the map, not as a coordinate system
     scanned_position: str
+    aside: bool  # stays out of the results until somebody asks
     scanned_theme: str | None
     theme_why: ThemeWhy | None  # of the scanned one
     scanned_year: int | None

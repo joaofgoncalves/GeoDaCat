@@ -10,8 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from geodacat.catalog import indexing
 from geodacat.ids import now
 
-FIELDS = ("title", "description", "theme", "year", "credit", "licence", "link")
+FIELDS = ("title", "description", "theme", "year", "credit", "licence", "link", "aside")
 IN_TEXT = {"title", "description", "theme", "credit"}
+
+# For a query in which `d` is the dataset: whether it stays out of the results until somebody asks.
+# What was given a place is map data, whatever it looked like before.
+ASIDE = """coalesce((SELECT aside FROM edit WHERE dataset_id = d.id),
+  d.aside AND NOT EXISTS (SELECT 1 FROM own_place WHERE dataset_id = d.id))"""
 
 Line = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000)]
@@ -29,6 +34,7 @@ class Edit(BaseModel):
     credit: Line | None = None
     licence: Text | None = None
     link: Line | None = None
+    aside: bool | None = None  # left out of the results; False: never left out
 
     @field_validator("link")
     @classmethod

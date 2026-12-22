@@ -2801,6 +2801,8 @@ export interface components {
             drawn_place: boolean;
             /** Scanned Position */
             scanned_position: string;
+            /** Aside */
+            aside: boolean;
             /** Scanned Theme */
             scanned_theme: string | null;
             theme_why: components["schemas"]["ThemeWhy"] | null;
@@ -2885,6 +2887,8 @@ export interface components {
             licence?: string | null;
             /** Link */
             link?: string | null;
+            /** Aside */
+            aside?: boolean | null;
         };
         /** EditChange */
         EditChange: {
@@ -4958,8 +4962,8 @@ export interface components {
         Results: {
             /** Total */
             total: number;
-            /** Hidden Pictures */
-            hidden_pictures: number;
+            /** Hidden */
+            hidden: number;
             /** Items */
             items: components["schemas"]["Item"][];
             /** Facets */
@@ -5454,8 +5458,8 @@ export interface components {
             assets: number;
             /** Datasets */
             datasets: number;
-            /** Pictures */
-            pictures: number;
+            /** Aside */
+            aside: number;
             /** Unreadable */
             unreadable: number;
             /** Missing */

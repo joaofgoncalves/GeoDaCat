@@ -43,11 +43,11 @@ def test_listing_sorting_and_paging(scanned: Scanned) -> None:
 
 
 def test_plots_are_hidden_but_not_lost(scanned: Scanned) -> None:
-    assert scanned.source["pictures"] == 1  # the .png has no position either and is left out
-    assert scanned.search()["hidden_pictures"] == 1
+    assert scanned.source["aside"] == 1  # the .png has no position either and is left out
+    assert scanned.search()["hidden"] == 1
     page = scanned.search(pictures=True)
     assert "Residuals_plot" in names(page)
-    assert (page["total"], page["hidden_pictures"]) == (9, 0)
+    assert (page["total"], page["hidden"]) == (9, 0)
 
 
 def test_words_places_and_filters_together(scanned: Scanned) -> None:

@@ -506,6 +506,9 @@ export const en = {
     takeOut: "Take out of this project",
     edit: "Edit",
     place: "Place",
+    more: "More",
+    hide: "Hide from results",
+    keep: "Always show in results",
     export: "Export the selected datasets",
     some: (n: number, all: number) => (n === all ? "all" : `${number(n)} of ${number(all)}`),
     giveAll: (tag: string) => `Put the tag ${tag} on all of them`,
@@ -691,6 +694,15 @@ export const en = {
     forgotten: (words: string[]) => `The word ${quoted(words)} was removed.`,
     teach: "Recognise others like this by a word in their name:",
     inAll: (n: number) => `in ${datasets(n)}`,
+  },
+  aside: {
+    hidden: (n: number) =>
+      n === 1 ? "1 dataset is hidden now." : `${datasets(n)} are hidden now.`,
+    shown: (n: number) =>
+      n === 1 ? "1 dataset is always shown now." : `${datasets(n)} are always shown now.`,
+    model: "This model says nothing about a place on Earth, so it is left out of the results.",
+    picture: "This picture says nothing about a place on Earth, so it is left out of the results.",
+    yours: "You hid this from the results.",
   },
   changes: {
     title: "Recent changes",
@@ -1435,11 +1447,11 @@ export const en = {
     pictures: {
       hidden: (n: number) =>
         n === 1
-          ? "1 picture without a position is hidden"
-          : `${number(n)} pictures without a position are hidden`,
+          ? "1 that is not map data is hidden"
+          : `${number(n)} that are not map data are hidden`,
       show: "Show",
-      hide: "Hide pictures without a position",
-      hint: "Plots, scans and photos that were saved as images.",
+      hide: "Hide what is not map data",
+      hint: "Pictures and 3D models that say nothing about a place, such as plots, photos and models for printing, and what you hid yourself.",
     },
     table: "Table",
     gallery: "Gallery",

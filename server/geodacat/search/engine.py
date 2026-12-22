@@ -3,7 +3,7 @@
 import json
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from threading import Lock
 from typing import Any
@@ -62,7 +62,7 @@ class Result:
     snapshot: Snapshot
     matches: Mask
     found: Found
-    hidden_pictures: int
+    hidden: int  # those that are hardly map data
 
 
 class Engine:
@@ -104,10 +104,8 @@ class Engine:
             lambda: find(db, snapshot, query),
         )
         chosen = found.mask & all_choices(snapshot, query)
-        picture = is_value(snapshot.text["position"], "picture")
-        if query.pictures or "picture" in query.choices.position:
-            return Result(snapshot, chosen, found, 0)
-        return Result(snapshot, chosen & ~picture, found, int((chosen & picture).sum()))
+        aside = set_aside(snapshot, query)
+        return Result(snapshot, chosen & ~aside, found, int((chosen & aside).sum()))
 
 
 def remember[T](snapshot: Snapshot, key: Any, make: Callable[[], T]) -> T:
@@ -320,6 +318,16 @@ def all_choices(snapshot: Snapshot, query: Query, but: str | None = None) -> Mas
     return mask
 
 
+def set_aside(snapshot: Snapshot, query: Query, asked: Sequence[str] = ()) -> Mask:
+    """What stays hidden: plots, photos and models without a place, until somebody asks for them."""
+    if query.pictures:
+        return np.zeros(len(snapshot), dtype=bool)
+    shown = snapshot.aside.copy()
+    for position in {*asked, *query.choices.position} & {"picture", "missing"}:
+        shown &= ~is_value(snapshot.text["position"], position)
+    return shown
+
+
 def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]]]:
     """For each filter, what it could be set to and how many datasets that would show.
 
@@ -327,14 +335,12 @@ def count_facets(result: Result, query: Query) -> dict[str, list[tuple[str, int]
     """
     s = result.snapshot
     base = result.found.mask.copy()
-    if not query.pictures and "picture" not in query.choices.position:
-        shown = base & ~is_value(s.text["position"], "picture")
-    else:
-        shown = base
+    shown = base & ~set_aside(s, query)
+    # The number of hidden ones must stay visible, or nobody would look for them.
+    with_hidden = base & ~set_aside(s, query, ("picture", "missing"))
     counts: dict[str, list[tuple[str, int]]] = {}
     for facet in FACETS:
-        # The number of hidden pictures must stay visible, or nobody would look for them.
-        mask = (base if facet == "position" else shown) & all_choices(s, query, but=facet)
+        mask = (with_hidden if facet == "position" else shown) & all_choices(s, query, but=facet)
         if facet in MANY:
             marks = s.tags if facet == "tag" else s.hints
             labels = marks.names

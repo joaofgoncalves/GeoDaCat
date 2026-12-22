@@ -39,7 +39,7 @@ class FacetValue(BaseModel):
 
 class Results(BaseModel):
     total: int
-    hidden_pictures: int
+    hidden: int  # pictures and models that say nothing about a place
     items: list[Item]
     facets: dict[str, list[FacetValue]] | None
 
@@ -109,7 +109,7 @@ def search(
         }
     return Results(
         total=len(ids),
-        hidden_pictures=result.hidden_pictures,
+        hidden=result.hidden,
         items=[Item(**row) for row in rows],
         facets=facets,
     )
