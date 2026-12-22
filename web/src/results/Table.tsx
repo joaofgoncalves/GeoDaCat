@@ -51,7 +51,7 @@ const COLUMNS: TableColumn[] = [
   { key: "name", sort: "name", width: "minmax(150px, 2.2fr)" },
   { key: "format", sort: "format", width: "minmax(78px, 0.7fr)" },
   { key: "content", width: "minmax(118px, 1.1fr)" },
-  { key: "crs", sort: "crs", width: "minmax(74px, 0.6fr)" },
+  { key: "crs", sort: "crs", width: "minmax(80px, 0.6fr)" },
   { key: "theme", width: "minmax(84px, 0.8fr)", from: 940 },
   { key: "year", sort: "year", width: "40px", right: true, from: 1000, unless: "month" },
   { key: "acquired", sort: "acquired", width: "82px", right: true, from: 760, when: "month" },
@@ -210,7 +210,7 @@ function TableRow({ item, columns, top, selected, marked, ...on }: RowProps) {
       <PickBox marked={marked} onMark={on.onMark} />
       <span className="cell-name">
         {!compact && <Thumb item={item} />}
-        {(compact || item.preview === "ready") && <KindIcon kind={item.kind} />}
+        <KindIcon kind={item.kind} />
         <span className="lines-of-name">
           <span className="name" title={item.title ? `${item.title} (${item.name})` : item.name}>
             {shownName(item)}

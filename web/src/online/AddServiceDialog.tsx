@@ -126,7 +126,7 @@ function ExampleCard({
   return (
     <li>
       <button type="button" disabled={isBusy} onClick={onChoose}>
-        <strong>{name}</strong> <abbr className="badge">{en.services.kinds[kind].short}</abbr>
+        <strong>{name}</strong> <abbr className="kind-label">{en.services.kinds[kind].short}</abbr>
         <span>{about}</span>
       </button>
       <a href={terms_url} target="_blank" rel="noreferrer">
@@ -217,7 +217,7 @@ function Found({ question, services, onBack, onKnown, onClose }: FoundProps) {
       )}
       {services.length === 1 && (
         <p className="found-kind">
-          <abbr className="badge">{en.services.kinds[service.kind].short}</abbr>{" "}
+          <abbr className="kind-label">{en.services.kinds[service.kind].short}</abbr>{" "}
           {en.services.kinds[service.kind].about}
         </p>
       )}

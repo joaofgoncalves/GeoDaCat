@@ -76,7 +76,7 @@ export function TreeRow(props: Props) {
       >
         {icon}
         <span className="name">{breakable(name)}</span>
-        {props.badge && <span className="badge">{props.badge}</span>}
+        {props.badge && <span className="kind-label">{props.badge}</span>}
         {count !== null && <span className="count">{number(count)}</span>}
       </button>
       {props.children}

@@ -23,8 +23,10 @@ export function Dialog({ title, open, onClose, wide, full, tall, children }: Pro
         <Radix.Content
           className={`dialog${full ? " full" : wide ? " wide" : ""}${tall ? " tall" : ""}`}
           aria-describedby={undefined}
-          onOpenAutoFocus={() => {
+          onOpenAutoFocus={(event) => {
             opener.current = document.activeElement;
+            event.preventDefault();
+            focusIn(event.currentTarget as HTMLElement);
           }}
           // Back to the button that opened it, unless that was an item of a menu, which is gone,
           // or something else has taken the focus already.
@@ -46,4 +48,14 @@ export function Dialog({ title, open, onClose, wide, full, tall, children }: Pro
       </Radix.Portal>
     </Radix.Root>
   );
+}
+
+const FIELDS = "input:not([type=radio], [type=checkbox]), textarea";
+
+/** Into the first field when a dialog begins with one, but never onto the button that closes. */
+function focusIn(dialog: HTMLElement) {
+  const first = [
+    ...dialog.querySelectorAll<HTMLElement>("input, textarea, select, button, a"),
+  ].find((one) => !one.closest("header"));
+  (first?.matches(FIELDS) ? first : dialog).focus();
 }

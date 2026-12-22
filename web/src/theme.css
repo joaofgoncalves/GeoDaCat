@@ -25,6 +25,13 @@
   --shadow-small: 0 1px 4px rgb(27 37 48 / 22%);
   --shadow: 0 6px 20px rgb(27 37 48 / 18%);
 
+  /* Heights of what one clicks: on its own, and in rows and small panels. */
+  --control: 28px;
+  --small: 26px;
+  --radius: 5px;
+  --radius-large: 8px;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23586673' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+
   /* One fixed colour per data type, always paired with an icon or label. */
   --type-vector: #2f66cf;
   --type-raster: #a85b08;
@@ -46,6 +53,7 @@
 /* Quiet greys, so that images and the map are what stands out. */
 :root[data-theme="dark"] {
   --canvas: #12181e;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23a3b0bc' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
   --panel: #1b232b;
   --line: #2d3843;
   --line-strong: #4a5865;
@@ -106,6 +114,10 @@ ul {
 fieldset {
   border: 0;
 }
+
+legend {
+  padding: 0;
+}
 /* Only to switch off what is in it. */
 fieldset.as-is {
   display: contents;
@@ -125,7 +137,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: var(--control);
   padding: 0 12px;
   font: inherit;
   font-weight: 500;
@@ -133,7 +145,7 @@ button {
   color: #ffffff;
   background: var(--fill);
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -176,7 +188,7 @@ button[aria-pressed="true"].chip {
 }
 
 button.toggle {
-  min-height: 24px;
+  min-height: var(--small);
   padding: 0 8px;
 }
 
@@ -186,7 +198,7 @@ button.chip {
 
 .icon-button {
   min-width: 26px;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0;
   color: var(--text-quiet);
   background: transparent;
@@ -201,17 +213,17 @@ button.chip {
   display: inline-flex;
 }
 
-.segments button:first-child {
-  border-radius: 4px 0 0 4px;
+.segments button:first-of-type {
+  border-radius: var(--radius) 0 0 var(--radius);
 }
 
-.segments button:not(:first-child) {
+.segments button:not(:first-of-type) {
   margin-left: -1px;
   border-radius: 0;
 }
 
-.segments button:last-child {
-  border-radius: 0 4px 4px 0;
+.segments button:last-of-type {
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 /* Its edge is drawn over those of its neighbours. */
@@ -223,13 +235,28 @@ input,
 textarea,
 select {
   width: 100%;
-  min-height: 28px;
+  min-height: var(--control);
   padding: 4px 8px;
   font: inherit;
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
+}
+
+select {
+  padding-right: 24px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background-image: var(--arrow);
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  appearance: none;
+}
+
+:is(input, textarea, select):hover:not(:disabled, :read-only),
+select:hover:not(:disabled) {
+  border-color: var(--edge);
 }
 
 textarea {
@@ -522,7 +549,7 @@ a {
   right: -3px;
   min-width: 15px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 15px;
 }
 
@@ -591,7 +618,7 @@ a {
   top: 10px;
   right: 49px;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
 }
 
@@ -745,7 +772,7 @@ button.way:hover:not(:disabled) {
   background: var(--panel);
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--accent);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: 0 6px 20px rgb(27 37 48 / 16%);
   animation: leave 0.3s 4s forwards;
 }
@@ -778,7 +805,7 @@ button.way:hover:not(:disabled) {
 .row {
   display: flex;
   align-items: center;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .row:hover {
@@ -807,7 +834,7 @@ button.way:hover:not(:disabled) {
 .twisty {
   flex: none;
   width: 18px;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0;
 }
 
@@ -1098,7 +1125,7 @@ input[type="checkbox"] {
 }
 
 .year-bars.months small {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 12px;
   font-weight: 400;
   color: var(--text-quiet);
@@ -1125,7 +1152,7 @@ input[type="checkbox"] {
 
 .day-inputs input {
   min-width: 0;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0 4px;
   font-size: 12px;
 }
@@ -1145,7 +1172,7 @@ input[type="checkbox"] {
 }
 
 .year-inputs input {
-  min-height: 24px;
+  min-height: var(--small);
   padding: 0 6px;
   font-variant-numeric: tabular-nums;
 }
@@ -1165,7 +1192,7 @@ input[type="checkbox"] {
   padding-left: 9px;
   color: var(--accent);
   background: var(--accent-soft);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .active-filters li > span {
@@ -1194,7 +1221,7 @@ input[type="checkbox"] {
   padding: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -1297,8 +1324,8 @@ input[type="checkbox"] {
 
 .sort select {
   width: auto;
-  min-height: 24px;
-  padding: 0 4px;
+  min-height: var(--small);
+  padding: 0 24px 0 8px;
 }
 
 .results > .table,
@@ -1529,7 +1556,7 @@ input[type="checkbox"] {
   font-weight: 500;
   color: #ffffff;
   background: var(--fill);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 /* Too long a path loses its beginning, because the last folder says the most. */
@@ -1618,7 +1645,7 @@ input[type="checkbox"] {
   overflow: hidden;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: default;
 }
 
@@ -1679,7 +1706,7 @@ input[type="checkbox"] {
   gap: 6px;
   padding: 8px;
   background: var(--canvas);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .preview > button {
@@ -1750,7 +1777,7 @@ button.tile {
   gap: 4px;
   min-height: 56px;
   padding: 7px 2px 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 13px;
   white-space: normal;
@@ -1775,7 +1802,7 @@ button.tile[data-state="open"] {
   padding: 8px 10px;
   color: var(--warn);
   background: var(--warn-soft);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .notice.mild {
@@ -1906,7 +1933,7 @@ summary::before {
   min-height: 0;
   padding: 12px;
   background: var(--canvas);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .large-preview img {
@@ -1971,7 +1998,7 @@ summary::before {
   padding: 4px 12px;
   font-size: 12px;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
   transform: translateX(-50%);
 }
@@ -1984,7 +2011,7 @@ summary::before {
   display: grid;
   overflow: hidden;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
 }
 
@@ -2012,7 +2039,7 @@ summary::before {
   width: 246px;
   padding: 8px 10px 10px;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
 }
 
@@ -2032,8 +2059,8 @@ summary::before {
 }
 
 .area-panel select {
-  min-height: 26px;
-  padding: 0 4px;
+  min-height: var(--small);
+  padding: 0 24px 0 8px;
 }
 
 .cell {
@@ -2087,14 +2114,18 @@ summary::before {
   padding: 0 20px 20px;
   overflow: auto;
   background: var(--panel);
-  border-radius: 6px;
+  border-radius: var(--radius-large);
   box-shadow: 0 16px 48px rgb(27 37 48 / 30%);
   transform: translate(-50%, -50%);
 }
 
 /* A shadow does not show on a dark page. */
 [data-theme="dark"] .dialog {
-  outline: 1px solid var(--line-strong);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.dialog:focus-visible {
+  outline: none;
 }
 
 .dialog.wide {
@@ -2168,7 +2199,7 @@ summary::before {
 
 .picker {
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .picker-head {
@@ -2234,7 +2265,7 @@ summary::before {
   padding: 4px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: 0 6px 20px rgb(27 37 48 / 18%);
 }
 
@@ -2514,6 +2545,11 @@ button.nav-item[aria-current] svg {
   .twisty svg {
     transition: transform 0.12s;
   }
+
+  :is(button, input, select, textarea) {
+    transition-duration: 0.1s;
+    transition-property: background-color, border-color;
+  }
 }
 
 /* ---------- attribute table ---------- */
@@ -2534,7 +2570,7 @@ button.nav-item[aria-current] svg {
 }
 
 .tabs button {
-  min-height: 26px;
+  min-height: var(--small);
   max-width: 280px;
   color: var(--text-quiet);
   background: none;
@@ -2545,7 +2581,7 @@ button.nav-item[aria-current] svg {
 }
 
 .tabs [role="tab"] {
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .tabs > [aria-selected="true"],
@@ -2555,7 +2591,7 @@ button.nav-item[aria-current] svg {
   background: var(--panel);
   border: 1px solid var(--line);
   border-bottom-color: var(--panel);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .tabs .closable [aria-selected="true"] {
@@ -2584,12 +2620,13 @@ button.nav-item[aria-current] svg {
 }
 
 .attribute-table .search input {
-  min-height: 26px;
+  min-height: var(--small);
 }
 
-.attribute-table .hint {
+.attribute-table .table-tip {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .attribute-table > .notice {
@@ -2644,7 +2681,7 @@ button.nav-item[aria-current] svg {
   flex: 1;
   justify-content: flex-start;
   min-width: 0;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0 8px;
   color: var(--text);
   background: none;
@@ -2743,7 +2780,7 @@ button.nav-item[aria-current] svg {
   overflow: auto;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -2779,12 +2816,19 @@ button.nav-item[aria-current] svg {
   font-weight: 500;
 }
 
+/* Two short fields beside each other. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .choice label {
   display: flex;
   gap: 7px;
   padding: 7px 9px;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .choice label:has(:checked) {
@@ -2833,14 +2877,14 @@ input[type="range"] {
   gap: 8px;
 }
 
-.export .progress {
+.dialog .progress {
   padding: 0;
 }
 
 .outcome {
   padding: 7px 10px;
   background: var(--canvas);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 /* ---------- schedules and scan history ---------- */
@@ -2876,7 +2920,7 @@ input[type="range"] {
 .hint-box {
   padding: 8px 10px;
   background: var(--accent-soft);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .history {
@@ -3060,7 +3104,7 @@ a.button {
   color: var(--accent);
   text-decoration: none;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .status-bar button {
@@ -3195,7 +3239,7 @@ a.button {
 }
 
 .tag-input input {
-  min-height: 24px;
+  min-height: var(--small);
   padding: 0 7px;
   border-color: var(--line);
 }
@@ -3210,7 +3254,7 @@ a.button {
   padding: 4px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -3222,7 +3266,7 @@ a.button {
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0 8px;
   font-weight: 400;
   color: var(--text);
@@ -3338,6 +3382,10 @@ a.button {
 
 .dialog footer .start {
   margin-right: auto;
+}
+
+.choice.formats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .choice.where {
@@ -3743,7 +3791,7 @@ kbd,
   width: 262px;
   max-height: calc(100% - 82px);
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -3781,7 +3829,7 @@ kbd,
 .image-settings select {
   width: 100%;
   min-width: 0;
-  min-height: 26px;
+  min-height: var(--small);
 }
 
 .image-settings input[type="range"] {
@@ -3877,7 +3925,7 @@ kbd,
   z-index: 2;
   min-height: 20px;
   padding: 0 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -3980,13 +4028,13 @@ kbd,
 a.button {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: var(--control);
   padding: 0 12px;
   font-weight: 500;
   color: #ffffff;
   text-decoration: none;
   background: var(--fill);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 a.button:hover {
@@ -4014,7 +4062,7 @@ a.button:hover {
   font-weight: 500;
   overflow-wrap: anywhere;
   background: var(--canvas);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 /* ---------- overview ---------- */
@@ -4056,7 +4104,7 @@ a.button:hover {
   padding: 10px 14px 12px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .tiles dt {
@@ -4126,7 +4174,7 @@ a.button:hover {
   min-width: 2px;
   height: 100%;
   background: var(--accent);
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .columns-chart {
@@ -4165,7 +4213,7 @@ a.button:hover {
   max-width: 24px;
   min-height: 1px;
   background: var(--accent);
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .bars-area button:hover,
@@ -4425,7 +4473,7 @@ a.button:hover {
   width: 3px;
   height: 44px;
   background: var(--text-quiet);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .composer-divider:hover,
@@ -4467,6 +4515,10 @@ a.button:hover {
 }
 .composer-side .field {
   grid-template-columns: minmax(0, 1fr);
+}
+.composer-side .settings-fields .toggle,
+.composer-bar button {
+  min-height: var(--control);
 }
 .composer-side button {
   white-space: normal;
@@ -4511,17 +4563,13 @@ a.button:hover {
 .composer-section h2 {
   min-width: 0;
   margin: 0;
-  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-quiet);
 }
 
 .composer-section .add-element {
   width: auto;
-  min-height: 26px;
-  padding: 2px 6px;
+  min-height: var(--small);
+  padding: 2px 24px 2px 8px;
   font-size: 12px;
 }
 
@@ -4536,7 +4584,7 @@ a.button:hover {
 
 .layer-list li {
   min-width: 0;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .layer-list li.chosen {
@@ -4548,6 +4596,14 @@ a.button:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+}
+
+.layer-row > .icon-button[aria-pressed="true"]:not(:hover) {
+  background: none;
+}
+
+.settings-fields + .quiet {
+  margin-top: 10px;
 }
 
 .layer-actions {
@@ -4911,7 +4967,7 @@ a.button:hover {
   gap: 2px;
   padding: 1px;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 /* Over the picture, so only when they are wanted. Fingers cannot hover. */
@@ -5076,7 +5132,7 @@ a.button:hover {
   height: 18px;
   min-height: 0;
   transform: translate(-50%, -50%);
-  border-radius: 4px;
+  border-radius: var(--radius);
   padding: 0;
   touch-action: none;
   background: #07535f;
@@ -5153,7 +5209,7 @@ a.button:hover {
 
 .zoom-bar .scale-box input {
   width: 92px;
-  min-height: 26px;
+  min-height: var(--small);
   padding: 0 4px;
   font-variant-numeric: tabular-nums;
   border-color: transparent;
@@ -5217,12 +5273,12 @@ a.button:hover {
 
 .zoom-bar select {
   width: auto;
-  min-height: 26px;
+  min-height: var(--small);
   border-color: transparent;
 }
 
 .zoom-bar .plain {
-  min-height: 26px;
+  min-height: var(--small);
   border-color: transparent;
 }
 
@@ -5244,11 +5300,11 @@ a.button:hover {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: var(--control);
   padding: 0 10px;
   font-weight: 500;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -5328,7 +5384,7 @@ a.button:hover {
   color: var(--text);
   white-space: normal;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
 }
 
@@ -5448,6 +5504,10 @@ a.button:hover {
   align-items: end;
 }
 
+.quiet + .known-words {
+  margin-top: 8px;
+}
+
 .known-words summary {
   padding: 3px 0;
 }
@@ -5467,7 +5527,7 @@ a.button:hover {
   padding: 8px 10px;
   background: var(--canvas);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .teach legend {
@@ -5479,10 +5539,10 @@ a.button:hover {
 
 /* ---------- web services ---------- */
 
-.badge {
+.kind-label {
   flex: none;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 16px;
   color: var(--text-quiet);
@@ -5490,8 +5550,8 @@ a.button:hover {
   border-radius: 3px;
 }
 
-.badge abbr,
-abbr.badge {
+.kind-label abbr,
+abbr.kind-label {
   text-decoration: none;
 }
 
@@ -5572,7 +5632,7 @@ abbr.badge {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .examples li:hover {
@@ -5620,7 +5680,7 @@ abbr.badge {
   align-items: center;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -5686,7 +5746,7 @@ abbr.badge {
   color: var(--text-quiet);
   background: var(--panel);
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .chooser-tools .search-field:focus-within {
@@ -5710,7 +5770,7 @@ abbr.badge {
   min-height: 42px;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius);
 }
 
 .chooser-folder,
@@ -5791,7 +5851,7 @@ abbr.badge {
   max-width: 100%;
   min-height: 0;
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-small);
 }
 
@@ -5883,8 +5943,8 @@ abbr.badge {
 .time-choice select {
   flex: 1;
   min-width: 0;
-  min-height: 24px;
-  padding: 0 6px;
+  min-height: var(--small);
+  padding: 0 22px 0 6px;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -5909,7 +5969,7 @@ abbr.badge {
 .web-settings select {
   width: 100%;
   min-width: 0;
-  min-height: 24px;
+  min-height: var(--small);
 }
 
 .web-settings input[type="range"] {
@@ -5952,7 +6012,7 @@ abbr.badge {
   overflow: auto;
   color: var(--text);
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -6023,7 +6083,7 @@ abbr.badge {
   height: 46px;
   object-fit: cover;
   background: var(--sea);
-  border-radius: 4px;
+  border-radius: var(--radius);
   outline: 1px solid var(--line-strong);
 }
 

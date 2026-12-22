@@ -10,7 +10,7 @@ Design scale: 100,000 datasets in one catalogue.
 
 ```
  HOST PC                                               OTHER PCs
- GeoDaCat.exe  tray, starts and restarts server        browser, or GeoDaCat Client
+ GeoDaCat.exe  tray, own window, starts the server     browser, or GeoDaCat Client
    └ server    FastAPI: API + web interface  ◄──HTTP── (opens window, reveals folders)
        ├ catalogue.sqlite   local disk, WAL
        ├ thumbs\            WebP files, can be regenerated
@@ -23,7 +23,7 @@ Design scale: 100,000 datasets in one catalogue.
 | Formats | GDAL 3.13 and drivers from conda-forge, through its own Python bindings | All needed Windows drivers are there; PyPI wheels leave many out |
 | Catalogue | SQLite: WAL, R\*Tree, FTS5 | One file, nothing to administer. Only the server writes |
 | Interface | React, TypeScript, Vite, MapLibre GL, TanStack Table/Virtual, Radix, terra-draw | Same interface for host and network users |
-| `GeoDaCat.exe` | Small Go program | Tray, launcher and `geodacat://` link handler in one file; also the whole client install |
+| `GeoDaCat.exe` | Small Go program | Tray, launcher, window (WebView2, [ADR 20](adr/0020-a-window-of-our-own.md)) and `geodacat://` link handler in one file; also the whole client install |
 | Packaging | `pixi` lockfile → packed environment → Inno Setup, per user, no admin rights | Avoids PyInstaller's [recurring antivirus false alarms](https://discuss.python.org/t/pyinstaller-false-positive/43171). Builds locally and in CI |
 
 It does not run as a Windows service: services cannot see mapped drives or use the user's NAS sign-in.
@@ -151,7 +151,10 @@ Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, 
 - **Space:** every panel closes in its own direction. The two at the sides close to a strip of icons (Ctrl+B and Ctrl+I), which leads to each section; map and list close up and down to a bar. A button on the map and on the list gives it all the space, and a second click puts the others back. Dragging an edge closes a panel too. Sections, filters, the preview and the parts of the details fold, and compact rows show more of the list. A wide list shows more columns. All of this is remembered by the browser.
 - **Dark look:** as an alternative, also for the map. Chosen by the user, or after the setting of Windows. Both looks are checked for contrast.
 - **Overview:** number, room on disk, types, sources, years, themes, formats, missions, coordinate systems and pixel sizes of the results, and what is worth a look. Layers of one file count its size once.
-- **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions.
+- **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions. Few sizes for text, controls and corners, all named at the top of `theme.css`.
+- **Own window:** on Windows the program has a window of its own, in which name, search and window buttons share one bar. In a browser, also on other computers, the same page has its icon and leaves the window buttons to the browser.
+- **Few buttons:** one large button for what is done most, icons with short names for the usual, a menu for the rest. One **Add** button for folders, databases, web services and the example. What one sets once is in **Settings**.
+- **First start:** a page with three ways to begin: a folder, a web service, or an invented island that needs no data.
 - **Data type colour:** each type has one fixed colour, used the same way in icons, footprints, filters and the table, always with an icon or label too.
 - **Interaction:** hovering a row highlights its footprint and the reverse. `Ctrl+K` goes to the search box. Multi-select works everywhere, with keyboard support throughout.
 - **Basemaps:** [OpenFreeMap](https://openfreemap.org/) by default (no key, commercial use allowed), satellite pictures, night lights and relief that are free for any use, picture layers of the user's web services, and a bundled low-detail world map for offline use. All are chosen from small pictures on the map.

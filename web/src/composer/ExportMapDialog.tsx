@@ -168,18 +168,20 @@ export function ExportMapDialog({
               )}
             </fieldset>
           )}
-          <fieldset className="choices">
+          <fieldset className="choice formats">
             <legend>{t.format}</legend>
             {(["pdf", "png", "tiff", "jpeg", "svg"] as const).map((format) => (
-              <label key={format} className="check">
+              <label key={format}>
                 <input
                   type="radio"
                   name={`${id}-format`}
                   checked={wishes.format === format}
                   onChange={() => change({ format })}
                 />
-                <strong>{t.formats[format].name}</strong>
-                <span className="quiet">{t.formats[format].use}</span>
+                <span>
+                  {t.formats[format].name}
+                  <small>{t.formats[format].use}</small>
+                </span>
               </label>
             ))}
           </fieldset>

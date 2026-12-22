@@ -11,7 +11,7 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 **GeoDaCat never changes your files.** It only reads them. What you add, such as tags and titles, is kept in the catalogue.
 
-GeoDaCat runs in the background. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit.
+GeoDaCat runs in the background, also when its window is closed. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit. To keep GeoDaCat at hand, right-click its button in the taskbar while the window is open and pin it.
 
 ## Making a map
 
@@ -52,7 +52,7 @@ The details of a dataset name the maps that show it, under **In these maps**. Be
 
 Choose **Map help** in the map list or editor. Pick a question under **How do I…**. The steps stay above the workspace as you follow them. Open the guide again to return to the last recipe.
 
-Drag either divider to make room for the layer list or the settings. You can also press Tab to focus a divider and use the arrow keys. Double-click a divider to reset it. The browser remembers panel sizes. In a narrow window the panels move above and below the map.
+Drag either divider to make room for the layer list or the settings. You can also press Tab to focus a divider and use the arrow keys. Double-click a divider to reset it. GeoDaCat remembers the sizes. In a narrow window the panels move above and below the map.
 
 ### Comparing two dates on one page
 

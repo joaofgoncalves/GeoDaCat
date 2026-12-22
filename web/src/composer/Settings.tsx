@@ -888,38 +888,42 @@ function Position({
             </select>
           )}
         </Field>
-        <NumberField
-          label={t.across}
-          value={box.dx}
-          min={-2000}
-          max={2000}
-          step={0.5}
-          onChange={(dx) => set({ ...box, dx })}
-        />
-        <NumberField
-          label={t.downwards}
-          value={box.dy}
-          min={-2000}
-          max={2000}
-          step={0.5}
-          onChange={(dy) => set({ ...box, dy })}
-        />
-        <NumberField
-          label={t.width}
-          value={box.width}
-          min={1}
-          max={2000}
-          step={0.5}
-          onChange={(width) => set({ ...box, width })}
-        />
-        <NumberField
-          label={t.height}
-          value={box.height}
-          min={1}
-          max={2000}
-          step={0.5}
-          onChange={(height) => set({ ...box, height })}
-        />
+        <div className="pair">
+          <NumberField
+            label={t.across}
+            value={box.dx}
+            min={-2000}
+            max={2000}
+            step={0.5}
+            onChange={(dx) => set({ ...box, dx })}
+          />
+          <NumberField
+            label={t.downwards}
+            value={box.dy}
+            min={-2000}
+            max={2000}
+            step={0.5}
+            onChange={(dy) => set({ ...box, dy })}
+          />
+        </div>
+        <div className="pair">
+          <NumberField
+            label={t.width}
+            value={box.width}
+            min={1}
+            max={2000}
+            step={0.5}
+            onChange={(width) => set({ ...box, width })}
+          />
+          <NumberField
+            label={t.height}
+            value={box.height}
+            min={1}
+            max={2000}
+            step={0.5}
+            onChange={(height) => set({ ...box, height })}
+          />
+        </div>
         {"kind" in item && (
           <button
             type="button"

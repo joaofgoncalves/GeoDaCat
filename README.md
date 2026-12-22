@@ -29,12 +29,11 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 **Makes maps**
 
-- Imports simple QGIS styles, remembers a dataset's style, saves page templates, adds geographic notes and exports a PDF or ZIP with one page per area.
-
 - Turns chosen datasets into a finished page: fitted at a round scale, in a coordinate system that suits the place, with title, scale bar, scale and north arrow. Layers, colours, page size and positions can be changed, and every change can be undone.
 - Colours parcels by use or value, labels features where there is room, and builds a legend from the layer styles. Rasters can show height, relief, differences, land cover or band combinations.
 - Compares up to four linked maps on one page. Adds locator and detail maps, coordinate grids, source credits and logos, with sizes for journal figures and slides.
 - Adds an offline outline, streets, satellite imagery, relief or a layer of a web service with automatic credits. Checks the page for print and exports PDF, SVG, PNG, JPEG or projected TIFF.
+- Imports simple QGIS styles, remembers a dataset's style, saves page templates, adds geographic notes and exports a PDF or ZIP with one page per area.
 
 **Hands on**
 
@@ -43,6 +42,8 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 - Opens to other computers on your network, in the browser, if you switch that on.
 
 ![Two dates of one place in short-wave infrared. The burnt area shows in red](docs/images/compare-dark.png)
+
+![A map for a report: layers on the left, the page in the middle, settings on the right](docs/images/map-light.png)
 
 The pictures show invented data.
 

@@ -89,7 +89,7 @@ export function AttributeTable({ uid }: { uid: string }) {
           {head && (waiting ? t.working : t.rows(head.total))}
         </p>
         <span className="spacer" />
-        {head?.has_shapes && showOnMap && <p className="quiet hint">{t.hint}</p>}
+        {head?.has_shapes && showOnMap && <p className="quiet table-tip">{t.hint}</p>}
       </header>
       {error ? (
         <p className="bad pad" role="alert">
