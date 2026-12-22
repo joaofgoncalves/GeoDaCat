@@ -1,3 +1,4 @@
+import json
 import shutil
 import sys
 import time
@@ -10,9 +11,10 @@ from api_helpers import BASE, HOST, wait_for, wait_until_idle
 from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
+from geodacat.catalog import queries
 from geodacat.catalog.database import Catalogue
 from geodacat.config import Settings
-from geodacat.crawl import scan
+from geodacat.crawl import scan, troubles
 from geodacat.crawl.service import Crawler
 
 TROUBLED = (sys.executable, str(Path(__file__).parents[1] / "crawl/troubled_reader.py"))
@@ -68,6 +70,63 @@ def test_bad_folders_are_explained(client: TestClient, folder: Path) -> None:
     for address in ("/api/sources/99", "/api/sources/99/scan"):
         method = client.post if address.endswith("scan") else client.delete
         assert method(address).status_code == 404
+
+
+def test_what_cannot_be_fixed_can_be_dismissed(settings: Settings, folder: Path) -> None:
+    fixtures.broken_files(folder)
+    bad = "estragado/corrupt.tif"
+
+    def dismiss(client: TestClient, source: dict[str, Any], **what: Any) -> dict[str, Any]:
+        answer = client.post("/api/problems/dismiss", json={"source": source["id"], **what})
+        assert answer.status_code == 204, answer.text
+        found: dict[str, Any] = client.get("/api/sources").json()[0]
+        return found
+
+    def start() -> TestClient:
+        return TestClient(create_app(settings), base_url=BASE, client=HOST)
+
+    with start() as client:
+        source = add(client, folder)
+        assert (source["troubled"], source["dismissed"]) == (3, 0)
+        files = client.get("/api/problems").json()["files"]
+        one = next(f["asset_uid"] for f in files if f["path"] == bad)
+        source = dismiss(client, source, group="unreadable", one=one)
+        assert (source["troubled"], source["dismissed"], source["unreadable"]) == (2, 1, 3)
+        # It is not tried again with the others.
+        client.post(f"/api/sources/{source['id']}/retry")
+        assert wait_until_idle(client, source["id"])["troubled"] == 2
+    with start() as client:
+        source = wait_until_idle(client, source["id"])
+        assert (source["troubled"], source["dismissed"]) == (2, 1)
+        assert client.get("/api/problems").json()["files"][-1]["dismissed"]
+        source = dismiss(client, source, group="unreadable")
+        assert (source["troubled"], source["dismissed"]) == (0, 3)
+        source = dismiss(client, source, group="unreadable", one=one, dismissed=False)
+        assert (source["troubled"], source["dismissed"]) == (1, 2)
+        dismiss(client, source, group="unreadable")
+        # A new version of the file is read, and speaks up when that fails too.
+        (folder / bad).write_bytes(b"II*\x00" + b"\xff" * 300)
+        client.post(f"/api/sources/{source['id']}/scan")
+        assert wait_until_idle(client, source["id"])["troubled"] == 1
+
+
+def test_folders_that_cannot_be_opened_can_be_dismissed(settings: Settings, folder: Path) -> None:
+    with Catalogue(settings.data_dir) as catalogue, catalogue.write() as db:
+        source = scan.add_source(catalogue, folder)
+        for problem in ("Access is denied", "Access is denied", "The device is not ready"):
+            db.execute(
+                "INSERT INTO scan_run (source_id, started_at, problems) VALUES (?, '', ?)",
+                (source, json.dumps([["secret", problem]])),
+            )
+            assert [f["dismissed"] for f in troubles.folders(db, source)] == [
+                problem == "Access is denied"
+                and db.execute("SELECT count(*) FROM dismissed_folder").fetchone()[0] == 1
+            ]
+            troubles.dismiss(db, source, "folders", "secret", True)
+            assert troubles.folders(db, None)[0]["dismissed"]
+        assert queries.sources(db)[0]["dismissed"] == 1
+        troubles.dismiss(db, source, "folders", None, False)
+        assert queries.sources(db)[0]["unlisted"] == 1
 
 
 def test_picking_a_folder(client: TestClient, folder: Path) -> None:

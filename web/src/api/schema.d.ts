@@ -252,6 +252,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/problems/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Problems
+         * @description Stops warning about files or folders, until something about them changes.
+         */
+        post: operations["dismissProblems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -2828,6 +2848,23 @@ export interface components {
             /** Preview Problem */
             preview_problem: string | null;
         };
+        /** Dismissal */
+        Dismissal: {
+            /** Source */
+            source: number;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "unreadable" | "missing" | "cloud-only" | "folders";
+            /** One */
+            one?: string | null;
+            /**
+             * Dismissed
+             * @default true
+             */
+            dismissed?: boolean;
+        };
         /** Document */
         Document: {
             /** Id */
@@ -3005,6 +3042,8 @@ export interface components {
             state: "unreadable" | "missing" | "cloud-only";
             /** Problem */
             problem: string | null;
+            /** Dismissed */
+            dismissed: boolean;
         };
         /** FilesOutcome */
         FilesOutcome: {
@@ -3090,6 +3129,8 @@ export interface components {
             path: string;
             /** Problem */
             problem: string;
+            /** Dismissed */
+            dismissed: boolean;
         };
         /** Footprint */
         Footprint: {
@@ -5460,6 +5501,12 @@ export interface components {
             datasets: number;
             /** Aside */
             aside: number;
+            /** Troubled */
+            troubled: number;
+            /** Unlisted */
+            unlisted: number;
+            /** Dismissed */
+            dismissed: number;
             /** Unreadable */
             unreadable: number;
             /** Missing */
@@ -6592,6 +6639,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Problems"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismissProblems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismissal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

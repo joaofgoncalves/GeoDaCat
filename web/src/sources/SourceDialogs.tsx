@@ -1,8 +1,9 @@
 import { FolderOpen } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import type { Source } from "../api/client";
+import type { Dismissal, Problems, Source } from "../api/client";
 import {
   useChangeSource,
+  useDismiss,
   useForgetMissing,
   useProblems,
   useRemoveSource,
@@ -15,6 +16,7 @@ import { useAccess, useOpenFolder, usePathOf } from "../network/access";
 import { RepairDialog } from "../repair/RepairDialog";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
+import { Fold } from "../ui/Fold";
 import { joined, useListView } from "./listView";
 import { fromDraft, ListOnly, OptionsFields, toDraft } from "./OptionsFields";
 import { type FullSchedule, onRequest, ScheduleFields } from "./ScheduleFields";
@@ -168,84 +170,137 @@ function ForgetMissing({ source, count }: { source: Source; count: number }) {
   );
 }
 
+type Group = Dismissal["group"];
+
+interface Trouble {
+  /** The number of a file, or the path of a folder. */
+  key: string;
+  group: Group;
+  path: string;
+  problem: string | null;
+  dismissed: boolean;
+}
+
+/** Files and folders in one form, because the window treats them alike. */
+const troublesOf = (problems: Problems | undefined): Trouble[] => [
+  ...(problems?.files ?? []).map((file) => ({ ...file, key: file.asset_uid, group: file.state })),
+  ...(problems?.folders ?? []).map((one) => ({ ...one, key: one.path, group: "folders" as const })),
+];
+
 export function ProblemsDialog({ source, onClose }: { source: Source; onClose: () => void }) {
   const problems = useProblems(source.id, true).data;
-  const openFolder = useOpenFolder();
   const retry = useRetry();
+  const dismiss = useDismiss();
+  const { may_change } = useAccess();
+  const t = en.problems;
+  const [finding, setFinding] = useState(false);
+  const all = troublesOf(problems);
+  const open = all.filter((one) => !one.dismissed);
+  const dismissed = all.filter((one) => one.dismissed);
+  const groups = (["unreadable", "missing", "cloud-only", "folders"] as const)
+    .map((group) => ({ group, found: open.filter((one) => one.group === group) }))
+    .filter(({ found }) => found.length > 0);
+  if (finding) return <RepairDialog source={source} onClose={onClose} />;
+  return (
+    <Dialog title={t.title} open onClose={onClose} wide>
+      <div className="problems">
+        {problems && groups.length === 0 && <p>{t.none}</p>}
+        {groups.map(({ group, found }) => (
+          <section key={group}>
+            <h3>{t[group]}</h3>
+            <Troubles source={source} found={found} />
+            {may_change && (
+              <div className="trouble-actions">
+                {group === "unreadable" && (
+                  <button
+                    type="button"
+                    className="link"
+                    disabled={retry.isPending}
+                    onClick={() => retry.mutate(source.id)}
+                  >
+                    {t.retry}
+                  </button>
+                )}
+                {group === "missing" && (
+                  <button type="button" className="link" onClick={() => setFinding(true)}>
+                    {t.find}
+                  </button>
+                )}
+                {found.length > 1 && (
+                  <button
+                    type="button"
+                    className="link"
+                    title={t.dismissHint}
+                    onClick={() => dismiss.mutate({ source: source.id, group, dismissed: true })}
+                  >
+                    {t.dismissAll}
+                  </button>
+                )}
+                {group === "missing" && <ForgetMissing source={source} count={source.missing} />}
+              </div>
+            )}
+          </section>
+        ))}
+        {dismissed.length > 0 && (
+          <Fold
+            id="problems.dismissed"
+            className="section"
+            open={false}
+            summary={t.dismissed(dismissed.length)}
+          >
+            <p className="quiet">{t.dismissHint}</p>
+            <Troubles source={source} found={dismissed} />
+          </Fold>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+function Troubles({ source, found }: { source: Source; found: Trouble[] }) {
+  const openFolder = useOpenFolder();
+  const dismiss = useDismiss();
   const { may_change } = useAccess();
   const { paths } = useListView();
   const root = usePathOf()(source);
   const shown = (inside: string) => (paths || !inside ? joined(root, inside) : inside);
   const t = en.problems;
-  const [finding, setFinding] = useState(false);
-  const groups = (["unreadable", "missing", "cloud-only"] as const)
-    .map((state) => ({ state, files: problems?.files.filter((f) => f.state === state) ?? [] }))
-    .filter((group) => group.files.length > 0);
-  if (finding) return <RepairDialog source={source} onClose={onClose} />;
   return (
-    <Dialog title={t.title} open onClose={onClose} wide>
-      <div className="problems">
-        {problems && groups.length === 0 && problems.folders.length === 0 && <p>{t.none}</p>}
-        {groups.map((group) => (
-          <section key={group.state}>
-            <h3>{t[group.state]}</h3>
-            <ul>
-              {group.files.map((file) => (
-                <li key={file.asset_uid}>
-                  <span>
-                    <span className="path">{shown(file.path)}</span>
-                    {file.problem && <span className="quiet">{file.problem}</span>}
-                  </span>
-                  {file.state !== "missing" && (
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`${t.open}: ${file.path}`}
-                      title={t.open}
-                      onClick={() => openFolder(file.asset_uid)}
-                    >
-                      <FolderOpen size={15} />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {group.state === "unreadable" && may_change && (
+    <ul>
+      {found.map(({ key, group, path, problem, dismissed }) => (
+        <li key={group + key}>
+          <span>
+            <span className="path">{shown(path)}</span>
+            {problem && <span className="quiet">{problem}</span>}
+          </span>
+          <span className="trouble-buttons">
+            {group !== "missing" && group !== "folders" && (
               <button
                 type="button"
-                className="link"
-                disabled={retry.isPending}
-                onClick={() => retry.mutate(source.id)}
+                className="icon-button"
+                aria-label={`${t.open}: ${path}`}
+                title={t.open}
+                onClick={() => openFolder(key)}
               >
-                {t.retry}
+                <FolderOpen size={15} />
               </button>
             )}
-            {group.state === "missing" && may_change && (
-              <>
-                <button type="button" className="link" onClick={() => setFinding(true)}>
-                  {t.find}
-                </button>
-                <ForgetMissing source={source} count={source.missing} />
-              </>
+            {may_change && (
+              <button
+                type="button"
+                className="text-button"
+                aria-label={dismissed ? t.backOne(path) : t.dismissOne(path)}
+                title={dismissed ? undefined : t.dismissHint}
+                onClick={() =>
+                  dismiss.mutate({ source: source.id, group, one: key, dismissed: !dismissed })
+                }
+              >
+                {dismissed ? t.back : t.dismiss}
+              </button>
             )}
-          </section>
-        ))}
-        {problems && problems.folders.length > 0 && (
-          <section>
-            <h3>{t.folders}</h3>
-            <ul>
-              {problems.folders.map((folder) => (
-                <li key={folder.path}>
-                  <span>
-                    <span className="path">{shown(folder.path)}</span>
-                    <span className="quiet">{folder.problem}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </Dialog>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

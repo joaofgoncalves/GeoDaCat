@@ -113,9 +113,7 @@ function SourceNode({ source }: { source: Source }) {
   const { may_change } = useAccess();
   const path = usePathOf()(source);
   const isShare = path.startsWith("\\\\");
-  // Where files are only listed on purpose, that is nothing to worry about.
-  const troubled = source.unreadable + source.missing + (source.list_only ? 0 : source.cloud_only);
-  const unlisted = source.last_scan?.unlisted ?? 0;
+  const { troubled, unlisted } = source;
   return (
     <li>
       <TreeRow
@@ -252,6 +250,9 @@ function SourceMenu({ source, onOpen }: { source: Source; onOpen: (dialog: OpenD
             </>
           )}
           <Menu.Item onSelect={() => onOpen("history")}>{t.history}</Menu.Item>
+          {source.troubled + source.unlisted + source.dismissed > 0 && (
+            <Menu.Item onSelect={() => onOpen("problems")}>{t.attention}</Menu.Item>
+          )}
           {may_change && (
             <>
               <Menu.Item onSelect={() => onOpen("options")}>{t.options}</Menu.Item>

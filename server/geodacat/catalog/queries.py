@@ -2,9 +2,11 @@
 
 import json
 import sqlite3
+from collections import Counter
 from typing import Any
 
 from geodacat.catalog import hints, uses
+from geodacat.crawl import troubles
 from geodacat.databases import has_files, is_database
 from geodacat.geometry import around
 from geodacat.network.shares import network_path
@@ -128,10 +130,21 @@ def dataset(db: sqlite3.Connection, uid: str) -> Row | None:
 
 def sources(db: sqlite3.Connection) -> list[Row]:
     states: dict[int, dict[str, int]] = {}
-    for source, state, number in db.execute(
-        "SELECT source_id, state, count(*) FROM asset GROUP BY source_id, state"
+    dismissed: Counter[int] = Counter()
+    troubled: Counter[tuple[int, str]] = Counter()
+    for source, state, is_dismissed, number in db.execute(
+        f"SELECT source_id, state, {troubles.DISMISSED}, count(*) FROM asset a GROUP BY 1, 2, 3"
     ):
-        states.setdefault(source, {})[state] = number
+        counts = states.setdefault(source, {})
+        counts[state] = counts.get(state, 0) + number
+        if state in troubles.STATES:
+            if is_dismissed:
+                dismissed[source] += number
+            else:
+                troubled[source, state] += number
+    unlisted: Counter[int] = Counter()
+    for folder in troubles.folders(db, None):
+        (dismissed if folder["dismissed"] else unlisted)[folder["source_id"]] += 1
     found_datasets: dict[int, int] = {}
     aside: dict[int, int] = {}
     for source, is_aside, number in db.execute(
@@ -178,6 +191,14 @@ def sources(db: sqlite3.Connection) -> list[Row]:
                 "unreadable": count_of.get("unreadable", 0),
                 "missing": count_of.get("missing", 0),
                 "cloud_only": count_of.get("cloud-only", 0),
+                # Where files are only listed on purpose, that is nothing to worry about.
+                "troubled": sum(
+                    troubled[source["id"], state]
+                    for state in troubles.STATES
+                    if state != "cloud-only" or not source["list_only"]
+                ),
+                "unlisted": unlisted[source["id"]],
+                "dismissed": dismissed[source["id"]],
                 "to_read": count_of.get("waiting", 0),
                 "to_draw": 0 if source["list_only"] else to_draw.get(source["id"], 0),
                 "last_scan": dict(run) if run else None,
@@ -210,27 +231,6 @@ def folders(db: sqlite3.Connection, source: int, parent: int | None) -> list[Row
         ).fetchone()[0]
         result.append({**dict(row), "datasets": number})
     return result
-
-
-def problems(db: sqlite3.Connection, source: int | None, limit: int) -> tuple[list[Row], list[Row]]:
-    """Files that could not be read or are gone, and folders that could not be listed."""
-    files = db.execute(
-        """SELECT a.uid AS asset_uid, a.path, a.format, a.state, a.problem, s.name AS source_name
-           FROM asset a JOIN source s ON s.id = a.source_id
-           WHERE a.state IN ('unreadable', 'missing', 'cloud-only') AND (?1 IS NULL OR s.id = ?1)
-           ORDER BY a.state DESC, s.name, a.path LIMIT ?2""",
-        (source, limit),
-    )
-    found_folders = []
-    for row in db.execute(
-        """SELECT s.name, r.problems FROM source s JOIN scan_run r
-           ON r.id = (SELECT max(id) FROM scan_run WHERE source_id = s.id)
-           WHERE ?1 IS NULL OR s.id = ?1""",
-        (source,),
-    ):
-        for path, problem in json.loads(row["problems"])[:limit]:
-            found_folders.append({"source_name": row["name"], "path": path, "problem": problem})
-    return [dict(row) for row in files], found_folders
 
 
 def location(db: sqlite3.Connection, uid: str) -> tuple[str, str, str | None] | None:

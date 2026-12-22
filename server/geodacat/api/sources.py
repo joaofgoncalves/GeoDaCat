@@ -17,7 +17,7 @@ from geodacat.api.security import AnyCaller, host_only
 from geodacat.api.services import OpenCatalogue, Running, RunningCrawler
 from geodacat.catalog import indexing, queries
 from geodacat.catalog.database import CatalogueError
-from geodacat.crawl import jobs, scan
+from geodacat.crawl import jobs, scan, troubles
 from geodacat.crawl.readers import ReaderProcess
 from geodacat.crawl.schedule import Schedule, next_due
 from geodacat.databases import Address, has_files
@@ -69,6 +69,9 @@ class Source(BaseModel):
     assets: int
     datasets: int  # without those set aside
     aside: int  # plots, photos and 3D models without a position
+    troubled: int  # files that need attention and were not dismissed
+    unlisted: int  # folders, in the same way
+    dismissed: int  # both together
     unreadable: int
     missing: int
     cloud_only: int
@@ -114,12 +117,21 @@ class FileProblem(BaseModel):
     format: str
     state: Literal["unreadable", "missing", "cloud-only"]
     problem: str | None
+    dismissed: bool
 
 
 class FolderProblem(BaseModel):
     source_name: str
     path: str
     problem: str
+    dismissed: bool
+
+
+class Dismissal(BaseModel):
+    source: int
+    group: troubles.Group
+    one: str | None = None  # the id of a file or the path of a folder; None: the whole group
+    dismissed: bool = True
 
 
 class Problems(BaseModel):
@@ -378,11 +390,18 @@ def list_folders(
 @router.get("/problems", operation_id="listProblems")
 def list_problems(catalogue: OpenCatalogue, source: int | None = None) -> Problems:
     with catalogue.read() as db:
-        files, folders = queries.problems(db, source, limit=1000)
+        files, folders = troubles.listed(db, source, limit=1000)
     return Problems(
         files=[FileProblem(**row) for row in files],
         folders=[FolderProblem(**row) for row in folders],
     )
+
+
+@router.post("/problems/dismiss", operation_id="dismissProblems", status_code=204)
+def dismiss_problems(wanted: Dismissal, catalogue: OpenCatalogue) -> None:
+    """Stops warning about files or folders, until something about them changes."""
+    with catalogue.write() as db:
+        troubles.dismiss(db, wanted.source, wanted.group, wanted.one, wanted.dismissed)
 
 
 def save_options(catalogue: OpenCatalogue, source_id: int, options: SourceOptions) -> None:

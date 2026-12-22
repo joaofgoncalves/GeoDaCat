@@ -30,6 +30,7 @@ from geodacat.crawl.readers import (
     Drawing,
     ReaderProcess,
 )
+from geodacat.crawl.troubles import DISMISSED
 from geodacat.databases import has_files, is_database, joined
 from geodacat.ids import now
 from geodacat.online import client, layers
@@ -94,7 +95,7 @@ def retry_after_update(db: sqlite3.Connection) -> bool:
     """Files that an older version could not read may work now. Says whether there was one."""
     row = db.execute("SELECT value FROM setting WHERE key = 'readers'").fetchone()
     if row is None or json.loads(row[0]) != READERS:
-        retry_unreadable(db)
+        retry_unreadable(db, dismissed=True)
         if row and json.loads(row[0]) < 5:
             read_equals_again(db)
         db.execute("INSERT OR REPLACE INTO setting VALUES ('readers', ?)", (json.dumps(READERS),))
@@ -129,10 +130,14 @@ def renew_clouds(db: sqlite3.Connection) -> int:
     return len(rows)
 
 
-def retry_unreadable(db: sqlite3.Connection, source_id: int | None = None) -> int:
+def retry_unreadable(
+    db: sqlite3.Connection, source_id: int | None = None, dismissed: bool = False
+) -> int:
+    """Those that the user has dismissed are left alone, unless they are asked for too."""
     rows = db.execute(
-        """UPDATE asset SET state = 'waiting', problem = NULL
-           WHERE state = 'unreadable' AND (?1 IS NULL OR source_id = ?1) RETURNING id""",
+        f"""UPDATE asset AS a SET state = 'waiting', problem = NULL
+           WHERE state = 'unreadable' AND (?1 IS NULL OR source_id = ?1)
+             AND ({dismissed:d} OR NOT {DISMISSED}) RETURNING id""",
         (source_id,),
     ).fetchall()
     for (asset_id,) in rows:

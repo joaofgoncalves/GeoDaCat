@@ -2253,10 +2253,23 @@ summary::before {
   border-bottom: 1px solid var(--canvas);
 }
 
-.problems li > span {
+.problems li > span:first-child {
   display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.trouble-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.trouble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
 }
 
 .menu {

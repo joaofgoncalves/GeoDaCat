@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { queryOf, sortOf, useAppState } from "../state/state";
 import {
   api,
+  type Dismissal,
   type NewSource,
   type Query,
   type SortKey,
@@ -317,6 +318,15 @@ export const useRetry = () =>
   useChange((id: number) =>
     unwrap(api.POST("/api/sources/{source_id}/retry", { params: { path: { source_id: id } } })),
   );
+
+/** Stops warning about files or folders, or starts again. */
+export const useDismiss = () => {
+  const client = useQueryClient();
+  return useChange(async (body: Dismissal) => {
+    await unwrap(api.POST("/api/problems/dismiss", { body }));
+    await client.invalidateQueries({ queryKey: ["problems"] });
+  });
+};
 
 /** Opens a source, or a folder in it, in Explorer. Only on the computer GeoDaCat runs on. */
 export const useRevealSource = () =>

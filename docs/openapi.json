@@ -597,6 +597,41 @@
         }
       }
     },
+    "/api/problems/dismiss": {
+      "post": {
+        "tags": [
+          "sources"
+        ],
+        "summary": "Dismiss Problems",
+        "description": "Stops warning about files or folders, until something about them changes.",
+        "operationId": "dismissProblems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dismissal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/search": {
       "post": {
         "tags": [
@@ -8065,6 +8100,46 @@
         ],
         "title": "Details"
       },
+      "Dismissal": {
+        "properties": {
+          "source": {
+            "type": "integer",
+            "title": "Source"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "unreadable",
+              "missing",
+              "cloud-only",
+              "folders"
+            ],
+            "title": "Group"
+          },
+          "one": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One"
+          },
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "group"
+        ],
+        "title": "Dismissal"
+      },
       "Document": {
         "properties": {
           "id": {
@@ -8563,6 +8638,10 @@
               }
             ],
             "title": "Problem"
+          },
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed"
           }
         },
         "type": "object",
@@ -8572,7 +8651,8 @@
           "path",
           "format",
           "state",
-          "problem"
+          "problem",
+          "dismissed"
         ],
         "title": "FileProblem"
       },
@@ -8814,13 +8894,18 @@
           "problem": {
             "type": "string",
             "title": "Problem"
+          },
+          "dismissed": {
+            "type": "boolean",
+            "title": "Dismissed"
           }
         },
         "type": "object",
         "required": [
           "source_name",
           "path",
-          "problem"
+          "problem",
+          "dismissed"
         ],
         "title": "FolderProblem"
       },
@@ -14593,6 +14678,18 @@
             "type": "integer",
             "title": "Aside"
           },
+          "troubled": {
+            "type": "integer",
+            "title": "Troubled"
+          },
+          "unlisted": {
+            "type": "integer",
+            "title": "Unlisted"
+          },
+          "dismissed": {
+            "type": "integer",
+            "title": "Dismissed"
+          },
           "unreadable": {
             "type": "integer",
             "title": "Unreadable"
@@ -14648,6 +14745,9 @@
           "assets",
           "datasets",
           "aside",
+          "troubled",
+          "unlisted",
+          "dismissed",
           "unreadable",
           "missing",
           "cloud_only",
