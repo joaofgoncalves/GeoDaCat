@@ -7,7 +7,7 @@
 ## Before the first public release
 
 - **Public address:** done. `REPOSITORY` in `server/geodacat/updates.py` and `project.repository` in `aidecl.json` hold it. A fork must change both, or it offers the versions of this project.
-- **Download:** change the paragraph "Get it" in `README.md`, which says that there is no release yet.
+- **Download:** done. "Get it" in `README.md` leads to the newest release.
 - **Weaknesses:** before a release, run `npm audit` in `web/`, compare the versions of the Go and Python packages with https://osv.dev, and renew what is affected. The actions in `.github/workflows` are pinned to commits; raise them by hand, with the version behind them.
 - **Not a trial version:** `release.yml` marks each draft as a pre-release, which GeoDaCat does not offer as an update. Take that mark away when publishing.
 - **Signing:** Windows warns about programs that nobody signed. [SignPath Foundation](https://signpath.org/terms) signs open-source projects for free. It asks for a public repository, a licence, a page that says who may release, and builds made by GitHub. Only the maintainer can apply.

@@ -127,7 +127,7 @@ flowchart LR
 
 ## Get it
 
-**There is nothing to download yet.** The first version will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases), with these files:
+Download the newest version from the [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases/latest), which has these files:
 
 | System | File |
 |---|---|
@@ -136,7 +136,9 @@ flowchart LR
 | **Fedora, Red Hat, openSUSE** and relatives | `.rpm` |
 | **Other Linux systems** from about 2020 on | `.AppImage`, one file that runs without being installed |
 
-For Linux there is each for Intel/AMD and for ARM. The guide says [how to install them](docs/guide.md#geodacat-on-linux). Until then you can build it yourself.
+For Linux there is each for Intel/AMD and for ARM. The guide says [how to install them](docs/guide.md#geodacat-on-linux). The files are not signed yet, so Windows may warn about an unknown publisher.
+
+You can also build it yourself:
 
 <details>
 <summary><b>Build it on Windows</b></summary>

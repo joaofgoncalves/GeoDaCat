@@ -20,7 +20,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## What waits for the maintainer
 
-- The first public release: a tag such as `v1.1.0` makes GitHub build a draft with the files for both systems, see [releases](releases.md). As long as there is none, the program says that there is no newer version.
+- The first public release, 1.1.0, is at GitHub since 2026-12-23, still with the mark "Pre-release". As long as it has that mark, installed programs say that there is no newer version. Only the maintainer decides when it goes.
 - Signing through SignPath ([releases](releases.md)).
 - Trials with real data that were never made: Sentinel and Landsat products, a PostGIS server, ECW and MrSID, drawings from ArcGIS, AutoCAD and BIM programs, a second computer on the network ([M5](../plan/M5.md)).
 
