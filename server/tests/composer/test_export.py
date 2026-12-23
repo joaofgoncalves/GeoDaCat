@@ -4,7 +4,6 @@ import io
 import re
 import sys
 import time
-import zlib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -148,8 +147,7 @@ def test_a_pdf_has_its_size_sharp_texts_and_names_what_is_missing(desk: Desk) ->
                                   "moment."}]  # fmt: skip
     raw = desk.client.get(f"/api/maps/exports/{state['uid']}/file").content
     # Most objects lie in compressed streams.
-    found = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.DOTALL)
-    made = raw + b"".join(zlib.decompress(s) for s in found if s[:1] == b"x")
+    made = raw + fixtures.pdf_streams(raw)
     box = re.search(rb"/MediaBox \[ ?0 0 ([\d.]+) ([\d.]+) ?\]", made)
     assert box and (float(box[1]), float(box[2])) == pytest.approx((595.28, 419.53), abs=0.01)
     assert b"/Title (Relevo de Lisboa)" in made and b"/Author" not in made
@@ -314,8 +312,7 @@ def test_series(desk: Desk) -> None:
         assert state["state"] == "ready" and not state["problems"], state
         file = desk.client.get(f"/api/maps/exports/{state['uid']}/file")
         if fmt == "pdf":
-            streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", file.content, re.DOTALL)
-            raw = file.content + b"".join(zlib.decompress(s) for s in streams if s[:1] == b"x")
+            raw = file.content + fixtures.pdf_streams(file.content)
             assert len(re.findall(rb"/Type /Page\b", raw)) == 2
         else:
             assert file.headers["content-type"] == "application/zip"

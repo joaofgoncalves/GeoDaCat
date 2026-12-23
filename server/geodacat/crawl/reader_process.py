@@ -91,7 +91,7 @@ def picture(task: Task) -> dict[str, Any]:
             output, NETWORK in sys.argv, task["crs"],
         )  # fmt: skip
     except NoPreview as error:
-        return {"status": "unreadable", "problem": str(error)}
+        return {"status": "unreadable", "problem": str(error), "final": True}
     return drawn(made, task["crs"])
 
 

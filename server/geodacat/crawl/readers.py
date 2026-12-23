@@ -43,6 +43,7 @@ class Answer:
     fingerprint: str | None = None
     problem: str | None = None
     away: bool = False  # not the layer fails, but its web service does not answer
+    final: bool = False  # trying again would end in the same way
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ class Drawing:
     facts: dict[str, Any] = field(default_factory=dict)  # better than those of the first look
     looks: dict[str, bytes] = field(default_factory=dict)
     away: bool = False
+    final: bool = False
 
 
 def patience(limit: float, path: Path | str) -> float:
@@ -97,6 +99,7 @@ class ReaderProcess:
             documents=[Document(**d) for d in result.get("documents", [])],
             fingerprint=result.get("fingerprint"),
             problem=result.get("problem"),
+            final=result.get("final", False),
         )
 
     def draw(
@@ -121,6 +124,7 @@ class ReaderProcess:
             problem=result.get("problem"),
             facts=result.get("facts") or {},
             looks={k: base64.b64decode(v) for k, v in (result.get("looks") or {}).items()},
+            final=result.get("final", False),
         )
 
     def ask(self, task: dict[str, Any]) -> dict[str, Any]:
@@ -163,7 +167,7 @@ class ReaderProcess:
                 problem = f"Reading took longer than {limit:g} seconds."
             else:
                 problem = "The format library crashed on this file."
-            return {"status": "unreadable", "problem": problem}
+            return {"status": "unreadable", "problem": problem, "final": bool(expired)}
         result: dict[str, Any] = json.loads(line)
         return result
 

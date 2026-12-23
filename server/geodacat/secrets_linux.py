@@ -15,6 +15,7 @@ from contextlib import closing, suppress
 from pathlib import Path
 
 import secretstorage
+from jeepney.io.blocking import DBusConnection
 from secretstorage.exceptions import (
     LockedException,
     PromptDismissedException,
@@ -45,7 +46,7 @@ def attributes(address: str) -> dict[str, str]:
     return {"application": "GeoDaCat", "address": address}
 
 
-def connect() -> "secretstorage.DBusConnection":
+def connect() -> DBusConnection:
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
     if "DBUS_SESSION_BUS_ADDRESS" not in os.environ and (runtime / "bus").exists():
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={runtime / 'bus'}"
@@ -56,7 +57,7 @@ def has_screen() -> bool:
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
-def patiently[T](do: Callable[["secretstorage.DBusConnection"], T]) -> T:
+def patiently[T](do: Callable[[DBusConnection], T]) -> T:
     """The keyring may ask the user to open it. Nobody waits for that for ever."""
     global quiet_until
     if time.monotonic() < quiet_until:
@@ -90,7 +91,7 @@ def patiently[T](do: Callable[["secretstorage.DBusConnection"], T]) -> T:
     raise problems[0]
 
 
-def is_closed(connection: "secretstorage.DBusConnection") -> bool:
+def is_closed(connection: DBusConnection) -> bool:
     try:
         collection = secretstorage.Collection(connection, DEFAULT)
         return bool(collection.is_locked())
@@ -104,7 +105,7 @@ def opened(thing: "secretstorage.Collection | secretstorage.Item") -> None:
 
 
 def save(address: str, password: str) -> None:
-    def do(connection: "secretstorage.DBusConnection") -> bool:
+    def do(connection: DBusConnection) -> bool:
         collection = secretstorage.get_default_collection(connection)
         opened(collection)
         collection.create_item(
@@ -129,7 +130,7 @@ def save(address: str, password: str) -> None:
 
 
 def load(address: str) -> str | None:
-    def do(connection: "secretstorage.DBusConnection") -> str | None:
+    def do(connection: DBusConnection) -> str | None:
         for item in secretstorage.search_items(connection, attributes(address)):
             opened(item)
             return bytes(item.get_secret()).decode()
@@ -142,7 +143,7 @@ def load(address: str) -> str | None:
 
 
 def forget(address: str) -> None:
-    def do(connection: "secretstorage.DBusConnection") -> bool:
+    def do(connection: DBusConnection) -> bool:
         for item in secretstorage.search_items(connection, attributes(address)):
             opened(item)
             item.delete()

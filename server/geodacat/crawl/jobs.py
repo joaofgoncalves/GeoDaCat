@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from functools import lru_cache, partial
 from pathlib import Path
 from threading import Event, Semaphore
+from typing import ClassVar
 
 from geodacat.catalog import indexing
 from geodacat.catalog.database import Catalogue
@@ -348,6 +349,32 @@ def patiently(change: Callable[[], object]) -> None:
     change()
 
 
+class SecondLooks:
+    """A virus scanner or another program may hold a file just when we want to read it. So nothing
+    counts as broken before it has failed twice, the second time after everything else."""
+
+    PAUSE = 0.5  # seconds between the two, at least
+    failed: ClassVar[dict[str, float]] = {}  # when; any worker may take the second look
+
+    def __init__(self, catalogue: Catalogue) -> None:
+        self.catalogue = catalogue
+
+    def wait(self, path: Path | str) -> None:
+        if (since := self.failed.pop(str(path), None)) is not None:
+            time.sleep(max(0.0, since + self.PAUSE - time.monotonic()))
+
+    def grant(self, table: str, key: str, value: int, path: Path | str) -> bool:
+        with self.catalogue.write() as db:
+            granted = db.execute(
+                f"""UPDATE {table} SET running = 0, priority = -1
+                    WHERE {key} = ? AND attempts = 1 RETURNING 1""",
+                (value,),
+            ).fetchone()
+        if granted:
+            self.failed[str(path)] = time.monotonic()
+        return bool(granted)
+
+
 class Worker:
     """Does one piece of work after the other, with reader processes of its own."""
 
@@ -366,6 +393,7 @@ class Worker:
         self.remote = ReaderProcess((*command, *FOR_NETWORK), limit)
         self.is_remote = lru_cache(needs_network_rights)
         self.online = client.of(catalogue)
+        self.second = SecondLooks(catalogue)
         self.aborted = False
         self.leaving = False  # it finishes what it does and then goes
 
@@ -411,6 +439,7 @@ class Worker:
                     (job.asset_id,),
                 )
             return True
+        self.second.wait(job.path)
         with LARGE_WORK if job.is_large else nullcontext():
             answer = self.facts(job)
         if self.aborted:
@@ -418,6 +447,11 @@ class Worker:
             return False
         if answer.status == "unreadable" and (answer.away or self.is_away(job.root)):
             self.give_back("job", "asset_id", job.asset_id, job.root)
+            return True
+        if (
+            answer.status == "unreadable" and has_files(job.root) and not answer.final
+            and self.second.grant("job", "asset_id", job.asset_id, job.path)
+        ):  # fmt: skip
             return True
         # Looks at the disk, which may take a while, so it is done before others must wait.
         old = moves.find_by_content(self.catalogue, job.asset_id, answer.fingerprint)
@@ -433,12 +467,18 @@ class Worker:
             with self.catalogue.write() as db:
                 save_drawing(db, job.dataset_id, job.signature, Drawing(None, problem=IN_CLOUD))
             return True
+        self.second.wait(job.path)
         made = self.picture(job)
         if self.aborted:
             self.give_back("preview", "dataset_id", job.dataset_id)
             return False
         if not made.image and (made.away or self.is_away(job.root)):
             self.give_back("preview", "dataset_id", job.dataset_id, job.root)
+            return True
+        if (
+            not made.image and has_files(job.root) and not made.final
+            and self.second.grant("preview", "dataset_id", job.dataset_id, job.path)
+        ):  # fmt: skip
             return True
         self.keep(job, made, thumbs)
         if not made.image and is_lost(job.path, job.format):

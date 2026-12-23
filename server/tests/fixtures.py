@@ -3,9 +3,11 @@
 import hashlib
 import locale
 import os
+import re
 import sqlite3
 import struct
 import sys
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -375,3 +377,9 @@ def snapshot(folder: Path) -> dict[str, tuple[int, int, str]]:
             digest = hashlib.blake2b(path.read_bytes()).hexdigest()
             result[str(path)] = (info.st_size, info.st_mtime_ns, digest)
     return result
+
+
+def pdf_streams(pdf: bytes) -> bytes:
+    """What lies compressed in a PDF. The last byte of a part may look like the end of a line."""
+    parts = re.findall(rb"stream\r?\n(.*?)endstream", pdf, re.DOTALL)
+    return b"\n".join(zlib.decompressobj().decompress(p) for p in parts if p[:1] == b"x")

@@ -6,12 +6,12 @@ import os
 import re
 import subprocess
 import sys
-import zlib
 from typing import Any
 
 import demo_page
 import numpy as np
 import pytest
+from fixtures import pdf_streams
 from numpy.typing import NDArray
 from PIL import Image
 
@@ -32,12 +32,6 @@ def at(pixels: Array, x: float, y: float) -> list[int]:
     """The colour at a place in millimetres."""
     found: list[int] = pixels[int(y * 10), int(x * 10), :3].tolist()
     return found
-
-
-def streams(pdf: bytes) -> bytes:
-    """The drawing commands in a PDF."""
-    found = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", pdf, re.DOTALL)
-    return b"\n".join(zlib.decompress(s) for s in found if s[:1] == b"x")
 
 
 # ---------- true lengths ----------
@@ -73,7 +67,7 @@ def test_ten_kilometres_are_a_hundred_millimetres_at_1_to_100000(
         return float(np.hypot(np.ptp(columns), np.ptp(rows)) + 1) / 10
 
     def in_pdf(page: draw.Page) -> float:
-        commands = streams(draw.pdf(page, 160, 160))
+        commands = pdf_streams(draw.pdf(page, 160, 160))
         found = re.search(rb"([\d.]+) ([\d.]+) m ([\d.]+) ([\d.]+) l S", commands)
         assert found
         x0, y0, x1, y1 = map(float, found.groups())
@@ -193,7 +187,7 @@ def test_texts_stay_texts_in_a_pdf() -> None:
     assert SANS in fonts
     assert len(fonts) == 2  # the other one has the Chinese letters, or boxes for them
     assert b"/Subtype /Image" not in made
-    assert b" Tf" in streams(made)
+    assert b" Tf" in pdf_streams(made)
 
 
 SANS = b"SegoeUI" if sys.platform == "win32" else b"Selawik"
@@ -336,8 +330,10 @@ def test_photos_are_small_in_a_pdf_and_classes_stay_exact() -> None:
         return draw.pdf(page, 80, 60)
 
     small, exact = made(photo), made(classes)
-    assert b"/DCTDecode" in small + streams(small) and b"/DCTDecode" not in exact + streams(exact)
-    assert b"/SMask" in small + streams(small)  # what is empty stays empty
+    assert b"/DCTDecode" in small + pdf_streams(small) and b"/DCTDecode" not in exact + pdf_streams(
+        exact
+    )
+    assert b"/SMask" in small + pdf_streams(small)  # what is empty stays empty
     assert len(small) < 600 * 800 * 3 * 0.6 / 2
     assert draw.photo_of(classes) is None
     found = draw.photo_of(photo)

@@ -324,6 +324,35 @@ def test_a_place_given_while_drawing_is_drawn_again(small: Path, tmp_path: Path)
         assert drawings(catalogue) == [("waiting", 0, 0)]
 
 
+def test_a_file_that_was_in_use_for_a_moment_is_read_later(
+    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+    read, draw = ReaderProcess.read, ReaderProcess.draw
+
+    def busy_read(self: ReaderProcess, path: Path, *more: Any) -> Answer:
+        asked.append(path.name)
+        if asked.count(path.name) == 1:
+            return Answer("unreadable", problem="Another program is using this file.")
+        return read(self, path, *more)
+
+    def busy_draw(self: ReaderProcess, path: Path, *more: Any) -> Drawing:
+        asked.append(f"draw {path.name}")
+        if asked.count(f"draw {path.name}") == 1:
+            return Drawing(None, problem="Another program is using this file.")
+        return draw(self, path, *more)
+
+    monkeypatch.setattr(ReaderProcess, "read", busy_read)
+    monkeypatch.setattr(ReaderProcess, "draw", busy_draw)
+    monkeypatch.setattr(jobs.SecondLooks, "PAUSE", 0.01)
+    with Catalogue(tmp_path / "catalogue") as catalogue:
+        run(catalogue, small, thumbs=tmp_path / "thumbs")
+        assert set(states(catalogue).values()) == {"current"}
+        assert {state for state, *_ in drawings(catalogue)} == {"ready"}
+    names = [name for name in asked if not name.startswith("draw")]
+    assert names[: len(names) // 2] == names[len(names) // 2 :]  # the second time after all others
+
+
 def test_priority_decides_the_order(small: Path, tmp_path: Path) -> None:
     with Catalogue(tmp_path / "catalogue") as catalogue:
         scan.list_source(catalogue, scan.add_source(catalogue, small))
