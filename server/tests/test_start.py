@@ -26,7 +26,7 @@ def test_which_system_this_is_can_be_told_without_asking_windows() -> None:
     assert asked == []
     assert system == "Windows" and machine in ("AMD64", "ARM64")
     assert version.count(".") == 2 and int(version.rsplit(".", 1)[1]) > 10_000
-    assert release.isdigit()
+    assert release  # "11", or "2025Server"
 
 
 @on_windows
