@@ -241,6 +241,7 @@ def test_paths_for_other_computers(
     assert host.patch(address, json={"network_path": ""}).json()["network_path"] is None
 
 
+@fixtures.on_windows
 @pytest.mark.parametrize(
     ("path", "expected"),
     [

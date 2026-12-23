@@ -1,6 +1,7 @@
 """Lists the files under a folder. Opens none of them."""
 
 import os
+import stat
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
@@ -8,6 +9,7 @@ from fnmatch import fnmatchcase
 from functools import partial
 from pathlib import Path
 
+from geodacat.mounts import NO_DATA
 from geodacat.paths import extended
 
 # Set by OneDrive and others on files whose content is not on this computer:
@@ -18,10 +20,11 @@ CLOUD_ONLY = 0x00400000 | 0x00040000 | 0x00001000
 SKIPPED_FOLDERS = frozenset(
     {
         "$recycle.bin", "system volume information", "#recycle", "#snapshot", "@eadir",
-        ".git", ".svn", "node_modules", "__pycache__", ".venv", ".pixi",
+        ".git", ".svn", "node_modules", "__pycache__", ".venv", ".pixi", ".cache",
+        "lost+found", ".snapshot", ".snapshots", ".zfs",
     }
 )  # fmt: skip
-SKIPPED_PREFIXES = ("._", "~$")  # leftovers of macOS and Office
+SKIPPED_PREFIXES = ("._", "~$", ".Trash-")  # leftovers of macOS and Office, bins of Linux
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +40,7 @@ class Folder:
     path: str  # relative to the source, with forward slashes; '' is the source itself
     files: list[File] = field(default_factory=list)
     folders: list[str] = field(default_factory=list)
+    links: int = 0  # to other places, which are not followed
     # Everything in the folders below, with the path from here as the name. For folders that are
     # one dataset as a whole.
     below: Callable[[], list[File]] = field(default=list)
@@ -85,6 +89,8 @@ def walk(root: str, rules: Rules, problems: list[tuple[str, str]]) -> Iterator[F
         path, depth = waiting.pop()
         folder = Folder(path)
         place = f"{base.rstrip(os.sep)}{os.sep}{path.replace('/', os.sep)}" if path else base
+        if path and place in NO_DATA:
+            continue
         try:
             with os.scandir(place) as entries:
                 for entry in entries:
@@ -134,11 +140,14 @@ def add(folder: Folder, entry: os.DirEntry[str], problems: list[tuple[str, str]]
         return
     try:
         if entry.is_symlink() or entry.is_junction():
+            folder.links += 1
             return  # leads to another place, possibly back to a folder above
         if entry.is_dir(follow_symlinks=False):
             folder.folders.append(name)
             return
         info = entry.stat(follow_symlinks=False)  # Windows already sent this with the listing
+        if not stat.S_ISREG(info.st_mode):
+            return  # a pipe or a device, which would keep a reader waiting for ever
     except OSError as error:
         problems.append((join(folder.path, name), error.strerror or str(error)))
         return

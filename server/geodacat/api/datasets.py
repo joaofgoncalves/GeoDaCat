@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
+from geodacat import desktop_linux
 from geodacat.api.security import host_only
 from geodacat.api.services import OpenCatalogue, RunningCrawler
 from geodacat.catalog import queries
@@ -275,7 +276,7 @@ def get_document(number: int, catalogue: OpenCatalogue) -> PlainTextResponse:
 @router.post("/assets/{uid}/reveal", operation_id="revealAsset", status_code=204,
              dependencies=[Depends(host_only)])  # fmt: skip
 def reveal_asset(uid: UUID, catalogue: OpenCatalogue) -> None:
-    """Shows the file selected in Windows Explorer on this computer."""
+    """Shows the file selected in Explorer or the file manager of this computer."""
     with catalogue.read() as db:
         found = queries.location(db, str(uid))
     if found is None:
@@ -290,7 +291,8 @@ def reveal_asset(uid: UUID, catalogue: OpenCatalogue) -> None:
 
 def show_in_explorer(path: Path) -> None:
     if sys.platform != "win32":
-        raise HTTPException(501, "Opening folders works on Windows only.")
+        desktop_linux.select(path)
+        return
     if len(str(path)) <= WINDOWS_LIMIT:
         # Explorer reads its own command line and needs exactly these quotes. The path comes
         # from a folder listing, where Windows allows no quotes in names.
@@ -301,7 +303,8 @@ def show_in_explorer(path: Path) -> None:
 
 def open_in_explorer(folder: Path) -> None:
     if sys.platform != "win32":
-        raise HTTPException(501, "Opening folders works on Windows only.")
+        desktop_linux.open_folder(folder)
+        return
     while len(str(folder)) > WINDOWS_LIMIT:
         folder = folder.parent
     subprocess.Popen(explorer(folder))

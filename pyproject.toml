@@ -10,11 +10,11 @@ select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "RUF", "S110", "T10"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
-mypy_path = "server:server/tests:scripts"
-files = ["server", "scripts"]
+mypy_path = "server:server/tests:scripts:packaging/linux"
+files = ["server", "scripts", "packaging/linux"]
 
 [[tool.mypy.overrides]]
-module = ["osgeo.*", "shapely.*", "lazrs.*", "trimesh.*", "psutil"]
+module = ["osgeo.*", "shapely.*", "lazrs.*", "trimesh.*", "psutil", "secretstorage.*", "jeepney.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

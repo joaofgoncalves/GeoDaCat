@@ -15,6 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
+# Each system has code that the type check leaves out on the other one.
+OTHER, GO_OTHER = ("linux", "linux") if sys.platform == "win32" else ("win32", "windows")
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,7 @@ class Check:
     command: tuple[str, ...]
     folder: str = "."
     silent: bool = False  # any output means failure, as with gofmt -l
+    system: str | None = None  # for which Go is to look at the code
 
 
 def checks(full: bool) -> list[Check]:
@@ -30,9 +33,21 @@ def checks(full: bool) -> list[Check]:
     browser = [Check("web: browser test", ("npm", "run", "-s", "e2e"), "web")] if full else []
     return [
         *browser,
-        Check("server: lint", ("ruff", "check", "server", "scripts")),
-        Check("server: format", ("ruff", "format", "--check", "server", "scripts")),
+        Check("server: lint", ("ruff", "check", "server", "scripts", "packaging")),
+        Check("server: format", ("ruff", "format", "--check", "server", "scripts", "packaging")),
         Check("server: types", (PYTHON, "-m", "mypy")),
+        Check(
+            f"server: types on {OTHER}",
+            (
+                PYTHON,
+                "-m",
+                "mypy",
+                "--platform",
+                OTHER,
+                "--cache-dir",
+                f".mypy_cache/{OTHER}",
+            ),
+        ),
         Check("server: tests", tests),
         Check("contract", (PYTHON, "scripts/contract.py")),
         Check("web: lint and format", ("npm", "run", "-s", "lint"), "web"),
@@ -40,6 +55,7 @@ def checks(full: bool) -> list[Check]:
         Check("web: tests", ("npm", "run", "-s", "test"), "web"),
         Check("native: format", ("gofmt", "-l", "."), "native", silent=True),
         Check("native: vet", ("go", "vet", "./..."), "native"),
+        Check(f"native: vet for {GO_OTHER}", ("go", "vet", "./..."), "native", system=GO_OTHER),
         Check("native: tests", ("go", "test", "./..."), "native"),
     ]
 
@@ -50,7 +66,12 @@ def run(check: Check) -> tuple[Check, bool, float, str]:
     done = subprocess.run(
         (program, *check.command[1:]),
         cwd=ROOT / check.folder,
-        env={**os.environ, "CGO_ENABLED": "0", "NO_COLOR": "1"},
+        env={
+            **os.environ,
+            "CGO_ENABLED": "0",
+            "NO_COLOR": "1",
+            **({"GOOS": check.system} if check.system else {}),
+        },
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,

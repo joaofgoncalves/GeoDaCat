@@ -299,7 +299,8 @@ class Crawler:
     def look_around(self, moment: datetime) -> None:
         with self.catalogue.read() as db:
             rows = db.execute(
-                """SELECT s.id, s.path, s.online, s.paused, s.schedule, max(r.started_at) AS last
+                """SELECT s.id, s.path, s.online, s.paused, s.schedule, s.drives,
+                          max(r.started_at) AS last
                    FROM source s LEFT JOIN scan_run r
                      ON r.source_id = s.id AND r.outcome IS NOT 'interrupted'
                    GROUP BY s.id"""
@@ -322,13 +323,17 @@ class Crawler:
                         self.request(row["id"])
                     continue
             elif not row["online"]:
+                if scan.lost_its_drive(row["path"], row["drives"]):
+                    continue
                 if on_network(root) and self.looks % SELDOM != 1:
                     continue  # asking a share that does not answer takes long
                 if has_content(root):  # a drive was plugged in, or the network is back
                     self.request(row["id"])
                 continue
             # Asking a sleeping network drive every minute would keep it awake.
-            elif not on_network(root) and not Path(extended(root)).is_dir():
+            elif scan.lost_its_drive(row["path"], row["drives"]) or (
+                not on_network(root) and not Path(extended(root)).is_dir()
+            ):
                 with self.catalogue.write() as db:
                     db.execute("UPDATE source SET online = 0 WHERE id = ?", (row["id"],))
                 continue

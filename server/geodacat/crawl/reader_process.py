@@ -41,10 +41,12 @@ from geodacat.geometry import picture_corners, place_shape
 from geodacat.paths import extended
 from geodacat.preview.image import NoPreview, Output, Picture
 from geodacat.preview.view import Style, View
+from geodacat.programs import step_back
 
 GRACE = 10  # seconds after the limit, if the parent process is gone and cannot end us
 MAX_PROBLEM = 500
 NETWORK = "--network"
+DATABASE = "--database"
 
 Read = Callable[[Path, str], list[Dataset]]
 Task = dict[str, Any]
@@ -314,10 +316,12 @@ def main(read: Read = read_asset) -> None:
     answers = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n")
     os.dup2(2, 1)
     crash_quietly()
-    if NETWORK not in sys.argv:
+    step_back()
+    # Only on Windows does a share refuse those who have given up their rights.
+    if NETWORK not in sys.argv or sys.platform != "win32":
         with suppress(OSError):  # without it, only a few files cannot be read
             use_own_temporary_folder()
-        lower_own_rights()
+        lower_own_rights(may_connect=DATABASE in sys.argv)
     set_up_gdal()
     for line in sys.stdin:
         task = json.loads(line)

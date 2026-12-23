@@ -1,10 +1,15 @@
 [workspace]
 name = "geodacat"
-version = "1.0.7"
+version = "1.1.0"
 description = "Local catalogue for geospatial data"
 license = "Apache-2.0"
 channels = ["conda-forge"]
-platforms = ["win-64"]
+# Linux: systems from about 2020 on, which glibc 2.28 stands for.
+platforms = [
+  "win-64",
+  { name = "linux-intel", subdir = "linux-64", glibc = "2.28" },
+  { name = "linux-arm", subdir = "linux-aarch64", glibc = "2.28" },
+]
 
 # What the installed program needs. Everything here ends up in the installer.
 [dependencies]
@@ -30,6 +35,11 @@ lazrs-python = ">=0.9.0,<0.10"
 trimesh = ">=5.2.5,<6"
 libgdal-pg = ">=3.13.4,<4"
 
+# Linux: letters are found and drawn by these, and passwords go to the keyring of the desktop.
+[target.linux.dependencies]
+fontconfig = "*"
+secretstorage = ">=3.5,<4"
+
 [feature.dev.dependencies]
 pytest = "*"
 pytest-xdist = "*"
@@ -43,8 +53,12 @@ go = { version = ">=1.27.5,<1.28", build = "nocgo*" }  # 1.26 on conda-forge lac
 default = { features = ["dev"], solve-group = "main" }
 runtime = { solve-group = "main" }
 
-[activation.env]
+[target.win.activation.env]
 PYTHONPATH = "server;scripts"
+PYTHONUTF8 = "1"
+
+[target.unix.activation.env]
+PYTHONPATH = "server:scripts"
 PYTHONUTF8 = "1"
 
 [feature.dev.tasks]
@@ -55,5 +69,14 @@ web-dev = { cmd = "npm run dev", cwd = "web", depends-on = ["web-install"] }
 contract = { cmd = "python scripts/contract.py --write", depends-on = ["web-install"] }
 check = { cmd = "python scripts/check.py", depends-on = ["web-install"] }
 check-full = { cmd = "python scripts/check.py --full", depends-on = ["web-build"] }
+
+[feature.dev.target.win.tasks]
 package = "pwsh -NoProfile -File packaging/build.ps1"
 package-test = "pwsh -NoProfile -File packaging/test-installer.ps1"
+
+[feature.dev.target.linux.dependencies]
+squashfs-tools = ">=4.7,<5" # makes the AppImage
+
+[feature.dev.target.linux.tasks]
+package = { cmd = "python packaging/linux/build.py", depends-on = ["web-install"] }
+package-test = "python packaging/linux/try_built.py"

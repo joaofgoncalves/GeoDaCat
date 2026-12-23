@@ -55,6 +55,23 @@ class Asset:
     cloud_only: bool
 
 
+class Names:
+    """The files of a folder by their names, without regard to case. On Linux `a.dbf` may lie
+    beside `A.dbf`. Then the one that is written more like the main file belongs to it."""
+
+    def __init__(self, files: Iterable[File]) -> None:
+        self.files: dict[str, list[File]] = {}
+        for file in files:
+            self.files.setdefault(file.name.lower(), []).append(file)
+
+    def __contains__(self, name: str) -> bool:
+        return name in self.files
+
+    def beside(self, main: str, name: str) -> File:
+        found = self.files[name]
+        return max(found, key=lambda f: sum(map(str.__eq__, f.name, main)))
+
+
 def group(folder: Folder, rules: Rules) -> list[Asset]:
     """The assets in one folder. Empties `folder.folders` when the folder itself is an asset."""
     whole = whole_folder_format(folder)
@@ -70,14 +87,14 @@ def group(folder: Folder, rules: Rules) -> list[Asset]:
 
     found = scenes_in(folder, rules)
     in_scenes = {name for asset in found for name in asset.members}
-    by_name = {f.name.lower(): f for f in folder.files}
+    names = Names(folder.files)
     for file in folder.files:
         if file.name in in_scenes:
             continue
         path = join(folder.path, file.name)
-        format_name = file_format(file.name.lower(), by_name)
+        format_name = file_format(file.name, names)
         if format_name and rules.wants_file(path):
-            parts = [file, *companions(file.name.lower(), by_name)]
+            parts = [file, *companions(file.name, names)]
             found.append(make(path, folder.path, file.name, format_name, parts))
     return found
 
@@ -92,14 +109,14 @@ def scenes_in(folder: Folder, rules: Rules) -> list[Asset]:
                 bands.setdefault(one.scene.upper(), []).append(file)
         elif match := ABOUT.fullmatch(file.name):
             about.setdefault(match["scene"].upper(), []).append(file)
-    by_name = {f.name.lower(): f for f in folder.files}
+    names = Names(folder.files)
     found = []
     for scene, files in bands.items():
         if len(files) < 2:
             continue
         # Its path stands for the scene, so a real band is better than a mask.
         first = min(files, key=lambda f: (not is_colour(f.name), f.name.lower()))
-        beside = [c for f in files for c in companions(f.name.lower(), by_name)]
+        beside = [c for f in files for c in companions(f.name, names)]
         parts = {f.name: f for f in (*files, *beside, *about.get(scene, ()))}
         path = join(folder.path, first.name)
         found.append(make(path, folder.path, first.name, SCENE, parts.values()))
@@ -126,28 +143,30 @@ def split(name: str) -> tuple[str, str]:
     return (stem, dot + suffix) if stem else (name, "")
 
 
-def file_format(name: str, by_name: dict[str, File]) -> str | None:
+def file_format(main: str, names: Names) -> str | None:
+    name = main.lower()
     if ARCHIVES.fullmatch(name):
         return SCENE
     stem, suffix = split(name)
     # `town.city.json` is more than a `.json`.
     fmt = BY_SUFFIX.get(split(stem)[1] + suffix) or BY_SUFFIX.get(suffix)
-    has_header = f"{stem}.hdr" in by_name or f"{name}.hdr" in by_name
+    has_header = f"{stem}.hdr" in names or f"{name}.hdr" in names
     if fmt is None:
         # ENVI data files can have any ending or none. Their header gives them away.
         return "Raw raster" if suffix in HEADER_DATA and has_header else None
     if fmt.name == "Raw raster" and not has_header:
         return None
-    if suffix in PICTURES and not companions(name, by_name):
+    if suffix in PICTURES and not companions(main, names):
         return None  # a photo, not a map
     return fmt.name
 
 
-def companions(name: str, by_name: dict[str, File]) -> list[File]:
+def companions(main: str, names: Names) -> list[File]:
+    name = main.lower()
     stem, suffix = split(name)
-    names = [stem + part for part in (*OWN_PARTS.get(suffix, ()), *SAME_STEM)]
-    names += [name + part for part in WHOLE_NAME]
-    return [by_name[n] for n in dict.fromkeys(names) if n in by_name and n != name]
+    wanted = [stem + part for part in (*OWN_PARTS.get(suffix, ()), *SAME_STEM)]
+    wanted += [name + part for part in WHOLE_NAME]
+    return [names.beside(main, n) for n in dict.fromkeys(wanted) if n in names and n != name]
 
 
 def make(path: str, folder: str, name: str, format_name: str, files: Iterable[File]) -> Asset:

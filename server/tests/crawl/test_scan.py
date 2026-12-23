@@ -354,7 +354,9 @@ def test_a_layer_that_disappears_is_kept_as_absent(tmp_path: Path) -> None:
 def test_folders_inside_each_other_are_refused(small: Path, tmp_path: Path) -> None:
     with Catalogue(tmp_path / "catalogue") as catalogue:
         first = scan.add_source(catalogue, small)
-        assert scan.add_source(catalogue, Path(str(small).upper())) == first
+        if sys.platform == "win32":
+            assert scan.add_source(catalogue, Path(str(small).upper())) == first
+        assert scan.add_source(catalogue, small / ".") == first
         with pytest.raises(CatalogueError, match="already covered"):
             scan.add_source(catalogue, small / "sub")
         with pytest.raises(CatalogueError, match="already added"):
@@ -396,6 +398,7 @@ def as_share(path: Path) -> Path:
     return Path(f"\\\\localhost\\{path.drive[0]}${str(path)[2:]}")
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows shares its drives by itself")
 def test_a_network_share_is_read_and_untouched(
     data: tuple[Path, list[Expected]], tmp_path: Path
 ) -> None:

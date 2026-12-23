@@ -1,6 +1,7 @@
 """Looks for lost files and says what a repair would do. Changes nothing."""
 
 import json
+import os
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -8,13 +9,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from geodacat import paths
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Rules, walk
 from geodacat.databases import has_files, is_database
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import from_ns
-from geodacat.paths import extended
+from geodacat.paths import extended, is_inside, key_of
 from geodacat.repair.matching import Found, Level, Lost, Matcher, Pair, Plan
 
 Progress = Callable[[int], None]  # gets the number of files seen; raises to stop
@@ -82,7 +84,7 @@ def try_source(
             raise Refused(f"{what} is not a folder. Remove it and add the other one.")
         check_free(db, folder, source_id)
         known = {
-            path.lower(): (path, signature)
+            key_of(path): (path, signature)
             for path, signature in db.execute(
                 "SELECT path, signature FROM asset WHERE source_id = ?", (source_id,)
             )
@@ -91,7 +93,7 @@ def try_source(
     result = SourceTrial(source_id, folder)
     there = set()
     for asset in assets:
-        key = asset.path.lower()
+        key = key_of(asset.path)
         there.add(key)
         if key not in known:
             result.new += 1
@@ -110,32 +112,31 @@ def better_folder(folder: str, known: Iterable[str], there: Iterable[str]) -> st
     hits = 0
     by_name: dict[str, list[str]] = {}
     for path in there:
-        hits += path.lower() in wanted
-        by_name.setdefault(path.rsplit("/", 1)[-1].lower(), []).append(path)
+        hits += key_of(path) in wanted
+        by_name.setdefault(key_of(path.rsplit("/", 1)[-1]), []).append(path)
     above: Counter[str] = Counter()
     below: Counter[str] = Counter()
     for path in wanted:
         for other in by_name.get(path.rsplit("/", 1)[-1], ())[:20]:
-            if other.lower().endswith("/" + path):
+            if key_of(other).endswith("/" + path):
                 above[other[: -len(path) - 1]] += 1
-            elif path.endswith("/" + other.lower()):
+            elif path.endswith("/" + key_of(other)):
                 below[path[: -len(other) - 1]] += 1
     if above and above.most_common(1)[0][1] > hits:
         return str(Path(folder, above.most_common(1)[0][0]))
     if below and below.most_common(1)[0][1] > hits:
         inside = below.most_common(1)[0][0].split("/")
         place = Path(folder)
-        if [p.lower() for p in place.parts[-len(inside) :]] == inside:
+        if [key_of(p) for p in place.parts[-len(inside) :]] == inside:
             return str(place.parents[len(inside) - 1])
     return None
 
 
 def check_free(db: sqlite3.Connection, folder: str, itself: int | None = None) -> None:
     """A source may not lie in another one, nor around it."""
-    new = folder.rstrip("\\/").lower() + "\\"
     for row in db.execute("SELECT id, path FROM source").fetchall():
-        old = row["path"].rstrip("\\/").lower() + "\\"
-        if row["id"] != itself and (old.startswith(new) or new.startswith(old)):
+        there = row["path"]
+        if row["id"] != itself and (is_inside(there, folder) or is_inside(folder, there)):
             raise Refused(f"{folder} overlaps {row['path']}, which is in the catalogue already.")
 
 
@@ -185,9 +186,8 @@ def known_files(db: sqlite3.Connection) -> list[Found]:
 
 
 def source_around(db: sqlite3.Connection, folder: str) -> sqlite3.Row | None:
-    place = folder.rstrip("\\/").lower() + "\\"
     for row in db.execute("SELECT * FROM source").fetchall():
-        if place.startswith(row["path"].rstrip("\\/").lower() + "\\"):
+        if is_inside(folder, row["path"]):
             return row  # type: ignore[no-any-return]
     return None
 
@@ -203,18 +203,17 @@ def files_in(
             assets = None
         else:
             assets = {
-                row["path"].lower(): row
+                key_of(row["path"]): row
                 for row in db.execute(f"{ENTRY} WHERE a.source_id = ?", (source["id"],))
             }
     if source is None or assets is None:
         return [as_found(a, folder, None) for a in assets_in(folder, Rules(), progress)], None
-    root = source["path"].rstrip("\\/")
-    inside = folder.rstrip("\\/")[len(root) + 1 :].replace("\\", "/")
+    inside = paths.below(folder, source["path"])
     rules = rules_of(source)
     found = []
     for asset in assets_in(folder, Rules(), progress):
         moved = below(asset, inside)
-        row = assets.get(moved.path.lower())
+        row = assets.get(key_of(moved.path))
         if rules.allows(moved.path) and not (row and row["state"] == "missing"):
             found.append(as_found(moved, source["path"], source["id"], row))
     return found, source["id"]
@@ -281,8 +280,7 @@ def whole_folders_in(folder: str) -> list[Asset]:
 
 def by_hand(catalogue: Catalogue, uid: str, path: str) -> tuple[FilesTrial, Pair]:
     """The one pair that the user has chosen."""
-    folder, _, name = path.rpartition("\\")
-    folder = folder + "\\" if folder.endswith(":") else folder
+    folder, name = os.path.split(path)
     with catalogue.read() as db:
         losts = lost_files(db, None, uid)
         source = source_around(db, folder)
@@ -292,13 +290,12 @@ def by_hand(catalogue: Catalogue, uid: str, path: str) -> tuple[FilesTrial, Pair
         raise Refused(
             f"{folder} is not in the catalogue yet. Add this folder or one above it first."
         )
-    chosen = next((a for a in assets_directly_in(folder) if a.name.lower() == name.lower()), None)
+    chosen = next((a for a in assets_directly_in(folder) if key_of(a.name) == key_of(name)), None)
     if chosen is None:
         raise Refused(f"{path} was not found.")
     if chosen.format != losts[0].format:
         raise Refused(f"The missing file is a {losts[0].format}, this one is a {chosen.format}.")
-    root = source["path"].rstrip("\\/")
-    asset = below(chosen, folder.rstrip("\\/")[len(root) + 1 :].replace("\\", "/"))
+    asset = below(chosen, paths.below(folder, source["path"]))
     with catalogue.read() as db:
         row = db.execute(
             f"{ENTRY} WHERE a.source_id = ? AND a.path = ?", (source["id"], asset.path)

@@ -5,12 +5,17 @@ import locale
 import os
 import sqlite3
 import struct
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pytest
 from osgeo import gdal, ogr, osr
+
+on_windows = pytest.mark.skipif(sys.platform != "win32", reason="Only Windows has this")
+on_linux = pytest.mark.skipif(sys.platform != "linux", reason="Only Linux has this")
 
 gdal.UseExceptions()
 if os.name == "nt":
@@ -325,9 +330,9 @@ def long_paths(root: Path) -> list[Expected]:
     short = root / "names/UPPER.TIF"
     prefix = "\\\\?\\" if os.name == "nt" else ""
     Path(f"{prefix}{folder}").mkdir(parents=True)
-    Path(f"{prefix}{folder}\\longe.tif").write_bytes(short.read_bytes())
+    Path(f"{prefix}{folder}{os.sep}longe.tif").write_bytes(short.read_bytes())
     gpkg = root / "vector/dados.gpkg"
-    Path(f"{prefix}{folder}\\longe.gpkg").write_bytes(gpkg.read_bytes())
+    Path(f"{prefix}{folder}{os.sep}longe.gpkg").write_bytes(gpkg.read_bytes())
     base = folder.relative_to(root).as_posix()
     copied = gpkg_layers(f"{base}/longe.gpkg")
     return [Expected(f"{base}/longe.tif"), *copied]

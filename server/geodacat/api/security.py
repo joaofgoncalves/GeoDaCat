@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from geodacat.network.addresses import is_loopback
+from geodacat.network.people import End
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -39,6 +40,7 @@ HEADERS = {
     b"x-frame-options": b"DENY",
     b"x-content-type-options": b"nosniff",
 }
+SOMEBODY_ELSE = "This GeoDaCat belongs to somebody else who uses this computer."
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 
 
@@ -58,6 +60,8 @@ class Rules:
     is_host: Callable[[str, str], bool] = field(
         default=lambda client, server: is_loopback(client) or client == server
     )
+    # Address and port of both ends. On Linux others may work on this computer at the same time.
+    is_own_user: Callable[[End, End], bool] = field(default=lambda client, server: True)
 
 
 def host_name(value: str) -> str:
@@ -129,8 +133,8 @@ class Guard:
         await self.app(scope, limited, protected)
 
     def check(self, scope: Scope) -> str | None:
-        client = (scope.get("client") or ("", 0))[0]
-        server = (scope.get("server") or ("", 0))[0]
+        ends = scope.get("client") or ("", 0), scope.get("server") or ("", 0)
+        client, server = (end[0] for end in ends)
         hosts = LOOPBACK_HOSTS | {server}
         if not is_loopback(server):
             hosts |= self.rules.names()
@@ -138,6 +142,10 @@ class Guard:
         if reason := refusal(headers, scope["path"], hosts):
             return reason
         is_host = self.rules.is_host(client, server)
+        if is_host and not self.rules.is_own_user(*ends):
+            if is_loopback(server):
+                return SOMEBODY_ELSE
+            is_host = False  # like anybody else in the network
         caller = Caller(is_host, is_host or not self.rules.changes_from_host_only())
         scope.setdefault("state", {})["caller"] = caller
         changes = scope["method"] not in SAFE and scope["path"] not in QUESTIONS

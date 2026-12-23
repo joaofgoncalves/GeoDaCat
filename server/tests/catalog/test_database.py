@@ -220,7 +220,8 @@ def test_a_second_process_is_refused_until_the_first_is_done(tmp_path: Path) -> 
 
 def test_a_network_drive_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert paths.on_network(tmp_path) is False
-    assert paths.on_network(Path(r"\\nas\gis")) is True
+    if sys.platform == "win32":
+        assert paths.on_network(Path(r"\\nas\gis")) is True
     monkeypatch.setattr(database, "on_network", lambda _: True)
     with pytest.raises(CatalogueError, match="network drive"):
         Catalogue(tmp_path / "x")

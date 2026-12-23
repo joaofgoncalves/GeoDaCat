@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 
 from geodacat.crawl.moves import ends_of
+from geodacat.paths import bare, separator_of
 
 Parts = tuple[str, ...]
 Move = tuple[Parts, Parts]  # the folders that differ: from, to
@@ -196,14 +197,17 @@ def moves_of(pairs: Iterable[Pair]) -> list[tuple[str, str, int]]:
     """The moves in a plan as people would say them, the largest first."""
     counts: Counter[tuple[str, str]] = Counter()
     for pair in pairs:
-        old = full_path(pair.lost.root, pair.lost.path).split("\\")
-        new = full_path(pair.found.root, pair.found.path).split("\\")
+        first, second = separator_of(pair.lost.root), separator_of(pair.found.root)
+        old = full_path(pair.lost.root, pair.lost.path).split(first)
+        new = full_path(pair.found.root, pair.found.path).split(second)
         while len(old) > 1 and len(new) > 1 and old[-1].lower() == new[-1].lower():
             old.pop()
             new.pop()
-        counts["\\".join(old), "\\".join(new)] += 1
+        counts[first.join(old), second.join(new)] += 1
     return [(old, new, n) for (old, new), n in counts.most_common()]
 
 
 def full_path(root: str, path: str) -> str:
-    return f"{root.rstrip('\\/')}/{path}".rstrip("/").replace("/", "\\")
+    separator = separator_of(root)
+    inside = path.rstrip("/").replace("/", separator)
+    return f"{bare(root)}{separator}{inside}" if inside else bare(root)

@@ -26,7 +26,7 @@ from geodacat.errors import NotThere, Refused
 from geodacat.ids import new_uid
 from geodacat.online import client, layers
 from geodacat.online.address import is_service
-from geodacat.paths import extended
+from geodacat.paths import extended, key_of
 
 log = logging.getLogger(__name__)
 LIMIT = 3600.0  # seconds for one dataset
@@ -226,10 +226,10 @@ class Orders:
             if is_database(str(job.root)):
                 raise Failed("A table of a database has no files. Choose another format.")
             path = Path(str(job.path))
-            if str(path).lower() in copied:
+            if key_of(str(path)) in copied:
                 return  # another layer of the same file has brought it along
             copy_files(row, path, work, lambda: progress.state == "running")
-            copied.add(str(path).lower())
+            copied.add(key_of(str(path)))
             take_over(work, content, path.stem)
             return
         together = is_vector and wanted == "gpkg"

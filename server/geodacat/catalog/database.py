@@ -1,5 +1,7 @@
 """Opens the catalogue file. One process owns it and one connection writes (ADR 2)."""
 
+import os
+import re
 import sqlite3
 import sys
 from collections.abc import Iterator
@@ -11,7 +13,7 @@ from types import TracebackType
 from typing import IO, Self
 
 from geodacat.catalog.backup import backup
-from geodacat.paths import on_network
+from geodacat.paths import make_private, on_network
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 APPLICATION_ID = 0x47444354  # "GDCT", marks the file as ours
@@ -21,6 +23,7 @@ class CatalogueError(Exception):
     """The catalogue cannot be used. The message is fit to show to the user."""
 
 
+PATH_WITHOUT_CASE = re.compile(r"(\bpath\s+TEXT NOT NULL(?: UNIQUE)?) COLLATE NOCASE")
 UPGRADING = "catalogue.upgrading"  # names the copy that an unfinished upgrade has made
 
 
@@ -55,8 +58,39 @@ def migrate(db: sqlite3.Connection, target: int | None = None) -> None:
                 raise
 
 
+def tell_letters_apart(db: sqlite3.Connection) -> None:
+    """Linux may have `a.tif` beside `A.tif`. The tables were made for Windows, which takes them
+    for one. Also for a catalogue that comes from Windows. Happens completely or not at all."""
+    tables = [
+        (name, sql)
+        for name, sql in db.execute(
+            """SELECT name, sql FROM sqlite_schema
+               WHERE type = 'table' AND name IN ('source', 'folder', 'asset')"""
+        )
+        if PATH_WITHOUT_CASE.search(sql)
+    ]
+    if not tables:
+        return
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        db.execute("PRAGMA writable_schema = ON")
+        for name, sql in tables:
+            db.execute(
+                "UPDATE sqlite_schema SET sql = ? WHERE type = 'table' AND name = ?",
+                (PATH_WITHOUT_CASE.sub(r"\1", sql), name),
+            )
+        db.execute("PRAGMA writable_schema = RESET")  # it reads the tables anew
+        for name, _ in tables:
+            db.execute(f"REINDEX {name}")  # their order is another one now
+        db.execute("COMMIT")
+    except BaseException:
+        db.execute("ROLLBACK")
+        db.execute("PRAGMA writable_schema = RESET")
+        raise
+
+
 class OwnerLock:
-    """Held while a process uses the catalogue. Windows frees it even after a crash."""
+    """Held while a process uses the catalogue. The system frees it even after a crash."""
 
     def __init__(self, path: Path) -> None:
         self.file: IO[bytes] = path.open("a+b")
@@ -66,6 +100,10 @@ class OwnerLock:
 
                 self.file.seek(0)
                 msvcrt.locking(self.file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(self.file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as error:
             self.file.close()
             raise CatalogueError(
@@ -84,7 +122,7 @@ class Catalogue:
                 "database can be damaged there. Choose a folder on this computer."
             )
         try:
-            folder.mkdir(parents=True, exist_ok=True)
+            make_private(folder)
             self.path = folder / "catalogue.sqlite"
             self.lock = OwnerLock(folder / "catalogue.lock")
         except OSError as error:
@@ -98,6 +136,8 @@ class Catalogue:
             self.writer.execute(f"PRAGMA application_id = {APPLICATION_ID}")
             self._copy_before_upgrade(folder / "backups")
             migrate(self.writer)
+            if os.name != "nt":
+                tell_letters_apart(self.writer)
             (folder / UPGRADING).unlink(missing_ok=True)
         except BaseException as error:
             with suppress(AttributeError, sqlite3.Error):

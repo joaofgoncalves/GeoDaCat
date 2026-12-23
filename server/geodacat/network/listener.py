@@ -29,6 +29,8 @@ class Listener:
                 sockets.append(sock := socket.socket(socket.AF_INET, socket.SOCK_STREAM))
                 if sys.platform == "win32":
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                else:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 sock.bind((address, port))
                 # At once, so that whoever comes before the server has started waits for it instead
                 # of being refused.

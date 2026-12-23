@@ -18,7 +18,7 @@ from pathlib import Path
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.grouping import Asset
 from geodacat.databases import has_files
-from geodacat.paths import extended, has_content
+from geodacat.paths import extended, has_content, key_of
 
 MANY = 200
 
@@ -46,7 +46,7 @@ class Disk:
             self.roots[root] = has_files(root) and has_content(root)
         if not self.roots[root]:
             return state == "missing"  # it was gone already when the drive was last seen
-        folder, _, name = path.lower().rpartition("/")
+        folder, _, name = key_of(path).rpartition("/")
         if (root, folder) not in self.folders:
             self.folders[root, folder] = names_in(Path(root, folder))
         names = self.folders[root, folder]
@@ -56,7 +56,7 @@ class Disk:
 def names_in(folder: Path) -> set[str] | None:
     """None when the folder may be there but cannot be listed."""
     try:
-        return {entry.name.lower() for entry in Path(extended(folder)).iterdir()}
+        return {key_of(entry.name) for entry in Path(extended(folder)).iterdir()}
     except (FileNotFoundError, NotADirectoryError):
         return set()
     except OSError:

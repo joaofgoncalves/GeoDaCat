@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.0.7"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/health": {
@@ -2084,7 +2084,7 @@
           "datasets"
         ],
         "summary": "Reveal Asset",
-        "description": "Shows the file selected in Windows Explorer on this computer.",
+        "description": "Shows the file selected in Explorer or the file manager of this computer.",
         "operationId": "revealAsset",
         "parameters": [
           {
@@ -6469,6 +6469,86 @@
           }
         }
       }
+    },
+    "/api/program": {
+      "get": {
+        "tags": [
+          "program"
+        ],
+        "summary": "Get Program",
+        "operationId": "getProgram",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "program"
+        ],
+        "summary": "Change Program",
+        "operationId": "changeProgram",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Program"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/program/quit": {
+      "post": {
+        "tags": [
+          "program"
+        ],
+        "summary": "Quit Program",
+        "description": "Tells the launcher, which ends us in good order.",
+        "operationId": "quit",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6487,6 +6567,14 @@
             "type": "string",
             "title": "Computer"
           },
+          "system": {
+            "type": "string",
+            "enum": [
+              "windows",
+              "linux"
+            ],
+            "title": "System"
+          },
           "shared": {
             "type": "boolean",
             "title": "Shared"
@@ -6501,6 +6589,7 @@
           "is_host",
           "may_change",
           "computer",
+          "system",
           "shared",
           "has_client"
         ],
@@ -9124,6 +9213,25 @@
           "reason"
         ],
         "title": "Finding"
+      },
+      "Firewall": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "command": {
+            "type": "string",
+            "title": "Command"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "command"
+        ],
+        "title": "Firewall",
+        "description": "One that may keep others out, and what an administrator can type to let them in."
       },
       "FitRequest": {
         "properties": {
@@ -11939,6 +12047,16 @@
           "let_in": {
             "type": "boolean",
             "title": "Let In"
+          },
+          "firewall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Firewall"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -13408,6 +13526,59 @@
           "folders"
         ],
         "title": "Problems"
+      },
+      "Program": {
+        "properties": {
+          "can_quit": {
+            "type": "boolean",
+            "title": "Can Quit"
+          },
+          "starts_at_sign_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At Sign In"
+          },
+          "keeper": {
+            "type": "string",
+            "enum": [
+              "windows",
+              "keyring",
+              "file"
+            ],
+            "title": "Keeper"
+          },
+          "protected": {
+            "type": "boolean",
+            "title": "Protected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "can_quit",
+          "starts_at_sign_in",
+          "keeper",
+          "protected"
+        ],
+        "title": "Program"
+      },
+      "ProgramChange": {
+        "properties": {
+          "starts_at_sign_in": {
+            "type": "boolean",
+            "title": "Starts At Sign In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at_sign_in"
+        ],
+        "title": "ProgramChange"
       },
       "Project": {
         "properties": {

@@ -5,6 +5,7 @@ table.
 """
 
 import json
+import os
 import re
 import zipfile
 from collections.abc import Iterator
@@ -88,8 +89,14 @@ def read_project(path: Path, fmt: Format) -> list[Dataset]:
 def absolute(folder: Path, written: str) -> str:
     """A path as the project writes it, from the folder of the project if it is relative."""
     text = unquote(written) if written.startswith("file:") else written
-    text = re.sub(r"^file:/{2,3}(?=[A-Za-z]:|\\)", "", text).removeprefix("file:")
+    text = re.sub(r"^file:/{2,3}(?=[A-Za-z]:|\\)", "", text)
+    if str(folder).startswith("/"):  # on Linux
+        text = re.sub(r"^file://(localhost)?(?=/)", "", text)
+    text = text.removeprefix("file:")
     place_ = PureWindowsPath(text)
+    if str(folder).startswith("/") and not place_.drive:
+        # A project may come from Windows.
+        return os.path.normpath(folder / text.replace("\\", "/"))
     if not place_.drive:
         place_ = PureWindowsPath(folder) / place_
     parts: list[str] = []
@@ -281,7 +288,8 @@ def arcgis_layer(folder: Path, name: str, connection: dict[str, Any]) -> Layer:
         return Layer(name, kind, place_, inside)
     if inside:  # a folder, and the name of a file in it
         ending = "" if PureWindowsPath(inside).suffix else ".shp" if factory == "Shapefile" else ""
-        return Layer(name, kind, str(PureWindowsPath(place_) / f"{inside}{ending}"))
+        between = "/" if place_.startswith("/") else "\\"
+        return Layer(name, kind, f"{place_.rstrip(between)}{between}{inside}{ending}")
     return Layer(name, kind, place_)
 
 

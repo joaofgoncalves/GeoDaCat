@@ -2,6 +2,7 @@
 
 import ipaddress
 import socket
+import sys
 import time
 from contextlib import suppress
 from functools import lru_cache
@@ -56,15 +57,21 @@ def own_names() -> frozenset[str]:
 def own_addresses() -> list[str]:
     """IPv4 addresses on private networks, the one in use for most connections first."""
     try:
-        found = {a for a in socket.gethostbyname_ex(socket.gethostname())[2] if is_private(a)}
+        if sys.platform == "win32":
+            every = set(socket.gethostbyname_ex(socket.gethostname())[2])
+        else:
+            from geodacat.network.interfaces_linux import addresses
+
+            every = addresses()
     except OSError:
-        found = set()
+        every = set()
+    found = set(filter(is_private, every))
     first = main_address()
     return sorted(found, key=lambda a: (a != first, ipaddress.ip_address(a)))
 
 
 def main_address() -> str | None:
-    """Asks Windows which way it would send something. Nothing is sent."""
+    """Asks the system which way it would send something. Nothing is sent."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
             probe.connect(("10.255.255.255", 1))

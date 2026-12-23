@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
@@ -11,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from geodacat import example, secrets
-from geodacat.api.browse import check_server
+from geodacat.api.browse import CONNECT, FULL_PATH, check_server, local
 from geodacat.api.datasets import open_in_explorer
 from geodacat.api.security import AnyCaller, host_only
 from geodacat.api.services import OpenCatalogue, Running, RunningCrawler
@@ -22,6 +23,7 @@ from geodacat.crawl.readers import ReaderProcess
 from geodacat.crawl.schedule import Schedule, next_due
 from geodacat.databases import Address, has_files
 from geodacat.errors import Refused
+from geodacat.network.shares_linux import as_windows
 from geodacat.online import client
 from geodacat.paths import cloud_drive, extended
 
@@ -175,10 +177,12 @@ def next_scan(row: queries.Row, crawler: RunningCrawler) -> str | None:
 def add_source(
     new: NewSource, catalogue: OpenCatalogue, crawler: RunningCrawler, who: AnyCaller
 ) -> Source:
-    path = new.path.strip().strip('"')  # Windows copies paths with quotes around them
+    path = local(new.path.strip().strip('"'))  # Windows copies paths with quotes around them
     check_server(who, path)
+    if sys.platform != "win32" and path.startswith("\\\\"):
+        raise HTTPException(400, f"{path} is not connected yet. {CONNECT}")
     if not Path(path).is_absolute():
-        raise HTTPException(400, r"Please give the full path, for example D:\GIS or \\NAS\GIS.")
+        raise HTTPException(400, FULL_PATH)
     try:
         source_id = scan.add_source(catalogue, Path(path))
     except CatalogueError as error:
@@ -273,7 +277,7 @@ def change_source(
 
 
 def checked_share(text: str) -> str | None:
-    text = text.strip().strip('"').replace("/", "\\").rstrip("\\")
+    text = as_windows(text.strip().strip('"')).replace("/", "\\").rstrip("\\")
     if not text:
         return None
     if not re.fullmatch(r"\\\\[\w.-]+(\\[^\\:*?\"<>|]+)+", text):

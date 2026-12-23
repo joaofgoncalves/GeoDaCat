@@ -11,10 +11,11 @@ from typing import Any
 
 import uvicorn
 
-from geodacat import __version__
+from geodacat import __version__, autostart
 from geodacat.api.app import create_app
 from geodacat.api.security import Rules
 from geodacat.config import PORT_ATTEMPTS, Settings
+from geodacat.network.people import is_own_user
 
 
 def bind_first_free_port(host: str, port: int, attempts: int = PORT_ATTEMPTS) -> socket.socket:
@@ -24,8 +25,14 @@ def bind_first_free_port(host: str, port: int, attempts: int = PORT_ATTEMPTS) ->
         if sys.platform == "win32":
             # Without this, Windows lets a second program take over a port that is in use.
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            # Without this, Linux keeps a port for a minute after its last visitor has gone, and
+            # a restart would end up at another address. Only `listen` tells whether it is free.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             sock.bind((host, candidate))
+            if sys.platform != "win32":
+                sock.listen(2048)  # what uvicorn asks for
             return sock
         except OSError as error:
             sock.close()
@@ -70,6 +77,9 @@ def stop_when_parent_closes_stdin(server: uvicorn.Server) -> None:
 def serve(settings: Settings, exit_with_parent: bool = False, rules: Rules | None = None) -> None:
     settings.create_folders()
     log_to_file(settings)
+    autostart.keep_current()
+    rules = rules or Rules()
+    rules.is_own_user = is_own_user
     sock = bind_first_free_port(settings.host, settings.port)
     url = f"http://{settings.host}:{sock.getsockname()[1]}"
     config = uvicorn.Config(

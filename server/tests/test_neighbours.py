@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import fixtures
 import pytest
 from fastapi.testclient import TestClient
 
@@ -48,6 +49,7 @@ def test_places_saved_in_windows(tmp_path: Path, wide: bool) -> None:
     assert neighbours.saved_places(tmp_path / "none") == []
 
 
+@fixtures.on_windows
 def test_known_places_are_offered_once(monkeypatch: pytest.MonkeyPatch) -> None:
     drive = neighbours.Place("GIS on NAS (Z:)", "Z:\\", "drive")
     monkeypatch.setattr(neighbours, "drives_of_user", lambda: ([drive], {r"\\nas\gis"}))
@@ -56,6 +58,7 @@ def test_known_places_are_offered_once(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [place.path for place in neighbours.known(sources)] == ["Z:\\", r"\\SERVER\Data"]
 
 
+@fixtures.on_windows
 def test_only_names_of_computers_are_taken_for_them() -> None:
     assert neighbours.server_of(r"\\NAS") == "NAS"
     assert neighbours.server_of("//192.168.1.5/") == "192.168.1.5"
@@ -64,6 +67,7 @@ def test_only_names_of_computers_are_taken_for_them() -> None:
     assert (name_of(r"\\NAS\GIS"), name_of(r"\\NAS\GIS\Maps")) == ("GIS", "Maps")
 
 
+@fixtures.on_windows
 def test_the_list_that_windows_makes(monkeypatch: pytest.MonkeyPatch) -> None:
     def answer(text: str) -> Any:
         return lambda *_, **__: subprocess.CompletedProcess([], 0, text.encode(), b"")
@@ -102,6 +106,7 @@ def network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(neighbours, "known", lambda sources: [])
 
 
+@fixtures.on_windows
 @pytest.mark.usefixtures("network")
 def test_walking_through_the_network(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def look(path: str) -> Any:
@@ -132,6 +137,7 @@ def test_walking_through_the_network(client: TestClient, monkeypatch: pytest.Mon
     assert look(r"\\NAS\closed").json()["sign_in"] is True
 
 
+@fixtures.on_windows
 def test_explorer_opens_only_places_on_the_network(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -144,6 +150,7 @@ def test_explorer_opens_only_places_on_the_network(
     assert [path.rstrip("\\") for path in opened] == [r"\\NAS", r"\\NAS"]
 
 
+@fixtures.on_windows
 def test_folders_on_shares_are_selected_and_never_run() -> None:
     assert explorer(Path(r"\\NAS\GIS\maps")) == r'explorer.exe /select,"\\NAS\GIS\maps"'
     assert explorer(Path(r"D:\maps")) == r'explorer.exe "D:\maps"'

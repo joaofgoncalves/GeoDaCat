@@ -67,6 +67,8 @@ def address(path: str) -> str:
     """`D:\\Maps\\a b.tif` as `file:///D:/Maps/a%20b.tif`, and shares as `file://nas/Maps/…`."""
     if is_database(path) or path.startswith(("https://", "http://")):
         return path
+    if path.startswith("/"):  # from Linux
+        return f"file://{quote(path)}"
     plain = PureWindowsPath(path).as_posix()
     return f"file:{quote(plain)}" if plain.startswith("//") else f"file:///{quote(plain, ':/')}"
 

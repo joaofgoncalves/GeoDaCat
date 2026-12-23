@@ -11,6 +11,7 @@ from threading import Event
 
 from geodacat import __version__
 from geodacat.config import DEFAULT_PORT, Settings, default_data_dir, default_web_dir
+from geodacat.errors import Refused
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,8 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--problems", action="store_true", help="show unreadable files instead")
 
     commands.add_parser("selfcheck", help="test the bundled libraries")
+    place = commands.add_parser("show-place", help="show a file on a share in the file manager")
+    place.add_argument("path")
     forget = commands.add_parser(
-        "forget-passwords", help="remove the passwords of databases that Windows keeps"
+        "forget-passwords", help="remove the passwords of databases that are kept"
     )
     for command in (serve, scan, listing, forget):
         command.add_argument("--data-dir", type=Path, default=None)
@@ -123,10 +126,23 @@ def run_forget_passwords(settings: Settings) -> int:
     return 0
 
 
+def run_show_place(path: str) -> int:
+    from geodacat.desktop_linux import show_place
+
+    try:
+        show_place(path)
+    except Refused as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "selfcheck":
         return run_selfcheck()
+    if args.command == "show-place":
+        return run_show_place(args.path)
     settings = Settings(
         data_dir=(args.data_dir or default_data_dir()).resolve(),
         web_dir=default_web_dir(),

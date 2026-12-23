@@ -3,6 +3,7 @@
 Its tables take the place of files. Their path is `schema/table`.
 """
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from geodacat.errors import Refused
 from geodacat.online import address as online
+from geodacat.paths import bare, separator_of
 
 PREFIX = "postgresql://"
 FORMAT = "PostGIS"
@@ -59,7 +61,11 @@ def joined(root: str, path: str) -> str:
     """The address of a table or of the layer of a web service, or the path of a file."""
     if online.is_service(root):
         return online.joined(root, path)
-    return f"{root}/{path}" if is_database(root) else str(Path(root) / path)
+    if is_database(root):
+        return f"{root}/{path}"
+    if os.name != "nt" and separator_of(root) == "\\":  # as other computers know it
+        return "\\".join([bare(root), *filter(None, path.split("/"))])
+    return str(Path(root) / path)
 
 
 def split(address: str) -> tuple[str, str, str]:

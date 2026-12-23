@@ -1,8 +1,11 @@
 """Where GeoDaCat keeps its own files, and how the server listens."""
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+from geodacat.paths import make_private
 
 DEFAULT_PORT = 8737
 PORT_ATTEMPTS = 20
@@ -12,8 +15,13 @@ def default_data_dir() -> Path:
     override = os.environ.get("GEODACAT_DATA_DIR")
     if override:
         return Path(override)
-    base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
-    return Path(base) / "GeoDaCat"
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", ""))
+        if not base.is_absolute():  # the standard says to take it for missing
+            base = Path.home() / ".local" / "share"
+    return base / "GeoDaCat"
 
 
 def default_web_dir() -> Path:
@@ -43,4 +51,4 @@ class Settings:
 
     def create_folders(self) -> None:
         for folder in (self.data_dir, self.log_dir):
-            folder.mkdir(parents=True, exist_ok=True)
+            make_private(folder)

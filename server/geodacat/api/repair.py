@@ -1,17 +1,20 @@
 """Finding files again that were moved. First a trial, then the decision."""
 
+import sys
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from geodacat.api.browse import check_server
+from geodacat.api.browse import FULL_PATH, check_server, local
 from geodacat.api.organise import Change
 from geodacat.api.security import AnyCaller, who_may_change
 from geodacat.api.services import OpenCatalogue, RunningCrawler, RunningRepairs
 from geodacat.errors import NotThere, Refused
 from geodacat.ids import from_ns
+from geodacat.paths import bare
 from geodacat.repair import apply, matching, trial
 from geodacat.repair.service import Trial
 
@@ -148,11 +151,13 @@ def files_outcome(result: trial.FilesTrial) -> FilesOutcome:
 
 
 def clean_folder(who: AnyCaller, text: str) -> str:
-    folder = text.strip().strip('"').replace("/", "\\")
+    folder = local(text.strip().strip('"'))
+    if sys.platform == "win32":
+        folder = folder.replace("/", "\\")
     check_server(who, folder)
-    if folder and not (folder[1:3] == ":\\" or folder.startswith("\\\\")):
-        raise HTTPException(400, r"Please give the full path, for example D:\GIS or \\NAS\GIS.")
-    return folder if len(folder) <= 3 else folder.rstrip("\\")
+    if folder and not Path(folder).is_absolute():
+        raise HTTPException(400, FULL_PATH)
+    return folder if len(folder) <= 3 else bare(folder)
 
 
 @router.post("/trials", operation_id="startTrial", status_code=202)

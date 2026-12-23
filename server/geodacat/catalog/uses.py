@@ -1,15 +1,19 @@
 """Which data a project uses, and in which projects data is used."""
 
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
 
+from geodacat import paths
 from geodacat.databases import Address, is_database
-from geodacat.paths import cloud_drive, extended, on_network
+from geodacat.paths import bare, cloud_drive, extended, is_inside, on_network, separator_of
 
 
 def key_of(path: str) -> str:
-    return path.replace("/", "\\").rstrip("\\").lower()
+    if separator_of(path) == "\\":
+        path = path.replace("/", "\\")
+    return paths.key_of(bare(path))
 
 
 def store(db: sqlite3.Connection, dataset_id: int, facts: dict[str, Any]) -> None:
@@ -27,15 +31,16 @@ def store(db: sqlite3.Connection, dataset_id: int, facts: dict[str, Any]) -> Non
 
 def locate(db: sqlite3.Connection, path: str) -> sqlite3.Row | None:
     """The entry of a file, by its full path."""
-    wanted = key_of(path)
+    path = key_of(path) if os.name != "nt" else path.replace("/", "\\")
     for source in db.execute("SELECT id, path, online FROM source").fetchall():
-        root = key_of(source["path"])
-        if wanted.startswith(root + "\\"):
-            inside = path[len(root) + 1 :].replace("\\", "/")
-            row: sqlite3.Row | None = db.execute(
-                "SELECT id, state FROM asset WHERE source_id = ? AND path = ?",
-                (source["id"], inside),
-            ).fetchone()
+        if is_inside(path, source["path"]):
+            wanted = (source["id"], paths.below(path, source["path"]))
+            query = "SELECT id, state FROM asset WHERE source_id = ? AND path = ?"
+            row: sqlite3.Row | None = db.execute(query, wanted).fetchone()
+            if row is None and os.name != "nt":
+                # Projects from Windows do not mind the letters, so only a clear case counts.
+                near = db.execute(f"{query} COLLATE NOCASE LIMIT 2", wanted).fetchall()
+                row = near[0] if len(near) == 1 else None
             return row
     return None
 
@@ -89,7 +94,10 @@ def table_in_database(db: sqlite3.Connection, where: str, table: str) -> str | N
 def is_there(path: str) -> bool | None:
     """None when only a network or a cloud could tell, which may take long or cost a download."""
     place = Path(path)
-    if path.startswith("\\\\") or on_network(Path(place.anchor)) or cloud_drive(path):
+    if os.name != "nt" and separator_of(path) == "\\":
+        return None  # a place on a computer with Windows
+    drive = Path(place.anchor) if os.name == "nt" else place
+    if path.startswith("\\\\") or on_network(drive) or cloud_drive(path):
         return None
     return Path(extended(place)).exists()
 
@@ -97,20 +105,33 @@ def is_there(path: str) -> bool | None:
 def projects_with(db: sqlite3.Connection, dataset_id: int) -> list[dict[str, Any]]:
     """The projects that use this dataset."""
     row = db.execute(
-        """SELECT s.path AS root, a.path, d.layer FROM dataset d JOIN asset a ON a.id = d.asset_id
+        """SELECT s.path AS root, a.path, a.id AS asset_id, d.layer
+           FROM dataset d JOIN asset a ON a.id = d.asset_id
            JOIN source s ON s.id = a.source_id WHERE d.id = ?""",
         (dataset_id,),
     ).fetchone()
     if row is None:
         return []
-    full = key_of(f"{row['root'].rstrip('\\/')}/{row['path']}")
+    full = key_of(f"{bare(row['root'])}/{row['path']}")
+    written = [full]
+    if os.name != "nt":
+        near = db.execute(
+            "SELECT DISTINCT path FROM project_layer WHERE path = ? COLLATE NOCASE", (full,)
+        ).fetchall()
+        written = [path for (path,) in near if is_meant(db, path, row["asset_id"])]
+    marks = ", ".join("?" * len(written))
     return [
         dict(r)
         for r in db.execute(
-            """SELECT DISTINCT d.uid, d.name, a.path FROM project_layer p
-               JOIN dataset d ON d.id = p.dataset_id JOIN asset a ON a.id = d.asset_id
-               WHERE p.path = ? AND p.inside IN ('', ?) AND d.present = 1
-               ORDER BY d.name LIMIT 100""",
-            (full, row["layer"].lower()),
+            f"""SELECT DISTINCT d.uid, d.name, a.path FROM project_layer p
+                JOIN dataset d ON d.id = p.dataset_id JOIN asset a ON a.id = d.asset_id
+                WHERE p.path IN ({marks}) AND p.inside IN ('', ?) AND d.present = 1
+                ORDER BY d.name LIMIT 100""",
+            (*written, row["layer"].lower()),
         )
     ]
+
+
+def is_meant(db: sqlite3.Connection, path: str, asset_id: int) -> bool:
+    found = locate(db, path)
+    return found is not None and found["id"] == asset_id

@@ -6,7 +6,9 @@ import time
 from collections.abc import Iterable
 from functools import lru_cache
 
+from geodacat.network import shares_linux
 from geodacat.network.addresses import computer_name
+from geodacat.paths import key_of
 
 REMEMBER = 10  # seconds
 SHARES = r"SYSTEM\CurrentControlSet\Services\LanmanServer\Shares"
@@ -22,6 +24,9 @@ def find(path: str, _period: int) -> str | None:
     """Remembered for a moment, because the interface asks about all sources every second."""
     if path.startswith("\\\\"):
         return path
+    if sys.platform != "win32":
+        there = shares_linux.network_path(path)
+        return there or through_share(path, shares_linux.own_shares(), computer_name())
     drive, rest = os.path.splitdrive(path)
     if share := mapped_to(drive):
         return f"{share}{rest}".rstrip("\\")
@@ -29,12 +34,13 @@ def find(path: str, _period: int) -> str | None:
 
 
 def through_share(path: str, shares: Iterable[tuple[str, str]], computer: str) -> str | None:
-    wanted = path.rstrip("\\").lower() + "\\"
+    path = path.rstrip(os.sep)
+    wanted = key_of(path) + os.sep
     best: tuple[int, str] | None = None
     for name, folder in shares:
-        base = folder.rstrip("\\")
-        if wanted.startswith(base.lower() + "\\") and (best is None or len(base) > best[0]):
-            inside = path.rstrip("\\")[len(base) :]
+        base = folder.rstrip(os.sep)
+        if wanted.startswith(key_of(base) + os.sep) and (best is None or len(base) > best[0]):
+            inside = path[len(base) :].replace("/", "\\")
             best = (len(base), f"\\\\{computer}\\{name}{inside}")
     return best[1] if best else None
 

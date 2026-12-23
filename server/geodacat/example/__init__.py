@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from geodacat.errors import Refused
+from geodacat.programs import QUIET
 
 NAME = "Example island"
 TIME = 180.0
@@ -21,11 +22,10 @@ def make(home: Path) -> Path:
     if folder.is_dir():
         return folder
     shutil.rmtree(unfinished, ignore_errors=True)
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     try:
         subprocess.run(
             [sys.executable, "-m", "geodacat.example", str(unfinished)],
-            env={**os.environ, "PYTHONUTF8": "1"}, creationflags=flags, timeout=TIME, check=True,
+            env={**os.environ, "PYTHONUTF8": "1"}, creationflags=QUIET, timeout=TIME, check=True,
             stdin=subprocess.DEVNULL, capture_output=True,
         )  # fmt: skip
         unfinished.rename(folder)

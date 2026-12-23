@@ -270,6 +270,7 @@ def test_problems_have_a_reason(scanned: Scanned) -> None:
     assert problem["problem"]
 
 
+@fixtures.on_windows
 def test_opening_the_location(scanned: Scanned, monkeypatch: pytest.MonkeyPatch) -> None:
     opened: list[str] = []
     monkeypatch.setattr(subprocess, "Popen", opened.append)

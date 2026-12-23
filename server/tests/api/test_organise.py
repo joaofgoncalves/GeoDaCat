@@ -316,7 +316,10 @@ def test_repair_through_the_interface(demo: Path, tmp_path: Path) -> None:
         found = wait_until_idle(client, source)
         assert found["missing"] > 1
 
-        assert trial(client, kind="files", folder="C:\\nowhere at all")["state"] == "failed"
+        assert (
+            trial(client, kind="files", folder=str(tmp_path / "nowhere at all"))["state"]
+            == "failed"
+        )
         answer = trial(client, kind="files", source=source, folder=str(new))
         files = answer["files"]
         assert files["adds_source"] is True

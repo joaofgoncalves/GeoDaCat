@@ -1,6 +1,8 @@
 """Use from other computers: who is asking, the switch, and paths that work elsewhere."""
 
+import sys
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -10,7 +12,8 @@ from pydantic import BaseModel
 from geodacat.api.security import AnyCaller, host_only
 from geodacat.api.services import OpenCatalogue, RunningNetwork
 from geodacat.catalog import queries
-from geodacat.network import firewall
+from geodacat.databases import joined
+from geodacat.network import firewall, firewall_linux
 from geodacat.network.addresses import computer_name
 from geodacat.network.service import Network
 from geodacat.network.shares import network_path
@@ -25,8 +28,16 @@ class Access(BaseModel):
     is_host: bool  # on the computer GeoDaCat runs on
     may_change: bool
     computer: str
+    system: Literal["windows", "linux"]  # of the computer GeoDaCat runs on
     shared: bool  # other computers can connect
     has_client: bool  # the setup program for other computers can be downloaded here
+
+
+class Firewall(BaseModel):
+    """One that may keep others out, and what an administrator can type to let them in."""
+
+    name: str
+    command: str
 
 
 class NetworkState(BaseModel):
@@ -36,6 +47,7 @@ class NetworkState(BaseModel):
     problem: str | None
     addresses: list[str]  # for the browser of another computer, the best one first
     let_in: bool  # by Windows Firewall
+    firewall: Firewall | None = None  # on Linux, where only an administrator knows its rules
 
 
 class NetworkChange(BaseModel):
@@ -61,6 +73,7 @@ def get_access(request: Request, who: AnyCaller) -> Access:
     network: Network | None = request.app.state.services.network
     return Access(
         is_host=who.is_host, may_change=who.may_change, computer=computer_name(),
+        system="windows" if sys.platform == "win32" else "linux",
         shared=network is not None and network.listener.is_running,
         has_client=client_file(request).is_file(),
     )  # fmt: skip
@@ -84,7 +97,16 @@ def describe(network: Network) -> NetworkState:
         problem=network.problem,
         addresses=[f"http://{name}:{network.port}" for name in names],
         let_in=firewall.lets_others_in(network.port),
+        firewall=firewall_of(network),
     )
+
+
+def firewall_of(network: Network) -> Firewall | None:
+    if sys.platform == "win32" or not network.settings.on:
+        return None
+    first = next(iter(network.listener.addresses), None)
+    found = firewall_linux.hint(network.port, first)
+    return Firewall(name=found.name, command=found.command) if found else None
 
 
 @router.get("/network", operation_id="getNetwork", dependencies=[Depends(host_only)])
@@ -123,4 +145,4 @@ def get_location(uid: UUID, catalogue: OpenCatalogue) -> Location:
     root = own or network_path(source)
     if root is None:
         raise HTTPException(409, f"Other computers have no access to {source}. It is not shared.")
-    return Location(path=str(Path(root) / path) if path else root)
+    return Location(path=joined(root, path) if path else root)

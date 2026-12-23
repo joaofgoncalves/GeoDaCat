@@ -23,11 +23,17 @@ from geodacat.formats import Format
 from geodacat.geometry import ground_size, place
 from geodacat.paths import openable
 from geodacat.preview.image import Output
+from geodacat.programs import QUIET
 
 NEEDS_QGIS = (
     "Reading this format needs QGIS on this computer, because its library may not be part of "
     "GeoDaCat. Install QGIS, then choose “Try again”."
 )
+if sys.platform != "win32":  # the QGIS that Linux distributions offer has no such library
+    NEEDS_QGIS = (
+        "This format can be read only by GeoDaCat for Windows, with the help of QGIS, because its "
+        "library may not be given away. A copy as GeoTIFF or JPEG 2000 can be read here."
+    )
 PLUGINS = {"ECW": "gdal_ECW_JP2ECW.dll", "MrSID": "gdal_MrSID.dll"}
 TIME = 100  # seconds for one call
 
@@ -36,6 +42,8 @@ TIME = 100  # seconds for one call
 def installations() -> list[Path]:
     """Folders of QGIS, the newest first."""
     found: list[Path] = []
+    if sys.platform != "win32":
+        return found
     if override := os.environ.get("GEODACAT_QGIS"):
         found.append(Path(override))
     for variable in ("ProgramW6432", "ProgramFiles"):
@@ -80,10 +88,9 @@ def run(tool: str, plugin: str, *arguments: str) -> bytes:
         "GDAL_PAM_ENABLED": "NO",  # or it might write a file beside the data
         **OFFLINE,
     }  # fmt: skip
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     done = subprocess.run(
         [str(home / "bin" / f"{tool}.exe"), *arguments], env=environment, capture_output=True,
-        timeout=TIME, check=False, creationflags=flags, stdin=subprocess.DEVNULL,
+        timeout=TIME, check=False, creationflags=QUIET, stdin=subprocess.DEVNULL,
     )  # fmt: skip
     if done.returncode:
         raise RuntimeError(done.stderr.decode("utf-8", errors="replace").strip() or "It failed.")

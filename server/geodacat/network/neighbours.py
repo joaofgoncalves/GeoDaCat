@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from geodacat.network import shares_linux
 from geodacat.network.shares import mapped_to
 
 log = logging.getLogger(__name__)
@@ -70,6 +71,8 @@ def wants_sign_in(error: OSError) -> bool:
 
 def known(sources: Iterable[str]) -> list[Place]:
     """Without asking the network: what the user has used in Windows or here before."""
+    if sys.platform != "win32":
+        return [Place(name, folder, "drive") for name, folder in shares_linux.places()]
     drives, connected = drives_of_user()
     found = [*drives, *saved_places()]
     for path in sources:

@@ -2,7 +2,7 @@
 
 import os
 
-__version__ = "1.0.7"
+__version__ = "1.1.0"
 
 # Before NumPy is loaded: its linear algebra would reserve 2 GB in every process for one thread per
 # processor core. Nothing here needs more than one.

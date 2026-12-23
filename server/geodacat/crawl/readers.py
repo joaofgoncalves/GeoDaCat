@@ -20,10 +20,13 @@ from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
 from geodacat.paths import extended
 from geodacat.preview.image import Output
+from geodacat.programs import BEHIND
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
 # Windows can refuse a process without write access everything on a share (ADR 9).
 FOR_NETWORK = ("--network",)
+# On Linux only readers of databases may connect to anything.
+FOR_DATABASES = () if sys.platform == "win32" else ("--database",)
 TIME_LIMIT = 120.0  # seconds for one asset
 SLOWEST = 4_000_000  # bytes a second; a file that needs longer is taken for one that hangs
 MOST_PATIENCE = 5  # times the limit, however large a file is
@@ -70,21 +73,18 @@ class ReaderProcess:
         self.command = command
         self.limit = limit
         self.process: subprocess.Popen[bytes] | None = None
+        self.extra: tuple[str, ...] = ()
         self.done = 0
 
     def _start(self) -> subprocess.Popen[bytes]:
-        flags = 0
-        if sys.platform == "win32":
-            # Scanning must not slow down what the user is doing.
-            flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
         self.done = 0
         return subprocess.Popen(
-            self.command,
+            (*self.command, *self.extra),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             env={**os.environ, "PYTHONUTF8": "1"},
-            creationflags=flags,
+            creationflags=BEHIND,
         )
 
     def read(self, path: Path | str, format_name: str, members: Sequence[str] = ()) -> Answer:
@@ -125,12 +125,16 @@ class ReaderProcess:
 
     def ask(self, task: dict[str, Any]) -> dict[str, Any]:
         """Sends one task and waits. The status is `unreadable` when anything goes wrong."""
+        extra: tuple[str, ...] = ()
         if is_database(task["path"]):
-            # Windows keeps the password. It goes to the reader and nowhere else.
+            extra = FOR_DATABASES
+            # The system keeps the password. It goes to the reader and nowhere else.
             root = str(Address.parse(task["path"]))
             task = {**task, "password": task.get("password") or secrets.load(root)}
-        if self.process is None or self.process.poll() is not None or self.done >= RENEW_AFTER:
+        worn_out = self.done >= RENEW_AFTER or extra != self.extra
+        if self.process is None or self.process.poll() is not None or worn_out:
             self.close()
+            self.extra = extra
             self.process = self._start()
         process = self.process
         assert process.stdin and process.stdout

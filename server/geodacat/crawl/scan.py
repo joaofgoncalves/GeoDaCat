@@ -15,14 +15,15 @@ from typing import Any
 from geodacat.catalog.database import Catalogue, CatalogueError
 from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
-from geodacat.crawl.listing import Rules, join, walk
+from geodacat.crawl.listing import Folder, Rules, join, walk
 from geodacat.crawl.readers import READER, TIME_LIMIT, Answer, ReaderProcess
 from geodacat.databases import FORMAT, Address, has_files, is_database
 from geodacat.ids import from_ns, new_uid, now
+from geodacat.mounts import drives_in
 from geodacat.online import address as online
 from geodacat.online import client, layers
 from geodacat.organise.work import WORKED_WITH
-from geodacat.paths import extended
+from geodacat.paths import answers, extended, is_inside, key_of
 from geodacat.scenes import FORMAT as SCENE
 
 MAX_PROBLEMS = 1000
@@ -43,16 +44,18 @@ class Listing:
 def add_source(catalogue: Catalogue, folder: Path) -> int:
     """Registers a folder, or returns the id it already has."""
     path = os.path.abspath(folder)  # noqa: PTH100  (resolve() would replace mapped drives)
+    if os.name != "nt" and answers(path):
+        path = os.path.realpath(path)  # only the real place says on which drive it is
     if not Path(extended(path)).is_dir():
         raise CatalogueError(f"The folder {path} was not found.")
     with catalogue.write() as db:
         for row in db.execute("SELECT id, path FROM source").fetchall():
-            old, new = (p.rstrip("\\/").lower() + os.sep for p in (row["path"], path))
-            if old == new:
+            within, around = is_inside(path, row["path"]), is_inside(row["path"], path)
+            if within and around:
                 return int(row["id"])
-            if new.startswith(old):
+            if within:
                 raise CatalogueError(f"{path} is already covered by {row['path']}.")
-            if old.startswith(new):
+            if around:
                 raise CatalogueError(f"{path} contains {row['path']}, which is already added.")
         added = db.execute(
             "INSERT INTO source (uid, path, name, created_at) VALUES (?, ?, ?, ?)",
@@ -186,23 +189,49 @@ def list_source(
         else:
             assets = layers_of(catalogue, source, result.problems)
         files = len(assets)
-        found = {asset.path.lower(): asset for asset in assets}
-    places = walk(source["path"], rules, result.problems) if has_files(source["path"]) else ()
+        found = {key_of(asset.path): asset for asset in assets}
+    places: Iterable[Folder] = ()
+    before: set[str] = set()
+    if has_files(source["path"]):
+        before = set(drives_in(source["path"]))
+        if answers(source["path"]):
+            places = walk(source["path"], rules, result.problems)
+        else:
+            result.problems.append(("", "The drive does not answer."))
+    links = 0
     for folder in places:
         if stop and stop.is_set():
             raise Interrupted
         files += len(folder.files)
+        links += folder.links
         for asset in group(folder, rules):
             if source["list_only"]:
                 asset = replace(asset, cloud_only=True)
-            found[asset.path.lower()] = asset
-    new = found.keys() - {row["path"].lower() for row in paths}
+            found[key_of(asset.path)] = asset
+    known = {key_of(row["path"]) for row in paths}
+    new = found.keys() - known
+    # Afterwards, because looking at a folder may be what connects its drive.
+    drives = set(drives_in(source["path"])) if has_files(source["path"]) else set()
+    familiar = known & found.keys()
+    absent = before - drives
+    for drive in set(json.loads(source["drives"])) - drives - absent:
+        # Its files may lie on this computer by now.
+        if not accept_missing and not any(is_under(key, [key_of(drive)]) for key in familiar):
+            absent.add(drive)
+    result.problems += [(drive, "The drive is not connected.") for drive in sorted(absent)]
     elsewhere = moves.elsewhere(catalogue, source_id, {found[key].signature for key in new})
 
     if stop and stop.is_set():
         raise Interrupted
     with catalogue.write() as db:
         compare(db, source, rules, files, found, elsewhere, accept_missing, result)
+        if result.outcome != "offline":
+            db.execute(
+                "UPDATE source SET drives = ? WHERE id = ?",
+                (json.dumps(sorted(drives | absent)), source_id),
+            )
+            if links:
+                result.counts["links"] = links
         db.execute(
             "UPDATE scan_run SET outcome = ?, counts = ?, problems = ? WHERE id = ?",
             (
@@ -283,13 +312,13 @@ def compare(
     result: Listing,
 ) -> None:
     source_id = source["id"]
-    unlisted = [path.lower() for path, _ in result.problems]
+    unlisted = [key_of(path) for path, _ in result.problems]
     rows = db.execute(
         """SELECT id, source_id, path, name, signature, state, fingerprint, problem, members
            FROM asset WHERE source_id = ?""",
         (source_id,),
     )
-    known = {row["path"].lower(): row for row in rows}
+    known = {key_of(row["path"]): row for row in rows}
     present = sum(row["state"] != "missing" for row in known.values())
     # An unplugged drive or a share without connection is absent, or present but empty.
     # Nothing is marked as missing then.
@@ -324,9 +353,9 @@ def compare(
                 (old.id,),
             ).fetchone()
             update(db, source_id, folders, asset, row)
-        moved.add(asset.path.lower())
+        moved.add(key_of(asset.path))
         if old.source_id == source_id:
-            del gone[old.path.lower()]
+            del gone[key_of(old.path)]
         result.counts["moved"] += 1
 
     for key, asset in found.items():
@@ -360,7 +389,7 @@ def draw_what_is_back(db: sqlite3.Connection, source_id: int, found: dict[str, A
         (source_id, jobs.IN_CLOUD),
     ).fetchall()
     for dataset_id, path in rows:
-        if (asset := found.get(path.lower())) and not asset.cloud_only:
+        if (asset := found.get(key_of(path))) and not asset.cloud_only:
             db.execute(
                 """UPDATE preview SET state = 'waiting', attempts = 0, problem = NULL
                    WHERE dataset_id = ?""",
@@ -386,8 +415,8 @@ def take_in(db: sqlite3.Connection, gone: dict[str, sqlite3.Row], found: Iterabl
     Their entries go, unless somebody added something to them. Those count as missing, with the
     reason, so that nothing a user wrote disappears by itself.
     """
-    folders = tuple(f"{a.path.lower()}/" for a in found if a.format == SCENE)
-    parts = {join(a.folder, name).lower() for a in found if a.format == SCENE for name in a.members}
+    folders = tuple(f"{key_of(a.path)}/" for a in found if a.format == SCENE)
+    parts = {key_of(join(a.folder, name)) for a in found if a.format == SCENE for name in a.members}
     taken = [gone.pop(k) for k in list(gone) if k in parts or k.startswith(folders)]
     marked = {
         row[0]
@@ -445,7 +474,12 @@ def follow(
 
 
 def is_under(path: str, folders: list[str]) -> bool:
-    return any(path == f or path.startswith(f + "/") for f in folders)
+    return any(not f or path == f or path.startswith(f + "/") for f in folders)
+
+
+def lost_its_drive(root: str, drives: str) -> bool:
+    """Whether a source lay on a drive that is not connected now. Asks no drive."""
+    return "" in json.loads(drives) and "" not in drives_in(root)
 
 
 def update(
@@ -505,11 +539,11 @@ class Folders:
     def __init__(self, db: sqlite3.Connection, source_id: int, source_name: str) -> None:
         self.db, self.source_id, self.source_name = db, source_id, source_name
         rows = db.execute("SELECT id, path FROM folder WHERE source_id = ?", (source_id,))
-        self.ids = {row["path"].lower(): int(row["id"]) for row in rows}
+        self.ids = {key_of(row["path"]): int(row["id"]) for row in rows}
 
     def id_of(self, path: str) -> int:
-        if path.lower() in self.ids:
-            return self.ids[path.lower()]
+        if key_of(path) in self.ids:
+            return self.ids[key_of(path)]
         parent, _, name = path.rpartition("/")
         parent_id = self.id_of(parent) if path else None
         added = self.db.execute(
@@ -517,7 +551,7 @@ class Folders:
             (self.source_id, parent_id, path, name or self.source_name),
         )
         assert added.lastrowid
-        self.ids[path.lower()] = added.lastrowid
+        self.ids[key_of(path)] = added.lastrowid
         return added.lastrowid
 
     def remove_empty(self) -> None:

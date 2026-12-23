@@ -1,5 +1,6 @@
 """Erasing the whole catalogue: all of it, nothing else, and never half of it."""
 
+import os
 import sqlite3
 import time
 from collections.abc import Callable, Iterator
@@ -148,7 +149,7 @@ def test_only_a_complete_request_from_this_computer_erases(client: TestClient) -
     assert len(client.get("/api/projects").json()) == 1
 
 
-def test_the_backups_can_go_too(backups: Backups) -> None:
+def test_the_backups_can_go_too(backups: Backups, monkeypatch: pytest.MonkeyPatch) -> None:
     home, folder = backups.home, backups.own_folder
     made = backups.make(BY_HAND)
     (folder / "catalogue 2026-01-01 000000 by hand.part").write_bytes(b"half")
@@ -159,6 +160,15 @@ def test_the_backups_can_go_too(backups: Backups) -> None:
     (home / "damaged 2026-01-02 000000/notes.txt").write_bytes(b"not ours")
     held = folder / "catalogue 2026-01-02 000000 by hand.sqlite"
     held.write_bytes(b"in use")
+    if os.name != "nt":  # which deletes a file that is open
+        deleted = Path.unlink
+
+        def unlink(file: Path, missing_ok: bool = False) -> None:
+            if file == held:
+                raise PermissionError(1, "Operation not permitted", str(file))
+            deleted(file, missing_ok)
+
+        monkeypatch.setattr(Path, "unlink", unlink)
     with held.open("rb"):  # Windows does not delete a file that is open
         left = backups.erase("delete", lambda: True, lambda: None)
     assert left == [str(held)]

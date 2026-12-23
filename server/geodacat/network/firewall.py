@@ -114,6 +114,8 @@ def allow(port: int) -> None:
 
 
 def run_as_administrator(program: str, arguments: str) -> None:
+    if sys.platform != "win32":
+        raise NotAllowed("This works on Windows only.")
     from ctypes import wintypes
 
     class Request(ctypes.Structure):

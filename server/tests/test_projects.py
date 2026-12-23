@@ -322,5 +322,5 @@ def test_a_protected_reader_may_start_them(tmp_path: Path) -> None:
 def test_without_qgis_the_message_helps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(borrowed, "installations", lambda: [])
     (tmp_path / "x.ecw").write_bytes(b"x")
-    with pytest.raises(RuntimeError, match="needs QGIS"):
+    with pytest.raises(RuntimeError, match=r"needs QGIS|for Windows, with the help of QGIS"):
         read_asset(tmp_path / "x.ecw", "ECW")
