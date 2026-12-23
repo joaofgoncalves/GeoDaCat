@@ -30,6 +30,9 @@ class Listener:
                 if sys.platform == "win32":
                     sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
                 sock.bind((address, port))
+                # At once, so that whoever comes before the server has started waits for it instead
+                # of being refused.
+                sock.listen()
         except OSError:
             for sock in sockets:
                 sock.close()

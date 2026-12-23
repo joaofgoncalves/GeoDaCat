@@ -196,7 +196,9 @@ def many_squares(path: Path, count: int) -> None:
 
 @pytest.mark.slow
 def test_a_draft_of_many_areas_is_quick_and_says_what_it_left_out(tmp_path: Path) -> None:
+    started = time.monotonic()
     many_squares(tmp_path / "many.gpkg", 100_500)
+    pace = time.monotonic() - started  # of this computer, with all else that it does
     ds = gdal.OpenEx(str(tmp_path / "many.gpkg"), gdal.OF_VECTOR)
     frame = Frame("EPSG:3763", MIDDLE, 100_000, 200, 200)
     started = time.monotonic()
@@ -206,7 +208,7 @@ def test_a_draft_of_many_areas_is_quick_and_says_what_it_left_out(tmp_path: Path
     seconds = time.monotonic() - started
     assert picture and draft["partial"] and draft["count"] <= prepare.DRAFT_SHAPES
     assert len(shapes) == draft["count"]
-    assert seconds < 6  # 3 on a quiet computer; other tests run at the same time
+    assert seconds < max(6, 4 * pace)  # about as long as writing them; seconds: measure_maps.py
     whole = prepare.vector(ds.GetLayer(0), None, Order(frame, 96, draft=False),
                            str(tmp_path / "w.npz"))  # fmt: skip
     assert (whole["count"], whole["partial"]) == (100_500, False)

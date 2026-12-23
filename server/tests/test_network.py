@@ -6,10 +6,12 @@ import sys
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 import fixtures
 import pytest
+import uvicorn
 from api_helpers import BASE, GUEST, HOST, wait_for, wait_until_idle
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -197,6 +199,27 @@ def test_a_port_in_use_is_reported(app: FastAPI) -> None:
         with pytest.raises(OSError):
             listener.start(["127.0.0.2"], taken.getsockname()[1])
         assert not listener.is_running
+
+
+def test_nobody_is_refused_once_access_is_on(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
+    begin, really = Event(), uvicorn.Server.run
+
+    def slowly(self: uvicorn.Server, sockets: list[socket.socket] | None = None) -> None:
+        begin.wait(10)
+        really(self, sockets)
+
+    monkeypatch.setattr(uvicorn.Server, "run", slowly)
+    listener = Listener(app)
+    port = free_port("127.0.0.2")
+    listener.start(["127.0.0.2"], port)
+    try:
+        with socket.create_connection(("127.0.0.2", port), timeout=5) as early:
+            begin.set()
+            early.sendall(f"GET / HTTP/1.1\r\nHost: 127.0.0.2:{port}\r\n\r\n".encode())
+            assert early.recv(8) == b"HTTP/1.1"
+    finally:
+        begin.set()
+        listener.stop()
 
 
 def test_paths_for_other_computers(
