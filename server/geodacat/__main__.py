@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from geodacat import __version__
 from geodacat.config import DEFAULT_PORT, Settings, default_data_dir, default_web_dir
+from geodacat.crawl.protection import crash_quietly
 from geodacat.errors import Refused
 from geodacat.place import Unreadable
 
@@ -160,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         web_dir=default_web_dir(),
         port=getattr(args, "port", DEFAULT_PORT),
     )
+    # A window about a crash would keep the server alive, and the launcher waits for its end before
+    # it starts a new one. Readers inherit this, so it holds for them from their first moment.
+    crash_quietly()
     if args.command == "serve":
         # Imported here so that the server never loads GDAL and workers never load the server.
         from geodacat.serve import serve, serve_with_reload

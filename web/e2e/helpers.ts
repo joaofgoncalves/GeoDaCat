@@ -94,6 +94,10 @@ export async function clearOthers(page: Page, server: Server) {
 }
 
 /** Opens the interface with the demo data in it, whichever test ran before. */
+/** Readers give way to other programs, so on a busy computer a scan can take much longer. */
+export const scanned = (page: Page) =>
+  expect(page.getByText("Up to date")).toBeVisible({ timeout: 90_000 });
+
 export async function openWithData(page: Page, server: Server) {
   await page.route(/^https:/, (route) => route.abort()); // works without internet
   await clearOthers(page, server);
@@ -101,7 +105,7 @@ export async function openWithData(page: Page, server: Server) {
   const welcome = page.getByText("Where shall GeoDaCat look first?");
   await expect(welcome.or(page.getByText("8 datasets"))).toBeVisible();
   if (await welcome.isVisible()) await addFolder(page, server.demo);
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
   await expect(page.getByText("8 datasets")).toBeVisible();
 }
 

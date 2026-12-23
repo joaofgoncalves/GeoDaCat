@@ -47,6 +47,7 @@ import {
   type OpenedMap,
   openMap,
   saveMap,
+  useDrawAgain,
   useMapChange,
   useOpenedMap,
 } from "./queries";
@@ -95,6 +96,7 @@ function Editor({ opened }: { opened: OpenedMap }) {
   const { uid } = opened;
   const [, dispatch] = useAppState();
   const client = useQueryClient();
+  const drawAgain = useDrawAgain(uid);
   const { may_change } = useAccess();
   const [history, setHistory] = useState<History<MapDocument>>(() => begin(opened.document));
   const doc = history.present;
@@ -187,8 +189,12 @@ function Editor({ opened }: { opened: OpenedMap }) {
 
   const problems: Record<string, string> = {};
   const partial = new Set<string>();
+  const passing = new Set<string>();
   for (const picture of Object.values(pictures)) {
-    for (const one of picture.problems) problems[one.layer] = one.problem;
+    for (const one of picture.problems) {
+      problems[one.layer] = one.problem;
+      if (one.passing) passing.add(one.layer);
+    }
     for (const id of picture.partial) partial.add(id);
   }
   for (const used of opened.datasets) {
@@ -271,6 +277,8 @@ function Editor({ opened }: { opened: OpenedMap }) {
               chosen={chosen}
               problems={problems}
               partial={partial}
+              passing={passing}
+              onAgain={drawAgain}
               onChoose={setChosen}
               onChange={change}
               onAdd={may_change ? () => setAdding(true) : undefined}
@@ -408,6 +416,8 @@ function LayerList({
   chosen,
   problems,
   partial,
+  passing,
+  onAgain,
   onChoose,
   onChange,
   onAdd,
@@ -415,6 +425,8 @@ function LayerList({
   mayChange: boolean;
   problems: Record<string, string>;
   partial: Set<string>;
+  passing: Set<string>;
+  onAgain: () => void;
   onChange: (doc: MapDocument) => void;
   onAdd?: () => void;
 }) {
@@ -543,6 +555,11 @@ function LayerList({
               {problems[layer.id] && (
                 <p className="bad layer-note" role="status">
                   {problems[layer.id]}
+                  {passing.has(layer.id) && (
+                    <button type="button" className="text-button" onClick={onAgain}>
+                      {t.again}
+                    </button>
+                  )}
                 </p>
               )}
               {partial.has(layer.id) && <p className="quiet layer-note">{t.partial}</p>}

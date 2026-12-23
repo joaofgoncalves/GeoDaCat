@@ -1,12 +1,12 @@
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
-import { addFolder, openWithData, test } from "./helpers";
+import { addFolder, openWithData, scanned, test } from "./helpers";
 
 test("satellite scenes by date, clouds and mission", async ({ page, server }) => {
   await openWithData(page, server);
   await addFolder(page, resolve(server.work, "Satellite"));
   await expect(page.getByText("13 datasets")).toBeVisible();
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
 
   await page.getByRole("button", { name: /^2023: / }).click();
   await page.getByRole("button", { name: "Jul 2023: 3" }).click(); // with Satellite_scene_20230714

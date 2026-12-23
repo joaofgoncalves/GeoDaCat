@@ -370,6 +370,7 @@ A mark in the directory says when the use of a service is limited, when it is sl
 - **Groups** keep services together. Those from the directory go into the group of their institution. Click a group to fold it, or choose **Move to group** in the menu of a service.
 - Tags, projects, titles, filters and **Make a map** work with these layers as with files. On a finished map you can choose their date, and **Put this legend on the page**.
 - GeoDaCat looks for new layers once a week. When a service does not answer, its layers stay in the catalogue.
+- **Parts of a layer are missing on the map?** The service did not answer in time. GeoDaCat asks again by itself, at first after ten seconds and then ever more seldom, on the search map and in your own maps. **Try again** does it at once.
 - Names, passwords and keys are [kept safely](#passwords) on this computer. They are never written into the catalogue or a backup.
 - Each service has terms of its own. GeoDaCat shows those that the service states, and prints its credit line on your maps.
 
@@ -492,7 +493,7 @@ Download the file that fits from the [releases](https://github.com/joaofgoncalve
 
 | System | File | How |
 |---|---|---|
-| Ubuntu, Debian, Mint | `.deb` | Double-click it, or `sudo apt install ./geodacat_….deb` |
+| Ubuntu, Debian, Mint, Raspberry Pi OS (64-bit) | `.deb` | Double-click it, or `sudo apt install ./geodacat_….deb` |
 | Fedora, Red Hat, openSUSE | `.rpm` | Double-click it, or `sudo dnf install ./geodacat-….rpm` (openSUSE: `sudo zypper install`) |
 | Others, or without administrator rights | `.AppImage` | Allow the file to run (in its properties, or `chmod +x`), then double-click it |
 
@@ -503,6 +504,16 @@ Install a newer version in the same way. GeoDaCat ends by itself before that. Yo
 GeoDaCat opens in your browser. Chrome, Chromium, Edge, Brave and Vivaldi show it as a window of its own. With Firefox it is a tab like any other.
 
 Many desktops show the icon of GeoDaCat near the clock. GNOME does so only with an extension. You need no icon, though: **Quit GeoDaCat** is also in the menu **⋮**, and in the menu of the program's icon (right-click). **⋮ → Settings → Start and quit** sets whether GeoDaCat starts when you sign in.
+
+### A question about a new keyring
+
+At the first start, your desktop may ask you to choose a password for a new keyring. That is your browser, not GeoDaCat: Chromium and its relatives keep passwords of websites in it, and ask when they are used for the first time, as on a new Raspberry Pi.
+
+- **Choose a password** that you remember. The desktop asks for it again whenever the keyring is locked, for example after a start without signing in.
+- **With an empty password** it does not ask again, but what is kept there is not encrypted.
+- **You can cancel.** GeoDaCat works without a keyring, but the browser may ask again.
+
+GeoDaCat itself uses the keyring only when you save a password for a web service or a database.
 
 ### What is different
 

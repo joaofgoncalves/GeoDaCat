@@ -4,6 +4,7 @@ import {
   type MapMouseEvent,
   Marker,
   NavigationControl,
+  type RasterTileSource,
   ScaleControl,
   setWorkerUrl,
 } from "maplibre-gl";
@@ -24,6 +25,7 @@ import { useAppState } from "../state/state";
 import { useDark } from "../ui/theme";
 import { AreaFile } from "./AreaFile";
 import { AreaPanel } from "./AreaPanel";
+import { askAgain } from "./again";
 import { Basemaps } from "./Basemaps";
 import { chosenBackground, isDarkBackground, offlineStyle, styleOf, withNames } from "./basemap";
 import { type Bounds, setCamera, setMapView } from "./camera";
@@ -201,6 +203,12 @@ export default function SearchMap({ isShown }: { isShown: boolean }) {
       current = false;
     };
   }, [background, basemaps, names, ownTiles, ownCredit, isDark, dispatch]);
+
+  // A background of pictures, as of a web service, should not keep its holes either.
+  useEffect(() => {
+    const address = ready && map.current?.getSource<RasterTileSource>("picture")?.tiles[0];
+    if (map.current && address) return askAgain(map.current, "picture", address).stop;
+  }, [ready]);
 
   useEffect(() => {
     if (map.current && ready) showShapes(map.current, answer?.shapes ?? []);

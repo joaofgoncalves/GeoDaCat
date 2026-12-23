@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { type Map as MapLibre, type MapMouseEvent, Popup } from "maplibre-gl";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api, unwrap } from "../api/client";
 import { useDataset } from "../api/queries";
@@ -30,6 +30,7 @@ import {
 import { TimeChoice } from "../online/TimeChoice";
 import { useAppState } from "../state/state";
 import { stored } from "../ui/stored";
+import { type Asking, askAgain, type Gaps } from "./again";
 import { chosenBackground, withNames } from "./basemap";
 import type { Bounds } from "./camera";
 import { asText } from "./credit";
@@ -138,7 +139,8 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
   const { data: dataset, error } = useDataset(uid);
   const [, dispatch] = useAppState();
   const [open, setOpen] = useState(false);
-  const [isAway, setAway] = useState(false);
+  const [gaps, setGaps] = useState<Gaps>("none");
+  const asking = useRef<Asking>(null);
   const [withoutLegend, setWithoutLegend] = useState<string | null>(null);
   const facts = factsOf(dataset);
   const set = (change: Partial<ShownLayer>) =>
@@ -160,9 +162,10 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
     if (!ready || !isKnown) return;
     const id = idOf(uid);
     const [west = -180, south = -90, east = 180, north = 90] = box?.split(",").map(Number) ?? [];
+    const tiles = tilesOf({ uid, style, time }, window.location.origin, devicePixelRatio > 1.2);
     map.addSource(id, {
       type: "raster",
-      tiles: [tilesOf({ uid, style, time }, window.location.origin, devicePixelRatio > 1.2)],
+      tiles: [tiles],
       tileSize: 256,
       maxzoom: lastZoom,
       attribution: asText(credit),
@@ -174,16 +177,11 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
       map.getLayer("area-fill") ? "area-fill" : undefined,
     );
     onAdded();
-    const failed = (event: object) => {
-      if ("sourceId" in event && event.sourceId === id) setAway(true);
-    };
-    const came = (event: { sourceId?: string; tile?: unknown }) =>
-      event.sourceId === id && event.tile && setAway(false);
-    map.on("error", failed);
-    map.on("sourcedata", came);
+    const again = askAgain(map, id, tiles, setGaps);
+    asking.current = again;
     return () => {
-      map.off("error", failed);
-      map.off("sourcedata", came);
+      again.stop();
+      setGaps("none");
       if (!map.getCanvas()?.isConnected || !map.style) return;
       if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource(id)) map.removeSource(id);
@@ -243,8 +241,15 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
           <X size={13} />
         </button>
       </div>
-      {visible && isAway ? (
-        <p className="web-note bad">{t.away}</p>
+      {visible && gaps !== "none" ? (
+        <p className="web-note bad" role="status">
+          {gaps === "asking" ? t.askingAgain : t.away}
+          {gaps === "missing" && (
+            <button type="button" className="text-button" onClick={() => asking.current?.now()}>
+              {t.again}
+            </button>
+          )}
+        </p>
       ) : (
         visible && note && <p className="web-note">{note}</p>
       )}

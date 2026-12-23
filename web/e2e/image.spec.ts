@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { expect } from "@playwright/test";
-import { addFolder, check, openWithData, test } from "./helpers";
+import { addFolder, check, openWithData, scanned, test } from "./helpers";
 
 test("classes have a legend, and terrain its own colours", async ({ page, server }) => {
   await openWithData(page, server);
@@ -49,7 +49,7 @@ test("look into a scene, read values, compare two dates", async ({ page, server 
   await openWithData(page, server);
   await addFolder(page, resolve(server.work, "Satellite"));
   await expect(page.getByText("13 datasets")).toBeVisible();
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
 
   const tiles: string[] = [];
   page.on("response", (answer) => {

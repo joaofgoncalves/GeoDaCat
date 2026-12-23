@@ -160,6 +160,7 @@ class FrameRequest(BaseModel):
 class LayerProblem(BaseModel):
     layer: str
     problem: str
+    passing: bool = False  # it may be gone in a moment, so it is worth asking again
 
 
 class FramePicture(BaseModel):
@@ -446,7 +447,9 @@ def draw_frame(
             )
     for layer, done in zip(shown, ready, strict=True):
         if done.problem:
-            answer.problems.append(LayerProblem(layer=layer.id, problem=done.problem))
+            answer.problems.append(
+                LayerProblem(layer=layer.id, problem=done.problem, passing=done.passing)
+            )
         if done.partial:
             answer.partial.append(layer.id)
 

@@ -4059,6 +4059,11 @@ export interface components {
             layer: string;
             /** Problem */
             problem: string;
+            /**
+             * Passing
+             * @default false
+             */
+            passing?: boolean;
         };
         /** LayoutName */
         LayoutName: {

@@ -851,9 +851,17 @@ button.way:hover:not(:disabled) {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.source-note .text-button {
+.source-note .text-button,
+.web-note .text-button,
+.layer-note .text-button {
   min-height: 18px;
   font-size: inherit;
+}
+
+.web-note .text-button,
+.layer-note .text-button {
+  display: block;
+  margin-left: -4px; /* its words begin below the others */
 }
 
 .row button {

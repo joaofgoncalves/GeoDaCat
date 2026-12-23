@@ -511,6 +511,8 @@ export const en = {
     settings: (name: string) => `Settings of ${name}`,
     remove: (name: string) => `Take ${name} off the map`,
     away: "Parts of this layer did not arrive.",
+    again: "Try again",
+    askingAgain: "Asking the service again…",
     opacity: "Opacity",
     look: "Look",
     usual: "Usual",
@@ -1272,6 +1274,7 @@ export const en = {
     down: (name: string) => `Move ${name} down`,
     removeLayer: (name: string) => `Remove ${name}`,
     partial: "Only part of it is drawn while you work; the export has all of it.",
+    again: "Try again",
     states: {
       ready: "",
       offline: "Its drive cannot be reached at the moment.",

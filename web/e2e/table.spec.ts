@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { addFolder, openWithData, test } from "./helpers";
+import { addFolder, openWithData, scanned, test } from "./helpers";
 
 test.beforeEach(async ({ page, server }) => openWithData(page, server));
 
@@ -188,7 +188,7 @@ test("a source follows its folder and asks before it gives up many files", async
   }
   await addFolder(page, folder);
   await expect(page.getByText("32 datasets")).toBeVisible();
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
 
   const choose = async (name: string) => {
     await page.getByRole("button", { name: "Actions for Survey" }).click();
@@ -200,7 +200,7 @@ test("a source follows its folder and asks before it gives up many files", async
   await dialog.getByLabel("Time").fill("22:30");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
 
   renameSync(resolve(folder, "points"), resolve(folder, "stations"));
   await choose("Scan again");

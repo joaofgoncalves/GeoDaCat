@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.1.1"
+    "version": "1.1.2"
   },
   "paths": {
     "/api/health": {
@@ -10990,6 +10990,11 @@
           "problem": {
             "type": "string",
             "title": "Problem"
+          },
+          "passing": {
+            "type": "boolean",
+            "title": "Passing",
+            "default": false
           }
         },
         "type": "object",

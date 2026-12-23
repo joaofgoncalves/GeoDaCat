@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { askForFolder, check, clearOthers, test } from "./helpers";
+import { askForFolder, check, clearOthers, scanned, test } from "./helpers";
 
 test("add a folder, find a dataset, open its location, remove the folder", async ({
   page,
@@ -28,7 +28,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
     expect(page.getByText("8 datasets")).toBeVisible(),
     expect(page.getByText("Showing the simple outline")).toBeVisible(), // goes away by itself
   ]);
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
 
   const details = page.getByRole("region", { name: "Details" });
   await page.getByRole("option", { name: /Parcels/ }).click();

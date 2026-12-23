@@ -9,6 +9,9 @@ from fastapi.testclient import TestClient
 
 from geodacat.api.app import create_app
 from geodacat.config import Settings
+from geodacat.crawl.protection import crash_quietly
+
+crash_quietly()  # what a test starts shows no window to whoever works on this computer
 
 
 @pytest.fixture

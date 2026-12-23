@@ -278,6 +278,9 @@ def test_an_export_is_told_when_the_service_is_silent(client: TestClient, web: S
     body = {"document": page["document"], "frame": "main", "pixels": 400}
     answer = client.post("/api/maps/draw/frame", json=body).json()
     assert "fault of its own" in answer["problems"][0]["problem"]
+    assert answer["problems"][0]["passing"]  # so the page asks again
+    web.down = False
+    assert client.post("/api/maps/draw/frame", json=body).json()["problems"] == []
 
 
 def test_other_programs_are_told_the_address(client: TestClient, web: Server) -> None:

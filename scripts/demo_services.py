@@ -193,6 +193,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Authorization"):
             self.server.signed.append(self.path)
         own = self.server.url
+        if at.path.startswith("/switch/"):  # for trying what happens when a service goes away
+            self.server.down = at.path.endswith("/off")
+            self.reply(b"", "text/plain", 204)
+            return
         if self.server.down:
             self.reply(b"", "text/plain", 503)
             return

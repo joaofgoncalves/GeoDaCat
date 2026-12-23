@@ -9,6 +9,10 @@ const servicesOf = (server: string) => {
 
 const panel = (page: Page) => page.getByRole("region", { name: "Web services" });
 
+/** The invented services go away, or come back. */
+const turn = (server: string, to: "on" | "off") => fetch(`${servicesOf(server)}/switch/${to}`);
+test.afterEach(({ server }) => turn(server.url, "on"));
+
 async function add(page: Page, address: string, group = "") {
   await panel(page).getByRole("button", { name: "Add a web service" }).click();
   await page.getByLabel("Paste an address").fill(address);
@@ -312,4 +316,75 @@ test("a finished map shows a web layer with another date and its legend", async 
   await settings.getByRole("button", { name: "Put this legend on the page" }).click();
   await expect(view.getByRole("button", { name: "Logo or picture" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+});
+
+test("what a service left out on the map comes when it is back", async ({ page, server }) => {
+  const faults: string[] = [];
+  page.on("pageerror", (fault) => faults.push(fault.message));
+  // The message alone says little: what counts is that each picture that failed comes in the end.
+  const holes = new Set<string>();
+  page.on("response", (answer) => {
+    if (!answer.url().includes("/tiles/")) return;
+    if (answer.ok()) holes.delete(answer.url());
+    else holes.add(answer.url());
+  });
+  await openWithData(page, server);
+  await add(page, `${servicesOf(server.url)}/degrees`);
+  await page.getByRole("button", { name: "Add 3 layers" }).click();
+  await panel(page).getByRole("button", { name: "Show the layers of Invented maps" }).click();
+  const eye = panel(page).getByRole("button", { name: "Land cover 2020 on the map" });
+  await expect(eye).toBeVisible();
+
+  // Nobody does anything: it is asked again by itself.
+  await turn(server.url, "off");
+  await eye.click();
+  const shown = page.getByRole("region", { name: "Web layers" });
+  const note = shown.getByText("Parts of this layer did not arrive.");
+  await expect(note).toBeVisible();
+  await check(page, "a web layer with holes");
+  expect(holes.size).toBeGreaterThan(1);
+  await turn(server.url, "on");
+  await expect.poll(() => holes.size, { timeout: 40_000 }).toBe(0);
+  await expect(note).toBeHidden();
+  await expect(shown.getByText("Asking the service again…")).toBeHidden();
+
+  // Somebody does not want to wait.
+  await turn(server.url, "off");
+  await page.locator(".map-canvas").getByRole("button", { name: "Zoom in" }).click();
+  await expect(note).toBeVisible();
+  const again = shown.getByRole("button", { name: "Try again" });
+  await again.click();
+  await expect(again).toBeVisible(); // in vain
+  await turn(server.url, "on");
+  await again.click();
+  await expect(note).toBeHidden({ timeout: 9000 }); // sooner than by itself
+  await expect.poll(() => holes.size).toBe(0);
+  expect(faults).toEqual([]);
+});
+
+test("a finished map takes in a layer when its service is back", async ({ page, server }) => {
+  await openWithData(page, server);
+  await add(page, `${servicesOf(server.url)}/steep`);
+  await page.getByRole("button", { name: "Add 3 layers" }).click();
+  await page.getByRole("option", { name: /Land cover 2020/ }).click();
+  await page.getByRole("button", { name: "Make a map" }).click();
+  const view = page.getByRole("region", { name: /^Page of/ });
+  await expect(view.locator(".page-frame img")).toBeVisible({ timeout: 30_000 });
+
+  await turn(server.url, "off");
+  const closer = page.getByRole("toolbar").getByRole("button", { name: "Zoom in" });
+  await closer.click();
+  const layers = page.getByRole("complementary", { name: "Layers" });
+  const note = layers.getByText(/fault of its own/);
+  await expect(note).toBeVisible();
+  await check(page, "a map with a layer that did not come");
+  await turn(server.url, "on");
+  await expect(note).toBeHidden(); // by itself
+
+  await turn(server.url, "off");
+  await closer.click();
+  await expect(note).toBeVisible();
+  await turn(server.url, "on");
+  await layers.getByRole("button", { name: "Try again" }).click();
+  await expect(note).toBeHidden({ timeout: 9000 });
 });

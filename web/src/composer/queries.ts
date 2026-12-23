@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { api, explain, type Selection, unwrap } from "../api/client";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
+import { pauseAfter } from "../online/again";
 import { OTHERS } from "../organise/queries";
 import { useAppState } from "../state/state";
 import { useOnline } from "./Basemap";
@@ -185,10 +186,19 @@ export function useFramePicture(
     enabled: pixels >= 16,
     placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
+    // A web service that failed, or a drive that was away, may be back. Nothing else would ask.
+    refetchInterval: ({ state }) =>
+      state.data?.problems.some((one) => one.passing) && pauseAfter(state.dataUpdateCount - 1),
     // Wanted again already, as after a change and its undoing.
     retry: (count, error) => error instanceof Overtaken && wanted.current === key && count < 5,
     retryDelay: 50,
   });
+}
+
+/** Draws the maps of a page once more, for somebody who does not want to wait for a service. */
+export function useDrawAgain(uid: string) {
+  const client = useQueryClient();
+  return () => client.refetchQueries({ queryKey: ["map-frame", uid], type: "active" });
 }
 
 export function useFit() {

@@ -317,7 +317,7 @@ def test_a_map_is_drawn_for_the_screen(table: Table) -> None:
     assert "Portugal" in answer["crs_name"]
     assert answer["scale"] == 10_000 and abs(answer["north"]) < 2
     assert answer["problems"] == [{"layer": "r1", "problem": "The data cannot be reached at the "
-                                   "moment."}]  # fmt: skip
+                                   "moment.", "passing": True}]  # fmt: skip
 
     later = table.send("POST", "maps/draw/frame", body={**body, "channel": "w1", "number": 2})
     earlier = table.send("POST", "maps/draw/frame", body={**body, "channel": "w1", "number": 1})

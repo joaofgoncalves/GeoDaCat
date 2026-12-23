@@ -1,11 +1,11 @@
 import { expect } from "@playwright/test";
-import { addFolder, check, openWithData, test } from "./helpers";
+import { addFolder, check, openWithData, scanned, test } from "./helpers";
 
 test("a point cloud is shown whole and in several looks", async ({ page, server }) => {
   await openWithData(page, server);
   await addFolder(page, `${server.work}/Clouds`);
   await expect(page.getByText("10 datasets")).toBeVisible();
-  await expect(page.getByText("Up to date")).toBeVisible({ timeout: 30_000 });
+  await scanned(page);
   await page.getByRole("option", { name: /Survey_2024/ }).click();
   const details = page.locator(".details");
   const picture = details.getByRole("img", { name: "Preview of Survey_2024" });
