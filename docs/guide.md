@@ -455,7 +455,28 @@ Scans, copies and exports that are running are ended. When a drive does not answ
 | Windows | `%LOCALAPPDATA%\GeoDaCat` |
 | Linux | `~/.local/share/GeoDaCat` |
 
-The catalogue, the previews, the settings, the daily backups and the logs are there, unless you chose another folder for the backups.
+The catalogue, the previews, the settings, the daily backups and the logs are there, unless you chose another folder for the backups or moved the catalogue.
+
+**⋮ → Settings → Catalogue** shows the folder, opens it, and says how large each part is. **Check the catalogue** reads the whole database and looks for faults.
+
+### Moving the catalogue
+
+**Move the catalogue…** on the same page puts it into another folder of this computer, for example on a larger drive. GeoDaCat first says whether the folder is suitable and what to look out for. Then it copies everything, checks the copy, and only then deletes the old catalogue. If something goes wrong or the power fails, the old one stays in use. Logs, the example island and a small note with the new folder stay in the usual place.
+
+| Place | Possible? | Why |
+|---|---|---|
+| Another folder or drive of this computer | Yes | |
+| External drive | Yes, with care | Quit GeoDaCat before you unplug it. While the drive is away, GeoDaCat waits for it and shows nothing |
+| Drive formatted as FAT or exFAT | Yes, with care | A power cut damages files there more easily, and anybody can read them |
+| Network drive or NAS | No | The database can be damaged there. Backups can lie there |
+| Folder of OneDrive, Dropbox, Nextcloud and the like | No | They copy the database while it changes. Backups can lie there |
+| A folder that you added to GeoDaCat | No | GeoDaCat never writes into your data |
+
+- **Never move, rename or synchronise the folder by hand.** Use the settings instead.
+- **Keep backups on another drive.** Those beside the catalogue move with it, and one broken drive would take both. **⋮ → Settings → Backups** changes their folder.
+- **The drive has another letter now?** GeoDaCat says that the catalogue cannot be reached. Choose **It is somewhere else now…** and the folder that holds `catalogue.sqlite`.
+- **The drive is lost?** Choose **Begin with an empty catalogue**, then bring back a backup from another drive under **Settings → Backups**.
+- **There is another catalogue in the folder you chose?** GeoDaCat offers to use that one instead. Both stay as they are.
 
 ### Passwords
 

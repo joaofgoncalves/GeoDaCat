@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "project": {
     "name": "GeoDaCat",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "repository": "https://github.com/joaofgoncalves/GeoDaCat",
     "license": "Apache-2.0",
     "content_type": "software"
@@ -28,7 +28,7 @@
         "hosting": "cloud_vendor",
         "model": "Claude Opus 5.6",
         "purpose": ["code_generation", "code_review", "testing", "debugging", "refactoring", "documentation", "infrastructure", "image_generation"],
-        "period": { "start": "2026-12-21", "end": "2026-12-22" }
+        "period": { "start": "2026-12-21", "end": "2026-12-23" }
       },
       {
         "name": "Codex",
@@ -54,7 +54,7 @@
     "known_issues": "No independent security review has been made. Automated tests cover the rules for access from other computers."
   },
   "declaration": {
-    "date": "2026-12-22",
+    "date": "2026-12-23",
     "declared_by": "João Gonçalves",
     "notes": "The percentages are an estimate for code and texts written for this project. They rest on the Git history, in which every commit was made by one of the agents, and on the maintainer's statement. By the lines that stand today, about 89 % came through Claude Code and 11 % through Codex. Human work on ideas, requirements, decisions and trials is not counted in lines. Libraries, fonts, colour scales and place names made by others are not part of the estimate."
   }

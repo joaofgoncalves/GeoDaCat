@@ -33,7 +33,8 @@ Each milestone ends with a working installer. ✓ marks those that are done.
 | **[M24](M24.md) → v1.0.4** ✓ | A window of its own; calmer details; one Add button; settings in one place; icon; first start | One bar at the top, our icon in the taskbar, and somebody new finds a way to begin without help |
 | **[M25](M25.md) → v1.0.5** ✓ | Tags in bulk, themes in the settings, problems that can be dismissed, models without a place out of the way, faster 3D, a setting for indexing, browsing the network | A folder full of models for printing does not get in the way, and a NAS is added without typing a path |
 | **[M26](M26.md) → v1.0.6** ✓ | Search by day with a calendar, a directory of web services with DGT and Copernicus complete, ArcGIS servers | Somebody who knows no address has land cover, aerial photos and boundaries of Portugal on the map in two minutes |
-| **[M27](M27.md) → v1.1.0** | GeoDaCat for Linux: deb, rpm and AppImage for Intel/AMD and ARM, tried on twelve systems | Somebody with Ubuntu installs one file and finds their data as on Windows |
+| **[M27](M27.md) → v1.1.0** ✓ | GeoDaCat for Linux: deb, rpm and AppImage for Intel/AMD and ARM, tried on twelve systems | Somebody with Ubuntu installs one file and finds their data as on Windows |
+| **[M28](M28.md) → v1.1.1** ✓ | Settings show where the catalogue lies, how large it is and whether it is sound, and move it to another folder without risk | Somebody with a full system drive moves the catalogue to another one, and nothing is missing |
 
 **After 1.0:** crawler agents, macOS, named accounts.
 

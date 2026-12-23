@@ -97,6 +97,20 @@ begin
     Result := 'GeoDaCat is still running. Quit it from its icon in the taskbar tray, then try again.';
 end;
 
+{ A catalogue that somebody has moved (place.py) is never deleted from here, only named. }
+function Question(Folder: String): String;
+var
+  Lines: TArrayOfString;
+begin
+  if LoadStringsFromFile(Folder + '\catalogue folder.txt', Lines) and (GetArrayLength(Lines) > 0) then
+    Result := 'Delete the settings and logs of GeoDaCat too?' + #13#10#13#10 + Folder + #13#10#13#10 +
+        'Your catalogue lies in another folder, which stays in any case:' + #13#10#13#10 + Lines[0] + #13#10#13#10 +
+        'If you no longer need it, delete that folder yourself. Your spatial data is not affected.'
+  else
+    Result := 'Delete your GeoDaCat catalogue too?' + #13#10#13#10 + Folder + #13#10#13#10 +
+        'Your spatial data is not affected. Choose No to keep the catalogue for a later installation.';
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Catalogue: String;
@@ -106,9 +120,7 @@ begin
 #ifndef TestCopy
   { Asked before the program is gone, because only it knows which passwords Windows keeps for it. }
   if (Step = usUninstall) and DirExists(Catalogue) and not UninstallSilent then
-    ForgetAll := MsgBox('Delete your GeoDaCat catalogue too?' + #13#10#13#10 + Catalogue + #13#10#13#10 +
-        'Your spatial data is not affected. Choose No to keep the catalogue for a later installation.',
-        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    ForgetAll := MsgBox(Question(Catalogue), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 #endif
   if (Step = usUninstall) and ForgetAll then
     Exec(ExpandConstant('{app}\GeoDaCat.exe'), '--forget-passwords', '', SW_HIDE, ewWaitUntilTerminated, Code);
