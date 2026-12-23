@@ -324,8 +324,9 @@ def test_a_place_given_while_drawing_is_drawn_again(small: Path, tmp_path: Path)
         assert drawings(catalogue) == [("waiting", 0, 0)]
 
 
+@pytest.mark.parametrize("workers", [1, 4])
 def test_a_file_that_was_in_use_for_a_moment_is_read_later(
-    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    small: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workers: int
 ) -> None:
     asked: list[str] = []
     read, draw = ReaderProcess.read, ReaderProcess.draw
@@ -346,11 +347,14 @@ def test_a_file_that_was_in_use_for_a_moment_is_read_later(
     monkeypatch.setattr(ReaderProcess, "draw", busy_draw)
     monkeypatch.setattr(jobs.SecondLooks, "PAUSE", 0.01)
     with Catalogue(tmp_path / "catalogue") as catalogue:
-        run(catalogue, small, thumbs=tmp_path / "thumbs")
+        run(catalogue, small, thumbs=tmp_path / "thumbs", workers=workers)
         assert set(states(catalogue).values()) == {"current"}
         assert {state for state, *_ in drawings(catalogue)} == {"ready"}
     names = [name for name in asked if not name.startswith("draw")]
-    assert names[: len(names) // 2] == names[len(names) // 2 :]  # the second time after all others
+    assert sorted(names) == sorted([*set(names)] * 2)
+    if workers == 1:  # several take what comes next, in an order that nobody knows
+        half = len(names) // 2
+        assert names[:half] == names[half:]  # the second time after all others
 
 
 def test_priority_decides_the_order(small: Path, tmp_path: Path) -> None:
