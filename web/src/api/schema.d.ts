@@ -2278,6 +2278,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contents */
+        get: operations["getCatalogueContents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase Catalogue
+         * @description Everything GeoDaCat knows goes. Data files and the settings of this computer stay.
+         */
+        post: operations["eraseCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2435,6 +2472,29 @@ export interface components {
             east: number;
             /** North */
             north: number;
+        };
+        /** CatalogueContents */
+        CatalogueContents: {
+            /** Version */
+            version: number;
+            /** Sources */
+            sources: number;
+            /** Datasets */
+            datasets: number;
+            /** Tags */
+            tags: number;
+            /** Projects */
+            projects: number;
+            /** Described */
+            described: number;
+            /** Searches */
+            searches: number;
+            /** Maps */
+            maps: number;
+            /** Backups */
+            backups: number;
+            /** Backup Folders */
+            backup_folders: string[];
         };
         /** Category */
         Category: {
@@ -3071,6 +3131,27 @@ export interface components {
              * @default []
              */
             remove_tags?: string[];
+        };
+        /** Erased */
+        Erased: {
+            /** Left */
+            left: string[];
+        };
+        /**
+         * Erasure
+         * @description Nothing here has a standard, so that no half-made request erases anything.
+         */
+        Erasure: {
+            /**
+             * Sure
+             * @constant
+             */
+            sure: true;
+            /**
+             * Backups
+             * @enum {string}
+             */
+            backups: "make" | "keep" | "delete";
         };
         /** ExportProblem */
         ExportProblem: {
@@ -10851,6 +10932,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getCatalogueContents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueContents"];
+                };
+            };
+        };
+    };
+    eraseCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Erasure"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erased"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -6406,6 +6406,69 @@
           }
         }
       }
+    },
+    "/api/catalogue": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Get Contents",
+        "operationId": "getCatalogueContents",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueContents"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/erase": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Erase Catalogue",
+        "description": "Everything GeoDaCat knows goes. Data files and the settings of this computer stay.",
+        "operationId": "eraseCatalogue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Erasure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erased"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6782,6 +6845,67 @@
           "north"
         ],
         "title": "BoxArea"
+      },
+      "CatalogueContents": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "datasets": {
+            "type": "integer",
+            "title": "Datasets"
+          },
+          "tags": {
+            "type": "integer",
+            "title": "Tags"
+          },
+          "projects": {
+            "type": "integer",
+            "title": "Projects"
+          },
+          "described": {
+            "type": "integer",
+            "title": "Described"
+          },
+          "searches": {
+            "type": "integer",
+            "title": "Searches"
+          },
+          "maps": {
+            "type": "integer",
+            "title": "Maps"
+          },
+          "backups": {
+            "type": "integer",
+            "title": "Backups"
+          },
+          "backup_folders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Backup Folders"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "sources",
+          "datasets",
+          "tags",
+          "projects",
+          "described",
+          "searches",
+          "maps",
+          "backups",
+          "backup_folders"
+        ],
+        "title": "CatalogueContents"
       },
       "Category": {
         "properties": {
@@ -8595,6 +8719,47 @@
           "what"
         ],
         "title": "EditChange"
+      },
+      "Erased": {
+        "properties": {
+          "left": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "left"
+        ],
+        "title": "Erased"
+      },
+      "Erasure": {
+        "properties": {
+          "sure": {
+            "type": "boolean",
+            "const": true,
+            "title": "Sure"
+          },
+          "backups": {
+            "type": "string",
+            "enum": [
+              "make",
+              "keep",
+              "delete"
+            ],
+            "title": "Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sure",
+          "backups"
+        ],
+        "title": "Erasure",
+        "description": "Nothing here has a standard, so that no half-made request erases anything."
       },
       "ExportProblem": {
         "properties": {

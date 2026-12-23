@@ -389,6 +389,25 @@ GeoDaCat copies its catalogue every day, and before each update. **⋮ → Setti
 
 If the file of the catalogue is ever damaged, for example after a power cut, GeoDaCat says so when it starts and lists the backups it can go back to. The damaged file is kept in a folder beside the catalogue. The next scan finds what is new since the backup.
 
+## Beginning again with an empty catalogue
+
+**⋮ → Settings → Erase the catalogue** removes everything GeoDaCat knows. Only the computer that GeoDaCat runs on can do this, and only after you type a word to confirm. To take out a single folder, use **Remove…** in its menu under **Sources** instead.
+
+| What is erased | What stays |
+|---|---|
+| All sources, with the details, places and previews of their datasets | Your data files. GeoDaCat never changes or deletes them |
+| Your titles, descriptions, tags, projects, saved searches, words for themes and maps | Maps, pictures and lists that you have exported |
+| Passwords and keys of databases and web services | The settings of GeoDaCat, for example for backups and other computers |
+
+Think of this before you do it:
+
+- **“Undo” does not bring the catalogue back.** Only a backup can, so GeoDaCat offers to make one first. It stays until you delete it. After going back to it, you type the passwords of databases and services again.
+- **Everybody loses it.** Other computers, QGIS and programs that ask the catalogue through STAC find nothing until you add folders again.
+- **Reading everything anew takes time,** for a large collection many hours.
+- **“Delete all backups as well” is final.** It also removes damaged catalogues that were put aside. Use it when you hand the computer on, for example. The file `server.log` may still name files; it is in the folder given under [Privacy and problems](#privacy-and-problems).
+
+Scans, copies and exports that are running are ended. When a drive does not answer, GeoDaCat waits up to a minute and then erases nothing. If the power fails in the middle, you find either the old catalogue or an empty one.
+
 ## Light and dark
 
 **⋮ → Settings → Appearance** changes between light and dark, or follows Windows. Images are easier to judge against a dark frame.

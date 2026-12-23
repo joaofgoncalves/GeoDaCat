@@ -1,5 +1,6 @@
 import {
   DatabaseBackup,
+  Eraser,
   Gauge,
   type LucideIcon,
   Palette,
@@ -17,6 +18,7 @@ import { NetworkSettings } from "../network/NetworkSettings";
 import { Updates, useUpdates } from "../system/Updates";
 import { Dialog } from "../ui/Dialog";
 import { chosenTheme } from "../ui/theme";
+import { Erasing } from "./Erasing";
 import { Indexing } from "./Indexing";
 import { closeSettings, openSettings, type SettingsPage, useSettings } from "./open";
 import { Themes } from "./Themes";
@@ -35,6 +37,7 @@ const ICONS: Record<SettingsPage, LucideIcon> = {
   network: Wifi,
   programs: Plug,
   updates: RefreshCw,
+  erasing: Eraser,
 };
 
 /** Everything that one sets once and then forgets, in one place. */
@@ -75,6 +78,7 @@ export function SettingsDialog() {
           {shown === "network" && <NetworkSettings />}
           {shown === "programs" && <ConnectSteps />}
           {shown === "updates" && <Updates />}
+          {shown === "erasing" && <Erasing onErased={closeSettings} />}
         </section>
       </div>
     </Dialog>

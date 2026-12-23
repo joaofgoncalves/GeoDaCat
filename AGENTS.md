@@ -100,6 +100,7 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 - **The AI declaration** is `aidecl.json` ([aidecl.org](https://aidecl.org/)). The About window reads it and the installer carries it. See `docs/agents/releases.md` for keeping it true.
 - **The icon** is `web/public/icon.svg`, and `icon-small.svg` up to 24 pixels (title bar, tab, tray), where fine lines blur. Change both, then run `python scripts/make_icons.py`; the pictures of the installer are drawn from it when packing.
 - **Trying network access:** `scripts/e2e_server.py` treats visitors of `127.0.0.2` as another computer, so nothing has to be opened to the real network. Tests must never listen on a real address or ask Windows for rights.
+- **Erasing the catalogue** is `Backups.erase` with `backup/erasing.py`. Whatever GeoDaCat keeps about data outside of `catalogue.sqlite` must also go in `erasing.finish`, which the next start repeats after a power cut. Nothing may write afterwards: `Services.pause` says whether every scan has ended.
 - **A damaged catalogue:** the server still starts, but only `api/rescue.py` can help: it offers backups. The damaged file is put aside, never deleted.
 - **Database:** change the schema only through a new numbered migration. Never edit a migration that has been released.
 

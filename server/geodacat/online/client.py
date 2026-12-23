@@ -314,6 +314,15 @@ class Online:
         with suppress(OSError):
             self.file_of(root).unlink(missing_ok=True)
 
+    def forget_all(self) -> None:
+        with self.lock:
+            self.services.clear()
+            self.recent.clear()
+            self.known.clear()
+        for file in self.home.glob("*"):
+            with suppress(OSError):
+                file.unlink(missing_ok=True)
+
     def renew(self, root: str, ask: Ask, options: Any = None) -> Record:
         """Asks the service again. For a scan. `options` hold what tiles cannot say."""
         address = Address.parse(root)

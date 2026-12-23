@@ -24,6 +24,7 @@ export type NewService = Partial<Schemas["NewService"]> &
 export type ServiceChange = Partial<Schemas["ServiceChange"]>;
 export type Places = Schemas["Places"];
 export type Pace = Schemas["Pace"];
+export type CatalogueContents = Schemas["CatalogueContents"];
 export type Problems = Schemas["Problems"];
 export type Dismissal = Pick<Schemas["Dismissal"], "source" | "group"> &
   Partial<Schemas["Dismissal"]>;

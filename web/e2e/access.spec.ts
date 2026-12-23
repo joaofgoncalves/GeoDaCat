@@ -24,6 +24,7 @@ test("every main view can be used by everyone", async ({ page, server }) => {
     "Backups",
     "Other computers",
     "QGIS and others",
+    "Erase the catalogue",
   ]) {
     await openSettings(page, part);
     await check(page, `the settings: ${part}`);
@@ -46,6 +47,13 @@ test("the dark look and the overview are as easy to read", async ({ page, server
   await page.getByRole("option", { name: /Parcels/ }).click();
   await expect(page.getByRole("button", { name: "Open folder" }).first()).toBeVisible();
   await check(page, "the dark list");
+  await openSettings(page, "Erase the catalogue");
+  await page.getByRole("button", { name: "Erase the catalogue…" }).click();
+  await expect(page.getByRole("dialog").getByText("This will be gone:")).toBeVisible();
+  await check(page, "the dark question before erasing");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Overview" }).click();
   const overview = page.getByRole("region", { name: "Overview" });
   await expect(overview.getByRole("button", { name: /^Vector/ })).toContainText("4");

@@ -117,7 +117,7 @@ export async function openSettings(page: Page, name: string) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Settings…/ }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("button", { name }).click();
+  await settings.getByRole("navigation").getByRole("button", { name }).click();
 }
 
 export async function chooseLook(page: Page, name: "Light" | "Dark" | "As Windows") {

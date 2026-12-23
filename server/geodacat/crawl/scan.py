@@ -123,7 +123,13 @@ def scan(
     return listing
 
 
-def list_and_queue(catalogue: Catalogue, source_id: int, accept_missing: bool = False) -> Listing:
+class Interrupted(Exception):
+    """The program quits, or the catalogue is about to be replaced."""
+
+
+def list_and_queue(
+    catalogue: Catalogue, source_id: int, accept_missing: bool = False, stop: Event | None = None
+) -> Listing:
     """Lists a source and keeps a record of it. The record closes when all is read."""
     with catalogue.write() as db:
         db.execute(
@@ -134,7 +140,7 @@ def list_and_queue(catalogue: Catalogue, source_id: int, accept_missing: bool = 
         run_id = db.execute(
             "INSERT INTO scan_run (source_id, started_at) VALUES (?, ?)", (source_id, now())
         ).lastrowid
-    return list_source(catalogue, source_id, accept_missing, run_id)
+    return list_source(catalogue, source_id, accept_missing, run_id, stop)
 
 
 def close_finished_runs(db: sqlite3.Connection) -> None:
@@ -157,7 +163,11 @@ def close_interrupted_runs(db: sqlite3.Connection) -> None:
 
 
 def list_source(
-    catalogue: Catalogue, source_id: int, accept_missing: bool = False, run_id: int | None = None
+    catalogue: Catalogue,
+    source_id: int,
+    accept_missing: bool = False,
+    run_id: int | None = None,
+    stop: Event | None = None,
 ) -> Listing:
     """Brings the list of assets up to date and queues what must be read. Opens no data file.
 
@@ -179,6 +189,8 @@ def list_source(
         found = {asset.path.lower(): asset for asset in assets}
     places = walk(source["path"], rules, result.problems) if has_files(source["path"]) else ()
     for folder in places:
+        if stop and stop.is_set():
+            raise Interrupted
         files += len(folder.files)
         for asset in group(folder, rules):
             if source["list_only"]:
@@ -187,6 +199,8 @@ def list_source(
     new = found.keys() - {row["path"].lower() for row in paths}
     elsewhere = moves.elsewhere(catalogue, source_id, {found[key].signature for key in new})
 
+    if stop and stop.is_set():
+        raise Interrupted
     with catalogue.write() as db:
         compare(db, source, rules, files, found, elsewhere, accept_missing, result)
         db.execute(

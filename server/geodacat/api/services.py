@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from starlette.types import ASGIApp
 
+from geodacat.backup import erasing
 from geodacat.backup.service import Backups
 from geodacat.catalog.database import Catalogue, CatalogueError, Damaged
 from geodacat.composer.export import Exports
@@ -48,6 +49,10 @@ class Services:
             self.problem, self.is_damaged = str(error), isinstance(error, Damaged)
             log.error("The catalogue cannot be opened: %s", error)
             return
+        try:
+            erasing.finish(self.catalogue)  # when the program ended in the middle of it
+        except Exception:
+            log.exception("What is left of an erased catalogue could not be removed")
         self.resume(restored)
         self.network = Network(app, self.settings.port)
         self.network.start(self.catalogue)
@@ -59,12 +64,15 @@ class Services:
     def keeps_changes_to_host(self) -> bool:
         return self.network is not None and self.network.settings.changes_from_host_only
 
-    def pause(self) -> None:
-        """Ends everything that works on the catalogue by itself. It stays open."""
+    def pause(self, patience: float = 0) -> bool:
+        """Ends everything that works on the catalogue by itself. It stays open. False when part
+        of a scan has not ended after so many seconds."""
+        has_ended = True
         if self.repairs:
             self.repairs.stop()
         if self.crawler:
             self.crawler.stop()
+            has_ended = self.crawler.has_ended(patience)
         if self.orders:
             self.orders.stop()
         if self.layers:
@@ -73,6 +81,7 @@ class Services:
             self.exports.stop()
         self.crawler = self.engine = self.repairs = self.orders = None
         self.layers = self.exports = None
+        return has_ended
 
     def resume(self, restored: bool = False) -> None:
         """Begins anew, with nothing remembered from before."""

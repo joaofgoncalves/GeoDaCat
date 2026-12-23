@@ -8,10 +8,11 @@ from contextlib import closing, suppress
 from datetime import datetime
 from pathlib import Path
 from threading import Event, Lock, Thread
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from geodacat.backup import erasing
 from geodacat.catalog.backup import NAME, backup, check, is_writable
 from geodacat.catalog.database import APPLICATION_ID, Catalogue, migrate, migration_files
 from geodacat.crawl.schedule import Schedule, next_due
@@ -22,10 +23,17 @@ log = logging.getLogger(__name__)
 KEY = "backup"
 ASIDE_SINCE = 16  # the version of the catalogue that knows what is hardly map data
 WATCH = 60.0  # seconds between looks at the clock
-BY_HAND, BY_SCHEDULE, BEFORE_RESTORE = "by hand", "by schedule", "before restoring"
+BY_HAND, BY_SCHEDULE = "by hand", "by schedule"
+BEFORE_RESTORE, BEFORE_ERASING = "before restoring", "before erasing"
 # These belong to this computer and not to the catalogue. Bringing them back from an old copy
 # could open the computer to the network without a word.
-OURS = (KEY, "backup_state", "network", "updates", "indexing")
+OURS = (KEY, "backup_state", "network", "updates", "indexing", erasing.KEY)
+BUSY = "GeoDaCat is replacing the catalogue already. Please wait a moment."
+STILL_WORKING = (
+    "A scan is still waiting for a drive or a server that does not answer. Nothing was erased. "
+    "Please try again in a few minutes."
+)
+Fate = Literal["make", "keep", "delete"]  # of the backups when the catalogue is erased
 
 
 class BackupSettings(BaseModel):
@@ -52,6 +60,7 @@ def read_only(file: Path) -> sqlite3.Connection:
 class Backups:
     def __init__(self, catalogue: Catalogue, data_dir: Path) -> None:
         self.catalogue = catalogue
+        self.home = data_dir
         self.own_folder = data_dir / "backups"
         self.workshop = data_dir / "temporary"
         self.started = datetime.now().astimezone()
@@ -174,21 +183,18 @@ class Backups:
 
     # ---------- going back ----------
 
-    def restore(self, name: str, pause: Callable[[], None], resume: Callable[[], None]) -> None:
+    def restore(self, name: str, pause: Callable[[], object], resume: Callable[[], None]) -> None:
         """Puts the content of a backup into the open catalogue. `pause` stops all work on the
         catalogue and `resume` starts it again, also after a fault."""
         self.contents(name)
         file = self.find(name).file
         if not self.restoring.acquire(blocking=False):
-            raise Refused("Another backup is being restored at the moment.")
+            raise Refused(BUSY)
         try:
             pause()
             before = self.make(BEFORE_RESTORE, 3, self.own_folder, spare=file)
             with self.catalogue.alone() as db:
-                ours = db.execute(
-                    f"SELECT key, value FROM setting WHERE key IN ({', '.join('?' * len(OURS))})",
-                    OURS,
-                ).fetchall()
+                ours = settings_of_computer(db)
                 try:
                     self._replace(db, file, ours)
                 except sqlite3.Error:
@@ -204,14 +210,76 @@ class Backups:
                 self.restoring.release()
         log.info("Restored the catalogue from %s", file)
 
-    def _replace(self, db: sqlite3.Connection, file: Path, ours: list[sqlite3.Row]) -> None:
+    def _replace(self, db: sqlite3.Connection, file: Path, ours: list[tuple[str, str]]) -> None:
         with closing(read_only(file)) as source:
             source.backup(db)
         migrate(db)
         with self.catalogue.write():
             for key in OURS:
                 db.execute("DELETE FROM setting WHERE key = ?", (key,))
-            db.executemany("INSERT INTO setting VALUES (?, ?)", [tuple(row) for row in ours])
+            db.executemany("INSERT INTO setting VALUES (?, ?)", ours)
+
+    # ---------- beginning anew ----------
+
+    def erase(
+        self, backups: Fate, pause: Callable[[], bool], resume: Callable[[], None]
+    ) -> list[str]:
+        """Empties the catalogue. Data files are never touched, and neither are the settings of
+        this computer. `pause` says whether all work on the catalogue has really ended. Gives back
+        the files that should have been deleted but could not be."""
+        if not self.restoring.acquire(blocking=False):
+            raise Refused(BUSY)
+        try:
+            if not pause():
+                # What it finds would come into the empty catalogue, or into the next one.
+                raise Refused(STILL_WORKING)
+            if backups == "make":
+                try:
+                    self.make(BEFORE_ERASING, folder=self.own_folder)
+                except (sqlite3.Error, OSError) as error:
+                    raise Refused(
+                        f"The backup could not be made, so nothing was erased: {error}"
+                    ) from error
+            with self.working:  # or a backup by schedule could keep what is to go
+                files = self._all_copies() if backups == "delete" else []
+                with self.catalogue.alone() as db:
+                    rest = erasing.rest_of(db, files)
+                    erasing.replace_with_empty(db, settings_of_computer(db), rest)
+                left = self._after_erasing()
+        except (sqlite3.Error, OSError) as error:
+            log.exception("Erasing the catalogue failed")
+            raise Refused(f"The catalogue could not be erased: {error}") from error
+        finally:
+            try:
+                resume()
+            finally:
+                self.restoring.release()
+        return left
+
+    def _after_erasing(self) -> list[str]:
+        log.warning("The catalogue was erased")
+        self.problem = None
+        try:
+            left = erasing.finish(self.catalogue)
+            self._remember(self._state())  # an empty catalogue needs no backup
+        except Exception:  # it is empty all the same, and the next start does the rest
+            log.exception("What belonged to the erased catalogue could not be removed yet")
+            return []
+        return left
+
+    def _all_copies(self) -> list[Path]:
+        """Also those that were never finished, and damaged catalogues that were put aside."""
+        found = [copy.file for copy in self.listed()]
+        for folder in {self.folder, self.own_folder, self.workshop}:
+            with suppress(OSError):
+                found += folder.glob("catalogue *.part")
+        return [*found, *self.home.glob("damaged */catalogue.*")]
+
+
+def settings_of_computer(db: sqlite3.Connection) -> list[tuple[str, str]]:
+    marks = ", ".join("?" * len(OURS))
+    rows = db.execute(f"SELECT key, value FROM setting WHERE key IN ({marks})", OURS)
+    return [(row[0], row[1]) for row in rows if row[0] != erasing.KEY]
 
 
 class Copy:
@@ -241,22 +309,27 @@ def look_into(file: Path) -> Contents:
             if version > migration_files()[-1][0]:
                 raise Refused("This backup was made by a newer version of GeoDaCat.")
             check(db)
-
-            def count(table: str, where: str = "") -> int:
-                if version < 6 and table in ("tag", "collection"):
-                    return 0
-                return int(db.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0])
-
-            # The same number that the search shows.
-            without = " AND position <> 'picture'" if version > 2 else ""
-            if version >= ASIDE_SINCE:
-                without = f" AND NOT {ASIDE}"
-            return Contents(
-                version=version,
-                sources=count("source"),
-                datasets=count("dataset d", f"WHERE present = 1{without}"),
-                tags=count("tag"),
-                projects=count("collection"),
-            )
+            return contents_of(db)
     except (sqlite3.Error, OSError) as error:
         raise Refused(f"This backup cannot be used: {error}") from error
+
+
+def contents_of(db: sqlite3.Connection) -> Contents:
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+
+    def count(table: str, where: str = "") -> int:
+        if version < 6 and table in ("tag", "collection"):
+            return 0
+        return int(db.execute(f"SELECT count(*) FROM {table} {where}").fetchone()[0])
+
+    # The same number that the search shows.
+    without = " AND position <> 'picture'" if version > 2 else ""
+    if version >= ASIDE_SINCE:
+        without = f" AND NOT {ASIDE}"
+    return Contents(
+        version=version,
+        sources=count("source"),
+        datasets=count("dataset d", f"WHERE present = 1{without}"),
+        tags=count("tag"),
+        projects=count("collection"),
+    )

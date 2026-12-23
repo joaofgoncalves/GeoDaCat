@@ -7,7 +7,7 @@ import re
 import sqlite3
 import time
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from threading import BoundedSemaphore, Lock, Thread, local
@@ -183,13 +183,20 @@ def hang_up() -> None:
 
 
 _cache_lock = Lock()
+TILES = "map-tiles.sqlite"
+
+
+def forget_tiles(home: Path) -> None:
+    """They tell which places somebody has made maps of."""
+    with suppress(OSError):  # a map is being drawn. They are only pictures from the internet.
+        (home / TILES).unlink(missing_ok=True)
 
 
 class Download:
     """One budget per drawing, shared by every map in an export."""
 
     def __init__(self, home: Path, online: bool = False, needed: Callable[[], bool] = lambda: True):
-        self.cache = home / "map-tiles.sqlite"
+        self.cache = home / TILES
         self.remaining = MAX_TILES
         self.bytes = MAX_BYTES
         self.online = online

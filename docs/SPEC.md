@@ -96,6 +96,7 @@ Alongside: `edit` (what users say about a dataset), `tag`, `collection` (a proje
 - **Undo:** every change of these can be undone, right after it and from the list of recent changes, as long as no later step built on it ([ADR 13](adr/0013-own-data-and-undo.md)).
 - **Repair:** a source that lies in another place now (drive letter, NAS, folder name) is compared with that place first. Missing files are looked for in the whole catalogue or in a folder. Each trial sorts its matches into certain, likely and possible, changes nothing, and opens no file. The user decides by group or by file. A single file can be chosen by hand. Repairs can be undone. Removing missing entries is always a separate, deliberate action.
 - **Backup:** on demand, by schedule (every day at first) and before every upgrade. Copies are checked after writing, also on a NAS. Those made by the schedule are limited in number, and none is made when nothing has changed. Restoring first makes a copy of the present catalogue. The settings for network access and backups belong to the computer and stay as they are.
+- **Erasing everything:** on the host only, after the user has seen what goes, chosen what happens to the backups and typed a word. A backup is made first unless the user says otherwise, and nothing is erased when it fails. An empty catalogue takes the place of the old one in one step. Previews, passwords and what else belongs to it follow, at the next start if need be. Data files and the settings of the computer stay.
 
 ### Updates
 

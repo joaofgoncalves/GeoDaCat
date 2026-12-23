@@ -51,6 +51,7 @@ export const en = {
       network: "Other computers",
       programs: "QGIS and others",
       updates: "Updates",
+      erasing: "Erase the catalogue",
     },
     theme: "Colours of the program",
     background: "Background of the map in Data",
@@ -1585,6 +1586,7 @@ export const en = {
       "by hand": "Made by hand",
       "by schedule": "By schedule",
       "before restoring": "Before restoring another one",
+      "before erasing": "Before erasing the catalogue",
     } as Record<string, string>,
     restore: "Restore…",
     remove: (moment: string) => `Delete the backup of ${moment}`,
@@ -1611,6 +1613,64 @@ export const en = {
     where: "Folder",
     ownFolder: "With the catalogue, on this computer",
     whereHint: "Another drive or a NAS also helps when this disk fails.",
+  },
+  erasing: {
+    text: "This removes everything GeoDaCat knows about your data, and you begin again with an empty catalogue. To take out only one folder, choose “Remove…” in its menu under “Sources” instead.",
+    warning:
+      "Be careful: this cannot be undone with “Undo”. Only a backup can bring the catalogue back. It also affects everybody who uses this catalogue from another computer.",
+    goes: "What is erased",
+    going: [
+      "All sources, and what was read from them: details, places on the map, previews.",
+      "Your own work in GeoDaCat: titles, descriptions, tags, projects, saved searches, your words for themes, and the maps you made.",
+      "The passwords and keys of databases and web services, which Windows keeps for GeoDaCat. You type them again after going back to a backup.",
+    ],
+    stays: "What stays",
+    staying: [
+      "Your data files. GeoDaCat never changes or deletes them.",
+      "Maps, pictures and lists that you have exported to a folder.",
+      "The settings of GeoDaCat on this computer.",
+    ],
+    means: "What it means for you",
+    meaning: [
+      "To see your data again, you add the folders again. GeoDaCat then reads every file anew, which can take hours for a large collection.",
+      "Your own work does not come back by itself.",
+      "QGIS and other programs that search the catalogue through its STAC address find nothing.",
+    ],
+    open: "Erase the catalogue…",
+    title: "Erase the whole catalogue?",
+    inside: "This will be gone:",
+    empty: "The catalogue is empty already.",
+    counted: {
+      sources: "Sources",
+      datasets: "Datasets",
+      described: "Datasets with your own details",
+      tags: "Tags",
+      projects: "Projects",
+      searches: "Saved searches",
+      maps: "Maps",
+    },
+    fates: {
+      make: "Make a backup first (recommended)",
+      keep: "Make no backup now",
+      delete: "Delete all backups as well",
+    },
+    fateHints: {
+      make: () => "You can go back to it at any time under “Backups”.",
+      keep: (n: number) =>
+        n === 0
+          ? "There are no backups. Nothing could bring the catalogue back."
+          : `${n === 1 ? "The backup that is there stays" : `The ${number(n)} backups that are there stay`}. What has changed since then is lost.`,
+      delete: (n: number, folders: string[]) =>
+        `${n === 1 ? "1 backup" : `${number(n)} backups`} in ${folders.join(" and ")}. Nothing can bring the catalogue back after this.`,
+    } satisfies Record<string, (n: number, folders: string[]) => string>,
+    confirm: "Type “erase” to confirm",
+    word: "erase",
+    submit: "Erase the catalogue",
+    erasing: "Erasing…",
+    working: "This can take a minute when a scan has to end first. Please leave GeoDaCat running.",
+    done: "The catalogue is empty now.",
+    left: (files: string[]) =>
+      `The catalogue is empty now, but these files could not be deleted: ${files.join(", ")}`,
   },
   layout: {
     rail: "Closed panel at the left",

@@ -117,6 +117,14 @@ class Crawler:
             worker.close()
         self.online.close()
 
+    def has_ended(self, within: float) -> bool:
+        """After `stop`. A drive or server that does not answer can hold a thread for longer, and
+        what it finds is written down then."""
+        end = time.monotonic() + within
+        for thread in self.threads:
+            thread.join(timeout=max(0.0, end - time.monotonic()))
+        return not any(thread.is_alive() for thread in self.threads)
+
     def request(self, source_id: int, accept_missing: bool = False) -> None:
         """Queues a source for a scan. Asking twice has no further effect."""
         with self.news:
@@ -268,7 +276,9 @@ class Crawler:
             try:
                 accept = self.listing in self.accepted
                 self.accepted.discard(self.listing)
-                scan.list_and_queue(self.catalogue, self.listing, accept)
+                scan.list_and_queue(self.catalogue, self.listing, accept, self.stopping)
+            except scan.Interrupted:
+                log.info("Listing source %s was interrupted", self.listing)
             except Exception:  # one source must not end the crawler
                 log.exception("Listing source %s failed", self.listing)
             self.listing = None

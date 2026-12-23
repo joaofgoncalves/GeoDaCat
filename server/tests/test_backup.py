@@ -220,7 +220,7 @@ def test_only_one_backup_is_restored_at_a_time(backups: Backups) -> None:
     file = backups.make()
 
     def meanwhile() -> None:
-        with pytest.raises(Refused, match="Another backup"):
+        with pytest.raises(Refused, match="already"):
             backups.restore(file.name, lambda: None, lambda: None)
 
     backups.restore(file.name, meanwhile, lambda: None)
