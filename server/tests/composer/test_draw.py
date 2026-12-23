@@ -190,10 +190,46 @@ def test_texts_stay_texts_in_a_pdf() -> None:
 
     made = draw.pdf(page, 40, 40, "Título")
     fonts = set(re.findall(rb"/BaseFont\s*/\w+\+(\w+)", made))
-    assert b"SegoeUI" in fonts
-    assert len(fonts) == 2  # the other one has the Chinese letters
+    assert SANS in fonts
+    assert len(fonts) == 2  # the other one has the Chinese letters, or boxes for them
     assert b"/Subtype /Image" not in made
     assert b" Tf" in streams(made)
+
+
+SANS = b"SegoeUI" if sys.platform == "win32" else b"Selawik"
+# Millimetres in plain, bold, italic and both, measured on Windows.
+WIDTHS = {
+    "Segoe UI": (85.15, 90.31, 83.57, 90.24),
+    "Arial": (88.64, 92.94, 88.64, 92.94),
+    "Calibri": (78.13, 79.52, 78.06, 79.6),
+    "Times New Roman": (78.77, 82.32, 79.36, 80.94),
+    "Georgia": (85.55, 98.57, 87.36, 100.11),
+    "IBM Plex Sans Condensed": (78.97, 82.02, 78.76, 80.98),
+}
+
+
+@pytest.mark.parametrize("font", WIDTHS)
+def test_lines_break_at_the_same_places_on_every_system(font: str) -> None:
+    text, ruler = "Estradas e caminhos de Vale Novo, São João 1 : 25 000", draw.measuring()
+    for number, expected in enumerate(WIDTHS[font]):
+        bold, italic = number in (1, 3), number in (2, 3)
+        width = ruler.width(text, Lettering(10, bold=bold, italic=italic, font=font))
+        # What stands in for Segoe UI on Linux has no italic of its own.
+        near = 0.02 if italic and font == "Segoe UI" else 0.001
+        assert width == pytest.approx(expected, rel=near)
+
+
+def test_a_text_leans_also_without_an_italic_font() -> None:
+    def tops(italic: bool) -> float:
+        def page(sheet: Sheet) -> None:
+            sheet.text(5, 20, "l", Lettering(40, italic=italic))
+
+        pixels = drawn(page)
+        rows, columns = np.nonzero(pixels[..., 0] < 128)
+        return float(columns[rows == rows.min()].mean() - columns[rows == rows.max()].mean())
+
+    assert abs(tops(italic=False)) < 1
+    assert tops(italic=True) > 3
 
 
 def test_a_text_is_as_wide_on_the_screen_as_in_print() -> None:
@@ -281,7 +317,7 @@ def test_drawing_works_without_the_right_to_write() -> None:
         env={**os.environ, "PYTHONUTF8": "1"},
     )  # fmt: skip
     assert done.returncode == 0, done.stderr.decode()
-    assert b"SegoeUI" in done.stdout
+    assert SANS in done.stdout
 
 
 def test_photos_are_small_in_a_pdf_and_classes_stay_exact() -> None:
@@ -312,7 +348,7 @@ FREED = """
 import ctypes, sys
 import numpy as np
 from geodacat.composer import draw
-c = ctypes.CDLL("ucrtbase")
+c = ctypes.CDLL("ucrtbase" if sys.platform == "win32" else None)
 c.malloc.restype, c.malloc.argtypes = ctypes.c_void_p, [ctypes.c_size_t]
 c.memset.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_size_t]
 photo = np.random.default_rng(1).integers(0, 255, (300, 400, 4), np.uint8)

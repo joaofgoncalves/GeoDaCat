@@ -9,6 +9,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from geodacat.programs import QUIET
+
 # GDAL driver names the product promises to read. Those outside this list are a bonus.
 RASTER_DRIVERS = (
     "GTiff", "COG", "JP2OpenJPEG", "netCDF", "HDF5", "HDF4", "GRIB", "VRT", "AAIGrid", "AIG",
@@ -70,7 +72,7 @@ def read_sample_raster() -> bool:
 
 
 def draw_sample_page() -> bool:
-    """A small page, to see that Cairo is there and finds the fonts of Windows (ADR 14)."""
+    """A small page, to see that Cairo is there and finds the fonts (ADR 14)."""
     from geodacat.composer import draw
 
     def page(sheet: draw.Sheet) -> None:
@@ -79,7 +81,9 @@ def draw_sample_page() -> bool:
 
     picture = next(draw.strips(page, 40, 40, 96))
     is_red = picture[57, 57].tolist() == [255, 0, 0, 255]
-    return is_red and b"SegoeUI" in draw.pdf(page, 40, 40)
+    return is_red and (b"SegoeUI" if sys.platform == "win32" else b"Selawik") in draw.pdf(
+        page, 40, 40
+    )
 
 
 def run() -> dict[str, Any]:
@@ -117,7 +121,6 @@ class SelfCheckError(Exception):
 
 def run_in_own_process(timeout: float = 60) -> dict[str, Any]:
     """For the server, which never loads the format libraries itself."""
-    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     try:
         done = subprocess.run(
             [sys.executable, "-m", "geodacat", "selfcheck"],
@@ -125,7 +128,7 @@ def run_in_own_process(timeout: float = 60) -> dict[str, Any]:
             timeout=timeout,
             env={**os.environ, "PYTHONUTF8": "1"},
             stdin=subprocess.DEVNULL,
-            creationflags=flags,
+            creationflags=QUIET,
             check=False,
         )
     except subprocess.TimeoutExpired as error:

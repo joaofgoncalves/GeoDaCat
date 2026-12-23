@@ -6,6 +6,7 @@ small draft looks like the large picture.
 
 import math
 import os
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from geodacat import fonts
 from geodacat.geometry import Ground
 
 INK, QUIET, PAPER = (27, 37, 48, 255), (91, 103, 115, 255), (255, 255, 255, 255)
@@ -23,9 +25,26 @@ MARGIN, GAP, TITLE, TEXT, ARROW, NARROWEST = 2.6, 1.8, 3.4, 1.75, 7.0, 42.0
 TITLE_LINES = NOTE_LINES = 2
 BAR_SHARE = 0.34  # of the width, at most
 STRAIGHT = 0.5  # degrees; less is not visible and only looks like a mistake
-# Windows fonts. The later ones are for scripts that the first does not have.
-PLAIN = ("segoeui.ttf", "arial.ttf", "msyh.ttc", "YuGothM.ttc", "malgun.ttf", "Nirmala.ttc")
-BOLD = ("seguisb.ttf", "arialbd.ttf", "msyhbd.ttc", "YuGothB.ttc", "malgunbd.ttf", "Nirmala.ttc")
+# The later ones are for scripts that the first does not have.
+PLAIN: tuple[str, ...] = (
+    "segoeui.ttf",
+    "arial.ttf",
+    "msyh.ttc",
+    "YuGothM.ttc",
+    "malgun.ttf",
+    "Nirmala.ttc",
+)
+BOLD: tuple[str, ...] = (
+    "seguisb.ttf",
+    "arialbd.ttf",
+    "msyhbd.ttc",
+    "YuGothB.ttc",
+    "malgunbd.ttf",
+    "Nirmala.ttc",
+)
+if sys.platform != "win32":  # after these comes a font of the system, see `load`
+    PLAIN = ("Selawik-Regular.ttf", "LiberationSans-Regular.ttf")
+    BOLD = ("Selawik-Semibold.ttf", "LiberationSans-Bold.ttf")
 
 Font = ImageFont.FreeTypeFont | ImageFont.ImageFont
 Resize = Callable[[Image.Image, tuple[int, int]], Image.Image]
@@ -74,11 +93,17 @@ def choose_bar(longest: float) -> Bar:
 @lru_cache(maxsize=64)
 def load(names: tuple[str, ...], size: int, text: str = "") -> Font:
     """The first font that has every letter of the text."""
-    folder = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    if sys.platform == "win32":
+        folder = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    else:
+        folder = fonts.STANDINS
     best: Font | None = None
-    for name in names:
+    files = [(folder / name, 0) for name in names]
+    if sys.platform != "win32" and (other := fonts.of_the_system(text, names == BOLD)):
+        files.append((other.file, other.number))
+    for file, number in files:
         try:
-            font = ImageFont.truetype(str(folder / name), size)
+            font = ImageFont.truetype(str(file), size, index=number)
         except OSError:
             continue
         best = best or font

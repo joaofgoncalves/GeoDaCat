@@ -25,14 +25,26 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
+from geodacat import fonts
+
 INCH = 25.4  # millimetres
 POINT = INCH / 72  # millimetres
 ROWS = 1024  # pixels in a strip of a large page
 MOST = 200_000_000  # pixels of a page
+CAIRO = "cairo.dll" if sys.platform == "win32" else "libcairo.so.2"  # loaded with `cairo` above
 
-# Every Windows has these. The later ones are for scripts that the chosen one does not have.
+# Every Windows has these, and `fonts.py` knows what stands in for them on Linux. The later ones
+# are for scripts that the chosen one does not have.
 FONT = "Segoe UI"
-OTHER_FONTS = ("Segoe UI", "Arial", "Microsoft YaHei", "Yu Gothic", "Malgun Gothic", "Nirmala UI")
+OTHER_FONTS: tuple[str, ...] = (
+    "Segoe UI",
+    "Arial",
+    "Microsoft YaHei",
+    "Yu Gothic",
+    "Malgun Gothic",
+    "Nirmala UI",
+)
+BOXES = "Liberation Sans"  # of our own on Linux
 
 Array = NDArray[Any]
 Box = tuple[float, float, float, float]  # left, top, width, height
@@ -122,7 +134,7 @@ def windows_face(font: str, bold: bool, italic: bool) -> cairo.FontFace:
 
     private_font(font)
     request = LogFont(weight=700 if bold else 400, italic=int(italic), charset=1, name=font)
-    make = ctypes.CDLL("cairo.dll").cairo_win32_font_face_create_for_logfontw
+    make = ctypes.CDLL(CAIRO).cairo_win32_font_face_create_for_logfontw
     make.argtypes = [ctypes.POINTER(LogFont)]
     make.restype = ctypes.c_void_p
     capsule = ctypes.pythonapi.PyCapsule_Import
@@ -135,9 +147,10 @@ def windows_face(font: str, bold: bool, italic: bool) -> cairo.FontFace:
 
 
 @lru_cache(maxsize=256)
-def face_of(font: str, bold: bool, italic: bool, letters: str) -> cairo.FontFace:
-    """The chosen font, or the first other one that has all of these letters."""
+def face_of(font: str, bold: bool, italic: bool, letters: str) -> tuple[cairo.FontFace, bool]:
+    """The chosen font, or the first other one that has all of these letters.
 
+    And whether it must be made to lean, because it has no italic. Windows does that by itself."""
     slant = cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL
     weight = cairo.FONT_WEIGHT_BOLD if bold else cairo.FONT_WEIGHT_NORMAL
     size, plain = cairo.Matrix(10, 0, 0, 10), cairo.Matrix()
@@ -148,13 +161,24 @@ def face_of(font: str, bold: bool, italic: bool, letters: str) -> cairo.FontFace
         "IBM Plex Mono",
     ):
         chosen = windows_face(font, bold, italic)
-    for name in (font, *OTHER_FONTS):
+    others = OTHER_FONTS
+    if sys.platform != "win32":
+        fonts.fontconfig()  # makes our own known to Cairo
+        font, *more = fonts.INSTEAD.get(font, (font, BOXES))
+        chosen = cairo.ToyFontFace(font, slant, weight)
+        elsewhere = fonts.of_the_system(letters, bold)
+        others = (*more, *([elsewhere.name] if elsewhere else []))
+    for name in (font, *others):
         face = chosen if name == font else cairo.ToyFontFace(name, slant, weight)
         scaled = cairo.ScaledFont(face, size, plain, options())
         glyphs: Any = scaled.text_to_glyphs(0, 0, letters, False)
         if all(glyph.index for glyph in glyphs):  # 0 is the empty box
-            return face
-    return chosen
+            break
+    else:  # an empty box for a letter that no font has
+        face = chosen if sys.platform == "win32" else cairo.ToyFontFace(BOXES, slant, weight)
+        name = BOXES
+    leans = italic and sys.platform != "win32" and not fonts.has_italic(name, bold)
+    return face, leans
 
 
 class Sheet:
@@ -408,8 +432,10 @@ class Sheet:
 
     def width(self, text: str, look: Lettering) -> float:
         letters = "".join(sorted({c for c in text if not c.isspace()}))
-        self.pen.set_font_face(face_of(look.font, look.bold, look.italic, letters))
-        self.pen.set_font_size(look.size * POINT)
+        face, leans = face_of(look.font, look.bold, look.italic, letters)
+        size = look.size * POINT
+        self.pen.set_font_face(face)
+        self.pen.set_font_matrix(cairo.Matrix(size, 0, -0.2 * size if leans else 0, size))
         return float(self.pen.text_extents(text).x_advance)
 
     def _way(self, places: Array) -> None:
@@ -480,7 +506,7 @@ def attach_jpeg(surface: cairo.ImageSurface, data: bytes) -> None:
 
     Not with `surface.set_mime_data`: pycairo then touches the surface once more when the file is
     finished. By that time it is gone, and the whole program ended now and then with it."""
-    attach = ctypes.CDLL("cairo.dll").cairo_surface_set_mime_data
+    attach = ctypes.CDLL(CAIRO).cairo_surface_set_mime_data
     attach.argtypes = (ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_ulong,
                        ctypes.c_void_p, ctypes.c_void_p)  # fmt: skip
     # As PycairoSurface in py3cairo.h, the public interface: the surface follows the head.

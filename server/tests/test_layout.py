@@ -5,12 +5,14 @@ from typing import Any
 
 import numpy as np
 import pytest
+from fixtures import on_linux, on_windows
 from PIL import Image
 
+from geodacat import fonts
 from geodacat.geometry import Ground, from_globe, measure, place, to_globe
 from geodacat.geometry import reference as ref
 from geodacat.preview.image import resized
-from geodacat.preview.layout import INK, Layout, choose_bar, compose, draw_arrow, load, wrap
+from geodacat.preview.layout import INK, PLAIN, Layout, choose_bar, compose, draw_arrow, load, wrap
 
 LISBON = (-90_000.0, -100_000.0)
 
@@ -146,7 +148,7 @@ def test_the_arrow_points_north() -> None:
 
 
 def test_long_titles_are_broken_and_cut() -> None:
-    font = load(("segoeui.ttf",), 20)
+    font = load(PLAIN[:1], 20)
     assert wrap("", font, 100, 2) == []
     lines = wrap("one two three four five six seven eight nine ten eleven twelve", font, 160, 2)
     assert len(lines) == 2
@@ -157,6 +159,18 @@ def test_long_titles_are_broken_and_cut() -> None:
     assert font.getlength(long) <= 160
 
 
+@on_linux
+def test_other_scripts_get_a_font_of_the_system() -> None:
+    def name(text: str) -> str:
+        return str(load(PLAIN, 20, text).getname()[0])  # type: ignore[union-attr]
+
+    assert name("Estradas é São") == "Selawik"
+    assert name("Москва, Αθήνα") == "Liberation Sans"
+    if (found := fonts.of_the_system("地图")) and "CJK" in found.name:
+        assert name("地图") == found.name
+
+
+@on_windows
 def test_a_title_in_another_script_gets_a_font_that_has_it() -> None:
     names = ("segoeui.ttf", "msyh.ttc")
     assert load(names, 20, "Estradas é São").getname()[0] == "Segoe UI"  # type: ignore[union-attr]
