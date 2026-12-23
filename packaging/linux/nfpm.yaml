@@ -1,0 +1,53 @@
+# What the .deb and the .rpm contain. build.py runs nfpm with it, see there.
+name: geodacat
+arch: ${ARCH}
+version: ${VERSION}
+release: "1"
+section: science
+priority: optional
+maintainer: GeoDaCat <https://github.com/joaofgoncalves/GeoDaCat>
+description: |
+  Catalogue for geospatial data on your own computer.
+  GeoDaCat looks through folders, recognises maps, images and other geospatial data,
+  and makes them searchable by text and on a map. It never changes your files.
+homepage: https://github.com/joaofgoncalves/GeoDaCat
+license: GPL-3.0-only
+vendor: GeoDaCat
+umask: 0o022
+contents:
+  - src: ../../build/linux/app/
+    dst: /opt/geodacat
+    type: tree
+  - src: /opt/geodacat/geodacat
+    dst: /usr/bin/geodacat
+    type: symlink
+  - src: geodacat.desktop
+    dst: /usr/share/applications/geodacat.desktop
+    file_info: { mode: 0644 }
+  - src: ../../build/linux/metainfo.xml
+    dst: /usr/share/metainfo/io.github.joaofgoncalves.geodacat.metainfo.xml
+  - src: geodacat.service
+    dst: /usr/lib/systemd/user/geodacat.service
+    file_info: { mode: 0644 }
+  - src: ../../build/linux/icons/geodacat.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/geodacat.svg
+ICONS
+  - src: ../../build/linux/copyright
+    dst: /usr/share/doc/geodacat/copyright
+    packager: deb
+scripts:
+  preinstall: quit.sh
+  preremove: quit.sh
+overrides:
+  deb:
+    depends: ["libc6 (>= 2.28)"]
+    recommends: [xdg-utils]
+  rpm:
+    depends: ["glibc >= 2.28"]
+    recommends: [xdg-utils]
+deb:
+  compression: COMPRESSION
+rpm:
+  compression: COMPRESSION
+  group: Applications/Engineering
+  summary: Catalogue for geospatial data on your own computer

@@ -1,0 +1,17 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: GeoDaCat
+Source: https://github.com/joaofgoncalves/GeoDaCat
+
+Files: *
+Copyright: João Gonçalves and the makers of the parts named below
+License: GPL-3.0-only
+ This package as a whole is under the GNU General Public License, version 3,
+ because it contains GDAL and, inside it, librttopo.
+ .
+ On Debian systems the full text is in /usr/share/common-licenses/GPL-3.
+ The conditions of use are in /opt/geodacat/LICENCE-INSTALLER.txt.
+ .
+ The source code of GeoDaCat itself is also available under the Apache
+ License 2.0 (/opt/geodacat/LICENSE). The other parts have licences of their
+ own: /opt/geodacat/licenses/THIRD-PARTY.txt lists them with their texts, and
+ /opt/geodacat/licenses/SOURCES.txt says where their source code is.

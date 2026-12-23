@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=GeoDaCat
+GenericName=Geospatial Data Catalogue
+Comment=Find your maps, images and geospatial data by text and on a map
+Exec=/usr/bin/geodacat %u
+Icon=geodacat
+Terminal=false
+StartupNotify=false
+StartupWMClass=geodacat
+Categories=Science;Geography;Geoscience;Education;
+Keywords=GIS;map;maps;geodata;raster;vector;satellite;catalogue;catalog;QGIS;
+MimeType=x-scheme-handler/geodacat;
+Actions=quit;
+
+[Desktop Action quit]
+Name=Quit GeoDaCat
+Exec=/usr/bin/geodacat --quit

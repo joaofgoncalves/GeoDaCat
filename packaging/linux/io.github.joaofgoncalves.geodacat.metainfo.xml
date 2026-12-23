@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.joaofgoncalves.geodacat</id>
+  <name>GeoDaCat</name>
+  <summary>Find your maps, images and geospatial data</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.joaofgoncalves">
+    <name>João Gonçalves</name>
+  </developer>
+  <description>
+    <p>
+      GeoDaCat looks through your folders and network drives, recognises geospatial data and shows
+      where they are. You find them by text, on a map, by date, theme and format, and you make
+      maps for papers and reports from them. Your files are never changed.
+    </p>
+  </description>
+  <launchable type="desktop-id">geodacat.desktop</launchable>
+  <url type="homepage">https://github.com/joaofgoncalves/GeoDaCat</url>
+  <url type="bugtracker">https://github.com/joaofgoncalves/GeoDaCat/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="VERSION" date="DATE"/>
+  </releases>
+</component>

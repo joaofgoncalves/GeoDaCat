@@ -2,6 +2,9 @@
 that may not be passed on under GPL-3.0 (ADR 7).
 
 python scripts/third_party.py RUNTIME_ENV TARGET_FOLDER
+
+On Linux `packaging/linux/build.py` calls it, and says what is really packed: only a part of the
+environment, so most of what nobody needs has no part in this list.
 """
 
 import json
@@ -73,10 +76,12 @@ def licence_files(folder: Path) -> tuple[Path, ...]:
     return tuple(p for p in sorted(folder.iterdir()) if p.is_file() and names.match(p.name))
 
 
-def conda_parts(environment: Path) -> list[Part]:
+def conda_parts(environment: Path, packed: Path | None = None) -> list[Part]:
     parts = []
     for path in sorted((environment / "conda-meta").glob("*.json")):
         meta = json.loads(path.read_text(encoding="utf-8"))
+        if packed and not any((packed / name).is_file() for name in meta["files"]):
+            continue
         texts = Path(meta.get("extracted_package_dir") or "missing") / "info" / "licenses"
         found = tuple(p for p in sorted(texts.rglob("*")) if p.is_file()) if texts.is_dir() else ()
         licence = CORRECTED.get(meta["name"]) or str(meta.get("license") or "not stated")
@@ -172,8 +177,29 @@ def data_parts() -> list[Part]:
     ]
 
 
+def linux_parts() -> list[Part]:
+    fonts = ROOT / "server/geodacat/composer/fonts/standins"
+    return [
+        Part("Selawik", "1.01", "OFL-1.1", (fonts / "Selawik.txt",),
+             "https://github.com/microsoft/Selawik/tree/1.01"),
+        Part("Liberation Sans and Serif", "2.1.5", "OFL-1.1", (fonts / "Liberation.txt",),
+             "https://github.com/liberationfonts/liberation-fonts/tree/2.1.5"),
+        Part("Carlito", "", "OFL-1.1", (fonts / "Carlito.txt",),
+             "https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/carlito"),
+        Part("Gelasio", "", "OFL-1.1", (fonts / "Gelasio.txt",),
+             "https://github.com/SorkinType/Gelasio/tree/7ab20e7e5c42791e603b9ee3201a0b49849cfdb2"),
+        Part(
+            "Start part of the AppImage (only in the AppImage)",
+            "20251108",
+            "MIT, with libfuse (LGPL-2.1), squashfuse (BSD-2-Clause), zstd (BSD-3-Clause) and zlib",
+            tuple(sorted((ROOT / "packaging/linux/appimage-licences").glob("*.txt"))),
+            "https://github.com/AppImage/type2-runtime/tree/20251108",
+        ),
+    ]  # fmt: skip
+
+
 def go_parts() -> list[Part]:
-    """Only modules that are really compiled into GeoDaCat.exe."""
+    """Only modules that are really compiled into the program."""
     template = "{{with .Module}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}}"
     done = subprocess.run(
         ["go", "list", "-deps", "-f", template, "."],
@@ -193,14 +219,16 @@ def go_parts() -> list[Part]:
     return parts
 
 
-def main(environment: Path, target: Path) -> int:
-    parts = [p for p in conda_parts(environment) if p.name not in LEFT_OUT]
+def main(environment: Path, target: Path, packed: Path | None = None) -> int:
+    parts = [p for p in conda_parts(environment, packed) if packed or p.name not in LEFT_OUT]
     refused = [p for p in parts if p.name not in SYSTEM and not fits_gpl3(p.licence)]
     if refused:
         for part in refused:
             print(f"{part.name} {part.version} is {part.licence}. That does not fit GPL-3.0.")
         return 1
     parts += web_parts() + go_parts() + data_parts()
+    if packed:
+        parts += linux_parts()
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
     rows = ["GeoDaCat contains the following software by others. The texts are in this folder.", ""]

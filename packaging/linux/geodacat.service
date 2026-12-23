@@ -1,0 +1,15 @@
+# Not switched on by itself. For a server that is reached over SSH:
+#   systemctl --user enable --now geodacat
+#   sudo loginctl enable-linger $USER      (goes on after signing out)
+[Unit]
+Description=GeoDaCat, catalogue for geospatial data
+Documentation=https://github.com/joaofgoncalves/GeoDaCat
+
+[Service]
+ExecStart=/opt/geodacat/geodacat --background
+KillMode=mixed
+TimeoutStopSec=60
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

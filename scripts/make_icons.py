@@ -8,6 +8,7 @@ python scripts/make_icons.py lines      only the contour lines, for the banner o
 
 import io
 import re
+import shutil
 import sys
 from collections.abc import Iterator
 from itertools import batched
@@ -23,8 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SVG = ROOT / "web" / "public" / "icon.svg"
 SMALL = SVG.with_name("icon-small.svg")
 ICON = ROOT / "native" / "winres" / "icon.ico"
+TRAY = ICON.with_suffix(".png")  # for Linux, where panels make one picture smaller themselves
 PICTURES = ROOT / "build" / "pictures"
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+LINUX_SIZES = [16, 22, 24, 32, 48, 64, 128, 256]
 SMALL_UP_TO = 24
 SQUARE = 32  # what the SVG file is drawn on
 NUMBERS = {"M": 2, "L": 2, "Q": 4, "C": 6, "Z": 0}
@@ -94,8 +97,8 @@ def shape(pen: Context, node: ElementTree.Element) -> None:
     pen.restore()
 
 
-def icon(pen: Context, x: float, y: float, size: float) -> None:
-    source = SMALL if size <= SMALL_UP_TO else SVG
+def icon(pen: Context, x: float, y: float, size: float, simple: bool = False) -> None:
+    source = SMALL if simple or size <= SMALL_UP_TO else SVG
     pen.save()
     pen.translate(x, y)
     pen.scale(size / SQUARE, size / SQUARE)
@@ -109,11 +112,11 @@ def picture(surface: cairo.ImageSurface) -> Image.Image:
     return Image.open(file)
 
 
-def one_icon(size: int) -> Image.Image:
+def one_icon(size: int, simple: bool = False) -> Image.Image:
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
     pen = cairo.Context(surface)
     pen.set_antialias(cairo.ANTIALIAS_BEST)
-    icon(pen, 0, 0, size)
+    icon(pen, 0, 0, size, simple)
     return picture(surface)
 
 
@@ -190,6 +193,14 @@ def corner(size: int) -> Image.Image:
     return page
 
 
+def linux(folder: Path) -> None:
+    """The sizes that menus of Linux desktops look for. They draw the others from the SVG file."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for size in LINUX_SIZES:
+        one_icon(size).save(folder / f"{size}.png", optimize=True)
+    shutil.copyfile(SVG, folder / "geodacat.svg")
+
+
 def main() -> None:
     gdal.UseExceptions()
     if "lines" in sys.argv:
@@ -205,6 +216,7 @@ def main() -> None:
         return
     images = [one_icon(size) for size in SIZES]
     images[-1].save(ICON, sizes=[(s, s) for s in SIZES], append_images=images[:-1])
+    one_icon(48, simple=True).save(TRAY, optimize=True)
     print(f"{ICON} ({ICON.stat().st_size // 1024} KB)")
 
 
