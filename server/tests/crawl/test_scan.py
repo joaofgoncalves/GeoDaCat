@@ -1,17 +1,18 @@
 import json
 import math
 import shutil
+import sqlite3
 import subprocess
 import sys
-import time
 from collections import Counter
-from contextlib import suppress
+from contextlib import closing, suppress
 from pathlib import Path
 from threading import Event, Timer
 from typing import Any
 
 import fixtures
 import pytest
+from api_helpers import wait_for
 from fixtures import Expected
 from osgeo import ogr
 from shapely.geometry import box
@@ -241,13 +242,21 @@ def test_a_scan_that_was_killed_continues_without_duplicates(small: Path, tmp_pa
         "from geodacat.crawl import scan\n"
         "c = Catalogue(pathlib.Path(sys.argv[1]))\n"
         "scan.scan(c, scan.add_source(c, pathlib.Path(sys.argv[2])), workers=2,\n"
-        "          command=(sys.executable, sys.argv[3]), limit=30)\n"
+        "          command=(sys.executable, sys.argv[3]), limit=50)\n"
     )
     target = tmp_path / "catalogue"
     process = subprocess.Popen(
         [sys.executable, "-c", program, str(target), str(small), TROUBLED[1]]
     )
-    time.sleep(4)  # everything but hang.tif is read by now, which still occupies a reader
+
+    def left() -> list[str]:
+        address = f"{(target / 'catalogue.sqlite').as_uri()}?mode=ro"
+        with suppress(sqlite3.Error), closing(sqlite3.connect(address, uri=True)) as db:
+            return [r[0] for r in db.execute("SELECT path FROM asset WHERE state <> 'current'")]
+        return []
+
+    # everything is read but one file, which still occupies a reader
+    wait_for(lambda: left() == ["hang.tif"], 45)
     assert process.poll() is None
     process.kill()
     process.wait()

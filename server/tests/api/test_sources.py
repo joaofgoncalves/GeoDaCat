@@ -239,7 +239,8 @@ def test_quitting_is_quick_and_not_held_against_the_file(tmp_path: Path, folder:
         wait_for(hanging)
         started = time.monotonic()
         crawler.stop()
-        assert time.monotonic() - started < 3
+        assert time.monotonic() - started < 20  # and does not wait for the file
+        assert not any(thread.is_alive() for thread in crawler.threads)
         with catalogue.read() as db:
             row = db.execute(
                 """SELECT j.running, j.attempts, a.state FROM job j

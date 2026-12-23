@@ -3,9 +3,12 @@
 import time
 from collections.abc import Callable
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from fastapi.testclient import TestClient
+
+from geodacat.crawl.readers import ReaderProcess
 
 BASE = "http://127.0.0.1:8737"
 HOST = ("127.0.0.1", 50000)  # who asks: somebody on the computer of the server
@@ -19,6 +22,17 @@ def wait_for(check: Callable[[], Any], seconds: float = 30) -> Any:
             return result
         time.sleep(0.05)
     raise AssertionError("This took too long.")
+
+
+def in_turn(reader: ReaderProcess) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """For what asks from several threads. A reader serves one at a time, or answers get mixed."""
+    turn = Lock()
+
+    def ask(task: dict[str, Any]) -> dict[str, Any]:
+        with turn:
+            return reader.ask(task)
+
+    return ask
 
 
 def wait_until_idle(client: TestClient, source: int) -> dict[str, Any]:

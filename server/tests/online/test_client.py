@@ -11,6 +11,7 @@ from typing import Any
 import demo_services
 import numpy as np
 import pytest
+from api_helpers import in_turn
 from demo_services import EAST, NORTH, SOUTH, WELLS, WEST, Server, colour_at, tile_at
 from osgeo import gdal, ogr
 from PIL import Image
@@ -57,7 +58,7 @@ def online(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Online]:
 
 def found(online: Online, reader: ReaderProcess, text: str) -> list[dict[str, Any]]:
     url, access = cleaned(text)
-    return online.find(text, url, access, reader.ask)
+    return online.find(text, url, access, in_turn(reader))
 
 
 @pytest.mark.parametrize(

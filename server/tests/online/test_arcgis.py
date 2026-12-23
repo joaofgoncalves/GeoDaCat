@@ -7,6 +7,7 @@ from pathlib import Path
 
 import demo_services
 import pytest
+from api_helpers import in_turn
 from demo_services import EAST, NORTH, SOUTH, WEST, Server, colour_at, tile_at
 from osgeo import gdal
 from PIL import Image
@@ -53,7 +54,7 @@ def found_at(web: Server, online: Online, reader: ReaderProcess, name: str) -> p
     from geodacat.online.address import cleaned
 
     text = root(web, name)
-    (service,) = online.find(text, *cleaned(text), reader.ask)
+    (service,) = online.find(text, *cleaned(text), in_turn(reader))
     return service
 
 

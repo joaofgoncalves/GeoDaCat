@@ -6,6 +6,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 const FIREFOX = process.env.GEODACAT_BROWSER === "firefox"; // may run beside the others
 const FIRST_PORT = FIREFOX ? 8811 : 8791;
 export const onWindows = process.platform === "win32";
+/** Milliseconds by which every answer comes late, to find what works only on a fast computer. */
+const LATE = Number(process.env.GEODACAT_SLOW ?? 0);
 
 interface Server {
   url: string;
@@ -57,6 +59,11 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
     page.on("console", (message) => {
       if (message.text().includes("Content Security Policy")) blocked.push(message.text());
     });
+    if (LATE > 0)
+      await page.route("**/api/**", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, LATE));
+        await route.fallback().catch(() => {}); // the page may be gone by now
+      });
     await use(page);
     expect(blocked, "something the page needs is blocked").toEqual([]);
   },

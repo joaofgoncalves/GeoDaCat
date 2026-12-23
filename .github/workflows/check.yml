@@ -40,6 +40,14 @@ jobs:
           pixi run web-install
           cd web && pixi run npx playwright install --with-deps chromium
       - run: pixi run check-full
+      - name: What the browser saw, to find the cause
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser tests (${{ matrix.name }})
+          path: web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The usual browser on Linux. All other checks ran already.
   firefox:
@@ -63,6 +71,14 @@ jobs:
         working-directory: web
         env:
           GEODACAT_BROWSER: firefox
+      - name: What the browser saw, to find the cause
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser tests (Firefox)
+          path: build/browser-test-firefox
+          if-no-files-found: ignore
+          retention-days: 7
 
   # A fresh Windows machine, so this also shows that nothing from a developer's PC is needed.
   installer:

@@ -50,6 +50,7 @@ You work on a computer that is in use. These limits hold even when a test would 
 | `pixi run package` | Builds the installer into `dist/`; on Linux the `.deb`, the `.rpm` and the AppImage |
 | `pixi run package-test` | Installs, starts, checks and uninstalls that installer; on Linux tries the AppImage |
 | `GEODACAT_BROWSER=firefox` before the browser tests | Another browser: `msedge` (usual on Windows), `chromium` (usual on Linux) or `firefox` |
+| `GEODACAT_SLOW=500` before the browser tests | Every answer of the server comes half a second late. Shows what works only on a fast computer; run it before a release |
 
 Checks run side by side already, in two to five minutes. Do not start two full runs at once, and do not change code of the server while its tests run: reader processes load it anew. While working, run only the tests of your part: `pixi run pytest server/tests/composer -n 4`, `npx vitest run src/composer` or `npx playwright test composer` in `web/` (after `pixi run web-build`, because browser tests use the built pages). When you pipe the output of a check, use `set -o pipefail`, or a failure goes unnoticed.
 

@@ -53,6 +53,7 @@ test("the whole catalogue is erased only after a clear yes, and a backup brings 
   dialog = await ask(page);
   await expect(dialog.getByRole("radio", { name: /^Make a backup first/ })).toBeChecked();
   await word.fill("erase");
+  await expect(go).toBeEnabled(); // once it has counted what is there
   await word.press("Enter");
   await expect(page.getByText("The catalogue is empty now.")).toBeVisible();
   await expect(page.getByText("Where shall GeoDaCat look first?")).toBeVisible();
