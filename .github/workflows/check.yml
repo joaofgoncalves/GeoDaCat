@@ -23,6 +23,7 @@ jobs:
           - { name: Linux, os: ubuntu-24.04 }
           - { name: Linux ARM, os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,7 @@ jobs:
   # The usual browser on Linux. All other checks ran already.
   firefox:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +57,9 @@ jobs:
       - run: pixi run web-build
       - run: pixi run npx playwright install --with-deps firefox
         working-directory: web
-      - run: pixi run npm run -s e2e -- --workers 3 # nothing else runs here
+      - name: A screen and a graphics driver, or Firefox draws no maps
+        run: sudo apt-get install -qy xvfb libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri
+      - run: xvfb-run -a pixi run npm run -s e2e -- --workers 3 # nothing else runs here
         working-directory: web
         env:
           GEODACAT_BROWSER: firefox
@@ -63,6 +67,7 @@ jobs:
   # A fresh Windows machine, so this also shows that nothing from a developer's PC is needed.
   installer:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
