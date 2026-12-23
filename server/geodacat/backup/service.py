@@ -230,6 +230,11 @@ class Backups:
         if not self.restoring.acquire(blocking=False):
             raise Refused(BUSY)
         try:
+            if backups == "delete" and self.settings.folder and not self.folder.is_dir():
+                raise Refused(
+                    f"The folder with your backups cannot be reached: {self.folder}. Nothing was "
+                    "erased, because these backups would stay. Connect it, or keep the backups."
+                )
             if not pause():
                 # What it finds would come into the empty catalogue, or into the next one.
                 raise Refused(STILL_WORKING)

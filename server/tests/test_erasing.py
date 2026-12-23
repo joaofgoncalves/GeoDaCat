@@ -16,7 +16,7 @@ from geodacat import secrets
 from geodacat.api import erasing as erasing_api
 from geodacat.api.app import create_app
 from geodacat.backup import erasing, service
-from geodacat.backup.service import BEFORE_ERASING, BY_HAND, Backups
+from geodacat.backup.service import BEFORE_ERASING, BY_HAND, Backups, BackupSettings
 from geodacat.catalog.database import Catalogue
 from geodacat.config import Settings
 from geodacat.crawl import scan
@@ -167,6 +167,22 @@ def test_the_backups_can_go_too(backups: Backups) -> None:
     assert [file.name for file in home.glob("damaged */*")] == ["notes.txt"]
     assert names(backups) == []
     assert not backups.has_news()  # so that no copy of nothing pushes out another
+
+
+def test_backups_on_a_drive_that_is_away_do_not_stay_unnoticed(
+    backups: Backups, tmp_path: Path
+) -> None:
+    away = tmp_path / "USB"
+    backups.change(BackupSettings(folder=str(away)))
+    made = backups.make(BY_HAND)
+    away.rename(tmp_path / "unplugged")
+    with pytest.raises(Refused, match="cannot be reached"):
+        backups.erase("delete", lambda: True, lambda: None)
+    assert names(backups) == ["Rivers"]
+    (tmp_path / "unplugged").rename(away)
+    assert backups.erase("delete", lambda: True, lambda: None) == []
+    assert not made.exists() and names(backups) == []
+    assert backups.folder == away  # where backups go belongs to the computer
 
 
 def test_backups_stay_when_they_shall(backups: Backups) -> None:

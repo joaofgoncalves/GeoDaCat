@@ -406,7 +406,7 @@ Think of this before you do it:
 - **Reading everything anew takes time,** for a large collection many hours.
 - **“Delete all backups as well” is final.** It also removes damaged catalogues that were put aside. Use it when you hand the computer on, for example. The file `server.log` may still name files; it is in the folder given under [Privacy and problems](#privacy-and-problems).
 
-Scans, copies and exports that are running are ended. When a drive does not answer, GeoDaCat waits up to a minute and then erases nothing. If the power fails in the middle, you find either the old catalogue or an empty one.
+Scans, copies and exports that are running are ended. When a drive does not answer, GeoDaCat waits up to a minute and then erases nothing. The same holds when the backups are to go too and their folder cannot be reached. If the power fails in the middle, you find either the old catalogue or an empty one.
 
 ## Light and dark
 
