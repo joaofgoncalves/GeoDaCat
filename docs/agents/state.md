@@ -21,7 +21,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## What waits for the maintainer
 
-- The releases at GitHub carry the mark "Pre-release", which `release.yml` gives them. As long as the newest one has it, installed programs say that there is no newer version. Only the maintainer decides when it goes.
+- 1.1.1 is the first release without the mark "Pre-release", at the maintainer's word on 2026-12-23, so installed programs offer it. `release.yml` still gives the mark to every new draft. Only the maintainer decides when it goes.
 - Signing through SignPath ([releases](releases.md)).
 - Trials with real data that were never made: Sentinel and Landsat products, a PostGIS server, ECW and MrSID, drawings from ArcGIS, AutoCAD and BIM programs, a second computer on the network ([M5](../plan/M5.md)).
 
