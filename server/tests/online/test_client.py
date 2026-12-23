@@ -19,7 +19,12 @@ from pyproj import Transformer
 from geodacat import secrets
 from geodacat.crawl.readers import ReaderProcess
 from geodacat.errors import Refused
-from geodacat.network.addresses import is_near, leads_nearby
+from geodacat.network.addresses import (
+    addresses_of,
+    is_near,
+    is_on_private_network,
+    leads_nearby,
+)
 from geodacat.online import plans
 from geodacat.online.address import Access, Address, cleaned, forgetting, is_service, joined
 from geodacat.online.client import Online, Unanswered, access_to, keep_access
@@ -330,12 +335,18 @@ def test_a_service_on_the_internet_leads_nowhere_near(web: Server, online: Onlin
     assert len(web.asked) == 1
 
 
-def test_addresses_nearby_are_known_in_every_spelling() -> None:
+def test_addresses_nearby_are_known_in_every_spelling(monkeypatch: pytest.MonkeyPatch) -> None:
     near = ("127.0.0.1", "127.9.9.9", "0.0.0.0", "10.1.2.3", "192.168.1.1", "169.254.169.254",
             "::1", "::ffff:127.0.0.1", "::ffff:192.168.1.1", "fe80::1%12", "fd00::1")  # fmt: skip
     assert all(map(is_near, near))
     assert not any(map(is_near, ("203.0.113.7", "8.8.8.8", "2606:4700::1111", "", "maps.example")))
-    assert leads_nearby("127.0.0.1") and not leads_nearby("203.0.113.7") and not leads_nearby("")
+    assert leads_nearby("127.0.0.1") and not leads_nearby("203.0.113.7")
+    # Without a name, Windows answers with this computer, here one that has no public address.
+    here = [(0, 0, 0, "", ("192.168.1.5", 0))]
+    monkeypatch.setattr("socket.getaddrinfo", lambda *_: here)
+    addresses_of.cache_clear()
+    assert leads_nearby("studio-nas") and not leads_nearby("") and not is_on_private_network("")
+    addresses_of.cache_clear()
 
 
 def test_what_a_service_complains_about_is_told(

@@ -87,6 +87,8 @@ def leads_nearby(host: str) -> bool:
 @lru_cache(maxsize=256)
 def addresses_of(host: str, _: int) -> frozenset[str]:
     """For a minute only: whoever owns a name can let it lead somewhere else."""
+    if not host:  # Windows would name the addresses of this computer
+        return frozenset()
     try:
         return frozenset(
             str(info[4][0]).partition("%")[0] for info in socket.getaddrinfo(host, None)

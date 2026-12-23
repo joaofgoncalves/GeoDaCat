@@ -20,6 +20,10 @@ VECTOR_DRIVERS = {
     "gpkg": "GPKG", "geojson": "GeoJSON", "shp": "ESRI Shapefile", "fgb": "FlatGeobuf",
     "csv": "CSV",
 }  # fmt: skip
+# Only around writing a file of our own, never while a file of the user is opened: SQLite would
+# change that one. GDAL saves each row by itself when it may skip faulty ones, and waiting for the
+# disk every time takes hours on a slow one. After a power cut the file is made anew anyway.
+OWN_FILE = {"OGR_SQLITE_SYNCHRONOUS": "OFF", "OGR_SQLITE_JOURNAL": "MEMORY"}
 BLOCK = 512
 WHOLE_NUMBERS = (gdal.GDT_Byte, gdal.GDT_Int8, gdal.GDT_Int16, gdal.GDT_UInt16, gdal.GDT_Int32,
                  gdal.GDT_UInt32, gdal.GDT_Int64, gdal.GDT_UInt64)  # fmt: skip
@@ -256,15 +260,17 @@ def translate(out: str, source: Any, options: dict[str, Any]) -> int:
 
     def listen(kind: int, number: int, message: str) -> None:
         nonlocal refused
-        # One for each row, and at the end of each a second one that names it.
-        refused += kind == gdal.CE_Failure and message.startswith("Unable to write feature")
+        # Why a row was refused is an error, sometimes several. That it is left out is only a
+        # note, exactly one for each row.
+        refused += kind == gdal.CE_Debug and "Unable to write feature" in message
 
     gdal.PushErrorHandler(listen)
     try:
-        made = gdal.VectorTranslate(out, source, **options)
-        if made is None:
-            raise RuntimeError("The file could not be written.")
-        made = None
+        with gdal.config_options({**OWN_FILE, "CPL_DEBUG": "GDALVectorTranslate"}):
+            made = gdal.VectorTranslate(out, source, **options)
+            if made is None:
+                raise RuntimeError("The file could not be written.")
+            made = None
     finally:
         gdal.PopErrorHandler()
     return refused

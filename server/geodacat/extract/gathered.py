@@ -12,6 +12,7 @@ import numpy as np
 from osgeo import gdal, ogr, osr
 from PIL import Image, ImageDraw, ImageFont
 
+from geodacat.extract.handing import OWN_FILE
 from geodacat.extract.services import plain, system
 
 PICTURES = ("PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF")
@@ -128,13 +129,15 @@ def shapes(task: dict[str, Any]) -> dict[str, Any]:
         return {"status": "read", **said}
     is_turned = turned(layer, task.get("expected"))
     exists = Path(out).exists()
-    gdal.VectorTranslate(
-        out, source, format="GPKG", layerName="layer", layers=[layer.GetName()],
-        accessMode="append" if exists else None, addFields=exists, skipFailures=True,
-        srcSRS=None if layer.GetSpatialRef() else "EPSG:4326",
-        dstSRS="EPSG:4326", reproject=True, geometryType=None if exists else "GEOMETRY",
-        layerCreationOptions=[] if exists else ["FID=geodacat_fid", "GEOMETRY_NAME=geodacat_shape"],
-    )  # fmt: skip
+    names = [] if exists else ["FID=geodacat_fid", "GEOMETRY_NAME=geodacat_shape"]
+    with gdal.config_options(OWN_FILE):
+        gdal.VectorTranslate(
+            out, source, format="GPKG", layerName="layer", layers=[layer.GetName()],
+            accessMode="append" if exists else None, addFields=exists, skipFailures=True,
+            srcSRS=None if layer.GetSpatialRef() else "EPSG:4326",
+            dstSRS="EPSG:4326", reproject=True, geometryType=None if exists else "GEOMETRY",
+            layerCreationOptions=names,
+        )  # fmt: skip
     source = layer = None
     if is_turned:
         turn(out)

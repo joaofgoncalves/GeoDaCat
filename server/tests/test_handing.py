@@ -22,6 +22,7 @@ from geodacat.api.app import create_app
 from geodacat.config import Settings
 from geodacat.crawl.protection import remove_old_folders, temporary_folder
 from geodacat.export import orders
+from geodacat.extract import handing
 
 LISBON = {"type": "box", "west": -9.16, "south": 38.74, "east": -9.12, "north": 38.77}
 
@@ -481,6 +482,35 @@ def test_a_file_from_a_web_service_calls_nobody(scanned: Scanned) -> None:
 def test_stac_takes_any_geometry(scanned: Scanned, shape: dict[str, Any]) -> None:
     found = scanned.client.post("/stac/search", json={"intersects": shape})
     assert found.status_code == 200, found.text
+
+
+def test_rows_that_do_not_fit_are_counted_and_cost_no_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = gdal.GetDriverByName("MEM").Create("", 0, 0, 0, gdal.GDT_Unknown)
+    layer = rows.CreateLayer("rows", None, ogr.wkbUnknown)
+    for shape in ("POINT (1 1)", "LINESTRING (0 0, 1 1)", "POINT (2 2)", "LINESTRING (0 0, 2 2)"):
+        feature = ogr.Feature(layer.GetLayerDefn())
+        feature.SetGeometry(ogr.CreateGeometryFromWkt(shape))
+        layer.CreateFeature(feature)
+    waits: list[str | None] = []
+    really = gdal.VectorTranslate
+
+    def listen(*about: Any, **options: Any) -> Any:
+        waits.append(gdal.GetConfigOption("OGR_SQLITE_SYNCHRONOUS"))
+        return really(*about, **options)
+
+    monkeypatch.setattr(gdal, "VectorTranslate", listen)
+    options = {"layerName": "rows", "skipFailures": True}
+    shapefile, package = str(tmp_path / "rows.shp"), str(tmp_path / "rows.gpkg")
+    assert handing.translate(shapefile, rows, options | {"format": "ESRI Shapefile"}) == 2
+    assert handing.translate(package, rows, options | {"format": "GPKG"}) == 0
+    for file, count in ((shapefile, 2), (package, 4)):
+        written = ogr.Open(file)
+        assert written.GetLayer(0).GetFeatureCount() == count
+    # Each row is saved by itself, which must not wait for the disk. Files of the user are never
+    # opened that way.
+    assert waits == ["OFF", "OFF"] and gdal.GetConfigOption("OGR_SQLITE_SYNCHRONOUS") is None
 
 
 def test_questions_that_have_no_answer_are_refused(scanned: Scanned) -> None:
