@@ -390,7 +390,8 @@ class Sheet:
     def text(self, x: float, y: float, text: str, look: Lettering) -> float:
         """`y` is the line the letters stand on. Returns the width."""
         pen = self.pen
-        width = self.width(text, look)
+        text = self.lettered(text, look)
+        width = float(pen.text_extents(text).x_advance)
         x -= {"left": 0, "middle": width / 2, "right": width}[look.align]
         if look.halo:
             pen.new_path()
@@ -415,8 +416,8 @@ class Sheet:
         return ruler
 
     def label_size(self, text: str, look: Lettering) -> tuple[float, float]:
-        self._label_ruler.width(text, look)
-        ink = self._label_ruler.pen.text_extents(text)
+        ruler = self._label_ruler
+        ink = ruler.pen.text_extents(ruler.lettered(text, look))
         pad = (look.halo_width if look.halo else 0) + 0.4
         return float(ink.width + 2 * pad), float(ink.height + 2 * pad)
 
@@ -425,18 +426,25 @@ class Sheet:
         self.pen.save()
         self.pen.translate(x, y)
         self.pen.rotate(angle)
-        self.width(text, look)
-        ink = self.pen.text_extents(text)
+        ink = self.pen.text_extents(self.lettered(text, look))
         self.text(-ink.x_bearing - ink.width / 2, -ink.y_bearing - ink.height / 2, text, look)
         self.pen.restore()
 
     def width(self, text: str, look: Lettering) -> float:
+        return float(self.pen.text_extents(self.lettered(text, look)).x_advance)
+
+    def lettered(self, text: str, look: Lettering) -> str:
+        """Takes up the font, and returns the text as this font can write it."""
         letters = "".join(sorted({c for c in text if not c.isspace()}))
         face, leans = face_of(look.font, look.bold, look.italic, letters)
         size = look.size * POINT
         self.pen.set_font_face(face)
         self.pen.set_font_matrix(cairo.Matrix(size, 0, -0.2 * size if leans else 0, size))
-        return float(self.pen.text_extents(text).x_advance)
+        for space in {c for c in text if c.isspace() and c != " "}:
+            glyphs: Any = self.pen.get_scaled_font().text_to_glyphs(0, 0, space, False)
+            if not all(glyph.index for glyph in glyphs):  # it would be an empty box
+                text = text.replace(space, " ")
+        return text
 
     def _way(self, places: Array) -> None:
         pen, points = self.pen, iter(places.tolist())

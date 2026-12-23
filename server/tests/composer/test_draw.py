@@ -203,6 +203,14 @@ WIDTHS = {
 
 
 @pytest.mark.parametrize("font", WIDTHS)
+def test_a_thin_space_is_never_a_box(font: str) -> None:
+    """Between the digits of a scale, 1 : 25 000. Some fonts have only the normal space."""
+    ruler, look = draw.measuring(), Lettering(font=font)
+    thin, normal = (ruler.width(f"25{space}000", look) for space in ("\u2009", " "))
+    assert ruler.width("25000", look) < thin <= normal
+
+
+@pytest.mark.parametrize("font", WIDTHS)
 def test_lines_break_at_the_same_places_on_every_system(font: str) -> None:
     text, ruler = "Estradas e caminhos de Vale Novo, São João 1 : 25 000", draw.measuring()
     for number, expected in enumerate(WIDTHS[font]):

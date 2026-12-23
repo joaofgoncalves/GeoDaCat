@@ -192,7 +192,7 @@ func quitForEveryone(patience time.Duration) error {
 			if err != nil || process == os.Getpid() {
 				continue
 			}
-			if target, err := os.Readlink(filepath.Join("/proc", entry.Name(), "exe")); err == nil && target == ourselves {
+			if isCopy(filepath.Join("/proc", entry.Name()), ourselves) {
 				found = append(found, process)
 			}
 		}
@@ -207,6 +207,21 @@ func quitForEveryone(patience time.Duration) error {
 		}
 	}
 	return errors.New("GeoDaCat did not quit in time")
+}
+
+// isCopy says whether a process runs this program. In a container not even root may see which file
+// that is. There the command line tells, which everybody can read.
+func isCopy(process, ourselves string) bool {
+	if target, err := os.Readlink(filepath.Join(process, "exe")); err == nil {
+		return target == ourselves
+	}
+	line, err := os.ReadFile(filepath.Join(process, "cmdline"))
+	command, _, _ := strings.Cut(string(line), "\x00")
+	if err != nil || filepath.Base(command) != filepath.Base(ourselves) {
+		return false
+	}
+	target, err := filepath.EvalSymlinks(command)
+	return err != nil || target == ourselves // started without a path, or by the link in /usr/bin
 }
 
 // endWithUs has nothing to do: the server stops when its input closes, which the system does when
