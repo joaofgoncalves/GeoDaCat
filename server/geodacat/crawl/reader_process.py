@@ -47,6 +47,7 @@ GRACE = 10  # seconds after the limit, if the parent process is gone and cannot 
 MAX_PROBLEM = 500
 NETWORK = "--network"
 DATABASE = "--database"
+IN_FRONT = "--in-front"
 
 Read = Callable[[Path, str], list[Dataset]]
 Task = dict[str, Any]
@@ -316,7 +317,7 @@ def main(read: Read = read_asset) -> None:
     answers = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n")
     os.dup2(2, 1)
     crash_quietly()
-    step_back()
+    step_back(IN_FRONT not in sys.argv)
     # Only on Windows does a share refuse those who have given up their rights.
     if NETWORK not in sys.argv or sys.platform != "win32":
         with suppress(OSError):  # without it, only a few files cannot be read

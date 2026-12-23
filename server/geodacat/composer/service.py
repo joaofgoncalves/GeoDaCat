@@ -72,11 +72,13 @@ def with_file(job: jobs.DrawJob, there: client.Local) -> jobs.DrawJob:
 class Layers:
     def __init__(
         self, catalogue: Catalogue, command: tuple[str, ...] = READER, limit: float = LIMIT,
-        budget: int = BUDGET, readers: int = READERS,
+        budget: int = BUDGET, readers: int = READERS, in_front: bool = False,
     ) -> None:  # fmt: skip
         self.catalogue, self.budget = catalogue, budget
         self.online = client.of(catalogue)
-        self.workers = [jobs.Worker(catalogue, None, command, limit) for _ in range(readers)]
+        self.workers = [
+            jobs.Worker(catalogue, None, command, limit, in_front=in_front) for _ in range(readers)
+        ]
         self.free: Queue[jobs.Worker] = Queue()
         for worker in self.workers:
             self.free.put(worker)

@@ -20,13 +20,15 @@ from geodacat.extract.documents import Document
 from geodacat.extract.model import Dataset
 from geodacat.paths import extended
 from geodacat.preview.image import Output
-from geodacat.programs import BEHIND
+from geodacat.programs import BEHIND, QUIET
 
 READER = (sys.executable, "-m", "geodacat.crawl.reader_process")
 # Windows can refuse a process without write access everything on a share (ADR 9).
 FOR_NETWORK = ("--network",)
 # On Linux only readers of databases may connect to anything.
 FOR_DATABASES = () if sys.platform == "win32" else ("--database",)
+# On Linux a reader gives itself its priority. On Windows it is given one.
+IN_FRONT = () if sys.platform == "win32" else ("--in-front",)
 TIME_LIMIT = 120.0  # seconds for one asset
 SLOWEST = 4_000_000  # bytes a second; a file that needs longer is taken for one that hangs
 MOST_PATIENCE = 5  # times the limit, however large a file is
@@ -69,10 +71,14 @@ def patience(limit: float, path: Path | str) -> float:
 
 
 class ReaderProcess:
-    """Used by one thread at a time."""
+    """Used by one thread at a time. `in_front` when somebody waits for the answer: on a busy
+    computer a reader that stays behind gets no time at all, for as long as others work."""
 
-    def __init__(self, command: tuple[str, ...] = READER, limit: float = TIME_LIMIT) -> None:
-        self.command = command
+    def __init__(
+        self, command: tuple[str, ...] = READER, limit: float = TIME_LIMIT, in_front: bool = False
+    ) -> None:
+        self.in_front = in_front
+        self.command = (*command, *IN_FRONT) if in_front else command
         self.limit = limit
         self.process: subprocess.Popen[bytes] | None = None
         self.extra: tuple[str, ...] = ()
@@ -86,7 +92,7 @@ class ReaderProcess:
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             env={**os.environ, "PYTHONUTF8": "1"},
-            creationflags=BEHIND,
+            creationflags=QUIET if self.in_front else BEHIND,
         )
 
     def read(self, path: Path | str, format_name: str, members: Sequence[str] = ()) -> Answer:

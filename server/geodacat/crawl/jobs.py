@@ -385,12 +385,13 @@ class Worker:
         command: tuple[str, ...] = READER,
         limit: float = TIME_LIMIT,
         on_done: OnDone = lambda job, answer: None,
+        in_front: bool = False,
     ) -> None:
         self.catalogue = catalogue
         self.thumbs = thumbs
         self.on_done = on_done
-        self.local = ReaderProcess(command, limit)
-        self.remote = ReaderProcess((*command, *FOR_NETWORK), limit)
+        self.local = ReaderProcess(command, limit, in_front)
+        self.remote = ReaderProcess((*command, *FOR_NETWORK), limit, in_front)
         self.is_remote = lru_cache(needs_network_rights)
         self.online = client.of(catalogue)
         self.second = SecondLooks(catalogue)

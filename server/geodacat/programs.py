@@ -14,10 +14,11 @@ else:
     QUIET = BEHIND = 0
 
 
-def step_back() -> None:
+def step_back(is_behind: bool = True) -> None:
     """To be called by a helper itself. On Windows whoever starts it has said so already."""
     if sys.platform != "win32":
-        os.nice(5)
+        if is_behind:
+            os.nice(5)
         end_with_parent()
 
 

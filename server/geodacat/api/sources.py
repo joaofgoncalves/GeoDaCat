@@ -227,7 +227,7 @@ def add_database(new: NewDatabase, catalogue: OpenCatalogue, crawler: RunningCra
     address = Address.checked(new.host, new.port, new.database, new.user)
     # Left empty for a database that is known already, the password stays as it is.
     password = new.password or secrets.load(str(address)) or ""
-    reader = ReaderProcess()
+    reader = ReaderProcess(in_front=True)
     try:
         answer = reader.ask({"do": "tables", "path": str(address), "password": password})
     finally:

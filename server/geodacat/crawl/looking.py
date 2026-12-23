@@ -17,7 +17,9 @@ LET_GO = 20.0  # seconds after which the files are closed
 class Lookers:
     def __init__(self, catalogue: Catalogue, command: tuple[str, ...]) -> None:
         self.catalogue = catalogue
-        self.workers = [jobs.Worker(catalogue, None, command, LIMIT) for _ in range(READERS)]
+        self.workers = [
+            jobs.Worker(catalogue, None, command, LIMIT, in_front=True) for _ in range(READERS)
+        ]
         self.free: Queue[jobs.Worker] = Queue()
         for worker in self.workers:
             self.free.put(worker)

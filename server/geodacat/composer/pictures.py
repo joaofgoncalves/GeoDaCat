@@ -27,7 +27,7 @@ def decoded(encoded: str) -> dict[str, Any]:
 
 
 def prepare(content: bytes) -> dict[str, Any]:
-    reader = ReaderProcess(limit=30)
+    reader = ReaderProcess(limit=30, in_front=True)
     try:
         answer = reader.ask(
             {"do": "logo", "path": "logo", "image": base64.b64encode(content).decode("ascii")}

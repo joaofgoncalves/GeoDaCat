@@ -256,7 +256,7 @@ PATIENCE = 30.0  # seconds, with the start of the reader on a busy computer
 
 
 def upload(data: bytes) -> Imported:
-    reader = ReaderProcess(limit=PATIENCE)
+    reader = ReaderProcess(limit=PATIENCE, in_front=True)
     try:
         result = reader.ask(
             {"do": "qml", "path": "style.qml", "xml": base64.b64encode(data).decode()}

@@ -322,7 +322,7 @@ class Services:
         self.engine = Engine(self.catalogue, self.crawler.is_busy)
         self.repairs = Repairs(self.catalogue)
         self.orders = Orders(self.catalogue)
-        self.layers = Layers(self.catalogue)
+        self.layers = Layers(self.catalogue, in_front=True)
         self.exports = Exports(self.catalogue)
 
     def stop(self) -> None:

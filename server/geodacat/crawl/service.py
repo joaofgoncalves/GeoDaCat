@@ -61,10 +61,10 @@ class Crawler:
         self.wanted = workers
         self.workers: list[jobs.Worker] = []
         self.staffing = Lock()
-        self.viewer = jobs.Worker(catalogue, thumbs, command, limit)
+        self.viewer = jobs.Worker(catalogue, thumbs, command, limit, in_front=True)
         self.drawing = Lock()
         self.last_drawing = time.monotonic()
-        self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT)
+        self.browser = jobs.Worker(catalogue, None, command, TABLE_LIMIT, in_front=True)
         self.lookers = Lookers(catalogue, command)
         self.online = client.of(catalogue)
         self.looking = Lock()
