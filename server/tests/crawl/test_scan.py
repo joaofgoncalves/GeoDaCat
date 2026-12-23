@@ -611,7 +611,10 @@ def test_dates_that_windows_does_not_know() -> None:
 
 
 @pytest.mark.parametrize("numbers", ["from a million", "every tenth"])
-def test_numbers_with_gaps_do_not_hide_data(numbers: str, tmp_path: Path) -> None:
+def test_numbers_with_gaps_do_not_hide_data(
+    numbers: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(vector, "PATIENCE", 300)  # how fast this computer is must not matter
     path = tmp_path / "many.gpkg"
     count = vector.MOST + 500
     ds = ogr.GetDriverByName("GPKG").CreateDataSource(str(path))
@@ -626,3 +629,7 @@ def test_numbers_with_gaps_do_not_hide_data(numbers: str, tmp_path: Path) -> Non
     made = vector.draw(layer, Output())
     assert made.partial
     assert made.outline is not None and made.outline.area > 0.9 * 200 * (count // 200)
+
+    monkeypatch.setattr(vector, "PATIENCE", 0)
+    cut_off = vector.draw(layer, Output())
+    assert cut_off.partial and cut_off.outline is None  # nobody knows how far the rest goes

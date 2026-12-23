@@ -6,6 +6,7 @@ import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import fixtures
 import numpy as np
@@ -283,7 +284,8 @@ def tiles(count: int = 600_000, side: float = 300.0) -> Any:
 def shown(path: Path, look: str = "", crs: str | None = "EPSG:3763") -> tuple[Any, Any]:
     from geodacat.preview import cloud
 
-    made = cloud.draw(path, Output(look=look), crs)
+    with mock.patch.object(cloud, "SECONDS", 300):  # how fast this computer is must not matter
+        made = cloud.draw(path, Output(look=look), crs)
     return np.asarray(Image.open(io.BytesIO(made.data)).convert("RGBA")), made
 
 
