@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" width="860" alt="GeoDaCat. Know what spatial data you have, and where on Earth it lies.">
+  <img src="docs/images/banner.png" width="860" alt="GeoDaCat: Geospatial Data Catalogue. Know what spatial data you have, and where on Earth it lies.">
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   <a href="#contribute">Contribute</a>
 </p>
 
-**GeoDaCat is a catalogue for the maps, satellite images and other spatial data on your computer.** Such data pile up over the years: on several drives, in folders named `final_v2`, in formats that only a few programs open. GeoDaCat looks through the folders you choose, writes down what each dataset is, where on Earth it lies and when it is from, and lets you find it again by words, by date or on a map.
+**GeoDaCat, the Geospatial Data Catalogue, keeps track of the maps, satellite images and other spatial data on your computer.** Such data pile up over the years: on several drives, in folders named `final_v2`, in formats that only a few programs open. GeoDaCat looks through the folders you choose, writes down what each dataset is, where on Earth it lies and when it is from, and lets you find it again by words, by date or on a map.
 
 It is free, runs on your own Windows computer and needs no account. It only reads your data and never changes them.
 

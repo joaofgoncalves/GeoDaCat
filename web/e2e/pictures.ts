@@ -58,22 +58,25 @@ async function takeBanner(browser: Browser) {
     deviceScaleFactor: 1.5,
   });
   await page.setContent(`<style>
-    ${font(400)} ${font(600)}
+    ${font(300)} ${font(400)} ${font(600)}
     body { margin: 0; background: transparent; font-family: Plex; color: #fff }
     div { position: relative; height: 340px; border-radius: 18px; overflow: hidden;
       background: linear-gradient(105deg, #084f57, #0a6670 55%, #0d7580) }
     .lines { position: absolute; width: 1080px; right: -260px; top: -390px; opacity: .34;
-      mask-image: linear-gradient(90deg, transparent 16%, #000 48%) }
+      mask-image: linear-gradient(90deg, transparent 29%, #000 56%) }
     .icon { position: absolute; left: 72px; top: 90px; width: 160px; border-radius: 36px;
       box-shadow: 0 0 0 2px #ffffff30, 0 10px 34px #0005 }
-    h1 { position: absolute; left: 276px; top: 78px; margin: 0; font-size: 82px; font-weight: 600;
-      line-height: 1; letter-spacing: -1.5px }
-    p { position: absolute; left: 280px; top: 182px; margin: 0; font-size: 29px; line-height: 1.35 }
+    h1, p { position: absolute; left: 280px; margin: 0; line-height: 1; white-space: nowrap }
+    h1 { left: 276px; top: 78px; font-size: 82px; font-weight: 600; letter-spacing: -1.5px }
+    .name { top: 180px; font-size: 38px; font-weight: 300; color: #cfe6e7 }
+    .name b { font-weight: 600; color: #fff }
+    .aim { top: 239px; font-size: 19px; color: #bcdcde }
   </style><div>
     <img class="lines" src="data:image/svg+xml;base64,${lines}">
     <img class="icon" src="data:image/svg+xml;base64,${read("public/icon.svg")}">
     <h1>GeoDaCat</h1>
-    <p>Know what spatial data you have,<br>and where on Earth it lies.</p>
+    <p class="name"><b>Geo</b>spatial <b>Da</b>ta <b>Cat</b>alogue</p>
+    <p class="aim">Know what spatial data you have, and where on Earth it lies.</p>
   </div>`);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: resolve(PLACE, "banner.png"), omitBackground: true });
