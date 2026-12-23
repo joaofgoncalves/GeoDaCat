@@ -3,6 +3,7 @@ and its sizes up to 24 pixels from icon-small.svg, where fine lines would blur.
 
 python scripts/make_icons.py            the icon, after changing an SVG file
 python scripts/make_icons.py pictures   the pictures of the installer, into build/pictures
+python scripts/make_icons.py lines      only the contour lines, for the banner of the README
 """
 
 import io
@@ -168,6 +169,18 @@ def side(lines: list[list[tuple[float, float]]], scale: float) -> Image.Image:
     return picture(surface)
 
 
+def drawing(lines: list[list[tuple[float, float]]]) -> str:
+    """The same lines as SVG. `web/e2e/pictures.ts` puts them behind the name."""
+    path = "".join(
+        "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in [*line[::2], line[-1]]) for line in lines
+    )
+    size = round(max(max(point) for line in lines for point in line))
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}">'
+        f'<path d="{path}" fill="none" stroke="#fff" stroke-width="1.5"/></svg>'
+    )
+
+
 def corner(size: int) -> Image.Image:
     """The small picture on the other pages, on their white."""
     page = Image.new("RGB", (size, size), "white")
@@ -179,6 +192,10 @@ def corner(size: int) -> Image.Image:
 
 def main() -> None:
     gdal.UseExceptions()
+    if "lines" in sys.argv:
+        PICTURES.mkdir(parents=True, exist_ok=True)
+        (PICTURES / "lines.svg").write_text(drawing(contours()), encoding="utf-8")
+        return
     if "pictures" in sys.argv:
         PICTURES.mkdir(parents=True, exist_ok=True)
         lines = contours()

@@ -1,87 +1,189 @@
-# GeoDaCat
+<p align="center">
+  <img src="docs/images/banner.png" width="860" alt="GeoDaCat. Know what spatial data you have, and where on Earth it lies.">
+</p>
 
-[![Checks](https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml)
+<p align="center">
+  <a href="https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml"><img src="https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b666e" alt="For Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/source-Apache--2.0-0b666e" alt="Source code under Apache-2.0"></a>
+  <a href="aidecl.json"><img src="https://img.shields.io/badge/written%20by-AI%20agents-0b666e" alt="Written by AI agents"></a>
+</p>
 
-A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only background maps and the web services that you add come from the internet, and one click replaces the background with a simple built-in map.
+<p align="center">
+  <a href="#who-it-is-for">Who it is for</a> ·
+  <a href="#what-you-can-do">What you can do</a> ·
+  <a href="#what-it-reads">Formats</a> ·
+  <a href="#get-it">Get it</a> ·
+  <a href="docs/guide.md">User guide</a> ·
+  <a href="#contribute">Contribute</a>
+</p>
 
-![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
+**GeoDaCat is a catalogue for the maps, satellite images and other spatial data on your computer.** Such data pile up over the years: on several drives, in folders named `final_v2`, in formats that only a few programs open. GeoDaCat looks through the folders you choose, writes down what each dataset is, where on Earth it lies and when it is from, and lets you find it again by words, by date or on a map.
 
-**Status:** version 1.0. The [roadmap](docs/plan/ROADMAP.md) shows what was done and what comes next, the [user guide](docs/guide.md) how to use it.
+It is free, runs on your own Windows computer and needs no account. It only reads your data and never changes them.
 
-## What it does
+![The main window: sources and filters on the left, the map and the list in the middle, details on the right](docs/images/overview-light.png)
 
-**Finds and describes**
+## Who it is for
 
-- Scans folders on this computer, on external drives and on network shares, and the tables of PostGIS databases, on request or on a schedule. Moved and renamed files keep their entry.
-- Lists the layers of web services beside your own data: WMS, WMTS, WFS, OGC API, STAC, ArcGIS servers and map tiles. A directory of more than a thousand services, from Copernicus to national agencies, saves looking for addresses. Layers lie on the map with order, opacity, date and legend.
-- Reads rasters, vector data, point clouds, 3D models, drawings, building models and GIS projects ([formats](docs/guide.md#formats)).
-- Shows a Sentinel or Landsat product as one entry, with date, cloud cover, tile and orbit.
+| You are | GeoDaCat helps you to |
+|---|---|
+| **A researcher or student** | find the scenes, layers and models of past projects, compare dates, and make the map for a paper or report |
+| **In a small office, a municipality or a park** | know what lies on the shared drives, and let colleagues search it in their browser |
+| **Working with satellite images or drones** | see hundreds of scenes, orthophotos and point clouds on one map, with date, cloud cover and preview |
+| **New to spatial data** | look at files without learning a GIS first, and make a proper map from them |
+| **A GIS expert or programmer** | hand layers to QGIS, and ask the catalogue from your own scripts over a STAC API |
 
-**Searches**
+It does not replace a GIS: it finds, shows, cuts and maps data, but does not edit or analyse them.
 
-- By words, by place, by an area drawn on the map or taken from a file, by date to the day with a calendar, and with filters that show how many datasets each choice would leave.
-- Tags, projects, your own titles and descriptions, and saved searches keep a collection in order. Every step can be undone.
+## What you can do
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/dates-light.png" alt="A calendar below the search filters. Days that have data carry a dot"><br>
+<b>Search by words, place and day.</b> Draw an area, pick a date in the calendar, or filter by theme, format or cloud cover. Each filter shows how many datasets it would leave.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/services-light.png" alt="The directory of web services, with three land use maps chosen"><br>
+<b>Add web services beside your files.</b> A directory of more than a thousand, from Copernicus to national agencies, saves looking for addresses. Tick several and add them together.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/compare-dark.png" alt="Two dates of one place in short-wave infrared. The burnt area shows in red"><br>
+<b>Look closer and compare.</b> Open images in full detail, choose bands or an index such as NDVI, and put two dates side by side. Here a burnt area shows in red.
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/map-light.png" alt="The map page: layers on the left, the page in the middle, settings on the right"><br>
+<b>Make a finished map.</b> Choose the data, and GeoDaCat sets up a page with title, legend, scale bar and north arrow. Export it as PDF, SVG, PNG, JPEG or TIFF.
+</td>
+</tr>
+</table>
+
+<sub>The pictures show invented data.</sub>
+
+**Find and describe**
+
+- Scans folders on this computer, on external drives and on network shares, and the tables of PostGIS databases, when you ask or on a schedule.
+- Files that were moved or renamed keep their entry, with its tags and notes. A drive that is unplugged is "offline", and its entries stay.
+- Shows a Sentinel or Landsat product as one entry instead of dozens of files.
+- Says which files are damaged or lack a coordinate system, and what helps.
+
+**Keep in order**
+
+- Tags, projects, themes, your own titles and descriptions, and saved searches. A new scan never overwrites what you wrote, and every step can be undone.
 - An overview shows what the collection is made of, and where space or speed is lost.
 
-**Looks inside**
+**Look inside**
 
-- Opens images on the map in full detail: band combinations, indices such as NDVI, histogram, values at a click, and two dates side by side.
-- Shows vector layers on the map, coloured by a field, with attributes at a click. Measures lengths and areas.
-- Opens attribute tables: sort, search, sum up a column, see a row on the map.
+- Values at a click, histogram, attribute tables with search and sums, lengths and areas.
+- Point clouds and 3D models with a preview, coloured by height or class.
 
-**Makes maps**
+**Make maps**
 
-- Turns chosen datasets into a finished page: fitted at a round scale, in a coordinate system that suits the place, with title, scale bar, scale and north arrow. Layers, colours, page size and positions can be changed, and every change can be undone.
-- Colours parcels by use or value, labels features where there is room, and builds a legend from the layer styles. Rasters can show height, relief, differences, land cover or band combinations.
-- Compares up to four linked maps on one page. Adds locator and detail maps, coordinate grids, source credits and logos, with sizes for journal figures and slides.
-- Adds an offline outline, streets, satellite imagery, relief or a layer of a web service with automatic credits. Checks the page for print and exports PDF, SVG, PNG, JPEG or projected TIFF.
-- Imports simple QGIS styles, remembers a dataset's style, saves page templates, adds geographic notes and exports a PDF or ZIP with one page per area.
+- Up to four linked maps on a page, locator and detail maps, coordinate grids, notes, logos, and one page for each area of a layer.
+- Backgrounds with streets, satellite images or relief, with their credits printed. Sizes for journals and slides, simple QGIS styles, and a check before printing.
 
-**Hands on**
+**Hand on**
 
-- Cuts and converts data into a new file. Saves maps as images with title, scale bar and north arrow.
-- Gives layers to QGIS, and lists to Excel, GIS and Earth observation tools. Other programs can search the catalogue over a STAC API.
-- Opens to other computers on your network, in the browser, if you switch that on.
+- Cut and convert data into a new file, send layers to QGIS, and lists to Excel, GIS and Earth observation tools.
+- Let other computers on your network search in their browser, if you switch that on.
 
-![Two dates of one place in short-wave infrared. The burnt area shows in red](docs/images/compare-dark.png)
+The [user guide](docs/guide.md) explains all of this. In the program, <kbd>F1</kbd> opens it.
 
-![A map for a report: layers on the left, the page in the middle, settings on the right](docs/images/map-light.png)
+## What it reads
 
-The pictures show invented data.
+| Kind | Formats |
+|---|---|
+| **Images and grids** | GeoTIFF, JPEG 2000, NetCDF, HDF, GRIB, Erdas Imagine, ASCII and Esri grids, SRTM, DTED, and photos with a position |
+| **Satellite products** | Sentinel-1, -2, -3 and -5P, Landsat and HLS, as folders or as downloaded archives |
+| **Vector data** | GeoPackage, shapefile, file geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML, GML, GPX, CSV, MapInfo, SpatiaLite |
+| **Point clouds and 3D** | LAS, LAZ, COPC, E57, PLY, OBJ, STL, glTF, CityJSON, 3D Tiles |
+| **Drawings and buildings** | DXF; DWG and IFC in part |
+| **Projects** | QGIS and ArcGIS projects, with the data they use |
+| **Databases and services** | PostGIS; WMS, WMTS, WFS, OGC API Features, STAC, ArcGIS servers, map tiles |
 
-## Install
+ECW and MrSID are read when QGIS is installed. The guide has the [full list](docs/guide.md#formats) and says what is shown of each.
 
-There is no release to download yet. Installers will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases). Until then, you can build one yourself.
+## What you can rely on
 
-## Build it yourself
+- **Your data stay as they are.** Folders are only read. Files are opened by separate processes that have no right to write on local drives.
+- **Your data stay with you.** There is no cloud, no account and no tracking. The internet is asked only for background maps, for web services that you add, and for a newer version if you wish. Servers of background maps learn which area you look at; a simple map that is built in needs none of them.
+- **One bad file never stops a scan.** It is marked, and the scan goes on.
+- **It stays quick.** A search among 100,000 datasets takes about a quarter of a second.
 
-You need Windows 10 or 11 (64-bit), [pixi](https://pixi.sh) and, for the installer, [Inno Setup 6](https://jrsoftware.org/isinfo.php). pixi fetches everything else.
+```mermaid
+flowchart LR
+    A["Folders, drives,<br>network shares"] --> R
+    B["PostGIS"] --> R
+    C["Web services"] --> R
+    R["Readers"] --> K[("Catalogue<br>on your computer")]
+    K --> W["GeoDaCat window"]
+    K --> N["Browsers on your network<br>(if you allow it)"]
+    K --> Q["QGIS, scripts<br>(STAC API)"]
+```
+
+## Get it
+
+**There is no installer to download yet.** The first one will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases). Until then you can build it yourself.
+
+You need Windows 10 or 11 (64-bit). In PowerShell:
 
 ```powershell
-winget install prefix-dev.pixi JRSoftware.InnoSetup
+winget install Git.Git
+winget install prefix-dev.pixi
+winget install JRSoftware.InnoSetup
+```
+
+Then in a new PowerShell window, which knows these programs:
+
+```powershell
 git clone https://github.com/joaofgoncalves/GeoDaCat.git
 cd GeoDaCat
 pixi run package
 ```
 
+[pixi](https://pixi.sh) fetches everything else. The installer is then in `dist\`. It needs no administrator rights. Without data of your own, start with the example that the first page offers.
+
+<details>
+<summary><b>Commands for developers</b></summary>
+
 | Command | Result |
 |---|---|
 | `pixi run dev` | Runs GeoDaCat at http://127.0.0.1:8747 |
+| `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data to try it with |
 | `pixi run python -m geodacat scan FOLDER --data-dir .dev-data` | Catalogues a folder without changing it |
 | `pixi run python -m geodacat list --data-dir .dev-data` | Shows what was found |
-| `pixi run python scripts/demo_data.py FOLDER` | Makes a small folder of invented data to try it with |
 | `pixi run check` | Runs all quick checks |
-| `pixi run package` | Builds the installer in `dist\` |
+| `pixi run check-full` | Adds the tests in a browser |
+| `pixi run package` | Builds the installer |
 | `pixi run package-test` | Installs, checks and uninstalls it |
+
+The server is written in Python (FastAPI, GDAL, SQLite), the interface in TypeScript (React, MapLibre), and the window and launcher in Go.
+
+</details>
+
+## Read more
+
+| Document | For |
+|---|---|
+| [User guide](docs/guide.md) | Everything the program does, step by step |
+| [Specification](docs/SPEC.md) | What it must do, and how the parts fit together |
+| [Roadmap](docs/plan/ROADMAP.md) | What was done, and ideas for later |
+| [Decisions](docs/adr) | Why it is built this way |
+| [Security](SECURITY.md) | What it protects, and how to report a weakness |
 
 ## Contribute
 
-Faults and wishes are welcome as [issues](https://github.com/joaofgoncalves/GeoDaCat/issues). Please do not attach data or paths that others should not see. To change the code, read [AGENTS.md](AGENTS.md) first: it holds the rules for people and coding agents alike. What GeoDaCat must do is in the [specification](docs/SPEC.md), and the reasons for the main choices are in [docs/adr](docs/adr).
+Faults and wishes are welcome as [issues](https://github.com/joaofgoncalves/GeoDaCat/issues). Please attach no data or paths that others should not see. A web service that is missing in the directory is a good first contribution: it is one entry in a [text file](server/geodacat/online/directory).
 
-## AI declaration
+To change the code, read [AGENTS.md](AGENTS.md) first. It holds the rules for people and coding agents alike.
+
+## Made with AI
 
 AI coding agents (Claude Code and Codex) wrote GeoDaCat. A person set the requirements, made the decisions and tried versions by hand; no person has reviewed the code line by line. The full statement is in [aidecl.json](aidecl.json), in the [AI Declaration Format](https://aidecl.org/).
 
 ## Licence
 
-The source code is under [Apache-2.0](LICENSE). The Windows installer as a whole is under [GPL-3.0](packaging/GPL-3.0.txt), because it contains a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0).
+The source code is under [Apache-2.0](LICENSE). The Windows installer as a whole is under [GPL-3.0](packaging/GPL-3.0.txt), because it contains a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Background maps and web services have terms of their own, which the program shows.
