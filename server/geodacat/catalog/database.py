@@ -14,6 +14,7 @@ from typing import IO, Self
 
 from geodacat.catalog.backup import backup
 from geodacat.paths import make_private, on_network
+from geodacat.place import Closed
 
 MIGRATIONS = Path(__file__).parent / "migrations"
 APPLICATION_ID = 0x47444354  # "GDCT", marks the file as ours
@@ -24,7 +25,12 @@ class CatalogueError(Exception):
 
 
 PATH_WITHOUT_CASE = re.compile(r"(\bpath\s+TEXT NOT NULL(?: UNIQUE)?) COLLATE NOCASE")
+LOCK = "catalogue.lock"
 UPGRADING = "catalogue.upgrading"  # names the copy that an unfinished upgrade has made
+
+
+class Away(CatalogueError):
+    """The catalogue is not where it should be. Its drive may be unplugged."""
 
 
 class Damaged(CatalogueError):
@@ -115,7 +121,11 @@ class OwnerLock:
 
 
 class Catalogue:
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, may_begin: bool = True) -> None:
+        """Makes an empty catalogue when there is none, unless `may_begin` is false."""
+        self.is_closed = self.is_still = False
+        if not may_begin and not (folder / "catalogue.sqlite").is_file():
+            raise Away(f"The catalogue lies in {folder}, which cannot be reached at the moment.")
         if on_network(folder):
             raise CatalogueError(
                 f"The catalogue cannot be kept on a network drive ({folder}), because its "
@@ -124,7 +134,7 @@ class Catalogue:
         try:
             make_private(folder)
             self.path = folder / "catalogue.sqlite"
-            self.lock = OwnerLock(folder / "catalogue.lock")
+            self.lock = OwnerLock(folder / LOCK)
         except OSError as error:
             raise CatalogueError(f"The catalogue cannot be opened: {error}") from error
         self.readers: SimpleQueue[sqlite3.Connection] = SimpleQueue()
@@ -171,6 +181,8 @@ class Catalogue:
             ) from error
 
     def connect(self, read_only: bool = False) -> sqlite3.Connection:
+        if self.is_closed:  # or SQLite would make an empty file at the old place
+            raise Closed
         db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False, timeout=10)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
@@ -182,7 +194,11 @@ class Catalogue:
     @contextmanager
     def write(self) -> Iterator[sqlite3.Connection]:
         """All changes in the block are saved together, or none of them after an error."""
+        if self.is_still:
+            raise Closed
         with self.writing:
+            if self.is_closed:
+                raise Closed
             if self.writer.in_transaction:  # a block inside a block belongs to the outer one
                 yield self.writer
                 return
@@ -206,24 +222,41 @@ class Catalogue:
             yield db
         finally:
             db.execute("COMMIT")
-            self.readers.put(db)
+            if self.is_closed:
+                db.close()  # nobody would do it any more, and the file could not be deleted
+            else:
+                self.readers.put(db)
 
     @contextmanager
-    def alone(self) -> Iterator[sqlite3.Connection]:
+    def alone(self, is_long: bool = False) -> Iterator[sqlite3.Connection]:
         """The writer, outside a transaction, while nobody else writes. Waiting readers get new
-        connections afterwards. Only for replacing the whole content."""
+        connections afterwards. Only for replacing or copying the whole content. When it `is_long`,
+        others who want to write are refused and need not wait."""
         with self.writing:
             while not self.readers.empty():
                 self.readers.get().close()
-            yield self.writer
+            self.is_still = is_long
+            try:
+                yield self.writer
+            finally:
+                self.is_still = False
 
-    def close(self) -> None:
+    def close(self, as_it_is: bool = False) -> None:
+        """`as_it_is` writes nothing more: after a copy was made, or when the drive has gone."""
         with self.writing:
+            if self.is_closed:
+                return
+            self.is_closed = True
             while not self.readers.empty():
-                self.readers.get().close()
-            self.writer.execute("PRAGMA optimize")
-            self.writer.close()
-            self.lock.release()
+                with suppress(sqlite3.Error):
+                    self.readers.get().close()
+            try:
+                if not as_it_is:
+                    self.writer.execute("PRAGMA optimize")
+            finally:
+                with suppress(sqlite3.Error):
+                    self.writer.close()
+                self.lock.release()
 
     def __enter__(self) -> Self:
         return self

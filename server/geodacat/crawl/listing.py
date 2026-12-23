@@ -9,6 +9,7 @@ from fnmatch import fnmatchcase
 from functools import partial
 from pathlib import Path
 
+from geodacat.catalog.database import LOCK
 from geodacat.mounts import NO_DATA
 from geodacat.paths import extended
 
@@ -98,6 +99,8 @@ def walk(root: str, rules: Rules, problems: list[tuple[str, str]]) -> Iterator[F
         except OSError as error:
             problems.append((path, error.strerror or str(error)))
             continue
+        if is_ours(folder):
+            continue
         folder.below = partial(everything, place, folder.folders.copy())
         yield folder
         if rules.max_depth is None or depth < rules.max_depth:
@@ -105,6 +108,12 @@ def walk(root: str, rules: Rules, problems: list[tuple[str, str]]) -> Iterator[F
                 child = join(path, name)
                 if rules.wants_folder(child):
                     waiting.append((child, depth + 1))
+
+
+def is_ours(folder: Folder) -> bool:
+    """Whether a catalogue of GeoDaCat lies here (ADR 24). Its databases are no data of the user,
+    and reading them would get in the way of the program that works with them."""
+    return {"catalogue.sqlite", LOCK} <= {file.name for file in folder.files}
 
 
 def everything(place: str, folders: list[str]) -> list[File]:

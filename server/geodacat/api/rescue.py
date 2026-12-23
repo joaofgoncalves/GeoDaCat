@@ -26,9 +26,9 @@ class NewBeginning(BaseModel):
 
 @router.get("", operation_id="getRescue")
 def get_rescue(services: Running) -> Rescue:
-    if not services.is_damaged:
+    if not services.is_damaged or services.folder is None:
         return Rescue(is_damaged=False, backups=[])
-    found = rescue.backups(services.settings.data_dir)
+    found = rescue.backups(services.folder)
     return Rescue(is_damaged=True, backups=[as_backup(copy) for copy in found])
 
 
@@ -36,9 +36,9 @@ def get_rescue(services: Running) -> Rescue:
 def begin_again(wanted: NewBeginning, services: Running, request: Request) -> None:
     """The damaged file is kept. Only possible while the catalogue cannot be opened."""
     with working:
-        if not services.is_damaged:
+        if not services.is_damaged or services.folder is None:
             raise Refused("The catalogue is not damaged.")
-        rescue.begin_again(services.settings.data_dir, wanted.backup)
-        services.start(request.app, restored=wanted.backup is not None)
+        rescue.begin_again(services.folder, wanted.backup)
+        services.start(request.app, restored=wanted.backup is not None, may_begin=True)
     if services.problem:
         raise Refused(services.problem)

@@ -18,6 +18,7 @@ from geodacat.catalog.database import APPLICATION_ID, Catalogue, migrate, migrat
 from geodacat.crawl.schedule import Schedule, next_due
 from geodacat.errors import NotThere, Refused
 from geodacat.organise.edits import ASIDE
+from geodacat.place import Closed
 
 log = logging.getLogger(__name__)
 KEY = "backup"
@@ -120,7 +121,8 @@ class Backups:
 
     def _watch(self) -> None:
         while not self.stopping.wait(WATCH):
-            self.look_at_clock(datetime.now().astimezone())
+            with suppress(Closed):
+                self.look_at_clock(datetime.now().astimezone())
 
     def look_at_clock(self, moment: datetime) -> None:
         due = self.next()

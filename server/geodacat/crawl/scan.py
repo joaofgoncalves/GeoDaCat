@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 
-from geodacat.catalog.database import Catalogue, CatalogueError
+from geodacat.catalog.database import LOCK, Catalogue, CatalogueError
 from geodacat.crawl import jobs, moves
 from geodacat.crawl.grouping import Asset, group
 from geodacat.crawl.listing import Folder, Rules, join, walk
@@ -48,6 +48,8 @@ def add_source(catalogue: Catalogue, folder: Path) -> int:
         path = os.path.realpath(path)  # only the real place says on which drive it is
     if not Path(extended(path)).is_dir():
         raise CatalogueError(f"The folder {path} was not found.")
+    if all((Path(extended(path)) / name).is_file() for name in ("catalogue.sqlite", LOCK)):
+        raise CatalogueError(f"In {path} lies a catalogue of GeoDaCat, not data of yours.")
     with catalogue.write() as db:
         for row in db.execute("SELECT id, path FROM source").fetchall():
             within, around = is_inside(path, row["path"]), is_inside(row["path"], path)

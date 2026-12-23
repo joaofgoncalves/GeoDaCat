@@ -2315,6 +2315,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalogue/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Place */
+        get: operations["getCataloguePlace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/size": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Size
+         * @description Looks at every file, which takes a moment when there are many previews.
+         */
+        get: operations["getCatalogueSize"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Catalogue
+         * @description Reads the whole database. Others can go on working meanwhile.
+         */
+        post: operations["checkCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show Catalogue
+         * @description Selects the file in Explorer or in the file manager.
+         */
+        post: operations["showCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/judge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Judge Folder
+         * @description Whether the catalogue could lie in this folder, and what speaks against it. A `POST`,
+         *     because it looks at a path of the caller's choice.
+         */
+        post: operations["judgeFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Catalogue
+         * @description Ask for the place to see how far it is.
+         */
+        post: operations["moveCatalogue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Move */
+        post: operations["cancelMove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/try-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Again
+         * @description When its drive has been connected again. GeoDaCat notices by itself a little later.
+         */
+        post: operations["tryCatalogueAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/catalogue/place/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin In Usual Folder
+         * @description When the drive with the catalogue is lost. Only while it is away.
+         */
+        post: operations["beginInUsualFolder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/program": {
         parameters: {
             query?: never;
@@ -2516,6 +2691,11 @@ export interface components {
             /** North */
             north: number;
         };
+        /** CatalogueCheck */
+        CatalogueCheck: {
+            /** Faults */
+            faults: string[];
+        };
         /** CatalogueContents */
         CatalogueContents: {
             /** Version */
@@ -2538,6 +2718,70 @@ export interface components {
             backups: number;
             /** Backup Folders */
             backup_folders: string[];
+        };
+        /** CatalogueMove */
+        CatalogueMove: {
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "move" | "use";
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "waiting" | "copying" | "checking" | "opening";
+            /** Total */
+            total: number;
+            /** Done */
+            done: number;
+            /** Is Over */
+            is_over: boolean;
+            /** Problem */
+            problem: string | null;
+        };
+        /** CataloguePart */
+        CataloguePart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "catalogue" | "previews" | "backups" | "online" | "aside";
+            /** Size */
+            size: number;
+            /** Files */
+            files: number;
+        };
+        /** CataloguePlace */
+        CataloguePlace: {
+            /** Folder */
+            folder: string | null;
+            /** Usual */
+            usual: string;
+            /** Is Usual */
+            is_usual: boolean;
+            /** Is Away */
+            is_away: boolean;
+            /** Free */
+            free: number | null;
+            /**
+             * Drive
+             * @default
+             */
+            drive: string;
+            /**
+             * Can Leave
+             * @default false
+             */
+            can_leave: boolean;
+            /** Problem */
+            problem: string | null;
+            /**
+             * Left
+             * @default []
+             */
+            left: string[];
+            move: components["schemas"]["CatalogueMove"] | null;
         };
         /** Category */
         Category: {
@@ -2701,6 +2945,11 @@ export interface components {
              * @default false
              */
             day_touches?: boolean;
+        };
+        /** ChosenFolder */
+        ChosenFolder: {
+            /** Folder */
+            folder: string;
         };
         /** CircleArea */
         CircleArea: {
@@ -4381,6 +4630,24 @@ export interface components {
             new: string;
             /** Files */
             files: number;
+        };
+        /**
+         * MoveOrder
+         * @description Nothing here has a standard, so that no half-made request moves anything.
+         */
+        MoveOrder: {
+            /** Folder */
+            folder: string;
+            /**
+             * Sure
+             * @constant
+             */
+            sure: true;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "move" | "use";
         };
         /** NearFile */
         NearFile: {
@@ -6492,6 +6759,34 @@ export interface components {
              *     }
              */
             area?: components["schemas"]["AreaLook"];
+        };
+        /** Verdict */
+        Verdict: {
+            /** Folder */
+            folder: string;
+            /**
+             * Is New
+             * @default false
+             */
+            is_new: boolean;
+            /** Refusal */
+            refusal: string | null;
+            /**
+             * Risks
+             * @default []
+             */
+            risks: ("can-leave" | "simple" | "others")[];
+            /**
+             * Needed
+             * @default 0
+             */
+            needed: number;
+            /**
+             * Free
+             * @default 0
+             */
+            free: number;
+            there: components["schemas"]["Contents"] | null;
         };
         /**
          * View
@@ -11067,6 +11362,204 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    getCataloguePlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CataloguePlace"];
+                };
+            };
+        };
+    };
+    getCatalogueSize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CataloguePart"][];
+                };
+            };
+        };
+    };
+    checkCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCheck"];
+                };
+            };
+        };
+    };
+    showCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    judgeFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChosenFolder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verdict"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moveCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelMove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tryCatalogueAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    beginInUsualFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

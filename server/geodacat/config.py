@@ -5,6 +5,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from geodacat import place
 from geodacat.paths import make_private
 
 DEFAULT_PORT = 8737
@@ -36,7 +37,7 @@ def default_web_dir() -> Path:
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path
+    data_dir: Path  # the folder of GeoDaCat. The catalogue may lie elsewhere (ADR 24)
     web_dir: Path
     host: str = "127.0.0.1"
     port: int = DEFAULT_PORT
@@ -46,8 +47,12 @@ class Settings:
         return self.data_dir / "logs"
 
     @property
+    def catalogue_dir(self) -> Path:
+        return place.folder_of(self.data_dir)
+
+    @property
     def thumbs(self) -> Path:
-        return self.data_dir / "thumbs"
+        return self.catalogue_dir / "thumbs"
 
     def create_folders(self) -> None:
         for folder in (self.data_dir, self.log_dir):

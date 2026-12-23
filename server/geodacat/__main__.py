@@ -8,10 +8,15 @@ import time
 from contextlib import closing
 from pathlib import Path
 from threading import Event
+from typing import TYPE_CHECKING
 
 from geodacat import __version__
 from geodacat.config import DEFAULT_PORT, Settings, default_data_dir, default_web_dir
 from geodacat.errors import Refused
+from geodacat.place import Unreadable
+
+if TYPE_CHECKING:
+    from geodacat.catalog.database import Catalogue
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,8 +56,14 @@ def run_selfcheck() -> int:
     return 0 if result["ok"] else 2
 
 
-def run_scan(settings: Settings, folder: Path, workers: int | None) -> int:
+def open_catalogue(settings: Settings) -> "Catalogue":
     from geodacat.catalog.database import Catalogue
+
+    folder = settings.catalogue_dir
+    return Catalogue(folder, may_begin=folder == settings.data_dir)
+
+
+def run_scan(settings: Settings, folder: Path, workers: int | None) -> int:
     from geodacat.crawl import jobs, scan
     from geodacat.crawl.readers import Answer
 
@@ -76,7 +87,7 @@ def run_scan(settings: Settings, folder: Path, workers: int | None) -> int:
             shown = time.monotonic()
             print(f"  Read {done:,} of {total:,}", flush=True)
 
-    with Catalogue(settings.data_dir) as catalogue:
+    with open_catalogue(settings) as catalogue:
         source = scan.add_source(catalogue, folder)
         result = scan.scan(catalogue, source, workers, stop, listed, read, thumbs=settings.thumbs)
     if result.outcome == "offline":
@@ -90,8 +101,6 @@ def run_scan(settings: Settings, folder: Path, workers: int | None) -> int:
 
 
 def run_list(settings: Settings, as_json: bool, problems: bool) -> int:
-    from geodacat.catalog.database import Catalogue
-
     if problems:
         query = """SELECT a.path, a.format, a.state, a.problem FROM asset a
                    WHERE a.state IN ('unreadable', 'missing', 'cloud-only') ORDER BY a.path"""
@@ -99,7 +108,7 @@ def run_list(settings: Settings, as_json: bool, problems: bool) -> int:
         query = """SELECT d.name, d.kind, d.format, d.crs_code AS crs, d.placement, a.path
                    FROM dataset d JOIN asset a ON a.id = d.asset_id
                    WHERE d.present = 1 ORDER BY a.path, d.layer"""
-    with Catalogue(settings.data_dir) as catalogue, catalogue.read() as db:
+    with open_catalogue(settings) as catalogue, catalogue.read() as db:
         rows = [dict(row) for row in db.execute(query)]
     for row in rows:
         if as_json:
@@ -116,7 +125,10 @@ def run_forget_passwords(settings: Settings) -> int:
     from geodacat import secrets
     from geodacat.databases import has_files
 
-    file = settings.data_dir / "catalogue.sqlite"
+    try:
+        file = settings.catalogue_dir / "catalogue.sqlite"
+    except Unreadable:
+        return 0
     if not file.is_file():
         return 0
     with closing(sqlite3.connect(f"{file.as_uri()}?mode=ro", uri=True)) as db:
@@ -167,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "scan":
             return run_scan(settings, args.folder, args.workers)
         return run_list(settings, args.json, args.problems)
-    except CatalogueError as error:
+    except (CatalogueError, Unreadable) as error:
         print(error, file=sys.stderr)
         return 1
 

@@ -10,6 +10,7 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from threading import Event, Lock, Thread
 from typing import Any
@@ -19,6 +20,7 @@ from pydantic import BaseModel
 from geodacat import __version__
 from geodacat.catalog.database import Catalogue
 from geodacat.ids import now
+from geodacat.place import Closed
 
 log = logging.getLogger(__name__)
 # "owner/name" of the public repository. When it is empty, nobody is asked.
@@ -121,7 +123,8 @@ class Updates:
     def _watch(self) -> None:
         while not self.stopping.wait(5.0 if self.state.looked_at is None else WATCH):
             if self.is_due():
-                self.look_now()
+                with suppress(Closed):  # the catalogue is on the move, so later
+                    self.look_now()
 
     def _save(self, state: UpdateState) -> None:
         self.state = state

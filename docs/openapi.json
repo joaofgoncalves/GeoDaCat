@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.1.0"
+    "version": "1.1.1"
   },
   "paths": {
     "/api/health": {
@@ -6470,6 +6470,216 @@
         }
       }
     },
+    "/api/catalogue/place": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Get Place",
+        "operationId": "getCataloguePlace",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CataloguePlace"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/size": {
+      "get": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Get Size",
+        "description": "Looks at every file, which takes a moment when there are many previews.",
+        "operationId": "getCatalogueSize",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CataloguePart"
+                  },
+                  "type": "array",
+                  "title": "Response Getcataloguesize"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/check": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Check Catalogue",
+        "description": "Reads the whole database. Others can go on working meanwhile.",
+        "operationId": "checkCatalogue",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogueCheck"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/show": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Show Catalogue",
+        "description": "Selects the file in Explorer or in the file manager.",
+        "operationId": "showCatalogue",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/judge": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Judge Folder",
+        "description": "Whether the catalogue could lie in this folder, and what speaks against it. A `POST`,\nbecause it looks at a path of the caller's choice.",
+        "operationId": "judgeFolder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChosenFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verdict"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/move": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Move Catalogue",
+        "description": "Ask for the place to see how far it is.",
+        "operationId": "moveCatalogue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/cancel": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Cancel Move",
+        "operationId": "cancelMove",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/try-again": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Try Again",
+        "description": "When its drive has been connected again. GeoDaCat notices by itself a little later.",
+        "operationId": "tryCatalogueAgain",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/catalogue/place/usual": {
+      "post": {
+        "tags": [
+          "backups"
+        ],
+        "summary": "Begin In Usual Folder",
+        "description": "When the drive with the catalogue is lost. Only while it is away.",
+        "operationId": "beginInUsualFolder",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/program": {
       "get": {
         "tags": [
@@ -6935,6 +7145,22 @@
         ],
         "title": "BoxArea"
       },
+      "CatalogueCheck": {
+        "properties": {
+          "faults": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Faults"
+          }
+        },
+        "type": "object",
+        "required": [
+          "faults"
+        ],
+        "title": "CatalogueCheck"
+      },
       "CatalogueContents": {
         "properties": {
           "version": {
@@ -6995,6 +7221,182 @@
           "backup_folders"
         ],
         "title": "CatalogueContents"
+      },
+      "CatalogueMove": {
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "move",
+              "use"
+            ],
+            "title": "How"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "copying",
+              "checking",
+              "opening"
+            ],
+            "title": "Stage"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "is_over": {
+            "type": "boolean",
+            "title": "Is Over"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "how",
+          "stage",
+          "total",
+          "done",
+          "is_over",
+          "problem"
+        ],
+        "title": "CatalogueMove"
+      },
+      "CataloguePart": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "catalogue",
+              "previews",
+              "backups",
+              "online",
+              "aside"
+            ],
+            "title": "Kind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "size",
+          "files"
+        ],
+        "title": "CataloguePart"
+      },
+      "CataloguePlace": {
+        "properties": {
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
+          },
+          "usual": {
+            "type": "string",
+            "title": "Usual"
+          },
+          "is_usual": {
+            "type": "boolean",
+            "title": "Is Usual"
+          },
+          "is_away": {
+            "type": "boolean",
+            "title": "Is Away"
+          },
+          "free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free"
+          },
+          "drive": {
+            "type": "string",
+            "title": "Drive",
+            "default": ""
+          },
+          "can_leave": {
+            "type": "boolean",
+            "title": "Can Leave",
+            "default": false
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "left": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left",
+            "default": []
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CatalogueMove"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "usual",
+          "is_usual",
+          "is_away",
+          "free",
+          "drive",
+          "can_leave",
+          "problem",
+          "left",
+          "move"
+        ],
+        "title": "CataloguePlace"
       },
       "Category": {
         "properties": {
@@ -7376,6 +7778,21 @@
         "type": "object",
         "title": "Choices",
         "description": "Ticked filters. Several values of one filter mean \"any of these\"."
+      },
+      "ChosenFolder": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 32000,
+            "minLength": 1,
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "ChosenFolder"
       },
       "CircleArea": {
         "properties": {
@@ -11925,6 +12342,37 @@
           "files"
         ],
         "title": "Move"
+      },
+      "MoveOrder": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "maxLength": 32000,
+            "minLength": 1,
+            "title": "Folder"
+          },
+          "sure": {
+            "type": "boolean",
+            "const": true,
+            "title": "Sure"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "move",
+              "use"
+            ],
+            "title": "How"
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "sure",
+          "how"
+        ],
+        "title": "MoveOrder",
+        "description": "Nothing here has a standard, so that no half-made request moves anything."
       },
       "NearFile": {
         "properties": {
@@ -16960,6 +17408,74 @@
         "type": "object",
         "title": "VectorStyle",
         "description": "One look for each kind of shape, because a layer may hold several."
+      },
+      "Verdict": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New",
+            "default": false
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          },
+          "risks": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "can-leave",
+                "simple",
+                "others"
+              ]
+            },
+            "type": "array",
+            "title": "Risks",
+            "default": []
+          },
+          "needed": {
+            "type": "integer",
+            "title": "Needed",
+            "default": 0
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free",
+            "default": 0
+          },
+          "there": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "is_new",
+          "refusal",
+          "risks",
+          "needed",
+          "free",
+          "there"
+        ],
+        "title": "Verdict"
       },
       "View": {
         "properties": {
