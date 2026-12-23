@@ -57,7 +57,8 @@ function Get-Server {
     throw 'FAILED: the server did not start within 30 seconds'
 }
 
-function Get-OurProcesses { Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($app, 'OrdinalIgnoreCase') } }
+# Asked for its path only once, because a process may end at any moment and has none afterwards.
+function Get-OurProcesses { Get-Process | Where-Object { ([string]$_.Path).StartsWith($app, 'OrdinalIgnoreCase') } }
 
 # The window is a process of its own, and the only one of ours that has one.
 function Open-Window {
