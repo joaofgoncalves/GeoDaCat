@@ -108,7 +108,8 @@ export type Action =
   | { do: "placing"; target: State["placing"] }
   | { do: "image"; image: Picked | null }
   | { do: "compare"; compare: Picked | null }
-  | { do: "dismiss" }
+  /** Takes this message away, but not another one that has come in its place. */
+  | { do: "dismiss"; notice: State["notice"] }
   /** Without `mapsIn`, the list stays where it was. */
   | {
       do: "workspace";
@@ -265,7 +266,7 @@ function step(state: State, action: Action): State {
     case "compare":
       return { ...state, compare: action.compare };
     case "dismiss":
-      return { ...state, notice: null };
+      return action.notice === state.notice ? { ...state, notice: null } : state;
     case "workspace":
       return {
         ...state,

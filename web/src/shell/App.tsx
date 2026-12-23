@@ -325,7 +325,7 @@ function Notice() {
       className={`toast${notice.bad ? " bad" : ""}${step ? " undoable" : ""}`}
       role={notice.bad ? "alert" : "status"}
       // Good news leaves by itself; problems stay until they are read.
-      onAnimationEnd={() => !notice.bad && dispatch({ do: "dismiss" })}
+      onAnimationEnd={() => !notice.bad && dispatch({ do: "dismiss", notice })}
     >
       {notice.text}
       {step && (
@@ -337,7 +337,7 @@ function Notice() {
         type="button"
         className="icon-button"
         aria-label={en.close}
-        onClick={() => dispatch({ do: "dismiss" })}
+        onClick={() => dispatch({ do: "dismiss", notice })}
       >
         <X size={14} />
       </button>

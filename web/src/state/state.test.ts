@@ -28,6 +28,15 @@ describe("reduce", () => {
     expect(sortOf(reduce(bySize, { do: "sort", by: "best" }))).toBe("best");
   });
 
+  it("keeps a message that comes at the moment when another one leaves", () => {
+    const before = reduce(initial, { do: "notify", text: "This background cannot be reached." });
+    const after = reduce(before, { do: "notify", text: "“town hall” put on 3 datasets.", undo: 1 });
+    // The first has faded out and says so, but by now the second has taken its place.
+    const left = reduce(after, { do: "dismiss", notice: before.notice });
+    expect(left.notice?.text).toBe("“town hall” put on 3 datasets.");
+    expect(reduce(left, { do: "dismiss", notice: left.notice }).notice).toBeNull();
+  });
+
   it("switches values on and off and keeps the others", () => {
     const one = reduce(initial, { do: "toggle", facet: "kind", value: "raster" });
     const two = reduce(one, { do: "toggle", facet: "crs", value: "EPSG:3763" });
