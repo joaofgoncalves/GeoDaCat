@@ -287,7 +287,7 @@ def test_many_texts_are_written_by_the_crawler(desk: Desk, monkeypatch: pytest.M
     monkeypatch.setattr(indexing, "AT_ONCE", 0)
     name = desk.names()[0]
     desk.tag(["quetzal"], name)
-    wait_for(lambda: desk.names(text="quetzal") == [name], 10)
+    wait_for(lambda: desk.names(text="quetzal") == [name])
 
 
 def test_repair_through_the_interface(demo: Path, tmp_path: Path) -> None:

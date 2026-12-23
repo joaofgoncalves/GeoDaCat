@@ -187,7 +187,7 @@ def test_network_access_survives_a_restart_and_a_refusal_changes_nothing(
     with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
         state = client.get("/api/network").json()
         assert state["on"] is True
-        wait_for(lambda: "not connected" in str(client.get("/api/network").json()["problem"]), 5)
+        wait_for(lambda: "not connected" in str(client.get("/api/network").json()["problem"]))
 
 
 def test_a_port_in_use_is_reported(app: FastAPI) -> None:
