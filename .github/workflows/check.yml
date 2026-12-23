@@ -13,7 +13,15 @@ concurrency:
 
 jobs:
   check:
-    runs-on: windows-latest
+    name: check (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Linux ARM, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,7 +31,33 @@ jobs:
           pixi-version: v0.87.0
           environments: default
           locked: true
+      - name: Browser, and a keyring as desktops have it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy gnome-keyring dbus-daemon
+          pixi run web-install
+          cd web && pixi run npx playwright install --with-deps chromium
       - run: pixi run check-full
+
+  # The usual browser on Linux. All other checks ran already.
+  firefox:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa # v0.11.4
+        with:
+          pixi-version: v0.87.0
+          environments: default
+          locked: true
+      - run: pixi run web-build
+      - run: pixi run npx playwright install --with-deps firefox
+        working-directory: web
+      - run: pixi run npm run -s e2e
+        working-directory: web
+        env:
+          GEODACAT_BROWSER: firefox
 
   # A fresh Windows machine, so this also shows that nothing from a developer's PC is needed.
   installer:
@@ -47,3 +81,6 @@ jobs:
           name: installer
           path: dist/*.exe
           retention-days: 14
+
+  linux:
+    uses: ./.github/workflows/linux-packages.yml

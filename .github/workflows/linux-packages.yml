@@ -1,0 +1,97 @@
+# Builds the packages for Linux and installs them on the systems that people have. Called by
+# `check` and `release`.
+name: linux-packages
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build (${{ matrix.processor }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { processor: x86_64, os: ubuntu-24.04 }
+          - { processor: aarch64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@d1af373bdf6d2a003fc7eb787cdc422fc85ab0aa # v0.11.4
+        with:
+          pixi-version: v0.87.0
+          environments: default runtime
+          locked: true
+      - run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) pixi run package
+      - name: Try the AppImage here, where it can be mounted
+        run: pixi run package-test
+      - run: pixi run python scripts/demo_data.py build/data
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.processor }}
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: data-${{ matrix.processor }}
+          path: build/data
+          retention-days: 3
+
+  # Each in a fresh container of the system, as root for installing and as a person for using it.
+  install:
+    name: ${{ matrix.system }} (${{ matrix.processor }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        processor: [x86_64]
+        system:
+          - "ubuntu:22.04"
+          - "ubuntu:24.04"
+          - "ubuntu:26.04"
+          - "debian:12"
+          - "debian:13"
+          - "fedora:43"
+          - "fedora:44"
+          - "opensuse/leap:16.0"
+          - "opensuse/tumbleweed:latest"
+          - "almalinux:9"
+          - "almalinux:10"
+          - "archlinux:latest"
+        include:
+          - { processor: aarch64, system: "debian:12" }
+          - { processor: aarch64, system: "ubuntu:24.04" }
+          - { processor: aarch64, system: "fedora:44" }
+    runs-on: ${{ matrix.processor == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-${{ matrix.processor }}
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: data-${{ matrix.processor }}
+          path: data
+      - name: Install, use, update and remove
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          case "$SYSTEM" in
+            ubuntu*|debian*) form=deb ;;
+            archlinux*) form=AppImage ;;
+            *) form=rpm ;;
+          esac
+          docker run --rm --init -e THROWN_AWAY=1 -v "$PWD:/work:ro" "$SYSTEM" \
+            sh /work/packaging/linux/test-package.sh /work/packages/*."$form" /work/data
