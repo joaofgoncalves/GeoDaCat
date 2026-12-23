@@ -55,7 +55,7 @@ jobs:
       - run: pixi run web-build
       - run: pixi run npx playwright install --with-deps firefox
         working-directory: web
-      - run: pixi run npm run -s e2e
+      - run: pixi run npm run -s e2e -- --workers 3 # nothing else runs here
         working-directory: web
         env:
           GEODACAT_BROWSER: firefox
