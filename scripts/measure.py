@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import psutil
 import shapely
 
 from geodacat.catalog import footprints, indexing
@@ -140,11 +141,8 @@ def questions(chance: random.Random) -> dict[str, tuple[str, dict[str, Any]]]:
 
 
 def memory(process_id: int) -> float:
-    line = subprocess.run(
-        ("tasklist", "/FI", f"PID eq {process_id}", "/FO", "CSV", "/NH"),
-        capture_output=True, text=True, check=True,
-    ).stdout  # fmt: skip
-    return int("".join(c for c in line.split('","')[-1] if c.isdigit())) / 1024
+    held: int = psutil.Process(process_id).memory_info().rss
+    return held / 1024**2
 
 
 def main() -> int:

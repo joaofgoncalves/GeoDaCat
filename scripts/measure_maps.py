@@ -73,6 +73,12 @@ def large_shapes(file: Path, number: int = 200_000) -> None:
     ds = None
 
 
+def held_by(process: psutil.Process) -> int:
+    """What it holds for itself. Linux tells how much of it is shared with others."""
+    told: Any = process.memory_info()
+    return int(told.private if sys.platform == "win32" else told.rss - told.shared)
+
+
 class Watch:
     """The most memory that a program and everything it started held at one time, in MB."""
 
@@ -87,7 +93,7 @@ class Watch:
             total = 0
             for one in [self.top, *self.top.children(recursive=True)]:
                 with contextlib.suppress(psutil.Error):  # it ended just now
-                    total += one.memory_info().private
+                    total += held_by(one)
             self.most = max(self.most, total / 1e6)
             time.sleep(0.1)
 
