@@ -43,8 +43,10 @@ def test_only_readers_that_nobody_waits_for_step_back(in_front: bool, tmp_path: 
     try:
         assert reader.read(tmp_path / "nothing.gpkg", "GeoPackage").status == "unreadable"
         assert reader.process
-        usual, found = priority(plain), priority(reader.process)
-        assert found == usual if in_front else found > usual
+        # Whoever runs the tests may have a lower priority already, as on the computers of GitHub.
+        usual = priority(plain)
+        lowered = 1 if sys.platform == "win32" else min(usual + 5, 19)
+        assert priority(reader.process) == (usual if in_front else lowered)
     finally:
         reader.close()
         plain.communicate(b"\n")
