@@ -10,6 +10,7 @@ import {
   History,
   Info,
   Plus,
+  Power,
   Settings,
   Sparkles,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { useAddExample, useResults, useSources } from "../api/queries";
 import { en, number } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { useAppState } from "../state/state";
+import { useProgram, useQuit } from "../system/program";
 import { KindIcon } from "../ui/KindIcon";
 import { SearchBox } from "./SearchBox";
 
@@ -39,6 +41,8 @@ interface Props extends Adding {
 
 export function CommandBar(props: Props) {
   const { is_host, may_change } = useAccess();
+  const canQuit = useProgram().data?.can_quit ?? false;
+  const quit = useQuit();
   const [state, dispatch] = useAppState();
   const hasSources = (useSources().data?.length ?? 0) > 0;
   return (
@@ -79,6 +83,14 @@ export function CommandBar(props: Props) {
             <Menu.Item onSelect={props.onAbout}>
               <Info size={15} /> {t.about}
             </Menu.Item>
+            {canQuit && (
+              <>
+                <Menu.Separator />
+                <Menu.Item onSelect={() => quit.mutate()}>
+                  <Power size={15} /> {en.quit.now}
+                </Menu.Item>
+              </>
+            )}
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>

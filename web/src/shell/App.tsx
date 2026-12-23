@@ -21,6 +21,8 @@ import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
 import { AboutDialog } from "../system/AboutDialog";
+import { Gone } from "../system/Gone";
+import { useHasQuit } from "../system/program";
 import { Rescue } from "../system/Rescue";
 import { AttributeTable } from "../table/AttributeTable";
 import { Boundary } from "../ui/Boundary";
@@ -54,6 +56,7 @@ export function App() {
   useOwnWindow();
   useFreshResults();
   useAddress();
+  const hasQuit = useHasQuit();
   const add = () => setDialog("add");
   useEffect(() => {
     const help = (event: KeyboardEvent) => {
@@ -66,6 +69,7 @@ export function App() {
     window.addEventListener("keydown", help);
     return () => window.removeEventListener("keydown", help);
   }, []);
+  if (hasQuit) return <Gone />;
   return (
     <div className="app">
       <CommandBar

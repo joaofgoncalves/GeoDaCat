@@ -3,7 +3,9 @@ import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, expect, type Page } from "@playwright/test";
 
-const FIRST_PORT = 8791;
+const FIREFOX = process.env.GEODACAT_BROWSER === "firefox"; // may run beside the others
+const FIRST_PORT = FIREFOX ? 8811 : 8791;
+export const onWindows = process.platform === "win32";
 
 interface Server {
   url: string;
@@ -18,9 +20,14 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
     async ({ catalogue }, use, { parallelIndex }) => {
       const port = FIRST_PORT + parallelIndex;
       const url = `http://127.0.0.1:${port}`;
-      const work = resolve(`../build/e2e-${parallelIndex}${catalogue === "moves" ? "-moves" : ""}`);
+      const name = `${parallelIndex}${catalogue === "moves" ? "-moves" : ""}${FIREFOX ? "-firefox" : ""}`;
+      const work = resolve(`../build/e2e-${name}`);
       const arguments_ = ["scripts/e2e_server.py", work, String(port)];
-      const process_ = spawn("python", arguments_, { cwd: "..", stdio: "ignore" });
+      const process_ = spawn("python", arguments_, {
+        cwd: "..",
+        stdio: "ignore",
+        detached: !onWindows, // a group of its own, which can be ended as one
+      });
       try {
         await expect(async () => {
           expect(process_.exitCode, "the server ended").toBeNull();
@@ -30,10 +37,11 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
       } finally {
         // With its readers, which are processes of their own.
         try {
-          if (process_.exitCode === null)
+          if (process_.exitCode === null && onWindows)
             execFileSync("taskkill", ["/pid", String(process_.pid), "/t", "/f"], {
               stdio: "ignore",
             });
+          else if (process_.exitCode === null && process_.pid) process.kill(-process_.pid);
         } catch {
           // It also complains when one of them ended by itself. The server must be gone, though.
           await expect.poll(() => process_.exitCode ?? process_.signalCode).not.toBeNull();
@@ -120,9 +128,17 @@ export async function openSettings(page: Page, name: string) {
   await settings.getByRole("navigation").getByRole("button", { name }).click();
 }
 
-export async function chooseLook(page: Page, name: "Light" | "Dark" | "As Windows") {
+export async function chooseLook(page: Page, name: "Light" | "Dark" | "As this computer") {
   await openSettings(page, "Appearance");
   await page.getByRole("radio", { name }).check({ force: true });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
+}
+
+/** Searches in the window that adds layers to a map, and ticks what is found. */
+export async function pickLayer(page: Page, text: string, name: string | RegExp) {
+  await page.getByLabel("Search the catalogue").fill(text);
+  // The list moves until the answer is there, and a click may meet another place in it.
+  await expect(page.locator(".pick-list")).toHaveAttribute("aria-busy", "false");
+  await page.getByRole("checkbox", { name }).check();
 }

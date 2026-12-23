@@ -12,5 +12,6 @@ export function summary(run: Pick<ScanRun, "counts" | "outcome" | "finished_at" 
   if (run.outcome === null) return t.running;
   if (run.unlisted > 0) parts.push(en.sources.unlisted(run.unlisted));
   if (parts.length === 0) parts.push(t.same);
+  if (run.counts.links) parts.push(t.links(run.counts.links));
   return parts.join(", ") + (run.finished_at ? "" : `. ${t.reading}`);
 }

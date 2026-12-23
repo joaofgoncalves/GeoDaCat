@@ -6,7 +6,12 @@ interface Said {
   ground?: string;
 }
 
-test("in a window of our own the toolbar is the bar of the window", async ({ page, server }) => {
+test("in a window of our own the toolbar is the bar of the window", async ({
+  page,
+  server,
+  browserName,
+}) => {
+  test.skip(browserName === "firefox", "Our window borrows from Edge");
   // What the launcher puts into the page, see native/internal/window.
   await page.addInitScript(() => {
     const listeners = new Set<(event: { data: string }) => void>();

@@ -4,6 +4,7 @@ import type { FoundService, Source } from "../api/client";
 import { useSources } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
+import { useKeeperText } from "../system/program";
 import { Dialog } from "../ui/Dialog";
 import { Fold } from "../ui/Fold";
 import { Directory, useBrowsing } from "./Directory";
@@ -23,6 +24,7 @@ export function AddServiceDialog({ onClose }: { onClose: () => void }) {
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
   const [known, setKnown] = useState<Source | null>(null);
+  const keeper = useKeeperText();
   const find = useFindServices();
   const browsing = useBrowsing();
   const [reviewing, setReviewing] = useState(false);
@@ -110,7 +112,7 @@ export function AddServiceDialog({ onClose }: { onClose: () => void }) {
               />
             </div>
           </div>
-          <small className="quiet">{en.database.passwordHint}</small>
+          <small className="quiet">{keeper}</small>
         </Fold>
       </form>
       <Directory browsing={browsing} />

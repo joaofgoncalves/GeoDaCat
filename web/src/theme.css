@@ -680,6 +680,20 @@ a {
   text-align: center;
 }
 
+.gone {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.gone h1 {
+  font-size: 20px;
+}
+
 .welcome h2 {
   font-size: 20px;
 }
@@ -3368,6 +3382,22 @@ input[type="range"] {
 
 .hint-box.warn svg {
   color: var(--warn);
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.command code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.command svg {
+  margin-top: 0;
 }
 
 .addresses li {

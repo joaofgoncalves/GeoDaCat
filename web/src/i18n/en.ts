@@ -51,11 +51,18 @@ export const en = {
       network: "Other computers",
       programs: "QGIS and others",
       updates: "Updates",
+      program: "Start and quit",
       erasing: "Erase the catalogue",
+    },
+    program: {
+      start: "Start GeoDaCat when I sign in",
+      startHint: "Without a window. It then looks for new and changed files by itself.",
+      stays:
+        "GeoDaCat goes on when you close its window. Open it again from the menu of your programs.",
     },
     theme: "Colours of the program",
     background: "Background of the map in Data",
-    themes: { light: "Light", dark: "Dark", system: "As Windows" },
+    themes: { light: "Light", dark: "Dark", system: "As this computer" },
     indexing: {
       parallel: "Read several files at once",
       parallelHint:
@@ -287,7 +294,6 @@ export const en = {
   add: {
     title: "Add a folder",
     path: "Folder",
-    example: "D:\\GIS or \\\\NAS\\GIS",
     places: "This computer",
     up: "Up one level",
     none: "There are no folders in here.",
@@ -295,25 +301,20 @@ export const en = {
     network: "Network",
     known: "Places you know",
     about: {
-      drive: "Connected in Windows",
+      drive: "Connected",
       saved: "Saved in Windows",
       catalogue: "In the catalogue",
     },
     computers: "Computers on this network",
     looking: "Looking for computers…",
     lookAgain: "Look again",
-    noComputers:
-      "Windows finds no other computers. Many servers and NAS do not show themselves. Type the name or address below.",
     computer: "Name or address of a computer",
     computerExample: "NAS or 192.168.1.10",
     openComputer: "Open",
     asking: (name: string) => `Asking ${name}…`,
     noShares: "This computer shares no folders with you.",
-    signIn: (name: string) =>
-      `${name} wants to know who you are. Open it in Explorer and sign in there. Windows remembers it, and GeoDaCat never sees the password.`,
     signInThere: (name: string) =>
       `${name} wants a password. Somebody has to sign in to it on the computer that GeoDaCat runs on.`,
-    explorer: "Open in Explorer",
     tryAgain: "Try again",
     submit: "Add and scan",
     note: "Everything below this folder is included. The files stay where they are and are not changed.",
@@ -327,8 +328,6 @@ export const en = {
     database: "Database",
     user: "User",
     password: "Password",
-    passwordHint:
-      "Windows keeps it, encrypted for your account. It is not in the catalogue and not in its backups.",
     trying: "Trying…",
     submit: "Add",
     save: "Save",
@@ -491,9 +490,9 @@ export const en = {
       scheduleHint: "GeoDaCat has to be running.",
       scheduleManual: "Use “Look for new layers” in the menu of the service.",
       password: "Name and password",
-      kept: "Kept by Windows",
+      kept: "Already kept",
       forget: "Forget the password",
-      hasKeys: "A key from the address is kept by Windows too, and is sent with each question.",
+      hasKeys: "A key from the address is kept in the same way, and is sent with each question.",
       losing: (n: number) =>
         n === 1
           ? "One of the layers you unticked has tags, a text or a place in a project. They go with it."
@@ -601,6 +600,8 @@ export const en = {
     returned: (n: number) => `${number(n)} back again`,
     missing: (n: number) => `${number(n)} missing`,
     held: (n: number) => `${number(n)} gone, waiting for your answer`,
+    links: (n: number) =>
+      n === 1 ? "1 link to another place left out" : `${number(n)} links to other places left out`,
     same: "No changes",
     offline: "Not reachable, nothing changed",
     interrupted: "Stopped before the end",
@@ -624,10 +625,8 @@ export const en = {
   },
   network: {
     title: "Use from other computers",
-    loading: "Asking Windows…",
+    loading: "One moment…",
     on: "Let other computers on this network use GeoDaCat",
-    onHint: "Windows asks once for permission to change its firewall.",
-    asking: "Please answer the question of Windows…",
     limit: "Allow changes only from this computer",
     limited: "Others can search, look and export. They cannot change anything.",
     unlimited:
@@ -639,22 +638,28 @@ export const en = {
     copied: "Address copied.",
     blocked: "Windows Firewall keeps other computers out.",
     unblock: "Let them in",
+    firewall: (name: string) =>
+      `This computer has a firewall (${name}), which may keep the others out. An administrator can let them in with this command in a terminal:`,
+    copyCommand: "Copy the command",
+    commandCopied: "The command was copied.",
     isPublic: (names: string) =>
       `Windows treats the network “${names}” as public, so other computers cannot connect. If it is your own network: Windows Settings, Network & internet, the properties of the connection, Private network.`,
     notShared: (names: string) =>
-      `Other computers cannot open the files of: ${names}. Share these folders in Windows, or give their network path in the options of the source. Searching and previews work without that.`,
+      `Other computers cannot open the files of: ${names}. Share these folders on this computer, or give their network path in the options of the source. Searching and previews work without that.`,
   },
   client: {
     title: "Open folders from here",
     menu: "Open folders from here…",
     why: (computer: string) =>
-      `The catalogue is on ${computer || "another computer"}. To show a file in Explorer on this computer, a small program is needed once.`,
+      `The catalogue is on ${computer || "another computer"}. A web page cannot open folders on this computer, so a program is needed once.`,
     install: "Install GeoDaCat Client.",
+    installLinux: "Install GeoDaCat on this computer too, with the package for your Linux.",
+    fromPage: "Get it from the page of GeoDaCat",
+    nowhere: "There is no such program for this kind of computer.",
     download: "Download",
-    noClient: "It is part of the installed GeoDaCat, but not of this copy.",
     trust: (computer: string) =>
-      `Open a folder. The client asks whether it may trust ${computer || "that computer"}; answer Yes.`,
-    instead: "Without it, use “Copy path” and paste the path into Explorer.",
+      `Open a folder. The program asks whether it may trust ${computer || "that computer"}; answer Yes.`,
+    instead: "Without it, use “Copy path” and paste the path where your files are shown.",
     open: "Open folder",
     installed: "It is installed",
   },
@@ -1622,7 +1627,7 @@ export const en = {
     going: [
       "All sources, and what was read from them: details, places on the map, previews.",
       "Your own work in GeoDaCat: titles, descriptions, tags, projects, saved searches, your words for themes, and the maps you made.",
-      "The passwords and keys of databases and web services, which Windows keeps for GeoDaCat. You type them again after going back to a backup.",
+      "The passwords and keys of databases and web services, which are kept outside of the catalogue. You type them again after going back to a backup.",
     ],
     stays: "What stays",
     staying: [
@@ -2314,6 +2319,8 @@ export const en = {
     spatialIndex: "Spatial index",
     textSearch: "Text search",
     partialSearch: "Search inside words",
+    protection: "Changing your files while reading them",
+    ownCare: "This system cannot forbid it, so GeoDaCat only takes care itself",
     missing: "Missing formats",
     credits:
       "Place names: GeoNames, CC BY 4.0. Simple map: Natural Earth. Detailed map: OpenFreeMap, with data from OpenStreetMap.",
@@ -2335,11 +2342,50 @@ export const en = {
     maps: "The maps could not be opened. GeoDaCat may have been updated or restarted meanwhile.",
     guide: "The guide could not be opened. GeoDaCat may have been updated or restarted meanwhile.",
   },
+  quit: {
+    now: "Quit GeoDaCat",
+    title: "GeoDaCat has ended",
+    text: "You can close this window. To go on, open GeoDaCat from the menu of your programs.",
+  },
+  keepers: {
+    windows:
+      "Windows keeps it, encrypted for your account. It is not in the catalogue and not in its backups.",
+    keyring:
+      "The keyring of your desktop keeps it, encrypted for your account. It is not in the catalogue and not in its backups.",
+    file: "This computer has no keyring, so it is kept in a file that only you can read. It is not encrypted there. It is not in the catalogue and not in its backups.",
+    unknown: "It is not in the catalogue and not in its backups.",
+  },
+  /** What is called or done differently on the computer that GeoDaCat runs on. */
+  systems: {
+    windows: {
+      folder: "D:\\GIS or \\\\NAS\\GIS",
+      noComputers:
+        "Windows finds no other computers. Many servers and NAS do not show themselves. Type the name or address below.",
+      signIn: (name: string) =>
+        `${name} wants to know who you are. Open it in Explorer and sign in there. Windows remembers it, and GeoDaCat never sees the password.`,
+      openFolder: "Open in Explorer",
+      isProtected: "Forbidden by Windows, on the drives of this computer",
+      networkHint: "Windows asks once for permission to change its firewall.",
+      networkAsking: "Please answer the question of Windows…",
+      lost: "No connection to GeoDaCat. Check that its icon is in the taskbar tray.",
+    },
+    linux: {
+      folder: "/home/ana/GIS or /mnt/data",
+      noComputers:
+        "Shared folders that are connected appear here. To connect one, type the name or address of its computer below.",
+      signIn: (name: string) =>
+        `${name} is not connected yet. Open it in the file manager and sign in there, then try again. GeoDaCat never sees the password.`,
+      openFolder: "Open in the file manager",
+      isProtected: "Forbidden by the system, on all drives",
+      networkHint: "GeoDaCat does not change the firewall of this computer.",
+      networkAsking: "One moment…",
+      lost: "No connection to GeoDaCat. Open it again from the menu of your programs.",
+    },
+  },
   status: {
     connecting: "Connecting…",
     connected: "Connected",
-    lost: "No connection to GeoDaCat. Check that its icon is in the taskbar tray.",
-    away: "GeoDaCat did not answer. Check that its icon is in the taskbar tray.",
+    away: "GeoDaCat did not answer. Is it still running?",
     version: "Version",
     idle: "Up to date",
     shared: "Open to other computers",

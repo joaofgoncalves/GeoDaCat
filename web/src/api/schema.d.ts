@@ -785,7 +785,7 @@ export interface paths {
         put?: never;
         /**
          * Reveal Asset
-         * @description Shows the file selected in Windows Explorer on this computer.
+         * @description Shows the file selected in Explorer or the file manager of this computer.
          */
         post: operations["revealAsset"];
         delete?: never;
@@ -2315,6 +2315,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Program */
+        get: operations["getProgram"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Program */
+        patch: operations["changeProgram"];
+        trace?: never;
+    };
+    "/api/program/quit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quit Program
+         * @description Tells the launcher, which ends us in good order.
+         */
+        post: operations["quit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2330,6 +2368,11 @@ export interface components {
             may_change: boolean;
             /** Computer */
             computer: string;
+            /**
+             * System
+             * @enum {string}
+             */
+            system: "windows" | "linux";
             /** Shared */
             shared: boolean;
             /** Has Client */
@@ -3281,6 +3324,16 @@ export interface components {
              * @enum {string}
              */
             reason: "missing" | "offline" | "small" | "coarse" | "outside" | "overlap" | "credits" | "colour" | "grey" | "coordinates";
+        };
+        /**
+         * Firewall
+         * @description One that may keep others out, and what an administrator can type to let them in.
+         */
+        Firewall: {
+            /** Name */
+            name: string;
+            /** Command */
+            command: string;
         };
         /** FitRequest */
         FitRequest: {
@@ -4375,6 +4428,7 @@ export interface components {
             addresses: string[];
             /** Let In */
             let_in: boolean;
+            firewall?: components["schemas"]["Firewall"] | null;
         };
         /** NewBeginning */
         NewBeginning: {
@@ -5020,6 +5074,25 @@ export interface components {
             files: components["schemas"]["FileProblem"][];
             /** Folders */
             folders: components["schemas"]["FolderProblem"][];
+        };
+        /** Program */
+        Program: {
+            /** Can Quit */
+            can_quit: boolean;
+            /** Starts At Sign In */
+            starts_at_sign_in: boolean | null;
+            /**
+             * Keeper
+             * @enum {string}
+             */
+            keeper: "windows" | "keyring" | "file";
+            /** Protected */
+            protected: boolean;
+        };
+        /** ProgramChange */
+        ProgramChange: {
+            /** Starts At Sign In */
+            starts_at_sign_in: boolean;
         };
         /** Project */
         Project: {
@@ -10993,6 +11066,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+        };
+    };
+    changeProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    quit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

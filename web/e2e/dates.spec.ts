@@ -102,7 +102,7 @@ test("files are found by the day of their last change", async ({ page }) => {
   await expect(row(page, "census_2005")).toBeVisible();
   await chooseLook(page, "Dark");
   await check(page, "the filter of dates in the dark");
-  await chooseLook(page, "As Windows");
+  await chooseLook(page, "As this computer");
 });
 
 test("a date is corrected to the day", async ({ page }) => {

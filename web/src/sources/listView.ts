@@ -41,14 +41,17 @@ export function useListView(): ListView {
   }, get);
 }
 
-/** The drive or the share: `D:` or `\\NAS\GIS`. */
+/** The drive or the share: `D:` or `\\NAS\GIS`. Linux has drives in places such as `/media/ana/USB`. */
 export function placeOf(path: string): string {
-  return path.match(/^\\\\[^\\]+\\[^\\]+|^[A-Za-z]:/)?.[0] ?? path;
+  const windows = /^\\\\[^\\]+\\[^\\]+|^[A-Za-z]:/;
+  const linux = /^\/(run\/media|media)\/[^/]+\/[^/]+|^\/mnt\/[^/]+|^\/[^/]+/;
+  return (path.match(windows) ?? path.match(linux))?.[0] ?? path;
 }
 
-/** A folder or file below a source, as Windows writes it. */
+/** A folder or file below a source, as its system writes it. */
 export function joined(root: string, inside: string): string {
   if (!inside) return root;
+  if (root.startsWith("/")) return `${root.replace(/\/$/, "")}/${inside}`;
   return `${root.replace(/\\$/, "")}\\${inside.replaceAll("/", "\\")}`;
 }
 

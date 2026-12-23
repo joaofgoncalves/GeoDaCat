@@ -3,6 +3,7 @@ import { useChangeNetwork, useNetwork, useSources, useSurroundings } from "../ap
 import { en } from "../i18n/en";
 import { useAppState } from "../state/state";
 import { copyText } from "../ui/copy";
+import { useWords } from "./system";
 
 const t = en.network;
 
@@ -10,15 +11,16 @@ const t = en.network;
 export function NetworkSettings() {
   const { data: network, error } = useNetwork();
   const change = useChangeNetwork();
+  const words = useWords();
   const [, dispatch] = useAppState();
   const around = useSurroundings(network?.on ?? false).data;
   const hidden = useSources().data?.filter((source) => !source.network_path) ?? [];
   if (error) return <p className="bad">{error.message}</p>;
   if (!network) return <p className="quiet">{t.loading}</p>;
   const { on, changes_from_host_only: limited } = network;
-  const copy = async (address: string) => {
+  const copy = async (address: string, said = t.copied) => {
     await copyText(address);
-    dispatch({ do: "notify", text: t.copied });
+    dispatch({ do: "notify", text: said });
   };
   return (
     <div className="network">
@@ -33,7 +35,7 @@ export function NetworkSettings() {
         />
         <span>
           <strong>{t.on}</strong>
-          <small>{change.isPending ? t.asking : t.onHint}</small>
+          <small>{change.isPending ? words.networkAsking : words.networkHint}</small>
         </span>
       </label>
       <label className="check">
@@ -87,6 +89,26 @@ export function NetworkSettings() {
             </button>
           </span>
         </p>
+      )}
+      {on && network.firewall && (
+        <div className="hint-box warn">
+          <TriangleAlert size={16} />
+          <div>
+            {t.firewall(network.firewall.name)}
+            <p className="command">
+              <code>{network.firewall.command}</code>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t.copyCommand}
+                title={t.copyCommand}
+                onClick={() => copy(network.firewall?.command ?? "", t.commandCopied)}
+              >
+                <Copy size={14} />
+              </button>
+            </p>
+          </div>
+        </div>
       )}
       {on && around && around.public_networks.length > 0 && (
         <p className="hint-box warn">

@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   Palette,
   Plug,
+  Power,
   RefreshCw,
   Shapes,
   Wifi,
@@ -15,12 +16,14 @@ import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
 import { ConnectSteps } from "../network/ConnectSteps";
 import { NetworkSettings } from "../network/NetworkSettings";
+import { useProgram } from "../system/program";
 import { Updates, useUpdates } from "../system/Updates";
 import { Dialog } from "../ui/Dialog";
 import { chosenTheme } from "../ui/theme";
 import { Erasing } from "./Erasing";
 import { Indexing } from "./Indexing";
 import { closeSettings, openSettings, type SettingsPage, useSettings } from "./open";
+import { Program } from "./Program";
 import { Themes } from "./Themes";
 
 const t = en.settings;
@@ -37,6 +40,7 @@ const ICONS: Record<SettingsPage, LucideIcon> = {
   network: Wifi,
   programs: Plug,
   updates: RefreshCw,
+  program: Power,
   erasing: Eraser,
 };
 
@@ -45,9 +49,13 @@ export function SettingsDialog() {
   const { isOpen, page } = useSettings();
   const { is_host } = useAccess();
   const canUpdate = useUpdates().data?.possible ?? false;
+  const canStart = typeof useProgram().data?.starts_at_sign_in === "boolean";
   const forEverybody: SettingsPage[] = ["look", "themes", "programs"];
   const pages = (Object.keys(t.pages) as SettingsPage[]).filter(
-    (one) => (is_host || forEverybody.includes(one)) && (one !== "updates" || canUpdate),
+    (one) =>
+      (is_host || forEverybody.includes(one)) &&
+      (one !== "updates" || canUpdate) &&
+      (one !== "program" || canStart),
   );
   const shown = pages.includes(page) ? page : "look";
   if (!isOpen) return null;
@@ -78,6 +86,7 @@ export function SettingsDialog() {
           {shown === "network" && <NetworkSettings />}
           {shown === "programs" && <ConnectSteps />}
           {shown === "updates" && <Updates />}
+          {shown === "program" && <Program />}
           {shown === "erasing" && <Erasing onErased={closeSettings} />}
         </section>
       </div>

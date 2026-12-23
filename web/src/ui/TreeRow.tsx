@@ -2,9 +2,9 @@ import { ChevronRight } from "lucide-react";
 import type { DragEvent, ReactNode } from "react";
 import { en, number } from "../i18n/en";
 
-/** Lets a long path continue on the next line after a backslash, not inside a word. */
+/** Lets a long path continue on the next line after a slash, not inside a word. */
 function breakable(text: string): ReactNode {
-  const parts = text.split(/(?<=\\)(?!\\)/);
+  const parts = text.split(/(?<=[\\/])(?![\\/])/);
   if (parts.length < 2) return text;
   return parts.map((part, i) => [part, <wbr key={i} />]);
 }

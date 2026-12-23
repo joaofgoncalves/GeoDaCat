@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { api, type Source, unwrap } from "../api/client";
 import { en } from "../i18n/en";
+import { useKeeperText } from "../system/program";
 import { Dialog } from "../ui/Dialog";
 import { noDatabase, partsOf } from "./database";
 import { onRequest, ScheduleFields } from "./ScheduleFields";
@@ -23,6 +24,7 @@ export function AddDatabaseDialog({ source, onClose }: { source?: Source; onClos
       onClose();
     },
   });
+  const keeper = useKeeperText();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     add.mutate();
@@ -72,7 +74,7 @@ export function AddDatabaseDialog({ source, onClose }: { source?: Source; onClos
             autoComplete="new-password"
             onChange={(event) => setPassword(event.target.value)}
           />
-          <small>{t.passwordHint}</small>
+          <small>{keeper}</small>
         </div>
         {!source && <ScheduleFields schedule={schedule} onChange={setSchedule} />}
         {add.error && (

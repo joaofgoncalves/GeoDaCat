@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { check, openWithData, test } from "./helpers";
+import { check, openWithData, pickLayer, test } from "./helpers";
 
 /** Goes on with Tab until the control has the focus, and looks whether every stop can be seen. */
 async function tabTo(page: Page, target: Locator, key = "Tab") {
@@ -90,8 +90,7 @@ test("layers are dragged, and the zoom bar changes the chosen map", async ({ pag
   await page.getByRole("button", { name: "Make a map" }).click();
   await page.getByRole("button", { name: "Add layer" }).click();
   for (const name of ["Parcels", "Roads"]) {
-    await page.getByLabel("Search the catalogue").fill(name);
-    await page.getByRole("checkbox", { name: new RegExp(name) }).check();
+    await pickLayer(page, name, new RegExp(name));
   }
   await page.getByRole("button", { name: "Add 2 layers" }).click();
   const rows = page.locator(".layer-row");

@@ -4,7 +4,7 @@ python scripts/e2e_server.py WORK_FOLDER PORT
 
 It also answers at 127.0.0.2, and takes whoever comes in there for another computer. That address
 never leaves this one, so network access can be tried without opening anything to the network.
-Nothing here asks Windows for rights.
+Nothing here asks the system for rights.
 """
 
 import shutil
@@ -20,11 +20,23 @@ import demo_services
 from geodacat.api import browse
 from geodacat.api.security import Rules
 from geodacat.config import Settings, default_web_dir
-from geodacat.network import firewall, neighbours, service
+from geodacat.network import firewall, firewall_linux, neighbours, service, shares_linux
 from geodacat.online import directory
 from geodacat.serve import serve
 
 GUESTS = "127.0.0.2"
+
+
+def invent_linux_network(work: Path) -> None:
+    """There, folders of others are found once the file manager has connected them."""
+    shares = [(str(work / name), f"\\\\STUDIO-NAS\\{name}") for name in ("Archive", "Satellite")]
+    shares_linux.connected = lambda: iter(shares)
+    neighbours.known = lambda sources: [
+        neighbours.Place("Satellite on STUDIO-NAS", str(work / "Satellite"), "drive"),
+    ]
+    firewall_linux.hint = lambda port, address: firewall_linux.Hint(
+        "ufw", f"sudo ufw allow from 127.0.0.0/24 to any port {port} proto tcp"
+    )
 
 
 def invent_network(work: Path) -> None:
@@ -88,7 +100,7 @@ if __name__ == "__main__":
     firewall.lets_others_in = lambda port: True
     firewall.public_networks = lambda: ["Café"]
     setattr(service, "own_addresses", lambda: [GUESTS])  # noqa: B010
-    invent_network(work)
+    (invent_network if sys.platform == "win32" else invent_linux_network)(work)
     rules = Rules(is_host=lambda client, server: server != GUESTS)
     settings = Settings(data_dir=work / "catalogue", web_dir=default_web_dir(), port=port)
     with demo_services.running(port + 10) as web:  # invented web services

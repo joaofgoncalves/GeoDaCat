@@ -43,7 +43,7 @@ export function AddLayerDialog({
             onChange={(event) => setText(event.target.value)}
           />
         </div>
-        <ul className="pick-list" aria-label={t.title}>
+        <ul className="pick-list" aria-label={t.title} aria-busy={found.isPlaceholderData}>
           {items.map((item) => (
             <li key={item.uid}>
               <label className="check">

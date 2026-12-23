@@ -5,6 +5,7 @@ import { api, unwrap } from "../api/client";
 import { isBusy, useSources } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { useWords } from "../network/system";
 import { NewVersion } from "../system/NewVersion";
 import { useUpdates } from "../system/Updates";
 
@@ -17,6 +18,7 @@ interface Props {
 
 export function StatusBar({ onNetwork, onAbout }: Props) {
   const { is_host, shared, computer } = useAccess();
+  const words = useWords();
   const health = useQuery({
     queryKey: ["health"],
     queryFn: () => unwrap(api.GET("/api/health")),
@@ -47,7 +49,7 @@ export function StatusBar({ onNetwork, onAbout }: Props) {
     <footer className="status-bar">
       <NewVersion server={health.data?.version} />
       <span role="status" className={`connection ${state}`}>
-        {t[state]}
+        {state === "lost" ? words.lost : t[state]}
       </span>
       {state === "connected" && sources.length > 0 && <span>{work()}</span>}
       <span className="spacer" />

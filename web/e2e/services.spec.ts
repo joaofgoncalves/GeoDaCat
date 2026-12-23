@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { check, openWithData, test } from "./helpers";
+import { check, openWithData, pickLayer, test } from "./helpers";
 
 /** The invented web services run beside the server of the test. */
 const servicesOf = (server: string) => {
@@ -306,8 +306,7 @@ test("a finished map shows a web layer with another date and its legend", async 
   await check(page, "the settings of a web layer");
 
   await page.getByRole("button", { name: "Add layer" }).click();
-  await page.getByLabel("Search the catalogue").fill("cover");
-  await page.getByRole("checkbox", { name: /Land cover 2020/ }).check();
+  await pickLayer(page, "cover", /Land cover 2020/);
   await page.getByRole("button", { name: "Add 1 layer" }).click();
   await page.locator(".layer-row .layer-name", { hasText: "Land cover 2020" }).click();
   await settings.getByRole("button", { name: "Put this legend on the page" }).click();

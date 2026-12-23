@@ -4,6 +4,7 @@ import type { Places } from "../api/client";
 import { useBrowse, useComputers, useOpenInExplorer } from "../api/queries";
 import { en } from "../i18n/en";
 import { useAccess } from "../network/access";
+import { useWords } from "../network/system";
 import { computerOf, isComputer, isNetwork, NETWORK, pathOfComputer } from "./networkPath";
 
 const t = en.add;
@@ -25,6 +26,7 @@ interface Props {
 export function FolderPicker(props: Props) {
   const { path, onChange, label = t.path, children, start = "", autoFocus = true } = props;
   const id = useId();
+  const words = useWords();
   const [shown, setShown] = useState(start);
   const places = useBrowse(shown, true);
   const { onCloud } = props;
@@ -45,7 +47,7 @@ export function FolderPicker(props: Props) {
         <input
           id={`${id}-path`}
           value={path}
-          placeholder={t.example}
+          placeholder={words.folder}
           spellCheck={false}
           autoComplete="off"
           // biome-ignore lint/a11y/noAutofocus: the dialog was opened to fill in this field
@@ -143,7 +145,7 @@ function Line({
   );
 }
 
-/** Places that are known, then what Windows finds, then a field for all that hides itself. */
+/** Places that are known, then what the system finds, then a field for all that hides itself. */
 function NetworkPlaces({
   known,
   onOpen,
@@ -152,6 +154,7 @@ function NetworkPlaces({
   onOpen: (path: string) => void;
 }) {
   const id = useId();
+  const words = useWords();
   const computers = useComputers(true);
   const [name, setName] = useState("");
   const path = pathOfComputer(name);
@@ -179,7 +182,7 @@ function NetworkPlaces({
       <p className="quiet" aria-live="polite">
         {computers.isFetching
           ? t.looking
-          : (computers.error?.message ?? (found.length === 0 ? t.noComputers : ""))}
+          : (computers.error?.message ?? (found.length === 0 ? words.noComputers : ""))}
       </p>
       <ul>
         {found.map((place) => (
@@ -209,17 +212,18 @@ function NetworkPlaces({
   );
 }
 
-/** Windows asks for names and passwords of other computers, never this program. */
+/** The system asks for names and passwords of other computers, never this program. */
 function SignIn({ path, onAgain }: { path: string; onAgain: () => void }) {
   const { is_host } = useAccess();
   const explorer = useOpenInExplorer();
+  const words = useWords();
   const name = computerOf(path);
   return (
     <li className="sign-in">
-      <p>{is_host ? t.signIn(name) : t.signInThere(name)}</p>
+      <p>{is_host ? words.signIn(name) : t.signInThere(name)}</p>
       {is_host && (
         <button type="button" className="plain" onClick={() => explorer.mutate(path)}>
-          {t.explorer}
+          {words.openFolder}
         </button>
       )}
       <button type="button" className="plain" onClick={onAgain}>

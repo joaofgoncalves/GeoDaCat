@@ -13,6 +13,7 @@ const unknown: Access = {
   computer: "",
   has_client: false,
   shared: false,
+  system: /Windows/.test(navigator.userAgent) ? "windows" : "linux",
 };
 
 /** Whether this is the computer GeoDaCat runs on, and what may be done from here. */

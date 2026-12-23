@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { askForFolder, check, clearOthers, test } from "./helpers";
 
@@ -17,7 +18,7 @@ test("add a folder, find a dataset, open its location, remove the folder", async
   await clearOthers(page, server);
   await page.goto("/");
   await askForFolder(page);
-  await page.getByLabel("Folder", { exact: true }).fill("D:\\does not exist");
+  await page.getByLabel("Folder", { exact: true }).fill(join(server.work, "does not exist"));
   await page.getByRole("button", { name: "Add and scan" }).click();
   await expect(page.getByRole("alert")).toContainText("not found");
   await page.getByLabel("Folder", { exact: true }).fill(server.demo);

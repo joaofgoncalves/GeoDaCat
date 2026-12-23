@@ -1,11 +1,13 @@
+import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { openSettings, openWithData, test } from "./helpers";
+import { onWindows, openSettings, openWithData, test } from "./helpers";
 
 test.beforeEach(async ({ page, server }) => openWithData(page, server));
 
 test("sources are listed by name or by full path", async ({ page, server }) => {
   const tree = page.getByRole("region", { name: "Sources" });
-  const path = `${server.work}\\Câmara`;
+  const path = join(server.work, "Câmara");
+  const hall = join(path, "Town hall");
   await tree.getByRole("button", { name: "Show the folders in Câmara" }).click();
   await expect(tree.getByRole("button", { name: /^Town hall/ })).toBeVisible();
 
@@ -15,9 +17,10 @@ test("sources are listed by name or by full path", async ({ page, server }) => {
   await page.getByRole("menuitemcheckbox", { name: "Group by drive" }).click();
   await page.keyboard.press("Escape");
   await expect(tree.locator(".row-name .name", { hasText: path }).first()).toHaveText(path);
-  await expect(tree.getByText(`${path}\\Town hall`, { exact: true })).toBeVisible();
-  await expect(tree.getByText(path.slice(0, 2).toUpperCase(), { exact: true })).toBeVisible();
-  await expect(page.getByRole("option", { name: /Parcels/ })).toContainText(`${path}\\Town hall`);
+  await expect(tree.getByText(hall, { exact: true })).toBeVisible();
+  if (onWindows)
+    await expect(tree.getByText(path.slice(0, 2).toUpperCase(), { exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Parcels/ })).toContainText(hall);
 
   await page.reload(); // the choice is remembered
   await expect(tree.locator(".row-name .name", { hasText: path }).first()).toBeVisible();
@@ -44,7 +47,11 @@ test("another computer searches the catalogue, and changes only what it may", as
   await dialog.getByRole("switch").click(); // moves when the server agrees
   const address = server.url.replace("127.0.0.1", "127.0.0.2");
   await expect(dialog.getByText(address)).toBeVisible();
-  await expect(dialog).toContainText("Windows treats the network “Café” as public");
+  if (onWindows) await expect(dialog).toContainText("Windows treats the network “Café” as public");
+  else {
+    await expect(dialog).toContainText("This computer has a firewall (ufw)");
+    await expect(dialog.getByText(/^sudo ufw allow .*port \d+ proto tcp$/)).toBeVisible();
+  }
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Open to other computers" })).toBeVisible();
 
@@ -57,7 +64,9 @@ test("another computer searches the catalogue, and changes only what it may", as
   const details = guest.getByRole("region", { name: "Details" });
   await expect(details.getByText("\\\\NAS\\GIS\\Town hall\\Town.gpkg")).toBeVisible();
   await details.getByRole("button", { name: "Open folder" }).click();
-  await expect(guest.getByRole("dialog")).toContainText("Install GeoDaCat Client");
+  await expect(guest.getByRole("dialog")).toContainText(
+    onWindows ? "Install GeoDaCat Client" : "Install GeoDaCat on this computer too",
+  );
   await guest.getByRole("dialog").getByText("Close", { exact: true }).click();
 
   await page.getByRole("button", { name: "Open to other computers" }).click();

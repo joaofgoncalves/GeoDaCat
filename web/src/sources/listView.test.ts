@@ -41,7 +41,10 @@ describe("list of sources", () => {
 });
 
 describe("paths", () => {
-  it("are written as in Windows", () => {
+  it("are written as on their system", () => {
+    expect(joined("/srv/GIS", "")).toBe("/srv/GIS");
+    expect(joined("/srv/GIS", "Old/a\\b.tif")).toBe("/srv/GIS/Old/a\\b.tif");
+    expect(joined("/", "srv")).toBe("/srv");
     expect(joined("D:\\GIS", "")).toBe("D:\\GIS");
     expect(joined("D:\\", "Old/Maps")).toBe("D:\\Old\\Maps");
     expect(joined("\\\\NAS\\GIS", "Old/a.tif")).toBe("\\\\NAS\\GIS\\Old\\a.tif");
@@ -49,6 +52,11 @@ describe("paths", () => {
 
   it("begin with a drive or a share", () => {
     expect(placeOf("d:\\GIS\\x")).toBe("d:");
+    expect(placeOf("/home/ana/GIS")).toBe("/home");
+    expect(placeOf("/media/ana/USB/GIS")).toBe("/media/ana/USB");
+    expect(placeOf("/run/media/ana/USB")).toBe("/run/media/ana/USB");
+    expect(placeOf("/mnt/nas/GIS")).toBe("/mnt/nas");
+    expect(placeOf("/")).toBe("/");
     expect(placeOf("\\\\NAS\\GIS\\x")).toBe("\\\\NAS\\GIS");
   });
 });

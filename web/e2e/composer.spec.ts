@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { check, chooseLook, openWithData, test, unfold } from "./helpers";
+import { check, chooseLook, openWithData, pickLayer, test, unfold } from "./helpers";
 
 test("dataset actions wait for the selected dataset", async ({ page, server }) => {
   await openWithData(page, server);
@@ -40,8 +40,7 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
 
   // Another layer, from the catalogue.
   await page.getByRole("button", { name: "Add layer" }).click();
-  await page.getByLabel("Search the catalogue").fill("Parcels");
-  await page.getByRole("checkbox", { name: /Parcels/ }).check();
+  await pickLayer(page, "Parcels", /Parcels/);
   await page.getByRole("button", { name: "Add 1 layer" }).click();
   await expect(page.getByRole("button", { name: "Move Parcels down" })).toBeEnabled();
 
@@ -148,8 +147,7 @@ for (const dark of [false, true]) {
     await page.locator(".ramp-options button").filter({ hasText: "viridis" }).press("Enter");
     await page.getByLabel("Reverse colours").check();
     await page.getByRole("button", { name: "Add layer" }).click();
-    await page.getByLabel("Search the catalogue").fill("Parcels");
-    await page.getByRole("checkbox", { name: /Parcels/ }).check();
+    await pickLayer(page, "Parcels", /Parcels/);
     await page.getByRole("button", { name: "Add 1 layer" }).click();
     await page.locator(".layer-name").filter({ hasText: "Parcels" }).click();
     await page.getByRole("combobox", { name: "Colour by", exact: true }).selectOption("categories");
@@ -227,8 +225,7 @@ test("a 175 mm comparison with a locator and two dates", async ({ page, server }
   await page.getByRole("option", { name: /Land_cover_2018/ }).click();
   await page.getByRole("button", { name: "Make a map" }).click();
   await page.getByRole("button", { name: "Add layer" }).click();
-  await page.getByLabel("Search the catalogue").fill("Orthophoto");
-  await page.getByRole("checkbox", { name: /Orthophoto_2023/ }).check();
+  await pickLayer(page, "Orthophoto", /Orthophoto_2023/);
   await page.getByRole("button", { name: "Add 1 layer" }).click();
   await expect(page.getByRole("button", { name: "Move Orthophoto_2023 down" })).toBeEnabled();
   await page.getByRole("button", { name: "Move Orthophoto_2023 down" }).click();
@@ -383,8 +380,7 @@ for (const dark of [false, true]) {
     await button("Map help").click();
     await expect(topic).toHaveValue("Add a locator inset");
     await button("Add layer").click();
-    await page.getByLabel("Search the catalogue").fill("Parcels");
-    await page.getByRole("checkbox", { name: /Parcels/ }).check();
+    await pickLayer(page, "Parcels", /Parcels/);
     await button("Add 1 layer").click();
     const layers = page.getByRole("complementary", { name: "Layers" });
     const settings = page.getByRole("complementary", { name: "Settings" });

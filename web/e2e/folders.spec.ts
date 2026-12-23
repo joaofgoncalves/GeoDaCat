@@ -1,10 +1,12 @@
+import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { askForFolder, check, openWithData, test } from "./helpers";
+import { askForFolder, check, onWindows, openWithData, test } from "./helpers";
 
 test("a folder of another computer is found by walking through the network", async ({
   page,
   server,
 }) => {
+  test.skip(!onWindows, "Linux cannot ask for computers");
   await openWithData(page, server);
   await askForFolder(page);
   const dialog = page.getByRole("dialog");
@@ -36,4 +38,34 @@ test("a folder of another computer is found by walking through the network", asy
   await expect(add).toBeEnabled();
   await dialog.getByRole("button", { name: "This computer" }).click();
   await expect(dialog.getByRole("button", { name: /^C:/ })).toBeVisible();
+});
+
+test("on Linux, a folder of another computer is found once it is connected", async ({
+  page,
+  server,
+}) => {
+  test.skip(onWindows, "Windows finds computers by itself");
+  await openWithData(page, server);
+  await askForFolder(page);
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByLabel("Folder", { exact: true });
+  await dialog.getByRole("button", { name: "Network", exact: true }).click();
+  await check(page, "the network");
+  await dialog.getByRole("button", { name: "Satellite on STUDIO-NAS" }).click();
+  await expect(field).toHaveValue(join(server.work, "Satellite"));
+
+  await dialog.getByRole("button", { name: "Network", exact: true }).click();
+  await dialog.getByLabel("Name or address of a computer").fill("other-nas");
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText("Open it in the file manager and sign in there");
+  await check(page, "a computer that is not connected");
+  await dialog.getByRole("button", { name: "Up one level" }).click();
+
+  await dialog.getByLabel("Name or address of a computer").fill("studio-nas");
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Satellite", exact: true }).click();
+  await dialog.getByRole("button", { name: "Landsat" }).click();
+  await expect(field).toHaveValue(join(server.work, "Satellite", "Landsat"));
+  await dialog.getByRole("button", { name: "This computer" }).click();
+  await expect(dialog.getByRole("button", { name: "Whole computer (/)" })).toBeVisible();
 });

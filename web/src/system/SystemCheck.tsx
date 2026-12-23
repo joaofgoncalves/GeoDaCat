@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { api, type SystemReport, unwrap } from "../api/client";
 import { en } from "../i18n/en";
+import { useWords } from "../network/system";
+import { useProgram } from "./program";
 
 const t = en.system;
 
@@ -31,6 +33,8 @@ export function SystemCheck() {
 }
 
 function Report({ report }: { report: SystemReport }) {
+  const program = useProgram().data;
+  const words = useWords();
   return (
     <>
       <p className={`verdict ${report.ok ? "good" : "bad"}`}>{report.ok ? t.passed : t.failed}</p>
@@ -42,6 +46,9 @@ function Report({ report }: { report: SystemReport }) {
         <Fact name={t.spatialIndex}>{works(report.sqlite_features.rtree)}</Fact>
         <Fact name={t.textSearch}>{works(report.sqlite_features.fts5)}</Fact>
         <Fact name={t.partialSearch}>{works(report.sqlite_features.trigram)}</Fact>
+        {program && (
+          <Fact name={t.protection}>{program.protected ? words.isProtected : t.ownCare}</Fact>
+        )}
         {report.missing_drivers.length > 0 && (
           <Fact name={t.missing}>{report.missing_drivers.join(", ")}</Fact>
         )}
