@@ -4,14 +4,14 @@ GeoDaCat lists the spatial data in your folders, shows what each dataset is and 
 
 ## First steps
 
-1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or [another computer](#folders-on-other-computers). No data at hand? **Add → Example island** makes some: an invented island with heights, images, roads and a point cloud. Remove it like any other source; its files are in `%LOCALAPPDATA%\GeoDaCat\Example island`.
+1. Choose **Add → Folder** and pick a folder with spatial data. It can be on this computer, an external drive or [another computer](#folders-on-other-computers). No data at hand? **Add → Example island** makes some: an invented island with heights, images, roads and a point cloud. Remove it like any other source; its files are in [the folder of GeoDaCat](#where-geodacat-keeps-its-files).
 2. GeoDaCat looks for data in it and in all folders below. Names appear at once, previews a little later. You can go on working meanwhile.
 3. Click a dataset in the list or its outline on the map. The panel on the right shows what is known about it.
-4. **Open folder** in that panel shows the file in Windows Explorer. The icons below it are for what one does most, such as looking closer or making a map. The rest is under **More**.
+4. **Open folder** in that panel shows the file in Explorer, or in the file manager on Linux. The icons below it are for what one does most, such as looking closer or making a map. The rest is under **More**.
 
 **GeoDaCat never changes your files.** It only reads them. What you add, such as tags and titles, is kept in the catalogue.
 
-GeoDaCat runs in the background, also when its window is closed. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit. To keep GeoDaCat at hand, right-click its button in the taskbar while the window is open and pin it.
+GeoDaCat runs in the background, also when its window is closed. Its icon is in the taskbar tray, next to the clock. Right-click it to open the window or to quit. To keep GeoDaCat at hand, right-click its button in the taskbar while the window is open and pin it. On Linux it is a little [different](#geodacat-on-linux).
 
 ## Making a map
 
@@ -177,12 +177,14 @@ Cloud drives such as OneDrive or Google Drive are only listed at first, because 
 
 In **Add → Folder**, choose **Network**. It lists:
 
-- **Places you know:** drives that are connected in Windows, network locations saved there, and those already in the catalogue.
-- **Computers on this network**, as far as Windows finds them. Click one to see the folders it shares, then click your way to the right one.
+- **Places you know:** drives that are connected, network locations saved in Windows, and those already in the catalogue.
+- **Computers on this network**, as far as Windows finds them. Click one to see the folders it shares, then click your way to the right one. On Linux this list is missing.
 
 Many servers and NAS do not show themselves. Type their name or address in the field below the list. You can also paste a path such as `\\NAS\GIS` into the field **Folder**.
 
 If a computer wants a password, choose **Open in Explorer** and sign in there. Windows remembers it. GeoDaCat never sees the password.
+
+On Linux, connect the folder in your file manager first, for example with an address such as `smb://NAS/GIS`. It then appears under **Network**. Folders that the system connects by itself, such as `/mnt/nas`, can be chosen like any other. When such a drive is not connected, its data are "offline" and stay in the catalogue.
 
 ### Files that need attention
 
@@ -343,7 +345,7 @@ Missing entries stay until you remove them.
 
 ## PostGIS databases
 
-Choose **Add → Database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. Windows keeps the password, encrypted for your account.
+Choose **Add → Database**. GeoDaCat lists the tables with shapes that the user may read, and never writes to the database. The password is [kept safely](#passwords) on this computer.
 
 ## Web services
 
@@ -368,7 +370,7 @@ A mark in the directory says when the use of a service is limited, when it is sl
 - **Groups** keep services together. Those from the directory go into the group of their institution. Click a group to fold it, or choose **Move to group** in the menu of a service.
 - Tags, projects, titles, filters and **Make a map** work with these layers as with files. On a finished map you can choose their date, and **Put this legend on the page**.
 - GeoDaCat looks for new layers once a week. When a service does not answer, its layers stay in the catalogue.
-- Windows keeps names, passwords and keys, encrypted for your account. They are never written into the catalogue or a backup.
+- Names, passwords and keys are [kept safely](#passwords) on this computer. They are never written into the catalogue or a backup.
 - Each service has terms of its own. GeoDaCat shows those that the service states, and prints its credit line on your maps.
 
 Coverages (WCS) are not supported. From ArcGIS servers you get pictures, but no shapes or tables.
@@ -379,9 +381,11 @@ Choose **⋮ → Settings → Other computers** and switch it on. Others on your
 
 There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. They can still open maps and export them. Use this only on a network you trust.
 
-Windows then has a firewall rule named "GeoDaCat". It stays when you switch this off or remove the program. To delete it, open **Windows Defender Firewall with Advanced Security**, choose **Inbound Rules**, and delete "GeoDaCat". Windows asks for an administrator.
+On Windows there is then a firewall rule named "GeoDaCat". It stays when you switch this off or remove the program. To delete it, open **Windows Defender Firewall with Advanced Security**, choose **Inbound Rules**, and delete "GeoDaCat". Windows asks for an administrator.
 
-With **GeoDaCat Client** installed, other computers can open folders in their own Explorer. They can download it from the catalogue.
+On Linux, GeoDaCat does not change the firewall. When it finds one (ufw or firewalld), it shows the command that lets others in. An administrator types it into a terminal.
+
+With **GeoDaCat Client** installed, other Windows computers can open folders in their own Explorer. They can download it from the catalogue. Computers with Linux need GeoDaCat itself for this, installed from its `.deb` or `.rpm`.
 
 ## Backups
 
@@ -410,7 +414,7 @@ Scans, copies and exports that are running are ended. When a drive does not answ
 
 ## Light and dark
 
-**⋮ → Settings → Appearance** changes between light and dark, or follows Windows. Images are easier to judge against a dark frame.
+**⋮ → Settings → Appearance** changes between light and dark, or follows your computer. Images are easier to judge against a dark frame.
 
 ## Keyboard
 
@@ -432,7 +436,7 @@ Scans, copies and exports that are running are ended. When a drive does not answ
 |---|---|
 | Everything | Sentinel-1 GRD, Sentinel-2, Landsat, HLS, GeoPackage, Shapefile, File Geodatabase, GeoJSON, FlatGeobuf, GeoParquet, KML, GML, GPX, CSV with coordinates, MapInfo, DXF, GeoTIFF, JPEG 2000, NetCDF, HDF, GRIB, VRT, ASCII and Esri grids, Erdas Imagine, MBTiles, PMTiles, LAS, LAZ, COPC, OBJ, PLY, STL, glTF, 3D Tiles, CityJSON, PostGIS |
 | Part of it | DWG, IFC, E57, projects of QGIS and ArcGIS |
-| With QGIS installed | ECW, MrSID |
+| On Windows, with QGIS installed | ECW, MrSID |
 
 ## Privacy and problems
 
@@ -440,6 +444,59 @@ Scans, copies and exports that are running are ended. When a drive does not answ
 - **A file is unreadable:** the source shows how many files need attention. Click the number to see why, or to [dismiss](#files-that-need-attention) it.
 - **Is there a newer version?** **⋮ → Settings → Updates** looks for one when you ask, or once a day if you switch that on. It asks only github.com and says nothing about you or your data.
 - **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
-- **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.
+- **GeoDaCat does not start:** the file `server.log` says why. It is in the folder `logs` in [the folder of GeoDaCat](#where-geodacat-keeps-its-files).
 - **⋮ → About GeoDaCat** checks that all parts work on this computer.
-- **Removing GeoDaCat:** use the list of apps in Windows. It asks whether to delete the catalogue too, with your tags, projects, maps and the passwords of databases. Your data stays in any case.
+- **Removing GeoDaCat:** use the list of apps in Windows. It asks whether to delete the catalogue too, with your tags, projects, maps and the passwords of databases. On Linux, remove the package `geodacat`; the catalogue stays until you delete its folder. Your data stays in any case.
+
+### Where GeoDaCat keeps its files
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\GeoDaCat` |
+| Linux | `~/.local/share/GeoDaCat` |
+
+The catalogue, the previews, the settings, the daily backups and the logs are there, unless you chose another folder for the backups.
+
+### Passwords
+
+Windows keeps passwords in its Credential Manager, encrypted for your account. On Linux the keyring of your desktop does it (GNOME Keyring, KWallet). A computer without a keyring, such as a server, keeps them in a file that only you can read, but that is not encrypted. GeoDaCat says so before you type a password.
+
+## GeoDaCat on Linux
+
+GeoDaCat needs a system from about 2020 or newer, with a processor by Intel or AMD, or a 64-bit ARM processor.
+
+### Installing
+
+Download the file that fits from the [releases](https://github.com/joaofgoncalves/GeoDaCat/releases): names with `amd64` or `x86_64` are for Intel and AMD, those with `arm64` or `aarch64` for ARM.
+
+| System | File | How |
+|---|---|---|
+| Ubuntu, Debian, Mint | `.deb` | Double-click it, or `sudo apt install ./geodacat_….deb` |
+| Fedora, Red Hat, openSUSE | `.rpm` | Double-click it, or `sudo dnf install ./geodacat-….rpm` (openSUSE: `sudo zypper install`) |
+| Others, or without administrator rights | `.AppImage` | Allow the file to run (in its properties, or `chmod +x`), then double-click it |
+
+Install a newer version in the same way. GeoDaCat ends by itself before that. Your catalogue stays.
+
+### The window
+
+GeoDaCat opens in your browser. Chrome, Chromium, Edge, Brave and Vivaldi show it as a window of its own. With Firefox it is a tab like any other.
+
+Many desktops show the icon of GeoDaCat near the clock. GNOME does so only with an extension. You need no icon, though: **Quit GeoDaCat** is also in the menu **⋮**, and in the menu of the program's icon (right-click). **⋮ → Settings → Start and quit** sets whether GeoDaCat starts when you sign in.
+
+### What is different
+
+- ECW and MrSID cannot be read.
+- Maps use free fonts that are as wide as those of Windows. A map from a Windows computer keeps its line breaks. For Chinese, Japanese, Korean or Indian scripts, install fonts of your system, such as `fonts-noto-cjk`. Letters that no font has are shown as boxes.
+- Files whose names differ only in capital letters are different files, as in Linux itself.
+- Links to other folders are not followed. Add those folders themselves.
+
+### On a server without a screen
+
+Start `geodacat --background`. It says at which address it can be reached. From your own computer, open a tunnel with `ssh -L 8737:127.0.0.1:8737 SERVER`, then open `http://127.0.0.1:8737` in the browser. Only you and the administrator of the server are let in, not its other users.
+
+To have it running always:
+
+```
+systemctl --user enable --now geodacat
+sudo loginctl enable-linger $USER
+```

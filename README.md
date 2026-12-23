@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml"><img src="https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml/badge.svg?branch=main" alt="Checks"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b666e" alt="For Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Linux-Intel%2FAMD%20%7C%20ARM-0b666e" alt="For Linux on Intel, AMD and ARM">
   <a href="LICENSE"><img src="https://img.shields.io/badge/source-Apache--2.0-0b666e" alt="Source code under Apache-2.0"></a>
   <a href="aidecl.json"><img src="https://img.shields.io/badge/written%20by-AI%20agents-0b666e" alt="Written by AI agents"></a>
 </p>
@@ -20,7 +21,7 @@
 
 **GeoDaCat, the Geospatial Data Catalogue, keeps track of the maps, satellite images and other spatial data on your computer.** Such data pile up over the years: on several drives, in folders named `final_v2`, in formats that only a few programs open. GeoDaCat looks through the folders you choose, writes down what each dataset is, where on Earth it lies and when it is from, and lets you find it again by words, by date or on a map.
 
-It is free, runs on your own Windows computer and needs no account. It only reads your data and never changes them.
+It is free, runs on your own computer with Windows or Linux, and needs no account. It only reads your data and never changes them.
 
 ![The main window: sources and filters on the left, the map and the list in the middle, details on the right](docs/images/overview-light.png)
 
@@ -104,11 +105,11 @@ The [user guide](docs/guide.md) explains all of this. In the program, <kbd>F1</k
 | **Projects** | QGIS and ArcGIS projects, with the data they use |
 | **Databases and services** | PostGIS; WMS, WMTS, WFS, OGC API Features, STAC, ArcGIS servers, map tiles |
 
-ECW and MrSID are read when QGIS is installed. The guide has the [full list](docs/guide.md#formats) and says what is shown of each.
+On Windows, ECW and MrSID are read when QGIS is installed. The guide has the [full list](docs/guide.md#formats) and says what is shown of each.
 
 ## What you can rely on
 
-- **Your data stay as they are.** Folders are only read. Files are opened by separate processes that have no right to write on local drives.
+- **Your data stay as they are.** Folders are only read. Files are opened by separate processes that have no right to write: on Windows on local drives, on Linux anywhere.
 - **Your data stay with you.** There is no cloud, no account and no tracking. The internet is asked only for background maps, for web services that you add, and for a newer version if you wish. Servers of background maps learn which area you look at; a simple map that is built in needs none of them.
 - **One bad file never stops a scan.** It is marked, and the scan goes on.
 - **It stays quick.** A search among 100,000 datasets takes about a quarter of a second.
@@ -126,9 +127,21 @@ flowchart LR
 
 ## Get it
 
-**There is no installer to download yet.** The first one will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases). Until then you can build it yourself.
+**There is nothing to download yet.** The first version will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases), with these files:
 
-You need Windows 10 or 11 (64-bit). In PowerShell:
+| System | File |
+|---|---|
+| **Windows** 10 or 11 (64-bit) | A setup program. It needs no administrator rights |
+| **Ubuntu, Debian** and relatives | `.deb` |
+| **Fedora, Red Hat, openSUSE** and relatives | `.rpm` |
+| **Other Linux systems** from about 2020 on | `.AppImage`, one file that runs without being installed |
+
+For Linux there is each for Intel/AMD and for ARM. The guide says [how to install them](docs/guide.md#geodacat-on-linux). Until then you can build it yourself.
+
+<details>
+<summary><b>Build it on Windows</b></summary>
+
+In PowerShell:
 
 ```powershell
 winget install Git.Git
@@ -144,7 +157,26 @@ cd GeoDaCat
 pixi run package
 ```
 
-[pixi](https://pixi.sh) fetches everything else. The installer is then in `dist\`. It needs no administrator rights. Without data of your own, start with the example that the first page offers.
+[pixi](https://pixi.sh) fetches everything else. The installer is then in `dist\`.
+
+</details>
+
+<details>
+<summary><b>Build it on Linux</b></summary>
+
+You need git and [pixi](https://pixi.sh), which fetches everything else:
+
+```sh
+git clone https://github.com/joaofgoncalves/GeoDaCat.git
+cd GeoDaCat
+pixi run package
+```
+
+The packages are then in `dist/`.
+
+</details>
+
+Without data of your own, start with the example that the first page offers.
 
 <details>
 <summary><b>Commands for developers</b></summary>
@@ -157,8 +189,8 @@ pixi run package
 | `pixi run python -m geodacat list --data-dir .dev-data` | Shows what was found |
 | `pixi run check` | Runs all quick checks |
 | `pixi run check-full` | Adds the tests in a browser |
-| `pixi run package` | Builds the installer |
-| `pixi run package-test` | Installs, checks and uninstalls it |
+| `pixi run package` | Builds the installer, or on Linux the packages |
+| `pixi run package-test` | Tries what was built |
 
 The server is written in Python (FastAPI, GDAL, SQLite), the interface in TypeScript (React, MapLibre), and the window and launcher in Go.
 
@@ -186,4 +218,4 @@ AI coding agents (Claude Code and Codex) wrote GeoDaCat. A person set the requir
 
 ## Licence
 
-The source code is under [Apache-2.0](LICENSE). The Windows installer as a whole is under [GPL-3.0](packaging/GPL-3.0.txt), because it contains a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Background maps and web services have terms of their own, which the program shows.
+The source code is under [Apache-2.0](LICENSE). The Windows installer and the Linux packages as a whole are under [GPL-3.0](packaging/GPL-3.0.txt), because they contain a library under the GPL ([why](docs/adr/0007-gpl-code-inside-gdal.md)). Place names come from [GeoNames](https://www.geonames.org) (CC BY 4.0). Background maps and web services have terms of their own, which the program shows.
