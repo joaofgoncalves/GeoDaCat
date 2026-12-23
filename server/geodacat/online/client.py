@@ -16,7 +16,7 @@ import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from tempfile import mkdtemp
 from typing import Any
@@ -29,7 +29,16 @@ from geodacat.catalog.database import Catalogue
 from geodacat.crawl.protection import make_temporary_folder, remove_old_folders
 from geodacat.errors import Refused
 from geodacat.online import plans
-from geodacat.online.address import KINDS, Access, Address, cleaned, layer_in, with_query
+from geodacat.online.address import (
+    KINDS,
+    Access,
+    Address,
+    cleaned,
+    forgetting,
+    is_same_server,
+    layer_in,
+    with_query,
+)  # fmt: skip
 from geodacat.online.fetch import PICTURE, Answer, Client, Unanswered
 from geodacat.online.plans import Bounds, Look, NotPossible, Record
 
@@ -64,19 +73,20 @@ def media_type(data: bytes) -> str | None:
 
 
 def access_to(root: str) -> Access:
-    """Windows keeps it."""
+    """Windows keeps it. Also says which address the user has added, when there is no secret."""
+    home = Address.parse(root).url
     known = secrets.load(root)
     if not known:
-        return Access()
+        return Access(home=home)
     try:
-        return Access(**json.loads(known))
+        return Access(**json.loads(known), home=home)
     except (ValueError, TypeError):
-        return Access()
+        return Access(home=home)
 
 
 def keep_access(root: str, access: Access) -> None:
     if access:
-        secrets.save(root, json.dumps(asdict(access)))
+        secrets.save(root, json.dumps(access.secrets))
     else:
         secrets.forget(root)
 
@@ -174,11 +184,11 @@ class Online:
         now = time.monotonic()
         with self.lock:
             self.recent = {k: v for k, v in self.recent.items() if v[0] > now}
-            self.recent[digest(root.lower(), asdict(access))] = now + RECENT, service
+            self.recent[digest(root.lower(), access.secrets)] = now + RECENT, service
 
     def just_said(self, root: str, access: Access, *, last: bool = False) -> Record | None:
         """`last`: the next time, the service is asked again."""
-        key = digest(root.lower(), asdict(access))
+        key = digest(root.lower(), access.secrets)
         with self.lock:
             until, service = self.recent.get(key, (0.0, None))
             if last:
@@ -191,6 +201,7 @@ class Online:
         """`address` in the answer is where to send questions."""
         if kind == "arcgis":
             url = arcgis_map(url)
+        access = access if access.home else replace(access, home=url)
         answer = self.client.get(described_at(kind, url), access, fresh=True, patient=patient)
         service = self.read_service(answer, ask)
         if collections := service.pop("collections", None):
@@ -206,13 +217,17 @@ class Online:
         address = url
         if service["kind"] in ("wms", "wmts") and (named := service.get("url")):
             # Many services give an address that only works inside their own network. It is used
-            # only where the user's address is a file, or where both are on one host. A password
-            # never goes to another host.
-            same = urlsplit(named).hostname == urlsplit(url).hostname
-            is_file = re.search(r"\.xml$", urlsplit(url).path, re.I) is not None
-            if same or is_file or (not access and self.is_stored(url, service["kind"])):
-                with suppress(Refused):
-                    address = secure(cleaned(named)[0], url)
+            # only where the user's address is a file, or where both are on one host. With a
+            # password it is used only where the password may go too.
+            with suppress(Refused):
+                named = secure(cleaned(named)[0], url)
+                same = urlsplit(named).hostname == urlsplit(url).hostname
+                is_file = re.search(r"\.xml$", urlsplit(url).path, re.I) is not None
+                if access:
+                    is_useful = is_same_server(named, url)
+                else:
+                    is_useful = same or is_file or self.is_stored(url, service["kind"], access)
+                address = named if is_useful else url
         if service["kind"] == "tiles":  # a TileJSON file, which names the tiles
             address = secure(urljoin(answer.url, service["layers"][0]["template"]), url)
             service["layers"][0]["template"] = address
@@ -223,13 +238,14 @@ class Online:
                 layer["items"] = secure(urljoin(answer.url, given), url)
         if not service["title"]:
             service["title"] = urlsplit(url).hostname or url
-        return service
+        # Tiles become an address with a key, as if the user had typed it (`cleaned`).
+        return service if service["kind"] == "tiles" else forgetting(service, access)
 
-    def is_stored(self, url: str, kind: str) -> bool:
+    def is_stored(self, url: str, kind: str, access: Access) -> bool:
         """Whether only the description lies at this address, which comes whatever one asks."""
         question = with_query(url, [("SERVICE", kind.upper()), ("REQUEST", "GetMap")])
         with suppress(Unanswered):
-            return b"_Capabilities" in self.client.get(question, Access()).data[:2000]
+            return b"_Capabilities" in self.client.get(question, access).data[:2000]
         return False
 
     def more_about_layers(self, service: Record, url: str, access: Access, ask: Ask) -> None:
@@ -331,7 +347,9 @@ class Online:
             if known := self.services.get(root):
                 return known[1]
         with suppress(OSError, ValueError, EOFError):
-            found: Record = json.loads(gzip.decompress(self.file_of(root).read_bytes()))
+            kept: Record = json.loads(gzip.decompress(self.file_of(root).read_bytes()))
+            # Up to 1.0.6, keys in links were kept with them.
+            found = kept if "keyed" in kept else forgetting(kept, access_to(root))
             with self.lock:
                 self.services[root] = time.monotonic(), found
             return found
@@ -351,6 +369,11 @@ class Online:
         if layer is None:
             raise Unanswered("The service no longer has this layer.")
         return service, layer
+
+    def access(self, path: str, service: Record) -> Access:
+        """For what a layer names: its pictures, its legend, its next page."""
+        known = access_to(str(Address.parse(path)))
+        return replace(known, also=tuple(service.get("keyed", ())))
 
     # ---------- pictures ----------
 
@@ -384,7 +407,7 @@ class Online:
         plan = plans.plan(service, layer, plans.WEB, bounds, (size, size), look)
         if not plan.pieces:
             return None
-        found = self.pieces(plan, access_to(str(Address.parse(path))), wanted)
+        found = self.pieces(plan, self.access(path, service), wanted)
         if not found:
             return None
         if plan.is_exactly(plans.WEB, bounds, (size, size)) and (kind := media_type(found[0][1])):
@@ -432,7 +455,7 @@ class Online:
             if known := self.at_hand(key):
                 return known
             plan = plans.plan(service, layer, crs, bounds, size, look)
-            found = self.pieces(plan, access_to(str(Address.parse(path))), wanted)
+            found = self.pieces(plan, self.access(path, service), wanted)
             out = self.place(f"{key}-{uuid4().hex[:6]}.tif")
             there = bool(found) and not self.join(found, plan.crs, crs, bounds, size, out, ask).get(
                 "empty"
@@ -456,7 +479,7 @@ class Online:
         """The shapes in a rectangle of degrees, or the first ones, as a GeoPackage."""
         service, layer = self.layer(path, ask)
         key = digest(path, bounds and [round(v, 7) for v in bounds], most)
-        access = access_to(str(Address.parse(path)))
+        access = self.access(path, service)
         with self.making[int(key[:2], 16) % len(self.making)]:
             if known := self.at_hand(key):
                 return known
@@ -516,7 +539,7 @@ class Online:
     def legend(self, path: str, look: Look, ask: Ask) -> tuple[bytes, str] | None:
         service, layer = self.layer(path, ask)
         if service["kind"] == "arcgis":
-            return self.arcgis_legend(service, layer, access_to(str(Address.parse(path))), ask)
+            return self.arcgis_legend(service, layer, self.access(path, service), ask)
         styles = {style["name"]: style for style in layer["styles"]}
         style = styles.get(look.style) or next(iter(styles.values()), None)
         url = style["legend"] if style else ""
@@ -531,7 +554,7 @@ class Online:
         address = Address.parse(path)
         url = secure(urljoin(address.url, url), address.url)
         try:
-            data = self.client.get(url, access_to(str(address)), limit=PICTURE).data
+            data = self.client.get(url, self.access(path, service), limit=PICTURE).data
         except Unanswered as error:
             if error.passing:
                 raise
@@ -568,7 +591,7 @@ class Online:
         if question is None:
             return None
         url, form = question
-        data = self.client.get(url, access_to(str(Address.parse(path))), limit=PICTURE).data
+        data = self.client.get(url, self.access(path, service), limit=PICTURE).data
         file = self.place(f"{uuid4().hex}.txt")
         file.write_bytes(data)
         try:

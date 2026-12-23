@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "project": {
     "name": "GeoDaCat",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "repository": "https://github.com/joaofgoncalves/GeoDaCat",
     "license": "Apache-2.0",
     "content_type": "software"

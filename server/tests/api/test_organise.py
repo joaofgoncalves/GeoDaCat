@@ -335,7 +335,7 @@ def test_repair_through_the_interface(demo: Path, tmp_path: Path) -> None:
         (entry,) = client.get("/api/sources").json()
         assert entry["missing"] == found["missing"]
 
-        near = desk.get("repair/files", asset=files["pairs"][0]["asset"], folder=str(new))
+        near = desk.send("POST", "repair/files", asset=files["pairs"][0]["asset"], folder=str(new))
         assert isinstance(near, list)
 
         # The rest goes after it, and then the source itself.

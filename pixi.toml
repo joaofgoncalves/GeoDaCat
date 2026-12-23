@@ -1,6 +1,6 @@
 [workspace]
 name = "geodacat"
-version = "1.0.6"
+version = "1.0.7"
 description = "Local catalogue for geospatial data"
 license = "Apache-2.0"
 channels = ["conda-forge"]
@@ -37,7 +37,7 @@ httpx2 = "*"
 ruff = "*"
 mypy = "*"
 nodejs = "24.*"
-go = "1.26.*"
+go = { version = ">=1.27.5,<1.28", build = "nocgo*" }  # 1.26 on conda-forge lacks fixes for security
 
 [environments]
 default = { features = ["dev"], solve-group = "main" }

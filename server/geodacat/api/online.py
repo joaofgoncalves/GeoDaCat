@@ -162,7 +162,7 @@ class ListedInstitution(BaseModel):
 def checked(question: Where) -> tuple[str, Access]:
     url, access = cleaned(question.address)
     if question.user or question.password:
-        access = Access(question.user, question.password, access.keys)
+        access = Access(question.user, question.password, access.keys, home=url)
     return url, access
 
 
@@ -263,6 +263,7 @@ def add_service(new: NewService, catalogue: OpenCatalogue, crawler: RunningCrawl
                 access.user or given_there.user,
                 access.password or given_there.password,
                 given_there.keys,
+                home=url,
             )
     address = Address(new.kind, url)
     root = str(address)

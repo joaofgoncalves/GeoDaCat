@@ -43,6 +43,15 @@ export const test = base.extend<object, { server: Server; catalogue: "shared" | 
     { scope: "worker", timeout: 70_000 },
   ],
   baseURL: async ({ server }, use) => use(server.url),
+  /** What the page may load and run is limited (`POLICY` in `api/security.py`). */
+  page: async ({ page }, use) => {
+    const blocked: string[] = [];
+    page.on("console", (message) => {
+      if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+    });
+    await use(page);
+    expect(blocked, "something the page needs is blocked").toEqual([]);
+  },
 });
 
 /** The first folder has a button on the first page, the others an entry in the menu. */

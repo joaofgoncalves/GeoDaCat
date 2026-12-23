@@ -190,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         query = {name.lower(): value for name, value in parse_qsl(at.query)}
         self.server.asked.append(self.path)
         self.server.agents.add(self.headers.get("User-Agent", ""))
+        if self.headers.get("Authorization"):
+            self.server.signed.append(self.path)
         own = self.server.url
         if self.server.down:
             self.reply(b"", "text/plain", 503)
@@ -202,7 +204,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(b"", "text/plain", 401)
                 return
             name = ["wms"]
-        if name[0] == "moved":
+        if name[0] == "repeating":  # writes the key that it was given into its links
+            text = wms(f"{own}/wms", "EPSG:3857")
+            signed = f"/legend.png?style=light&amp;token={query.get('token', '')}"
+            self.reply(text.replace(f"{own}/wms/legend.png", f"{own}{signed}").encode(), "text/xml")
+            return
+        if name[0] == "away":
+            self.reply(b"", "text/plain", 302, Location=query["to"])
+        elif name[0] == "moved":
             self.reply(b"", "text/plain", 302, Location=f"/wms?{at.query}")
         elif name[0] in ("wms", "degrees", "steep") and query.get("service", "").upper() == "WMS":
             systems = {"wms": "EPSG:3857 CRS:84 EPSG:4326 EPSG:32629", "degrees": "EPSG:4326",
@@ -417,6 +426,7 @@ class Server(ThreadingHTTPServer):
         self.url = f"http://127.0.0.1:{self.server_port}"
         self.asked: list[str] = []
         self.agents: set[str] = set()
+        self.signed: list[str] = []  # what was asked with a password
         self.down = False
 
 

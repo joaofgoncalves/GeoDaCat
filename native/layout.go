@@ -95,6 +95,7 @@ next:
 		"PROJ_DATA="+filepath.Join(library, "share", "proj"),
 		"PYTHONPATH="+filepath.Join(l.app, "server"),
 		"PYTHONNOUSERSITE=1",
+		"PYTHONSAFEPATH=1",          // takes no modules from the folder it happens to run in
 		"PYTHONDONTWRITEBYTECODE=1", // leaves nothing behind for the uninstaller
 		"PYTHONUTF8=1",
 		"GEODACAT_WEB_DIR="+filepath.Join(l.app, "web"),

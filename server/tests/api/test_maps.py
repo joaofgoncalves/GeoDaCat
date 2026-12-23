@@ -323,6 +323,10 @@ def test_a_map_is_drawn_for_the_screen(table: Table) -> None:
     earlier = table.send("POST", "maps/draw/frame", body={**body, "channel": "w1", "number": 1})
     assert later["image"] and earlier["image"] is None
     table.send("POST", "maps/draw/frame", 404, {**body, "frame": "other"})
+    # A narrow and high map would be drawn with billions of pixels.
+    document["frames"][0]["box"]["width"] = 0.01
+    refused = table.send("POST", "maps/draw/frame", 400, {**body, "document": document})
+    assert "too many pixels" in refused["detail"]
 
 
 def test_a_map_is_fitted_to_its_layers(table: Table) -> None:

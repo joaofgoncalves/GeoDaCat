@@ -11,11 +11,12 @@ import zlib
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from threading import BoundedSemaphore, Lock
 from urllib.parse import quote, urljoin, urlsplit
 
 from geodacat.composer.basemaps.fetch import AGENT
+from geodacat.network.addresses import is_near, leads_nearby
 from geodacat.online.address import Access, with_keys, without_secrets
 
 DOCUMENT = 60_000_000  # bytes; the lists of large services have 20 million
@@ -105,8 +106,10 @@ class Client:
         wanted: Callable[[], bool] = lambda: True,
     ) -> Answer:
         """`fresh` asks again even when the last answer still holds. `patient` waits long, for
-        the description of a service that somebody has chosen."""
-        access = access or Access()
+        the description of a service that somebody has chosen. `access` says which service the
+        user has added; without it, this is the address itself."""
+        access = Access() if access is None else access  # one without secrets says something too
+        access = access if access.home else replace(access, home=url)
         key = (url, f"{access.user}\n{access.password}\n{sorted(access.keys.items())}")
         if not fresh and (known := self.remembered(key)):
             return known
@@ -121,7 +124,7 @@ class Client:
             begun = time.monotonic()
             try:
                 try:
-                    found = self.follow(with_keys(url, access), access, limit, patient)
+                    found = self.follow(url, access, limit, patient)
                 except Unanswered as error:
                     stumbled = patient and error.status in (502, 503, 504)
                     pause = error.pause or (2.0 if stumbled else 0.0)
@@ -129,7 +132,7 @@ class Client:
                     if not 0 < pause <= LONGEST_PAUSE or (stumbled and took > STUMBLE):
                         raise
                     time.sleep(pause)  # as it has asked for
-                    found = self.follow(with_keys(url, access), access, limit, patient)
+                    found = self.follow(url, access, limit, patient)
             except Unanswered as error:
                 error.args = (without_secrets(str(error), access),)
                 raise
@@ -166,16 +169,14 @@ class Client:
     # ---------- one request ----------
 
     def follow(self, url: str, access: Access, limit: int, patient: bool = False) -> Answer:
-        host = urlsplit(url).netloc
+        url = with_keys(url, access.at(url))
         until = time.monotonic() + (LONGEST_LIST if patient else LONGEST)
         patience = PATIENCE_WITH_LISTS if patient else PATIENCE_WITH_MAPS
         for _ in range(REDIRECTS + 1):
             at = urlsplit(url)
             if at.scheme not in ("http", "https") or not at.hostname:
                 raise Unanswered("The service leads to an address that is not on the web.")
-            # A password belongs to the host it was given for, and to no other.
-            mine = access if at.netloc == host else Access()
-            status, headers, data = self.ask(url, mine, limit, until, patience)
+            status, headers, data = self.ask(url, access.at(url), limit, until, patience)
             if status in (301, 302, 303, 307, 308) and (place := headers.get("Location")):
                 url = urljoin(url, place)
                 continue
@@ -193,7 +194,7 @@ class Client:
     def ask(
         self, url: str, access: Access, limit: int, until: float, patience: float
     ) -> tuple[int, http.client.HTTPMessage, bytes]:
-        at = urlsplit(url)
+        at, home = urlsplit(url), urlsplit(access.home).hostname or ""
         assert at.hostname
         path = quote(at.path or "/", safe="/%:@!$&'()*+,;=~-._")
         path += f"?{quote(at.query, safe='/%:@!$&()*+,;=~?-._')}" if at.query else ""
@@ -204,6 +205,13 @@ class Client:
         place = (at.scheme, at.hostname, at.port or (443 if at.scheme == "https" else 80))
         for connection, is_used in self.connections(place):
             try:
+                if not is_used:
+                    connection.connect()
+                    connection.is_near = ends_near(connection, at.hostname)  # type: ignore[attr-defined]
+                # Before anything is sent. A service on the internet has no business with this
+                # computer, nor with those around it.
+                if getattr(connection, "is_near", False) and not leads_nearby(home):
+                    raise Unanswered("The service leads to a computer on your own network.")
                 through = getattr(connection, "through_proxy", False)
                 full = f"http://{at.netloc}{path}" if through else path
                 connection.request("GET", full, headers=headers)
@@ -272,6 +280,13 @@ class Client:
         for _, connection in idle:
             with suppress(OSError):
                 connection.close()
+
+
+def ends_near(connection: http.client.HTTPConnection, host: str) -> bool:
+    """By the address that has really answered, because a name may lead to another one each time.
+    Behind a proxy only the proxy knows it."""
+    is_direct = connection.host == host
+    return is_near(str(connection.sock.getpeername()[0]) if is_direct else host)
 
 
 def body(response: http.client.HTTPResponse, limit: int, until: float) -> bytes:

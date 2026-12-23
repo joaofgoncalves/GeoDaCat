@@ -15,6 +15,7 @@ from typing import Any
 
 from osgeo import gdal
 
+from geodacat.crawl.protection import is_ours
 from geodacat.extract.crs import identify
 from geodacat.extract.model import Dataset, number, placed, short_metadata
 from geodacat.extract.offline import OFFLINE
@@ -41,8 +42,19 @@ def installations() -> list[Path]:
         base = Path(os.environ.get(variable) or r"C:\Program Files")
         if base.is_dir():
             found += sorted(base.glob("QGIS *"), key=lambda p: version_of(p.name), reverse=True)
-    found += [Path(r"C:\OSGeo4W"), Path(r"C:\OSGeo4W64")]
+    # Everybody with an account on this computer may make a folder here, and programs in it.
+    open_to_all = [Path(r"C:\OSGeo4W"), Path(r"C:\OSGeo4W64")]
+    found += [f for f in open_to_all if is_ours(f) and all(map(is_ours, programs(f)))]
     return [f for f in dict.fromkeys(found) if (f / "bin" / "gdalinfo.exe").is_file()]
+
+
+def programs(home: Path) -> list[Path]:
+    """What gets started from there, with the libraries that come along."""
+    places = [home / "bin", home / "apps/gdal/lib/gdalplugins"]
+    return [
+        *(place for place in places if place.is_dir()),
+        *(file for place in places for kind in ("*.exe", "*.dll") for file in place.glob(kind)),
+    ]
 
 
 def version_of(name: str) -> tuple[int, ...]:

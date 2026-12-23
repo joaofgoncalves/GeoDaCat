@@ -8,6 +8,7 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Basemaps } from "../api/client";
 import { stored } from "../ui/stored";
+import { asText } from "./credit";
 
 const PATIENCE = 6000;
 
@@ -109,7 +110,7 @@ export async function styleOf(
   const picture = basemaps.tiles.find((one) => one.id === background);
   const [tiles, size, zoom, credit] = picture
     ? [picture.url, picture.size, picture.zoom, picture.credit]
-    : [own?.tiles, 256, 22, own?.credit ?? ""];
+    : [own?.tiles, 256, 22, asText(own?.credit ?? "")];
   if (!tiles) throw new Error("This basemap is not there");
   if (picture) await firstTile(picture.url);
   const isLight = !isDarkBackground(background, isDark);

@@ -32,6 +32,7 @@ import { useAppState } from "../state/state";
 import { stored } from "../ui/stored";
 import { chosenBackground, withNames } from "./basemap";
 import type { Bounds } from "./camera";
+import { asText } from "./credit";
 import { PREVIEW } from "./layers";
 
 const t = en.webLayers;
@@ -164,7 +165,7 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
       tiles: [tilesOf({ uid, style, time }, window.location.origin, devicePixelRatio > 1.2)],
       tileSize: 256,
       maxzoom: lastZoom,
-      attribution: escaped(credit),
+      attribution: asText(credit),
       // Nothing is asked for outside. Over the antimeridian, west is greater than east.
       ...(west < east && { bounds: [west, Math.max(-85, south), east, Math.min(85, north)] }),
     });
@@ -318,10 +319,6 @@ function WebLayer({ map, ready, layer, isFirst, isLast, onFit, onAdded }: LayerP
     </li>
   );
 }
-
-/** Credits come from strangers, and the map takes them for HTML. */
-const escaped = (text: string) =>
-  text.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`).slice(0, 300);
 
 /** Many layers are only drawn between two scales. An empty map would look like a fault. */
 function useScaleNote(map: MapLibre, from?: number, to?: number): string | null {

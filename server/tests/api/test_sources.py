@@ -130,13 +130,13 @@ def test_folders_that_cannot_be_opened_can_be_dismissed(settings: Settings, fold
 
 
 def test_picking_a_folder(client: TestClient, folder: Path) -> None:
-    start = client.get("/api/browse").json()
+    start = client.post("/api/browse", json={"path": ""}).json()
     assert any(f["path"] == folder.anchor for f in start["folders"])
-    inside = client.get("/api/browse", params={"path": str(folder)}).json()
+    inside = client.post("/api/browse", json={"path": str(folder)}).json()
     assert [f["name"] for f in inside["folders"]] == ["sub"]
     assert inside["parent"] == str(folder.parent)
-    assert client.get("/api/browse", params={"path": folder.anchor}).json()["parent"] == ""
-    assert client.get("/api/browse", params={"path": str(folder / "no")}).status_code == 400
+    assert client.post("/api/browse", json={"path": folder.anchor}).json()["parent"] == ""
+    assert client.post("/api/browse", json={"path": str(folder / "no")}).status_code == 400
 
 
 def test_a_catalogue_in_use_is_explained_not_a_crash(settings: Settings) -> None:

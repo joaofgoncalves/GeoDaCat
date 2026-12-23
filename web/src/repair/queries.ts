@@ -90,7 +90,7 @@ export const useRepairOne = () =>
 export const useFilesNear = (asset: string, folder: string) =>
   useQuery({
     queryKey: ["near", asset, folder],
-    queryFn: () => unwrap(api.GET("/api/repair/files", { params: { query: { asset, folder } } })),
+    queryFn: () => unwrap(api.POST("/api/repair/files", { body: { asset, folder } })),
     enabled: folder !== "",
     retry: false,
   });

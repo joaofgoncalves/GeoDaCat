@@ -43,6 +43,7 @@ FOLDER = "exports-"  # and the number of the process, because two GeoDaCats may 
 PDF_PIXELS = 64_000_000  # of all pictures in a PDF; more makes files that readers choke on
 STRIP_ROWS = 384  # bound simultaneous page, mask, and encoded buffers on A0
 PART = 6_000_000  # pixels of one picture in a PDF
+WAITING = 20  # exports at once; each waits for the one before
 SPARE = 1_000_000_000  # bytes that stay free on the drive
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
@@ -93,6 +94,8 @@ class Exports:
         with self.catalogue.read() as db:
             row = store.find(db, uid)
         self.forget_old()
+        if sum(one.state == "running" for one in list(self.known.values())) >= WAITING:
+            raise Refused("Many maps are being exported already. Try again in a while.")
         progress = Progress(new_uid(), row["name"])
         self.known[progress.uid] = progress
         threading.Thread(

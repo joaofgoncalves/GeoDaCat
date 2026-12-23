@@ -379,6 +379,8 @@ Choose **⋮ → Settings → Other computers** and switch it on. Others on your
 
 There is no password: anyone on the network can look at the catalogue. **Allow changes only from this computer** keeps others from changing anything. They can still open maps and export them. Use this only on a network you trust.
 
+Windows then has a firewall rule named "GeoDaCat". It stays when you switch this off or remove the program. To delete it, open **Windows Defender Firewall with Advanced Security**, choose **Inbound Rules**, and delete "GeoDaCat". Windows asks for an administrator.
+
 With **GeoDaCat Client** installed, other computers can open folders in their own Explorer. They can download it from the catalogue.
 
 ## Backups

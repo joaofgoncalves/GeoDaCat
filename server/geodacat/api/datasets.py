@@ -304,4 +304,11 @@ def open_in_explorer(folder: Path) -> None:
         raise HTTPException(501, "Opening folders works on Windows only.")
     while len(str(folder)) > WINDOWS_LIMIT:
         folder = folder.parent
-    subprocess.Popen(f'explorer.exe "{folder}"')
+    subprocess.Popen(explorer(folder))
+
+
+def explorer(folder: Path) -> str:
+    """Explorer runs a program when it is given one, and a file server can say "folder" first and
+    show a program afterwards. So a folder on a share is selected, not opened."""
+    is_far = str(folder).startswith("\\\\") and folder != Path(folder.anchor)
+    return f'explorer.exe {"/select," if is_far else ""}"{folder}"'

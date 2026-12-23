@@ -1,7 +1,10 @@
 """Web services: finding out what an address offers, and layers as files."""
 
+import gzip
 import io
+import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -16,9 +19,10 @@ from pyproj import Transformer
 from geodacat import secrets
 from geodacat.crawl.readers import ReaderProcess
 from geodacat.errors import Refused
+from geodacat.network.addresses import is_near, leads_nearby
 from geodacat.online import plans
-from geodacat.online.address import Access, Address, cleaned, is_service, joined
-from geodacat.online.client import Online, Unanswered, keep_access
+from geodacat.online.address import Access, Address, cleaned, forgetting, is_service, joined
+from geodacat.online.client import Online, Unanswered, access_to, keep_access
 from geodacat.online.plans import Look
 
 
@@ -237,11 +241,101 @@ def test_passwords_open_the_door_and_are_told_to_nobody(
     online.forget(root)
     keep_access(root, Access(keys={"token": "t0p"}))
     assert online.service(root, reader.ask)["layers"]
-    assert "t0p" not in online.file_of(root).read_bytes().decode("latin-1")
+    assert "t0p" not in gzip.decompress(online.file_of(root).read_bytes()).decode()
     keep_access(root, Access(keys={"token": "wr0ng"}))
     with pytest.raises(Unanswered) as raised:
         online.renew(root, reader.ask)
     assert raised.value.status == 401 and "wr0ng" not in str(raised.value)
+
+
+def test_a_sign_in_stays_with_the_server_that_it_was_given_for() -> None:
+    given = Access("ana", "pw", {"token": "t1"}, home="https://maps.example/ows")
+    for own in ("https://maps.example/legend.png", "https://MAPS.example:443/x"):
+        assert given.at(own) == given
+    for other in (
+        "https://evil.example/legend.png", "http://maps.example/ows", "https://maps.example:8443/x",
+        "https://maps.example.evil.example/", "https://maps.example@evil.example/", "https://[bad/",
+    ):  # fmt: skip
+        assert not given.at(other), other
+    # Many services answer http with a redirect to https.
+    assert replace(given, home="http://maps.example/ows").at("https://maps.example/ows")
+    assert not Access("ana", "pw").at("https://maps.example/ows")  # nobody said whose it is
+    # Where the service itself has written the key, it may go. The password still may not.
+    known = replace(given, also=("https://tiles.example:443",)).at("https://tiles.example/1/2/3")
+    assert known == Access(keys={"token": "t1"})
+
+
+def test_links_of_a_service_cannot_ask_for_the_password(
+    web: Server, online: Online, reader: ReaderProcess
+) -> None:
+    root = f"wms:{web.url}/wms"
+    keep_access(root, Access("ana", "pw", {"token": "t0p"}))
+    service = online.service(root, reader.ask)
+    other = web.url.replace("127.0.0.1", "localhost")  # to the program, a stranger
+    service["layers"][0]["styles"][0]["legend"] = f"{other}/legend.png"
+    cover = f"{root}#{service['layers'][0]['name']}"
+    web.asked.clear()
+    web.signed.clear()
+    assert online.legend(cover, Look(), reader.ask)
+    assert web.asked == ["/legend.png"] and web.signed == []
+    # The same when a server sends a request on.
+    address = f"{web.url}/away?to={other}/legend.png"
+    online.client.get(address, access_to(root))
+    assert web.asked[-1] == "/legend.png" and len(web.signed) == 1
+
+
+def test_keys_that_a_service_repeats_are_not_kept(
+    web: Server, online: Online, reader: ReaderProcess
+) -> None:
+    root = f"wms:{web.url}/repeating"
+    keep_access(root, Access(keys={"token": "t0p"}))
+    service = online.service(root, reader.ask)
+    kept = gzip.decompress(online.file_of(root).read_bytes()).decode()
+    assert "t0p" not in kept and "t0p" not in json.dumps(service)
+    legend = service["layers"][0]["styles"][0]["legend"]
+    assert legend == f"{web.url}/legend.png?style=light"
+    # It gets its key all the same.
+    assert online.legend(f"{root}#{service['layers'][0]['name']}", Look(), reader.ask)
+    assert web.asked[-1] == "/legend.png?style=light&token=t0p"
+
+
+def test_only_keys_are_taken_out_of_links() -> None:
+    access = Access(keys={"api_key": "roads", "sid": "a-long-secret"})
+    service = {
+        "title": "roads", "layers": [{"name": "roads", "items": "/items?API_KEY=roads&f=json"}],
+        "templates": ["https://tiles.example/{z}/{x}/{y}.png?layer=roads&api_key=roads"],
+        "about": "https://maps.example/a-long-secret/roads", "bbox": [1.5, None],
+    }  # fmt: skip
+    assert forgetting(service, access) == {
+        "title": "roads", "layers": [{"name": "roads", "items": "/items?f=json"}],
+        "templates": ["https://tiles.example/{z}/{x}/{y}.png?layer=roads"],
+        "about": "https://maps.example/…/roads", "bbox": [1.5, None],
+        "keyed": ["https://tiles.example:443"],
+    }  # fmt: skip
+    assert forgetting(service, Access("ana", "roads")) is service
+
+
+def test_a_service_on_the_internet_leads_nowhere_near(web: Server, online: Online) -> None:
+    here = f"{web.url}/legend.png"
+    far = Access(home="https://203.0.113.7/ows")
+    web.asked.clear()
+    with pytest.raises(Unanswered, match="your own network"):
+        online.client.get(here, far)
+    assert web.asked == []
+    # A server that the user has added themselves may be here, and an open connection to it does
+    # not help the other one.
+    assert online.client.get(here).data
+    with pytest.raises(Unanswered, match="your own network"):
+        online.client.get(f"{here}?again", far)
+    assert len(web.asked) == 1
+
+
+def test_addresses_nearby_are_known_in_every_spelling() -> None:
+    near = ("127.0.0.1", "127.9.9.9", "0.0.0.0", "10.1.2.3", "192.168.1.1", "169.254.169.254",
+            "::1", "::ffff:127.0.0.1", "::ffff:192.168.1.1", "fe80::1%12", "fd00::1")  # fmt: skip
+    assert all(map(is_near, near))
+    assert not any(map(is_near, ("203.0.113.7", "8.8.8.8", "2606:4700::1111", "", "maps.example")))
+    assert leads_nearby("127.0.0.1") and not leads_nearby("203.0.113.7") and not leads_nearby("")
 
 
 def test_what_a_service_complains_about_is_told(

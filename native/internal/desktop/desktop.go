@@ -66,18 +66,24 @@ func box(message string, kind uint32) int32 {
 	return answer
 }
 
-// ShowInExplorer opens the folder of a file with the file selected, or a folder itself.
-func ShowInExplorer(path string, isFolder bool) error {
+// ExplorerCommand shows a file or folder selected in the folder it lies in. Explorer runs a program
+// when it is given one, and a file server can say "folder" first and show a program afterwards. So
+// only a drive or a share, which cannot be a file, is opened itself.
+func ExplorerCommand(path string) string {
 	const limit = 259 // Explorer takes no longer paths
-	command := `explorer.exe /select,"` + path + `"`
-	if isFolder || len(path) > limit {
-		for folder := path; ; folder = filepath.Dir(folder) {
-			if (isFolder || folder != path) && len(folder) <= limit {
-				command = `explorer.exe "` + folder + `"`
-				break
-			}
-		}
+	path = filepath.Clean(path)
+	for len(path) > limit && filepath.Dir(path) != path {
+		path = filepath.Dir(path)
 	}
+	if rest := path[len(filepath.VolumeName(path)):]; rest == "" || rest == `\` {
+		return `explorer.exe "` + path + `"`
+	}
+	return `explorer.exe /select,"` + path + `"`
+}
+
+// ShowInExplorer shows where a file or folder lies.
+func ShowInExplorer(path string) error {
+	command := ExplorerCommand(path)
 	cmd := exec.Command("explorer.exe")
 	// Explorer reads its own command line and needs exactly these quotes.
 	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: command}

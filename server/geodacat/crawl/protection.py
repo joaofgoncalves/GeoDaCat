@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import time
+from functools import lru_cache
 from pathlib import Path
 
 TOKEN_QUERY, TOKEN_ADJUST_DEFAULT = 0x0008, 0x0080
@@ -13,7 +14,13 @@ TOKEN_INTEGRITY_LEVEL = 25
 SE_GROUP_INTEGRITY = 0x20
 LOW = "S-1-16-4096"
 WRITABLE_AT_LOW = "S:(ML;OICI;NW;;;LW)"  # the label, also for everything made inside
-SE_FILE_OBJECT, LABEL = 1, 0x10
+SE_FILE_OBJECT, OWNER, LABEL = 1, 0x01, 0x10
+TOKEN_USER = 1
+# Windows itself, administrators, and what installs parts of Windows.
+KEEPERS = (
+    "S-1-5-18", "S-1-5-32-544",
+    "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464",
+)  # fmt: skip
 NO_CRASH_WINDOWS = 0x0001 | 0x0002 | 0x8000
 
 
@@ -58,6 +65,86 @@ def lower_own_rights() -> None:
     finally:
         kernel32.LocalFree(sid)
         kernel32.CloseHandle(token)
+
+
+def is_ours(path: Path) -> bool:
+    """Whether this user, an administrator or Windows has made a file or folder, and no other
+    account on this computer."""
+    if sys.platform != "win32":
+        return True
+    try:
+        return owner_of(path) in {*KEEPERS, own_account()}
+    except OSError:
+        return False
+
+
+def owner_of(path: Path) -> str:
+    from ctypes import wintypes
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi32.GetNamedSecurityInfoW.argtypes = (
+        wintypes.LPCWSTR, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p),
+    )  # fmt: skip
+    kernel32.LocalFree.argtypes = (ctypes.c_void_p,)
+    owner, description = ctypes.c_void_p(), ctypes.c_void_p()
+    problem = advapi32.GetNamedSecurityInfoW(
+        str(path), SE_FILE_OBJECT, OWNER, ctypes.byref(owner), None, None, None,
+        ctypes.byref(description),
+    )  # fmt: skip
+    if problem:
+        raise ctypes.WinError(problem)
+    try:
+        return spelled(owner)
+    finally:
+        kernel32.LocalFree(description)
+
+
+@lru_cache(maxsize=1)
+def own_account() -> str:
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    advapi32.OpenProcessToken.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE),
+    )  # fmt: skip
+    advapi32.GetTokenInformation.argtypes = (
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+    )  # fmt: skip
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    token, size = wintypes.HANDLE(), wintypes.DWORD()
+    if not advapi32.OpenProcessToken(
+        kernel32.GetCurrentProcess(), TOKEN_QUERY, ctypes.byref(token)
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        room = (ctypes.c_void_p * 64)()  # begins with where the account stands
+        if not advapi32.GetTokenInformation(
+            token, TOKEN_USER, room, ctypes.sizeof(room), ctypes.byref(size)
+        ):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return spelled(ctypes.c_void_p(room[0]))
+    finally:
+        kernel32.CloseHandle(token)
+
+
+def spelled(account: ctypes.c_void_p) -> str:
+    """As S-1-5-18."""
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    advapi32.ConvertSidToStringSidW.argtypes = (ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    kernel32.LocalFree.argtypes = (ctypes.c_void_p,)
+    text = ctypes.c_void_p()
+    if not advapi32.ConvertSidToStringSidW(account, ctypes.byref(text)) or not text.value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        return ctypes.wstring_at(text.value)
+    finally:
+        kernel32.LocalFree(text)
 
 
 def temporary_folder() -> Path:

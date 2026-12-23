@@ -912,10 +912,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Browse */
-        get: operations["browse"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Browse */
+        post: operations["browse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -954,6 +954,8 @@ export interface paths {
         /**
          * Show In Explorer
          * @description Opens a computer of the network in Explorer, where Windows asks for the password.
+         *
+         *     Only the computer, whatever stands behind it: Explorer runs a program when it is given one.
          */
         post: operations["openInExplorer"];
         delete?: never;
@@ -1122,13 +1124,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * List Files Near
-         * @description The spatial files directly in a folder. Those of the right format come first.
+         * @description The spatial files directly in a folder. Those of the right format come first. No GET, for
+         *     the same reason as `browse`.
          */
-        get: operations["listFilesNear"];
-        put?: never;
-        post?: never;
+        post: operations["listFilesNear"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4259,6 +4262,16 @@ export interface components {
             modified_at: string;
             /** Fits */
             fits: boolean;
+        };
+        /** NearQuestion */
+        NearQuestion: {
+            /**
+             * Asset
+             * Format: uuid
+             */
+            asset: string;
+            /** Folder */
+            folder: string;
         };
         /** NetworkChange */
         NetworkChange: {
@@ -8130,14 +8143,16 @@ export interface operations {
     };
     browse: {
         parameters: {
-            query?: {
-                path?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Window"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -8482,15 +8497,16 @@ export interface operations {
     };
     listFilesNear: {
         parameters: {
-            query: {
-                asset: string;
-                folder: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NearQuestion"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -79,28 +79,23 @@ func follow(text string, known trusted) error {
 	if !isOnThisNetwork(server) {
 		return fmt.Errorf("%s is not on your network, so it was not opened:\n%s", server, path)
 	}
-	info, err := look(path, 20*time.Second)
-	if err != nil {
+	if err := look(path, 20*time.Second); err != nil {
 		return fmt.Errorf("this computer cannot open the file. Is the folder shared with you, and is the drive on?\n\n%s", path)
 	}
-	return desktop.ShowInExplorer(path, info.IsDir())
+	return desktop.ShowInExplorer(path)
 }
 
 // look waits for a share that may be asleep, but not forever.
-func look(path string, patience time.Duration) (os.FileInfo, error) {
-	type answer struct {
-		info os.FileInfo
-		err  error
-	}
-	found := make(chan answer, 1)
+func look(path string, patience time.Duration) error {
+	found := make(chan error, 1)
 	go func() {
-		info, err := os.Stat(path)
-		found <- answer{info, err}
+		_, err := os.Stat(path)
+		found <- err
 	}()
 	select {
-	case a := <-found:
-		return a.info, a.err
+	case err := <-found:
+		return err
 	case <-time.After(patience):
-		return nil, errors.New("no answer")
+		return errors.New("no answer")
 	}
 }

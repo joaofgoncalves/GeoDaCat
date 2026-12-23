@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Depends, HTTPException, Request
 from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from geodacat.network.addresses import is_loopback
 
@@ -19,11 +19,26 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 # POST only because they are long, or because a file comes with them.
 QUESTIONS = frozenset({
-    "/api/search", "/api/search/map", "/api/search/uids", "/api/search/overview", "/api/lists",
+    "/api/search", "/api/search/map", "/api/search/uids", "/api/search/overview",
+    "/api/search/days", "/api/lists",
     "/api/areas", "/stac/search", "/api/maps/draw/frame", "/api/maps/draw/page", "/api/maps/fit",
     "/api/maps/draw/location", "/api/maps/qml",
     "/api/maps/check", "/api/maps/export", "/api/maps/template",
 })  # fmt: skip
+LARGEST_BODY = 64_000_000  # bytes; the files of an area may have 50 million
+# Nobody may show the page inside another one, where clicks could be steered. And should foreign
+# text ever get into the page, the browser runs no script from it. Backgrounds and their names come
+# from servers on the web; frames of maps are made in the page.
+POLICY = "; ".join([
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:", "connect-src 'self' https:", "object-src 'none'",
+    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+])  # fmt: skip
+HEADERS = {
+    b"content-security-policy": POLICY.encode(),
+    b"x-frame-options": b"DENY",
+    b"x-content-type-options": b"nosniff",
+}
 HOST_ONLY = "Changes are only possible on the computer GeoDaCat runs on."
 
 
@@ -82,12 +97,36 @@ class Guard:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
-        if scope["type"] == "http":
-            reason = self.check(scope)
-            if reason:
-                await JSONResponse({"detail": reason}, status_code=403)(scope, receive, send)
-                return
-        await self.app(scope, receive, send)
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def protected(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                own = list(message.get("headers", ()))
+                there = {name.lower() for name, _ in own}
+                more = [(name, value) for name, value in HEADERS.items() if name not in there]
+                message = {**message, "headers": [*own, *more]}
+            await send(message)
+
+        if reason := self.check(scope):
+            await JSONResponse({"detail": reason}, status_code=403)(scope, receive, protected)
+            return
+        said = dict(scope["headers"]).get(b"content-length", b"0")
+        if not said.isdigit() or int(said) > LARGEST_BODY:
+            answer = JSONResponse({"detail": "This is too large."}, status_code=413)
+            await answer(scope, receive, protected)
+            return
+        size = 0
+
+        async def limited() -> Message:
+            """Also for those who do not say how much they send."""
+            nonlocal size
+            message = await receive()
+            size += len(message.get("body", b""))
+            return message if size <= LARGEST_BODY else {"type": "http.disconnect"}
+
+        await self.app(scope, limited, protected)
 
     def check(self, scope: Scope) -> str | None:
         client = (scope.get("client") or ("", 0))[0]

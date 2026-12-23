@@ -6,9 +6,9 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## Where things stand
 
-- **Done:** M0 to M26, version 1.0.6. M26 brings the search by day with a calendar, dates that are read more exactly and can be corrected to the day, a directory of 1,170 web services (DGT and Copernicus as completely as they could be found, other institutions chosen), adding several at once, and ArcGIS servers without WMS. 1.0.0 was installed at the maintainer's; 1.0.1 to 1.0.6 are packed in `dist/`.
+- **Done:** M0 to M26, version 1.0.7. 1.0.7 closes the weaknesses that two reviews found before the code became public ([list](../plan/M26.md#afterwards-107-before-the-code-became-public)). M26 brings the search by day with a calendar, dates that are read more exactly and can be corrected to the day, a directory of 1,170 web services (DGT and Copernicus as completely as they could be found, other institutions chosen), adding several at once, and ArcGIS servers without WMS. 1.0.0 was installed at the maintainer's; 1.0.1 to 1.0.6 are packed in `dist/`.
 - **Checked:** all twelve checks (980 server tests, 78 browser tests), the installer test, the times for searching among 100,000 datasets, and every address of the directory. Not tried: a real NAS and one with a password, the own window on a screen with another scale or on Windows 10, real services with a password, a touch screen, real point clouds of more than 100 million points, E57 (no preview yet), a screen reader, printing. See the handovers of [M24](../plan/M24.md#handover-notes), [M25](../plan/M25.md#handover-notes) and [M26](../plan/M26.md#handover-notes).
-- **Next:** the maintainer tries 1.0.6 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md), "Ideas for later" in [M23](../plan/M23.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
+- **Next:** the maintainer tries 1.0.7 and makes the [trial with people new to GIS](../plan/M20-trial.md). What blocks them comes first. Nothing else is planned; "Later, not planned" in [M20](../plan/M20.md), "Ideas for later" in [M23](../plan/M23.md) and "After 1.0" in the [roadmap](../plan/ROADMAP.md) hold ideas.
 - **Public since 2026-12-23:** https://github.com/joaofgoncalves/GeoDaCat. Only `main` is there; it holds all milestones. Before the first push, the e-mail address of the maintainer was taken out of all commits, so numbers of commits from before that day are not valid any more.
 
 ## How the maintainer likes to work
@@ -20,7 +20,7 @@ Read this first when you take over. Keep it short and true: change it at the end
 
 ## What waits for the maintainer
 
-- The first public release: a tag such as `v1.0.6` makes GitHub build a draft, see [releases](releases.md). As long as there is none, the program says that there is no newer version.
+- The first public release: a tag such as `v1.0.7` makes GitHub build a draft, see [releases](releases.md). As long as there is none, the program says that there is no newer version.
 - Signing through SignPath ([releases](releases.md)).
 - Trials with real data that were never made: Sentinel and Landsat products, a PostGIS server, ECW and MrSID, drawings from ArcGIS, AutoCAD and BIM programs, a second computer on the network ([M5](../plan/M5.md)).
 

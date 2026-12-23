@@ -276,7 +276,7 @@ export function useProblems(source: number | null, enabled: boolean) {
 export function useBrowse(path: string, enabled: boolean) {
   return useQuery({
     queryKey: ["browse", path],
-    queryFn: () => unwrap(api.GET("/api/browse", { params: { query: { path } } })),
+    queryFn: () => unwrap(api.POST("/api/browse", { body: { path } })),
     enabled,
     retry: false,
     placeholderData: keepPreviousData,

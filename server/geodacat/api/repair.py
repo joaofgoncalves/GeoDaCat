@@ -95,6 +95,11 @@ class NearFile(BaseModel):
     fits: bool  # has the format of the file that is missing
 
 
+class NearQuestion(BaseModel):
+    asset: UUID
+    folder: str = Field(max_length=32_000)
+
+
 class OneFile(BaseModel):
     asset: UUID
     path: str = Field(min_length=1, max_length=32_000)
@@ -209,14 +214,13 @@ def finished(done: apply.Done, crawler: RunningCrawler) -> Change:
 # ---------- one file, chosen by hand ----------
 
 
-@router.get("/files", operation_id="listFilesNear", dependencies=[Depends(who_may_change)])
-def list_files_near(
-    asset: UUID, folder: str, catalogue: OpenCatalogue, who: AnyCaller
-) -> list[NearFile]:
-    """The spatial files directly in a folder. Those of the right format come first."""
-    folder = clean_folder(who, folder)
+@router.post("/files", operation_id="listFilesNear", dependencies=[Depends(who_may_change)])
+def list_files_near(near: NearQuestion, catalogue: OpenCatalogue, who: AnyCaller) -> list[NearFile]:
+    """The spatial files directly in a folder. Those of the right format come first. No GET, for
+    the same reason as `browse`."""
+    folder = clean_folder(who, near.folder)
     with catalogue.read() as db:
-        wanted = db.execute("SELECT format FROM asset WHERE uid = ?", (str(asset),)).fetchone()
+        wanted = db.execute("SELECT format FROM asset WHERE uid = ?", (str(near.asset),)).fetchone()
     if wanted is None:
         raise NotThere("This file is no longer in the catalogue.")
     files = [

@@ -112,7 +112,8 @@ test("a map is made from a dataset, changed, and exported", async ({ page, serve
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Back to the maps" }).click();
-  await expect(page.getByRole("button", { name: /^DTM_25m_2021/ })).toBeVisible();
+  // Another test on this server may have made one of the same name.
+  await expect(page.getByRole("button", { name: /^DTM_25m_2021/ }).first()).toBeVisible();
   await check(page, "the list of maps");
 });
 

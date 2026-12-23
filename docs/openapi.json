@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GeoDaCat",
-    "version": "1.0.6"
+    "version": "1.0.7"
   },
   "paths": {
     "/api/health": {
@@ -2532,24 +2532,22 @@
       }
     },
     "/api/browse": {
-      "get": {
+      "post": {
         "tags": [
           "sources"
         ],
         "summary": "Browse",
         "operationId": "browse",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Path"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Window"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2602,7 +2600,7 @@
           "sources"
         ],
         "summary": "Show In Explorer",
-        "description": "Opens a computer of the network in Explorer, where Windows asks for the password.",
+        "description": "Opens a computer of the network in Explorer, where Windows asks for the password.\n\nOnly the computer, whatever stands behind it: Explorer runs a program when it is given one.",
         "operationId": "openInExplorer",
         "requestBody": {
           "content": {
@@ -2971,44 +2969,33 @@
       }
     },
     "/api/repair/files": {
-      "get": {
+      "post": {
         "tags": [
           "repair"
         ],
         "summary": "List Files Near",
-        "description": "The spatial files directly in a folder. Those of the right format come first.",
+        "description": "The spatial files directly in a folder. Those of the right format come first. No GET, for\nthe same reason as `browse`.",
         "operationId": "listFilesNear",
-        "parameters": [
-          {
-            "name": "asset",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Asset"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NearQuestion"
+              }
             }
           },
-          {
-            "name": "folder",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Folder"
-            }
-          }
-        ],
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/NearFile"
                   },
+                  "type": "array",
                   "title": "Response Listfilesnear"
                 }
               }
@@ -11703,6 +11690,26 @@
           "fits"
         ],
         "title": "NearFile"
+      },
+      "NearQuestion": {
+        "properties": {
+          "asset": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 32000,
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "folder"
+        ],
+        "title": "NearQuestion"
       },
       "NetworkChange": {
         "properties": {

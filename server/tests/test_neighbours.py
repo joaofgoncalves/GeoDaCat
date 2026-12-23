@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from geodacat.api import browse
+from geodacat.api.datasets import explorer
 from geodacat.catalog.database import Catalogue
 from geodacat.crawl.scan import name_of
 from geodacat.network import neighbours
@@ -104,7 +105,7 @@ def network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.usefixtures("network")
 def test_walking_through_the_network(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def look(path: str) -> Any:
-        return client.get("/api/browse", params={"path": path})
+        return client.post("/api/browse", json={"path": path})
 
     top = look("\\\\").json()
     assert (top["path"], top["parent"], top["folders"]) == ("\\\\", None, [])
@@ -136,10 +137,17 @@ def test_explorer_opens_only_places_on_the_network(
 ) -> None:
     opened: list[str] = []
     monkeypatch.setattr(browse, "open_in_explorer", lambda path: opened.append(str(path)))
-    assert client.post("/api/browse/explorer", json={"path": r"\\NAS"}).status_code == 204
+    for path in (r"\\NAS", r"\\NAS\maps\tool.exe"):  # Explorer would run the program
+        assert client.post("/api/browse/explorer", json={"path": path}).status_code == 204
     for path in ("C:\\Windows", r'\\NAS" /select', r"\\?\C:\x", "\\\\", "calc.exe"):
         assert client.post("/api/browse/explorer", json={"path": path}).status_code == 400
-    assert [path.rstrip("\\") for path in opened] == [r"\\NAS"]
+    assert [path.rstrip("\\") for path in opened] == [r"\\NAS", r"\\NAS"]
+
+
+def test_folders_on_shares_are_selected_and_never_run() -> None:
+    assert explorer(Path(r"\\NAS\GIS\maps")) == r'explorer.exe /select,"\\NAS\GIS\maps"'
+    assert explorer(Path(r"D:\maps")) == r'explorer.exe "D:\maps"'
+    assert explorer(Path(r"\\NAS\GIS")).startswith(r'explorer.exe "\\NAS\GIS')
 
 
 def test_places_in_the_catalogue_are_known(
@@ -158,5 +166,5 @@ def test_places_in_the_catalogue_are_known(
             r"""INSERT INTO source (uid, path, name, created_at, paused)
                 VALUES ('u', '\\NAS\GIS', 'GIS', '', 1)"""
         )
-    client.get("/api/browse", params={"path": "\\\\"})
+    client.post("/api/browse", json={"path": "\\\\"})
     assert asked == [[r"\\NAS\GIS"]]

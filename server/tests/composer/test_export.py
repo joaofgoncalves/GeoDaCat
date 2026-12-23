@@ -24,6 +24,7 @@ from geodacat.composer import draw, export
 from geodacat.composer.export import Exports, Wishes
 from geodacat.composer.frames import Frame
 from geodacat.config import Settings
+from geodacat.errors import Refused
 
 TROUBLED = (sys.executable, str(Path(__file__).parents[1] / "crawl/troubled_reader.py"))
 CENTRE = Transformer.from_crs("EPSG:3763", "EPSG:4326", always_xy=True).transform(
@@ -167,6 +168,18 @@ def test_an_export_can_be_stopped(desk: Desk) -> None:
     wait_for(lambda: progress.finished, 20)
     assert progress.state == "cancelled" and progress.file is None
     assert not folder.exists()
+    exports.stop()
+
+
+def test_no_more_exports_than_can_wait(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    services = desk.client.app.state.services  # type: ignore[attr-defined]
+    exports = Exports(services.catalogue, command=TROUBLED, limit=60)
+    monkeypatch.setattr(export, "WAITING", 2)
+    uid = desk.map_of("hang")
+    for _ in range(2):
+        exports.begin(uid, Wishes(format="png", dpi=96))
+    with pytest.raises(Refused, match="exported already"):
+        exports.begin(uid, Wishes(format="png", dpi=96))
     exports.stop()
 
 

@@ -419,6 +419,8 @@ def draw_frame(
     try:
         found = pages.views(wanted.document, systems)
         frame = found[map_frame.id]
+        dpi = wanted.pixels / (frame.width / draw.INCH)
+        draw.size_in_pixels(frame.width, frame.height, dpi)  # before layers are made for it
         north, places = frame.north(), frame.places()
     except ValueError as error:
         raise Refused(str(error)) from error
@@ -429,7 +431,7 @@ def draw_frame(
     )  # fmt: skip
     if not still_wanted():
         return answer
-    order = Order(frame, wanted.pixels / (frame.width / draw.INCH))
+    order = Order(frame, dpi)
     shown = wanted.document.shown(map_frame)
     with ThreadPoolExecutor(PREPARING) as pool:
         ready = list(pool.map(lambda one: prepared(layers, one, order, still_wanted), shown))

@@ -243,9 +243,12 @@ def add_database(new: NewDatabase, catalogue: OpenCatalogue, crawler: RunningCra
 
 @router.patch("/sources/{source_id}", operation_id="changeSource")
 def change_source(
-    source_id: int, change: SourceChange, catalogue: OpenCatalogue, crawler: RunningCrawler
-) -> Source:
+    source_id: int, change: SourceChange, catalogue: OpenCatalogue, crawler: RunningCrawler,
+    who: AnyCaller,
+) -> Source:  # fmt: skip
     one(source_id, catalogue, crawler)
+    address = checked_share(change.network_path or "")
+    check_server(who, address or "")  # others open this path on their computers
     with catalogue.write() as db:
         if change.name is not None:
             db.execute("UPDATE source SET name = ? WHERE id = ?", (change.name, source_id))
@@ -253,7 +256,6 @@ def change_source(
         if change.paused is not None:
             db.execute("UPDATE source SET paused = ? WHERE id = ?", (change.paused, source_id))
         if change.network_path is not None:
-            address = checked_share(change.network_path)
             db.execute("UPDATE source SET network_path = ? WHERE id = ?", (address, source_id))
         if change.schedule is not None:
             schedule = change.schedule.model_dump_json()

@@ -46,9 +46,11 @@ class Window(BaseModel):
     path: str = Field(max_length=1000)
 
 
-@router.get("/browse", operation_id="browse", dependencies=[Depends(who_may_change)])
-def browse(who: AnyCaller, catalogue: OpenCatalogue, path: str = "") -> Places:
-    path = path.strip().strip('"')
+# Windows signs in to a server just by looking at its folders. A page or a web service could have
+# an address opened, but it cannot send this, so the question is no GET.
+@router.post("/browse", operation_id="browse", dependencies=[Depends(who_may_change)])
+def browse(who: AnyCaller, catalogue: OpenCatalogue, window: Window) -> Places:
+    path = window.path.strip().strip('"')
     if path in ("\\\\", "//"):
         with catalogue.read() as db:
             sources = [row[0] for row in db.execute("SELECT path FROM source ORDER BY path")]
@@ -117,7 +119,9 @@ def list_computers() -> Computers:
     dependencies=[Depends(host_only)],
 )
 def show_in_explorer(window: Window) -> None:
-    """Opens a computer of the network in Explorer, where Windows asks for the password."""
+    """Opens a computer of the network in Explorer, where Windows asks for the password.
+
+    Only the computer, whatever stands behind it: Explorer runs a program when it is given one."""
     path = window.path.replace("/", "\\")
     server = path.removeprefix(neighbours.ROOT).split("\\")[0]
     if (
@@ -126,7 +130,7 @@ def show_in_explorer(window: Window) -> None:
         or not neighbours.server_of(neighbours.ROOT + server)
     ):
         raise HTTPException(400, "This is not a place on the network.")
-    open_in_explorer(Path(path))
+    open_in_explorer(Path(neighbours.ROOT + server))
 
 
 def check_server(who: Caller, path: str) -> None:
