@@ -1,4 +1,4 @@
-"""Runs every check at the same time and prints the output of those that fail.
+"""Runs the checks side by side and prints the output of those that fail.
 
 python scripts/check.py          quick checks, before each commit
 python scripts/check.py --full   also the slow tests, before each pull request
@@ -83,7 +83,10 @@ def run(check: Check) -> tuple[Check, bool, float, str]:
 
 def main() -> int:
     started = time.monotonic()
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    # The large ones use several processors themselves. Small computers, as those of GitHub, would
+    # be so crowded that tests wait too long for what they expect.
+    at_once = 6 if (os.cpu_count() or 1) >= 8 else 2
+    with ThreadPoolExecutor(at_once) as pool:
         results = list(pool.map(run, checks("--full" in sys.argv)))
     for check, passed, seconds, _ in results:
         print(f"{'ok    ' if passed else 'FAILED'} {check.name} ({seconds:.1f} s)")

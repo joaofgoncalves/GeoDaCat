@@ -373,7 +373,7 @@ def test_series_cancel_discards_partial_zip(desk: Desk, monkeypatch: pytest.Monk
         exports.cancel(progress.uid)
     finally:
         resume.set()
-    wait_for(lambda: progress.finished and not (exports.home / progress.uid).exists(), 20)
+    wait_for(lambda: progress.finished and not (exports.home / progress.uid).exists())
     assert progress.state == "cancelled" and progress.file is None
     exports.stop()
 
