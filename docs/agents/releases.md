@@ -1,12 +1,14 @@
 # Making a release
 
 1. Raise the version, if that was not done at the start of the milestone, in `server/geodacat/__init__.py`, `pixi.toml` and `web/package.json`. Bring `aidecl.json` up to date too: version, date, tools with model and period, and the shares. Its name, percentages and what it says about human checks are the maintainer's statement, so ask before changing those.
-2. `pixi run check-full`, `pixi run package`, `pixi run package-test`.
+2. `pixi run check-full`, `pixi run package`, `pixi run package-test`. When the interface looks different, renew the pictures of the README with `web/e2e/pictures.ts`; it says how.
 3. Push a tag such as `v0.9.0`. GitHub builds the installer and makes a draft release. A person completes the notes and publishes it.
 
 ## Before the first public release
 
-- **Public address:** put `owner/name` of the repository into `REPOSITORY` in `server/geodacat/updates.py`. Until then GeoDaCat does not offer to look for updates. Add the address as `project.repository` in `aidecl.json`.
+- **Public address:** done. `REPOSITORY` in `server/geodacat/updates.py` and `project.repository` in `aidecl.json` hold it. A fork must change both, or it offers the versions of this project.
+- **Download:** change the paragraph "Install" in `README.md`, which says that there is no release yet.
+- **Not a trial version:** `release.yml` marks each draft as a pre-release, which GeoDaCat does not offer as an update. Take that mark away when publishing.
 - **Signing:** Windows warns about programs that nobody signed. [SignPath Foundation](https://signpath.org/terms) signs open-source projects for free. It asks for a public repository, a licence, a page that says who may release, and builds made by GitHub. Only the maintainer can apply.
 
 ## Signing

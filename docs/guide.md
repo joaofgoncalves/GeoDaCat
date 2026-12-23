@@ -417,6 +417,7 @@ If the file of the catalogue is ever damaged, for example after a power cut, Geo
 
 - Your data never leaves your network. Backgrounds and [web services](#web-services) are loaded from the internet, and their servers learn which area you look at. The background **Offline** needs no internet.
 - **A file is unreadable:** the source shows how many files need attention. Click the number to see why, or to [dismiss](#files-that-need-attention) it.
+- **Is there a newer version?** **⋮ → Settings → Updates** looks for one when you ask, or once a day if you switch that on. It asks only github.com and says nothing about you or your data.
 - **After an update** an open window offers to show the new version. If it looks wrong, press `F5`.
 - **GeoDaCat does not start:** the file `server.log` in `%LOCALAPPDATA%\GeoDaCat\logs` says why.
 - **⋮ → About GeoDaCat** checks that all parts work on this computer.

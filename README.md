@@ -1,5 +1,7 @@
 # GeoDaCat
 
+[![Checks](https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/joaofgoncalves/GeoDaCat/actions/workflows/check.yml)
+
 A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you choose, records what each dataset is and where on Earth it lies, and lets you find it again by text or on a map. It never changes your data, and your data never leaves your network. Only background maps and the web services that you add come from the internet, and one click replaces the background with a simple built-in map.
 
 ![The main window: sources and filters, map, list and details](docs/images/overview-light.png)
@@ -47,12 +49,19 @@ A local catalogue for geospatial data on Windows. GeoDaCat scans the folders you
 
 The pictures show invented data.
 
+## Install
+
+There is no release to download yet. Installers will appear under [Releases](https://github.com/joaofgoncalves/GeoDaCat/releases). Until then, you can build one yourself.
+
 ## Build it yourself
 
 You need Windows 10 or 11 (64-bit), [pixi](https://pixi.sh) and, for the installer, [Inno Setup 6](https://jrsoftware.org/isinfo.php). pixi fetches everything else.
 
 ```powershell
 winget install prefix-dev.pixi JRSoftware.InnoSetup
+git clone https://github.com/joaofgoncalves/GeoDaCat.git
+cd GeoDaCat
+pixi run package
 ```
 
 | Command | Result |
@@ -67,7 +76,7 @@ winget install prefix-dev.pixi JRSoftware.InnoSetup
 
 ## Contribute
 
-Read [AGENTS.md](AGENTS.md) first. It holds the rules for people and coding agents alike. What GeoDaCat must do is in the [specification](docs/SPEC.md), and the reasons for the main choices are in [docs/adr](docs/adr).
+Faults and wishes are welcome as [issues](https://github.com/joaofgoncalves/GeoDaCat/issues). Please do not attach data or paths that others should not see. To change the code, read [AGENTS.md](AGENTS.md) first: it holds the rules for people and coding agents alike. What GeoDaCat must do is in the [specification](docs/SPEC.md), and the reasons for the main choices are in [docs/adr](docs/adr).
 
 ## AI declaration
 

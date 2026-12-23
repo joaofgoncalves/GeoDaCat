@@ -21,7 +21,7 @@
 - One module holds all addresses, limits and credits, so that a change of terms needs one change. Read the terms again before each release.
 - At most 4 requests at a time and 3,000 tiles for an export. Beyond that, a coarser zoom is used.
 - Tiles are kept in a cache of at most 500 MB in GeoDaCat's data folder, at least 7 days and as long as the service says.
-- The User-Agent is `GeoDaCat/VERSION` and the public address of the project once it exists. It never names a person or a computer.
+- The User-Agent is `GeoDaCat/VERSION`. It never names a person or a computer. The public address of the project stays out of it, because it holds the name of a person's account (2026-12-23).
 - The services learn which area is looked at, and nothing else. The composer asks the first time an online basemap is chosen. The browser remembers the answer, which can be withdrawn next to the background (since 0.20; before, every tab asked again).
 - Credits are put on the page by themselves. They can be moved and made smaller, down to 5 points. Taking them away gives a warning in the check before export.
 

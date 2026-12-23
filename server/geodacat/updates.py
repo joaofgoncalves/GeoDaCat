@@ -7,6 +7,7 @@ question carries no name, no id and nothing about the catalogue.
 import json
 import logging
 import re
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -20,8 +21,8 @@ from geodacat.catalog.database import Catalogue
 from geodacat.ids import now
 
 log = logging.getLogger(__name__)
-# "owner/name" of the public repository. Empty: there is none yet, and nobody is asked.
-REPOSITORY = ""
+# "owner/name" of the public repository. When it is empty, nobody is asked.
+REPOSITORY = "joaofgoncalves/GeoDaCat"
 KEY = "updates"
 EVERY = timedelta(days=1)
 WATCH = 600.0  # seconds between looks at the clock
@@ -47,13 +48,19 @@ def is_newer(version: str | None, than: str = __version__) -> bool:
     return version is not None and numbers(version) > numbers(than)
 
 
-def ask_github(repository: str) -> dict[str, Any]:
+def ask_github(repository: str) -> dict[str, Any] | None:
+    """The newest published version, or nothing when none was published yet."""
     request = urllib.request.Request(
         f"https://api.github.com/repos/{repository}/releases/latest",
         headers={"Accept": "application/vnd.github+json", "User-Agent": "GeoDaCat"},
     )
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
-        found: dict[str, Any] = json.loads(answer.read(LARGEST))
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
+            found: dict[str, Any] = json.loads(answer.read(LARGEST))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
     return found
 
 
@@ -61,10 +68,11 @@ class Updates:
     def __init__(
         self,
         catalogue: Catalogue,
-        repository: str = REPOSITORY,
-        ask: Callable[[str], dict[str, Any]] = ask_github,
+        repository: str | None = None,
+        ask: Callable[[str], dict[str, Any] | None] = ask_github,
     ) -> None:
-        self.catalogue, self.repository, self.ask = catalogue, repository, ask
+        self.catalogue, self.ask = catalogue, ask
+        self.repository = REPOSITORY if repository is None else repository
         self.working = Lock()
         self.stopping = Event()
         self.thread = Thread(target=self._watch, name="updates", daemon=True)
@@ -91,10 +99,14 @@ class Updates:
             found: dict[str, Any] = {"looked_at": now(), "problem": None}
             try:
                 answer = self.ask(self.repository)
-                version, page = str(answer["tag_name"]), str(answer["html_url"])
-                # It becomes a link in the interface.
-                if numbers(version) and page.startswith(f"https://github.com/{self.repository}/"):
-                    found |= {"newest": version.removeprefix("v"), "page": page}
+                if answer is None:
+                    found |= {"newest": None, "page": None}
+                else:
+                    version, page = str(answer["tag_name"]), str(answer["html_url"])
+                    # It becomes a link in the interface.
+                    ours = page.startswith(f"https://github.com/{self.repository}/")
+                    if numbers(version) and ours:
+                        found |= {"newest": version.removeprefix("v"), "page": page}
             except (OSError, ValueError, KeyError, TypeError) as error:
                 log.info("No answer about updates: %s", error)
                 found["problem"] = "GitHub could not be reached."

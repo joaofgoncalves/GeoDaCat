@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from pyproj import Transformer
 
-from geodacat import __version__, updates
+from geodacat import __version__
 from geodacat.composer.frames import Frame
 
 
@@ -99,9 +99,8 @@ TERRAIN_NOTES = (
     "3DEP, GMTED2010 and SRTM courtesy of USGS. "
     "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
 )
-AGENT = f"GeoDaCat/{__version__}" + (
-    f" (+https://github.com/{updates.REPOSITORY})" if updates.REPOSITORY else ""
-)
+# Without the address of the project, which holds the name of a person's account (ADR 16).
+AGENT = f"GeoDaCat/{__version__}"
 PARALLEL = BoundedSemaphore(4)
 MAX_TILES = 3000
 MAX_BYTES = 50_000_000

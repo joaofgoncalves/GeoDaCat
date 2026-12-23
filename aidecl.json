@@ -3,6 +3,7 @@
   "project": {
     "name": "GeoDaCat",
     "version": "1.0.6",
+    "repository": "https://github.com/joaofgoncalves/GeoDaCat",
     "license": "Apache-2.0",
     "content_type": "software"
   },

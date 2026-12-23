@@ -1,9 +1,12 @@
+from email.message import Message
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError
 
 import pytest
 from fastapi.testclient import TestClient
 
+from geodacat import updates as module
 from geodacat.catalog.database import Catalogue
 from geodacat.updates import Updates, is_newer
 
@@ -52,7 +55,34 @@ def test_only_pages_of_the_project_become_a_link(tmp_path: Path) -> None:
     catalogue.close()
 
 
-def test_without_a_public_place_nobody_is_asked(client: TestClient) -> None:
+def test_as_long_as_nothing_was_published(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    status = 404
+
+    def urlopen(*_: Any, **__: Any) -> None:
+        raise HTTPError("https://api.github.com", status, "", Message(), None)
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    catalogue = Catalogue(tmp_path)
+    updates = Updates(catalogue, PLACE)
+    updates.look_now()
+    assert (updates.state.newest, updates.state.problem) == (None, None)
+    assert updates.state.looked_at
+    status = 403  # asked too often
+    updates.look_now()
+    assert updates.state.problem == "GitHub could not be reached."
+    catalogue.close()
+
+
+def test_nobody_is_asked_before_somebody_wants_it(client: TestClient) -> None:
+    found = client.get("/api/updates").json()
+    assert (found["possible"], found["look"], found["looked_at"]) == (True, False, None)
+
+
+def test_without_a_public_place_nobody_is_asked(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    monkeypatch.setattr(module, "REPOSITORY", "")
+    client: TestClient = request.getfixturevalue("client")
     found = client.get("/api/updates").json()
     assert (found["possible"], found["look"], found["is_newer"]) == (False, False, False)
     assert client.post("/api/updates/look").status_code == 409
