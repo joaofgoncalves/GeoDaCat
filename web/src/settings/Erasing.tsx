@@ -3,11 +3,10 @@ import { Eraser, TriangleAlert } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { api, type CatalogueContents, unwrap } from "../api/client";
 import { en, number } from "../i18n/en";
-import { chosenBackground, isBasemap } from "../map/basemap";
-import { ownBackgrounds, shownLayers } from "../online/shown";
 import { useAppState } from "../state/state";
 import { Dialog } from "../ui/Dialog";
 import { Problem } from "../ui/Problem";
+import { useNewBeginning } from "./place";
 
 const t = en.erasing;
 type Fate = keyof typeof t.fates;
@@ -58,6 +57,7 @@ function Confirm({ onBack, onDone }: { onBack: () => void; onDone: () => void })
   const id = useId();
   const client = useQueryClient();
   const [, dispatch] = useAppState();
+  const beginAnew = useNewBeginning();
   const [fate, setFate] = useState<Fate>("make");
   const [word, setWord] = useState("");
   const { data, error } = useQuery({
@@ -69,14 +69,7 @@ function Confirm({ onBack, onDone }: { onBack: () => void; onDone: () => void })
     mutationFn: () =>
       unwrap(api.POST("/api/catalogue/erase", { body: { sure: true, backups: fate } })),
     onSuccess: ({ left }) => {
-      for (const what of ["clear", "unmark", "closeTable"] as const) dispatch({ do: what });
-      dispatch({ do: "select", uid: null });
-      dispatch({ do: "workspace", workspace: "data" });
-      // What this browser remembers of layers that are gone.
-      shownLayers.set([]);
-      ownBackgrounds.set([]);
-      if (!isBasemap(chosenBackground.get())) chosenBackground.set("quiet");
-      client.removeQueries({ type: "inactive" });
+      beginAnew();
       dispatch({
         do: "notify",
         text: left.length > 0 ? t.left(left) : t.done,

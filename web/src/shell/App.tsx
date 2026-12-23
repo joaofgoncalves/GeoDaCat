@@ -14,6 +14,7 @@ import { useUndo } from "../organise/queries";
 import { SavedSearches } from "../organise/SavedSearches";
 import { Results } from "../results/Results";
 import { openSettings } from "../settings/open";
+import { usePlaceNews } from "../settings/place";
 import { SettingsDialog } from "../settings/SettingsDialog";
 import { AddDatabaseDialog } from "../sources/AddDatabaseDialog";
 import { AddFolderDialog } from "../sources/AddFolderDialog";
@@ -21,6 +22,7 @@ import { SourcesPanel } from "../sources/SourcesPanel";
 import { useAppState } from "../state/state";
 import { useAddress } from "../state/useAddress";
 import { AboutDialog } from "../system/AboutDialog";
+import { Away } from "../system/Away";
 import { Gone } from "../system/Gone";
 import { useHasQuit } from "../system/program";
 import { Rescue } from "../system/Rescue";
@@ -50,6 +52,7 @@ export function App() {
   // On its own, so that F1 leaves a dialog open that somebody is filling in.
   const [isGuideOpen, setGuideOpen] = useState(false);
   const sources = useSources();
+  const place = usePlaceNews();
   const narrow = useNarrow();
   const [{ workspace }] = useAppState();
   useTheme();
@@ -81,7 +84,11 @@ export function App() {
         onGuide={() => setGuideOpen(true)}
         onAbout={() => setDialog("about")}
       />
-      {workspace === "maps" ? (
+      {place?.is_away ? (
+        <main className="welcome">
+          <Away place={place} />
+        </main>
+      ) : workspace === "maps" ? (
         <Boundary otherwise={(reload) => <Fault as="main" reload={reload} text={en.fault.maps} />}>
           <Suspense fallback={<main className="composer" />}>
             <Composer />

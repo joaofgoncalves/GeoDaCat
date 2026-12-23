@@ -1,4 +1,5 @@
 import {
+  Database,
   DatabaseBackup,
   Eraser,
   Gauge,
@@ -20,6 +21,7 @@ import { useProgram } from "../system/program";
 import { Updates, useUpdates } from "../system/Updates";
 import { Dialog } from "../ui/Dialog";
 import { chosenTheme } from "../ui/theme";
+import { Catalogue } from "./Catalogue";
 import { Erasing } from "./Erasing";
 import { Indexing } from "./Indexing";
 import { closeSettings, openSettings, type SettingsPage, useSettings } from "./open";
@@ -36,6 +38,7 @@ const ICONS: Record<SettingsPage, LucideIcon> = {
   look: Palette,
   themes: Shapes,
   indexing: Gauge,
+  catalogue: Database,
   backups: DatabaseBackup,
   network: Wifi,
   programs: Plug,
@@ -82,6 +85,7 @@ export function SettingsDialog() {
           {shown === "look" && <Look />}
           {shown === "themes" && <Themes />}
           {shown === "indexing" && <Indexing />}
+          {shown === "catalogue" && <Catalogue />}
           {shown === "backups" && <Backups onRestored={closeSettings} />}
           {shown === "network" && <NetworkSettings />}
           {shown === "programs" && <ConnectSteps />}

@@ -18,6 +18,8 @@ interface Props {
   /** Where to begin. */
   start?: string;
   autoFocus?: boolean;
+  /** Only folders of this computer make sense. */
+  isLocal?: boolean;
   /** Told the name of the cloud drive that the open folder is on. */
   onCloud?: (drive: string | null) => void;
 }
@@ -25,6 +27,7 @@ interface Props {
 /** A path that can be typed, pasted or put together by walking through the folders. */
 export function FolderPicker(props: Props) {
   const { path, onChange, label = t.path, children, start = "", autoFocus = true } = props;
+  const { isLocal = false } = props;
   const id = useId();
   const words = useWords();
   const [shown, setShown] = useState(start);
@@ -67,14 +70,16 @@ export function FolderPicker(props: Props) {
             >
               <Monitor size={14} /> {t.places}
             </button>
-            <button
-              type="button"
-              className="toggle"
-              aria-pressed={isNetwork(shown)}
-              onClick={() => open(NETWORK)}
-            >
-              <Network size={14} /> {t.network}
-            </button>
+            {!isLocal && (
+              <button
+                type="button"
+                className="toggle"
+                aria-pressed={isNetwork(shown)}
+                onClick={() => open(NETWORK)}
+              >
+                <Network size={14} /> {t.network}
+              </button>
+            )}
           </fieldset>
           {shown !== "" && shown !== NETWORK && (
             <>

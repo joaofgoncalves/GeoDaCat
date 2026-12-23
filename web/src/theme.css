@@ -2669,6 +2669,52 @@ button.nav-item[aria-current] svg {
   font-weight: 500;
 }
 
+.counted.single {
+  grid-template-columns: minmax(0, 480px);
+}
+
+.counted .total {
+  border-bottom: 0;
+}
+
+.counted .total dt {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.counted .total dd {
+  font-weight: 600;
+}
+
+.preferences-page section > * + :is(p, button, .actions, .notice, .progress) {
+  margin-top: 8px;
+}
+
+.preferences-page section > .place-path {
+  margin-top: 0;
+  font-weight: 500;
+  user-select: text;
+}
+
+.sound {
+  margin-top: 8px;
+}
+
+.decision {
+  display: grid;
+  gap: 12px;
+}
+
+.decision footer {
+  margin-top: 4px;
+}
+
+.with-icon {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 .theme-cards {
   display: flex;
   flex-wrap: wrap;
