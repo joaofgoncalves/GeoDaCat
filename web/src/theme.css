@@ -4112,8 +4112,25 @@ kbd,
   font-size: 16px;
 }
 
-.guide article :is(p, ul, ol, table) {
+.guide article :is(p, ul, ol, table, pre) {
   margin: 0 0 12px;
+}
+
+.guide article pre {
+  padding: 8px 12px;
+  overflow-x: auto;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.guide article pre code {
+  padding: 0;
+  font:
+    12px / 20px ui-monospace,
+    monospace;
+  background: none;
+  border: 0;
 }
 
 .guide article :is(ul, ol) {
