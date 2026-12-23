@@ -9,13 +9,21 @@ package=$(readlink -f "$1") data=$(readlink -f "$2") here=$(dirname "$(readlink 
 
 say() { printf '== %s\n' "$*"; }
 fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
-as() { user=$1; shift; runuser -u "$user" -- env HOME="/home/$user" XDG_RUNTIME_DIR= DISPLAY= WAYLAND_DISPLAY= DBUS_SESSION_BUS_ADDRESS= "$@"; }
+as() { user=$1; shift; runuser -u "$user" -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS HOME="/home/$user" "$@"; }
 quietly() { "$@" >/tmp/out 2>&1 || { tail -40 /tmp/out; fail "$*"; }; }
 running() { pgrep -u ana -f "$1" >/dev/null 2>&1; }
 gone() { for _ in $(seq 100); do running "$1" || return 0; sleep 0.2; done; ps -ef; fail "$1 is still running"; }
 
 . /etc/os-release
 say "$PRETTY_NAME, $(uname -m)"
+for tool in pgrep runuser useradd find; do # what this test needs, and some containers lack
+    command -v $tool >/dev/null && continue
+    if command -v apt-get >/dev/null; then quietly apt-get update; quietly apt-get install -y procps util-linux passwd findutils
+    elif command -v zypper >/dev/null; then quietly zypper --non-interactive install procps util-linux shadow findutils
+    elif command -v dnf >/dev/null; then quietly dnf install -y procps-ng util-linux shadow-utils findutils
+    else quietly pacman -Sy --noconfirm procps-ng util-linux shadow findutils; fi
+    break
+done
 for user in ana rui; do id $user >/dev/null 2>&1 || useradd -m $user; done
 
 case "$package" in
@@ -39,10 +47,6 @@ case "$package" in
     export APPIMAGE_EXTRACT_AND_RUN=1
     install() { cp "$package" /usr/local/bin/GeoDaCat.AppImage; chmod 755 /usr/local/bin/GeoDaCat.AppImage; } ;;
 esac
-command -v pgrep >/dev/null || { # not in every container
-    if command -v apt-get >/dev/null; then quietly apt-get install -y procps
-    elif command -v zypper >/dev/null; then quietly zypper --non-interactive install procps
-    elif command -v dnf >/dev/null; then quietly dnf install -y procps-ng; fi; }
 
 say "Install $(basename "$package")"
 install

@@ -93,5 +93,6 @@ jobs:
             archlinux*) form=AppImage ;;
             *) form=rpm ;;
           esac
+          package=$(ls packages/*."$form")
           docker run --rm --init -e THROWN_AWAY=1 -v "$PWD:/work:ro" "$SYSTEM" \
-            sh /work/packaging/linux/test-package.sh /work/packages/*."$form" /work/data
+            sh /work/packaging/linux/test-package.sh "/work/$package" /work/data

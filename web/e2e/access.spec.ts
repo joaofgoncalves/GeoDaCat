@@ -92,7 +92,7 @@ test("the guide opens with F1 and finds words", async ({ page, server }) => {
   await expect(guide.getByRole("heading", { name: "First steps" })).toBeVisible();
   await guide.getByRole("searchbox").fill("password");
   await guide.getByRole("button", { name: "PostGIS databases" }).click();
-  await expect(guide.getByText("encrypted for your account")).toBeVisible();
+  await expect(guide.getByText("kept safely")).toBeVisible();
 
   // Links turn the pages of the guide, and leave the window behind it alone.
   await guide.getByRole("searchbox").fill("");

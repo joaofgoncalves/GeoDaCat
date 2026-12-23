@@ -2,7 +2,7 @@
 
 What the product is and must do. Decisions and their reasons are in [adr/](adr/), the order of work in [plan/ROADMAP.md](plan/ROADMAP.md). If code and this file disagree, raise it; do not silently change either.
 
-GeoDaCat crawls folders the user chooses, records what each spatial dataset is and where on Earth it lies, and makes everything searchable by text and by map. It never changes the data. One Windows PC (the host) keeps the catalogue; other computers on the local network use it through a browser.
+GeoDaCat crawls folders the user chooses, records what each spatial dataset is and where on Earth it lies, and makes everything searchable by text and by map. It never changes the data. One computer with Windows or Linux (the host) keeps the catalogue; other computers on the local network use it through a browser.
 
 Design scale: 100,000 datasets in one catalogue.
 
@@ -17,16 +17,20 @@ Design scale: 100,000 datasets in one catalogue.
        └ crawler workers    separate processes ──reads──► D:\  E:\  \\NAS  \\PC2
 ```
 
+On Linux the launcher is called `geodacat`, and shows the interface in the browser of the user ([ADR 23](adr/0023-linux.md)).
+
 | Part | Choice | Reason |
 |---|---|---|
 | Server, crawler | Python 3.13, FastAPI | Best access to GDAL, PDAL, laspy, trimesh, ifcopenshell |
-| Formats | GDAL 3.13 and drivers from conda-forge, through its own Python bindings | All needed Windows drivers are there; PyPI wheels leave many out |
+| Formats | GDAL 3.13 and drivers from conda-forge, through its own Python bindings | All needed drivers are there, for each system; PyPI wheels leave many out |
 | Catalogue | SQLite: WAL, R\*Tree, FTS5 | One file, nothing to administer. Only the server writes |
 | Interface | React, TypeScript, Vite, MapLibre GL, TanStack Table/Virtual, Radix, terra-draw | Same interface for host and network users |
 | `GeoDaCat.exe` | Small Go program | Tray, launcher, window (WebView2, [ADR 20](adr/0020-a-window-of-our-own.md)) and `geodacat://` link handler in one file; also the whole client install |
 | Packaging | `pixi` lockfile → packed environment → Inno Setup, per user, no admin rights | Avoids PyInstaller's [recurring antivirus false alarms](https://discuss.python.org/t/pyinstaller-false-positive/43171). Builds locally and in CI |
 
-It does not run as a Windows service: services cannot see mapped drives or use the user's NAS sign-in.
+It does not run as a Windows service: services cannot see mapped drives or use the user's NAS sign-in. On Linux a service of the user is prepared but off, for servers without a screen.
+
+On Linux `nfpm` makes a `.deb` and a `.rpm`, and an AppImage needs no rights. All parts but glibc (2.28 or newer) are inside.
 
 ### Rules the code must always keep
 
@@ -126,7 +130,7 @@ Built in M15 to M20 ([roadmap](plan/ROADMAP.md), [design](agents/map-composer.md
 ### Opening data
 
 - **On the host:** "Open folder" shows the file selected in Explorer.
-- **On other PCs:** they see the network path of each file. GeoDaCat finds it by itself for shares, mapped drives and shared folders; the user can correct it in the options of a source. With GeoDaCat Client installed the button opens Explorer; without it, "Copy path".
+- **On other PCs:** they see the network path of each file. GeoDaCat finds it by itself for shares, mapped drives and shared folders; the user can correct it in the options of a source. With GeoDaCat Client installed the button opens Explorer; without it, "Copy path". On Linux, GeoDaCat itself opens such links, in the file manager.
 - **Safety:** the link carries only the name of the computer and an id. The client asks the user before it trusts a computer, then asks that computer for the path, and opens only network paths on the private network ([ADR 12](adr/0012-use-from-other-computers.md)).
 
 ### Use from other computers
@@ -150,7 +154,7 @@ Metadata sidecars (ISO 19115/19139, FGDC, Esri XML, QGIS `.qmd`) are read and sh
 Structure follows ArcGIS Pro's panels and GeoLibre's thin command bar: sources, projects and filters on the left, map above a results table (or gallery), details on the right, status bar below. Sources are listed by name or with full paths, sorted by name, size, last scan or age, and grouped by drive if wanted. The choice also applies to the folders in the results and is remembered.
 
 - **Space:** every panel closes in its own direction. The two at the sides close to a strip of icons (Ctrl+B and Ctrl+I), which leads to each section; map and list close up and down to a bar. A button on the map and on the list gives it all the space, and a second click puts the others back. Dragging an edge closes a panel too. Sections, filters, the preview and the parts of the details fold, and compact rows show more of the list. A wide list shows more columns. All of this is remembered by the browser.
-- **Dark look:** as an alternative, also for the map. Chosen by the user, or after the setting of Windows. Both looks are checked for contrast.
+- **Dark look:** as an alternative, also for the map. Chosen by the user, or after the setting of the computer. Both looks are checked for contrast.
 - **Overview:** number, room on disk, types, sources, years, themes, formats, missions, coordinate systems and pixel sizes of the results, and what is worth a look. Layers of one file count its size once.
 - **Look:** white panels on cool light grey, hairline dividers, 13 px IBM Plex Sans bundled with the app, one accent colour for actions. Few sizes for text, controls and corners, all named at the top of `theme.css`.
 - **Own window:** on Windows the program has a window of its own, in which name, search and window buttons share one bar. In a browser, also on other computers, the same page has its icon and leaves the window buttons to the browser.

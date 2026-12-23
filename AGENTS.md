@@ -1,6 +1,6 @@
 # Instructions for coding agents
 
-GeoDaCat is a local catalogue for geospatial data on Windows. It crawls folders, records metadata, footprints and previews, and makes them searchable by text and map.
+GeoDaCat is a local catalogue for geospatial data on Windows and Linux. It crawls folders, records metadata, footprints and previews, and makes them searchable by text and map.
 
 This file is the single set of instructions for every agent (Claude, Codex, others). `CLAUDE.md` only imports it. Put new rules here, not in tool-specific files.
 
@@ -14,7 +14,7 @@ This file is the single set of instructions for every agent (Claude, Codex, othe
 
 ## Rules the code must always keep
 
-1. **Never write inside a crawled folder.** Open data only through `extract/reader.py`, which knows the ways GDAL writes side files. Reader processes have no write access on local drives (ADR 9), but on network drives our own care is the only protection.
+1. **Never write inside a crawled folder.** Open data only through `extract/reader.py`, which knows the ways GDAL writes side files. Reader processes have no write access on local drives (ADR 9), but on network drives of Windows, and on old Linux kernels, our own care is the only protection.
 2. **One bad file never stops a scan.** Formats are read in worker processes with a time limit, never in the server process.
 3. **Unreachable is "offline", not "deleted".** Never mark entries missing when the source root cannot be read.
 4. **Do not open cloud-only files** (OneDrive placeholders). Opening downloads them.
@@ -47,8 +47,9 @@ You work on a computer that is in use. These limits hold even when a test would 
 | `pixi run python scripts/e2e_server.py build/try 8748` | Server for trying things by hand, with a visitor from "another computer" at `127.0.0.2` |
 | `pixi run web-dev` | Web interface with live reload, proxied to the server above |
 | `pixi run contract` | Regenerates `docs/openapi.json` and the TypeScript types |
-| `pixi run package` | Builds the installer into `dist/` |
-| `pixi run package-test` | Installs, starts, checks and uninstalls that installer |
+| `pixi run package` | Builds the installer into `dist/`; on Linux the `.deb`, the `.rpm` and the AppImage |
+| `pixi run package-test` | Installs, starts, checks and uninstalls that installer; on Linux tries the AppImage |
+| `GEODACAT_BROWSER=firefox` before the browser tests | Another browser: `msedge` (usual on Windows), `chromium` (usual on Linux) or `firefox` |
 
 Checks run side by side already, in two to five minutes. Do not start two full runs at once, and do not change code of the server while its tests run: reader processes load it anew. While working, run only the tests of your part: `pixi run pytest server/tests/composer -n 4`, `npx vitest run src/composer` or `npx playwright test composer` in `web/` (after `pixi run web-build`, because browser tests use the built pages). When you pipe the output of a check, use `set -o pipefail`, or a failure goes unnoticed.
 
@@ -61,11 +62,13 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 | `server/geodacat/` | API, catalogue, crawler, extractors | Python 3.13 |
 | `web/` | Interface | TypeScript, React |
 | `native/` | `GeoDaCat.exe`: tray, launcher and window (`internal/window/`). `native/client/`: `GeoDaCat Client.exe` for other computers, `geodacat://` links | Go |
-| `packaging/` | Installer | PowerShell, Inno Setup |
+| `packaging/` | Installer. `packaging/linux/`: packages for Linux and their test | PowerShell, Inno Setup; Python, nfpm |
 | `scripts/` | Development helpers | Python |
 
 ## Contracts between parts
 
+- **Two systems (ADR 23):** what only one system has lies in a module that ends in `_windows` or `_linux`, imported behind `sys.platform`; Go does it with file names. The checks look at the types for both, but tests run only on the system you use: GitHub runs them on Windows, Linux and Linux on ARM. Never compare paths with `.lower()`: ask `paths.py`. Words that differ lie in `systems` in `en.ts`, and tests say `on_windows` or `on_linux` (`fixtures.py`). A program that we start on Linux gets `desktop_linux.environment()`, or our libraries break it.
+- **Drives on Linux:** `mounts.py` knows what lies on another computer without asking it. Ask such a folder only through `paths.answers`, because a dead drive holds whoever asks. A source keeps the drive it was on (`source.drives`), so that an empty folder in its place counts as offline.
 - **API:** FastAPI models are the source. After changing them run `pixi run contract` and commit the generated files. Never edit `docs/openapi.json` or `web/src/api/schema.d.ts` by hand.
 - **Formats:** `server/geodacat/formats.py` lists them for crawler, readers and interface. A format that GDAL reads needs one line there and a fixture in `server/tests/fixtures.py`. Others get a file in `server/geodacat/extract/` that returns the same `Dataset`.
 - **Satellite products:** `scenes.py` knows their names, which files make one scene and what the bands are, without opening anything. `extract/scenes.py` opens them as one raster. A new product needs a rule in `RULES`, perhaps a pattern in `GROUPS`, and a case in `test_scenes.py`.
@@ -83,6 +86,7 @@ Some tests start reader processes with lowered rights, local servers and Edge. I
 - **Search:** `search/engine.py` answers every question about many datasets from memory (ADR 10). A new filter needs a column in `search/snapshot.py`, a name in `FACETS` and `Choices`, and a label in `en.ts`. Raise `VERSION` in `catalog/indexing.py` when the rules for themes, years or texts change.
 - **Map composer:** the document in `composer/model.py` is the contract between server and web (ADR 15). `composer/draw.py` is the only file that knows Cairo (ADR 14); it draws the picture on the screen and every export, so never draw a page element a second time in the browser. Reader processes prepare the layers, the drawing process opens no user data. Addresses and terms of basemaps live in one module (ADR 16). In the web part, `src/map/` is the search map and `src/composer/` the composer. Only `composer/saving.ts` saves a map: it tries again, and brings the changes of two windows together.
 - **Staying fresh:** `crawl/scan.py` compares a listing with the catalogue, `crawl/moves.py` recognises moved files (ADR 11), `crawl/schedule.py` says when a source is due. Never mark or remove entries anywhere else; the exception is `repair/`, on the user's word. `organise/work.py` says whether somebody has worked with an entry, which then must not go without a word.
+- **Fonts of maps:** `fonts.py` says which free font stands in for one of Windows. They lie in `composer/fonts/standins/`, are used on Linux only and stay out of the Windows installer.
 - **What users add** lives in tables of its own (ADR 13). Change them only inside `organise.changes.recorded(...)`, so that it can be undone. A new column there also belongs into `changes.TABLES` and the triggers of a new migration. What the user may read as an explanation is raised as `errors.Refused`. Take numbers of new rows from `changes.new_id`, because SQLite gives those of deleted rows again.
 - **Searching for changes of one's own:** `revision.number` counts changes of datasets, `revision.marks` those of tags, projects and texts. A search loads only what is out of date.
 - **Databases:** a source whose path starts with `postgresql://` is a PostGIS database. Ask `databases.is_database` before treating a source as a folder, and join paths with `databases.joined`. Passwords live in the Windows Credential Manager (`secrets.py`); `ReaderProcess.ask` adds them to a task. They must never reach the catalogue, a log or an answer.

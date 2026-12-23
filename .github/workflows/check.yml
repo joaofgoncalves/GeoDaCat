@@ -3,12 +3,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call: # `release` starts with the same checks and takes what they built
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -79,7 +80,10 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer
-          path: dist/*.exe
+          path: |
+            dist/*-setup.exe
+            build/app/client/*-setup.exe
+          if-no-files-found: error
           retention-days: 14
 
   linux:
