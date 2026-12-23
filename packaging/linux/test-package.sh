@@ -10,7 +10,11 @@ package=$(readlink -f "$1") data=$(readlink -f "$2") here=$(dirname "$(readlink 
 say() { printf '== %s\n' "$*"; }
 fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
 as() { user=$1; shift; runuser -u "$user" -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS HOME="/home/$user" "$@"; }
-quietly() { "$@" >/tmp/out 2>&1 || { tail -40 /tmp/out; fail "$*"; }; }
+quietly() { # a download server that does not answer gets a second chance, a failure does not
+    result=0; timeout 200 "$@" >/tmp/out 2>&1 || result=$?
+    [ $result != 124 ] || { result=0; timeout 200 "$@" >/tmp/out 2>&1 || result=$?; }
+    [ $result = 0 ] || { tail -40 /tmp/out; fail "$* ($result)"; }
+}
 running() { pgrep -u ana -f "$1" >/dev/null 2>&1; }
 gone() { for _ in $(seq 100); do running "$1" || return 0; sleep 0.2; done; ps -ef; fail "$1 is still running"; }
 
