@@ -1,7 +1,6 @@
 package main
 
 import (
-	_ "embed"
 	"flag"
 	"log"
 	"os"
@@ -11,17 +10,13 @@ import (
 	"fyne.io/systray"
 
 	"geodacat/native/internal/desktop"
-	"geodacat/native/internal/window"
 )
-
-//go:embed winres/icon.ico
-var icon []byte
 
 func main() {
 	background := flag.Bool("background", false, "start without opening a window")
 	quit := flag.Bool("quit", false, "ask the running copy to quit, then wait for it")
-	show := flag.String("window", "", "show the interface at this address, in a process of its own")
-	forget := flag.Bool("forget-passwords", false, "remove the passwords of databases that Windows keeps for this catalogue")
+	forget := flag.Bool("forget-passwords", false, "remove the passwords of databases that are kept for this catalogue")
+	special := specialFlags()
 	flag.Parse()
 
 	l, err := findLayout()
@@ -41,27 +36,44 @@ func main() {
 		}
 		return
 	}
-	if *show != "" {
-		os.Exit(showWindow(l, *show))
+	if special(l) {
+		return
 	}
 	if err := l.prepare(); err != nil {
 		fail(err, false)
 	}
-	running, err := claimInstance(l)
+	running, err := claimOrShow(l, !*background)
 	if err != nil {
 		fail(err, false)
 	}
 	if running == nil {
-		window.LetComeForward() // the user has clicked us, not the copy that runs already
-		signal(l, "show")
 		return
 	}
 	logToFile(filepath.Join(l.logs(), "launcher.log"))
-	runTray(l, running, !*background)
+	run(l, running, !*background)
+}
+
+// claimOrShow makes this the running copy, or has the one that runs already show itself. That one
+// may be about to start or to end, so a missing answer is no reason to give up at once.
+func claimOrShow(l layout, show bool) (*instance, error) {
+	for range 50 {
+		running, err := claimInstance(l)
+		if running != nil || err != nil || !show {
+			return running, err
+		}
+		letComeForward() // the user has clicked us, not the copy that runs already
+		if signal(l, "show") {
+			return nil, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return nil, nil
 }
 
 func fail(err error, silent bool) {
-	if !silent {
+	if silent {
+		log.Print(err)
+	} else {
 		desktop.ShowError("GeoDaCat could not start: " + err.Error())
 	}
 	os.Exit(1)
@@ -71,14 +83,15 @@ func logToFile(path string) {
 	if info, err := os.Stat(path); err == nil && info.Size() > 1_000_000 {
 		os.Rename(path, path+".old")
 	}
-	if file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+	if file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, folderMode&0o666); err == nil {
 		log.SetOutput(file)
 	}
 }
 
-func runTray(l layout, running *instance, openAtStart bool) {
+func run(l layout, running *instance, openAtStart bool) {
 	server := newSupervisor(l)
-	pane := &pane{layout: l, otherwise: desktop.OpenWindow}
+	server.onQuit = leave
+	pane := newPane(l)
 	ready := func() {
 		systray.SetIcon(icon)
 		systray.SetTooltip("GeoDaCat is starting")
@@ -89,8 +102,7 @@ func runTray(l layout, running *instance, openAtStart bool) {
 
 		opener := &opener{wanted: openAtStart, open: pane.open, fail: func() {
 			// On its own, because the message waits for an answer.
-			go desktop.ShowError("GeoDaCat cannot start. It keeps trying.\n\nThe log files say why: " +
-				"right-click its icon in the taskbar tray and choose Show log files.")
+			go desktop.ShowError("GeoDaCat cannot start. It keeps trying.\n\n" + whereLogs(l))
 		}}
 		server.start(func(url string) {
 			if url == "" {
@@ -98,27 +110,27 @@ func runTray(l layout, running *instance, openAtStart bool) {
 			} else {
 				systray.SetTooltip("GeoDaCat is running")
 			}
+			announce(url)
 			opener.changed(url)
 		}, opener.gaveUp)
 		show := opener.show
 		systray.SetOnTapped(show)
-		go running.listen(show, systray.Quit)
+		go running.listen(show, leave)
 		go func() {
 			for {
 				select {
 				case <-open.ClickedCh:
 					show()
 				case <-logs.ClickedCh:
-					desktop.OpenWithWindows(l.logs())
+					desktop.Open(l.logs())
 				case <-quit.ClickedCh:
-					systray.Quit()
+					leave()
 					return
 				}
 			}
 		}()
 	}
-	// systray does not wait for its own exit function, so the server is stopped after it.
-	systray.Run(ready, nil)
+	untilLeft(ready)
 	pane.close() // first, so that a map that is open can still be saved
 	server.stop()
 }

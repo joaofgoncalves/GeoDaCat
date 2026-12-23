@@ -8,14 +8,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
-
-	"golang.org/x/sys/windows"
 )
 
 // layout knows where the installed parts and the user's catalogue are.
 type layout struct {
-	app  string // holds GeoDaCat.exe, runtime, server and web
+	app  string // holds the program, runtime, server and web
 	data string
 }
 
@@ -26,7 +23,7 @@ func findLayout() (layout, error) {
 	}
 	l := layout{app: filepath.Dir(exe), data: os.Getenv("GEODACAT_DATA_DIR")}
 	if l.data == "" {
-		base, err := os.UserCacheDir() // %LOCALAPPDATA%
+		base, err := userDataFolder()
 		if err != nil {
 			return layout{}, err
 		}
@@ -40,10 +37,9 @@ func (l layout) prepare() error {
 	if _, err := os.Stat(l.python()); err != nil {
 		return fmt.Errorf("the installation is incomplete, please install GeoDaCat again (%w)", err)
 	}
-	return os.MkdirAll(l.logs(), 0o755)
+	return os.MkdirAll(l.logs(), folderMode)
 }
 
-func (l layout) python() string    { return filepath.Join(l.app, "runtime", "python.exe") }
 func (l layout) logs() string      { return filepath.Join(l.data, "logs") }
 func (l layout) stateFile() string { return filepath.Join(l.data, "server.json") }
 
@@ -52,13 +48,13 @@ func (l layout) command(arguments ...string) *exec.Cmd {
 	cmd := exec.Command(l.python(), append([]string{"-m", "geodacat"}, arguments...)...)
 	cmd.Dir = l.data
 	cmd.Env = l.environment(os.Environ())
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
+	setApart(cmd)
 	return cmd
 }
 
 // id separates copies that use different catalogues, such as a test next to the real one.
 func (l layout) id() string {
-	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(l.data))))
+	sum := sha256.Sum256([]byte(sameName(filepath.Clean(l.data))))
 	return hex.EncodeToString(sum[:4])
 }
 
@@ -69,10 +65,8 @@ var foreignPrefixes = []string{"PYTHON", "GDAL_", "PROJ_", "OGR_", "CONDA", "GEO
 // environment returns the variables for the server: the user's own, minus foreign
 // settings, plus the locations of our libraries.
 func (l layout) environment(inherited []string) []string {
-	runtime := filepath.Join(l.app, "runtime")
-	library := filepath.Join(runtime, "Library")
 	path := ""
-	env := make([]string, 0, len(inherited)+10)
+	env := make([]string, 0, len(inherited)+16)
 next:
 	for _, entry := range inherited {
 		name, value, _ := strings.Cut(entry, "=")
@@ -81,18 +75,14 @@ next:
 			path = value
 			continue
 		}
-		for _, prefix := range foreignPrefixes {
+		for _, prefix := range append(foreignPrefixes, foreignHere...) {
 			if strings.HasPrefix(upper, prefix) {
 				continue next
 			}
 		}
 		env = append(env, entry)
 	}
-	return append(env,
-		"PATH="+strings.Join([]string{runtime, filepath.Join(library, "bin"), path}, ";"),
-		"GDAL_DATA="+filepath.Join(library, "share", "gdal"),
-		"GDAL_DRIVER_PATH="+filepath.Join(library, "lib", "gdalplugins"),
-		"PROJ_DATA="+filepath.Join(library, "share", "proj"),
+	env = append(env,
 		"PYTHONPATH="+filepath.Join(l.app, "server"),
 		"PYTHONNOUSERSITE=1",
 		"PYTHONSAFEPATH=1",          // takes no modules from the folder it happens to run in
@@ -100,4 +90,5 @@ next:
 		"PYTHONUTF8=1",
 		"GEODACAT_WEB_DIR="+filepath.Join(l.app, "web"),
 	)
+	return append(env, l.libraries(path)...)
 }

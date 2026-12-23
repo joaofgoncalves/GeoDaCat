@@ -113,3 +113,6 @@ func endWithUs(process *os.Process, alone bool) error {
 	defer windows.CloseHandle(handle)
 	return windows.AssignProcessToJobObject(job, handle)
 }
+
+// endRest has nothing to do: Windows ends what belongs to a job.
+func endRest(*os.Process) {}

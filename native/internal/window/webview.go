@@ -1,3 +1,5 @@
+//go:build windows
+
 package window
 
 import (
@@ -198,7 +200,7 @@ func (v *view) isHome(address string) bool {
 // openOutside hands a web page to the browser. Anything else a page asks for is left alone.
 func openOutside(address string) {
 	if target, err := url.Parse(address); err == nil && (target.Scheme == "http" || target.Scheme == "https") {
-		desktop.OpenWithWindows(address)
+		desktop.Open(address)
 	}
 }
 

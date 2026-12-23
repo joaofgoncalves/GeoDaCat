@@ -1,4 +1,4 @@
-package main
+package links
 
 import (
 	"os"
@@ -9,7 +9,7 @@ import (
 
 func TestTrustIsRemembered(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "São")
-	first := loadTrusted(folder)
+	first := LoadTrusted(folder)
 	if first.has("pc:8737") {
 		t.Error("nobody is trusted at first")
 	}
@@ -18,12 +18,12 @@ func TestTrustIsRemembered(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if again := loadTrusted(folder); !slices.Equal(again.Hosts, []string{"pc:8737", "nas:80"}) {
+	if again := LoadTrusted(folder); !slices.Equal(again.Hosts, []string{"pc:8737", "nas:80"}) {
 		t.Errorf("remembered %v", again.Hosts)
 	}
 	for _, content := range []string{"{", `{"hosts": ["evil/../x", "a b"]}`} {
 		os.WriteFile(filepath.Join(folder, "trusted.json"), []byte(content), 0o644)
-		if damaged := loadTrusted(folder); len(damaged.Hosts) != 0 {
+		if damaged := LoadTrusted(folder); len(damaged.Hosts) != 0 {
 			t.Errorf("%s gave %v", content, damaged.Hosts)
 		}
 	}

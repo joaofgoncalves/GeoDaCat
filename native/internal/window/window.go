@@ -1,3 +1,5 @@
+//go:build windows
+
 // Package window shows the interface in a window of its own. Its page draws the toolbar up to the
 // top edge; only the three buttons in the corner are ours, so that they work in every state of the
 // page and Windows can offer its layouts over the middle one.

@@ -29,6 +29,7 @@ type supervisor struct {
 	layout   layout
 	onChange func(url string) // called with the address, or "" while the server is down
 	onGiveUp func()           // called when it does not start, although it is tried again
+	onQuit   func()           // called when the user quits in the interface
 
 	mu       sync.Mutex
 	started  bool
@@ -133,9 +134,16 @@ func (s *supervisor) runOnce() error {
 		}
 	}()
 
-	s.followOutput(output)
+	// Not read to its end before waiting: a helper that outlives a crash holds it open.
+	followed := make(chan struct{})
+	go func() {
+		s.followOutput(output)
+		close(followed)
+	}()
 	err = cmd.Wait()
 	close(exited)
+	endRest(cmd.Process)
+	<-followed // or an old address could come after the end
 	return err
 }
 
@@ -143,9 +151,17 @@ func (s *supervisor) followOutput(output io.Reader) {
 	lines := bufio.NewScanner(output)
 	for lines.Scan() {
 		var message readyMessage
-		if json.Unmarshal(lines.Bytes(), &message) == nil && message.Event == "ready" {
+		if json.Unmarshal(lines.Bytes(), &message) != nil {
+			continue
+		}
+		switch message.Event {
+		case "ready":
 			log.Printf("server %s ready at %s", message.Version, message.URL)
 			s.setAddress(message)
+		case "quit":
+			if s.onQuit != nil {
+				s.onQuit()
+			}
 		}
 	}
 }

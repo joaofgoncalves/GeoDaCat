@@ -32,11 +32,11 @@ func OpenWindow(url string) {
 		}
 		log.Printf("could not start Edge: %v", err)
 	}
-	OpenWithWindows(url)
+	Open(url)
 }
 
-// OpenWithWindows does what a double-click does: opens a folder or a web address.
-func OpenWithWindows(target string) {
+// Open does what a double-click does: opens a folder or a web address.
+func Open(target string) {
 	verb, _ := windows.UTF16PtrFromString("open")
 	file, err := windows.UTF16PtrFromString(target)
 	if err == nil {

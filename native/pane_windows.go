@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"geodacat/native/internal/desktop"
 	"geodacat/native/internal/window"
 )
 
@@ -34,6 +35,8 @@ type pane struct {
 	running map[*exec.Cmd]chan struct{}
 	closing bool
 }
+
+func newPane(l layout) *pane { return &pane{layout: l, otherwise: desktop.OpenWindow} }
 
 const (
 	proven       = 30 * time.Second // a window that lived this long is worth a second try
