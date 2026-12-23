@@ -431,6 +431,33 @@ def test_a_file_that_cannot_be_deleted_goes_with_the_next_start(
     assert files_in(filled) == ["Example island/coast.gpkg", place.NOTE]
 
 
+def test_without_the_old_catalogue_nothing_is_deleted(
+    settings: Settings, filled: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The drive may be another one now, with the same letter."""
+    stick = tmp_path / "stick"
+    deleted = Path.unlink
+
+    def unlink(file: Path, missing_ok: bool = False) -> None:
+        if file == stick / "map-tiles.sqlite":
+            raise PermissionError(13, "in use", str(file))
+        deleted(file, missing_ok)
+
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        assert move(client, stick)["move"]["problem"] is None
+        with monkeypatch.context() as patched:
+            patched.setattr(Path, "unlink", unlink)
+            assert move(client, tmp_path / "third")["left"]
+    (stick / "catalogue.sqlite").unlink()
+    theirs = stick / "thumbs" / "ab" / "holiday.webp"
+    theirs.parent.mkdir(parents=True, exist_ok=True)
+    theirs.write_bytes(b"not ours")
+    with TestClient(create_app(settings), base_url=BASE, client=HOST) as client:
+        assert projects(client) == ["Rivers"] and client.get(PLACE).json()["left"] == []
+    assert theirs.is_file() and (stick / "map-tiles.sqlite").is_file()
+    assert not (filled / moving.NOTE).exists()
+
+
 def test_what_cannot_be_cleared_away_goes_with_the_next_start(
     settings: Settings, filled: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -638,7 +665,8 @@ def test_a_drive_that_is_lost_or_has_another_letter(
         # Also straight from the page that says that it is away.
         third = unplug(client, away)
         wait_for(lambda: client.get(PLACE).json()["is_away"])
-        assert move(client, third, "use")["move"]["problem"] is None
+        earlier, now = now["move"]["uid"], move(client, third, "use")
+        assert now["move"]["problem"] is None and now["move"]["uid"] != earlier
         assert projects(client) == ["Rivers"]
         assert move(client, filled, "use")["move"]["problem"] is None
         assert projects(client) == ["Meanwhile"] and client.get(PLACE).json()["is_usual"]

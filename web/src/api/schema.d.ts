@@ -2721,6 +2721,8 @@ export interface components {
         };
         /** CatalogueMove */
         CatalogueMove: {
+            /** Uid */
+            uid: string;
             /**
              * How
              * @enum {string}

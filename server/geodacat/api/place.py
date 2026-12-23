@@ -28,6 +28,7 @@ MOST_FAULTS = 20
 
 
 class CatalogueMove(BaseModel):
+    uid: str
     how: moving.How
     stage: moving.Stage
     total: int

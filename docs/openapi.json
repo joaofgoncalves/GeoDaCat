@@ -7224,6 +7224,10 @@
       },
       "CatalogueMove": {
         "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
           "how": {
             "type": "string",
             "enum": [
@@ -7268,6 +7272,7 @@
         },
         "type": "object",
         "required": [
+          "uid",
           "how",
           "stage",
           "total",

@@ -56,7 +56,8 @@ export function usePlaceNews(): CataloguePlace | undefined {
     before.current = place;
     if (!place || !last) return;
     const { move } = place;
-    const hasEnded = isMoving(last) && move?.is_over;
+    // A quick move is over before the page has asked for the first time.
+    const hasEnded = move?.is_over && (isMoving(last) || last.move?.uid !== move.uid);
     if (hasEnded) {
       if (move.how === "use" && !move.problem) beginAnew();
       dispatch({

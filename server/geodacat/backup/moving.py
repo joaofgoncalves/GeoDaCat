@@ -29,6 +29,7 @@ from geodacat.catalog.backup import NAME, digest
 from geodacat.catalog.database import LOCK, UPGRADING, Catalogue
 from geodacat.composer.basemaps.fetch import TILES
 from geodacat.errors import Refused
+from geodacat.ids import new_uid
 from geodacat.paths import make_private
 
 log = logging.getLogger(__name__)
@@ -94,6 +95,7 @@ class Cancelled(Refused):
 @dataclass
 class Progress:
     how: How = "move"
+    uid: str = field(default_factory=new_uid)  # a page may see only the end of a quick move
     stage: Stage = "waiting"
     total: int = 0  # bytes
     done: int = 0
@@ -283,7 +285,8 @@ def finish(home: Path, current: Path) -> tuple[list[str], bool]:
         log.warning("%s was used again after the move, so it stays", file)
         forget(home)
         return [str(file)], True
-    left = clear(old, note.copied)
+    # Without its catalogue, all has gone already, or this is another drive with the same letter.
+    left = clear(old, note.copied) if file.is_file() else []
     remove_empty(old)
     if not place.same(old, home) and old.name.lower() == OUR_NAME.lower():
         with suppress(OSError):  # something else is in it

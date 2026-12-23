@@ -65,6 +65,16 @@ test("the catalogue is measured, checked, and moved to another folder and back",
   await openSettings(page, PAGE);
   await inside.getByRole("button", { name: "Back to the usual folder…" }).click();
   const back = page.getByRole("dialog", { name: "Move the catalogue back to the usual folder" });
+  // This time the page hears of the move only when it is over, as on a slow connection.
+  await page.route("**/api/catalogue/place/move", async (route) => {
+    const answer = await route.fetch();
+    const isOver = async () => {
+      const now = await (await page.request.get("/api/catalogue/place")).json();
+      return now.move.is_over;
+    };
+    await expect.poll(isOver).toBe(true);
+    await route.fulfill({ response: answer });
+  });
   await back.getByRole("button", { name: "Move the catalogue" }).click();
   await expect(page.getByText(`The catalogue lies in ${usual} now.`)).toBeVisible();
   await expect(inside.getByText(/^This is the usual folder\./)).toBeVisible();
