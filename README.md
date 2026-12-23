@@ -75,6 +75,7 @@ It does not replace a GIS: it finds, shows, cuts and maps data, but does not edi
 
 - Tags, projects, themes, your own titles and descriptions, and saved searches. A new scan never overwrites what you wrote, and every step can be undone.
 - An overview shows what the collection is made of, and where space or speed is lost.
+- The settings say where the catalogue lies and how large it is, check it for faults, and [move it safely](docs/guide.md#moving-the-catalogue) to another folder or drive.
 
 **Look inside**
 
