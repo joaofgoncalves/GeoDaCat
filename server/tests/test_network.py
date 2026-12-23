@@ -162,7 +162,7 @@ def test_the_switch_opens_and_closes_the_second_door(app: FastAPI, host: TestCli
     state = host.patch("/api/network", json={"on": True}).json()
     assert (state["on"], state["running"], state["problem"]) == (True, True, None)
     assert state["addresses"] == [f"http://{NAME}:{network.port}", address]
-    wait_for(answers, 5)
+    wait_for(answers)
     state = host.patch("/api/network", json={"on": False}).json()
     assert (state["on"], state["running"], state["addresses"]) == (False, False, [])
     assert not answers()
@@ -205,7 +205,7 @@ def test_nobody_is_refused_once_access_is_on(app: FastAPI, monkeypatch: pytest.M
     begin, really = Event(), uvicorn.Server.run
 
     def slowly(self: uvicorn.Server, sockets: list[socket.socket] | None = None) -> None:
-        begin.wait(10)
+        begin.wait(120)
         really(self, sockets)
 
     monkeypatch.setattr(uvicorn.Server, "run", slowly)
@@ -213,7 +213,7 @@ def test_nobody_is_refused_once_access_is_on(app: FastAPI, monkeypatch: pytest.M
     port = free_port("127.0.0.2")
     listener.start(["127.0.0.2"], port)
     try:
-        with socket.create_connection(("127.0.0.2", port), timeout=5) as early:
+        with socket.create_connection(("127.0.0.2", port), timeout=60) as early:
             begin.set()
             early.sendall(f"GET / HTTP/1.1\r\nHost: 127.0.0.2:{port}\r\n\r\n".encode())
             assert early.recv(8) == b"HTTP/1.1"

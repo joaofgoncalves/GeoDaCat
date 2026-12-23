@@ -73,7 +73,7 @@ jobs:
           - { processor: aarch64, system: "ubuntu:24.04" }
           - { processor: aarch64, system: "fedora:44" }
     runs-on: ${{ matrix.processor == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

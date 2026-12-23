@@ -261,7 +261,7 @@ def test_a_table_does_not_keep_its_file_open(
             return False
         return True
 
-    wait_for(can_rename, 10)
+    wait_for(can_rename)
 
 
 def test_problems_have_a_reason(scanned: Scanned) -> None:

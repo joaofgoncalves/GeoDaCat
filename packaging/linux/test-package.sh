@@ -10,10 +10,16 @@ package=$(readlink -f "$1") data=$(readlink -f "$2") here=$(dirname "$(readlink 
 say() { printf '== %s\n' "$*"; }
 fail() { printf 'FAILED: %s\n' "$*"; exit 1; }
 as() { user=$1; shift; runuser -u "$user" -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS HOME="/home/$user" "$@"; }
-quietly() { # a download server that does not answer gets a second chance, a failure does not
-    result=0; timeout 200 "$@" >/tmp/out 2>&1 || result=$?
-    [ $result != 124 ] || { result=0; timeout 200 "$@" >/tmp/out 2>&1 || result=$?; }
-    [ $result = 0 ] || { tail -40 /tmp/out; fail "$* ($result)"; }
+# Download servers of distributions stumble now and then. That gets another try, any other failure does not.
+trouble='time[d -]*out|curl error|could not resolve|connection (failed|refused|reset)|(failed|unable) to (retrieve|fetch|download)|failed retrieving|cannot download|50[0-9] (bad|service|gateway|internal)|hash sum mismatch'
+quietly() {
+    for try in 1 2 3; do
+        result=0; timeout 200 "$@" >/tmp/out 2>&1 || result=$?
+        [ $result != 0 ] || return 0
+        [ $result = 124 ] || grep -qiE "$trouble" /tmp/out || break
+        echo "Try $try: a download server did not answer properly"; sleep "${PAUSE:-15}"
+    done
+    tail -40 /tmp/out; fail "$* ($result)"
 }
 running() { pgrep -u ana -f "$1" >/dev/null 2>&1; }
 gone() { for _ in $(seq 100); do running "$1" || return 0; sleep 0.2; done; ps -ef; fail "$1 is still running"; }
@@ -22,7 +28,7 @@ gone() { for _ in $(seq 100); do running "$1" || return 0; sleep 0.2; done; ps -
 say "$PRETTY_NAME, $(uname -m)"
 for tool in pgrep runuser useradd find; do # what this test needs, and some containers lack
     command -v $tool >/dev/null && continue
-    if command -v apt-get >/dev/null; then quietly apt-get update; quietly apt-get install -y procps util-linux passwd findutils
+    if command -v apt-get >/dev/null; then quietly apt-get -o APT::Update::Error-Mode=any update; quietly apt-get install -y procps util-linux passwd findutils
     elif command -v zypper >/dev/null; then quietly zypper --non-interactive install procps util-linux shadow findutils
     elif command -v dnf >/dev/null; then quietly dnf install -y procps-ng util-linux shadow-utils findutils
     else quietly pacman -Sy --noconfirm procps-ng util-linux shadow findutils; fi
@@ -32,7 +38,7 @@ for user in ana rui; do id $user >/dev/null 2>&1 || useradd -m $user; done
 
 case "$package" in
 *.deb) export DEBIAN_FRONTEND=noninteractive
-    quietly apt-get update
+    quietly apt-get -o APT::Update::Error-Mode=any update
     install() { quietly apt-get install -y --no-install-recommends "$@" "$package"; }
     again() { install --reinstall; }
     remove() { quietly apt-get remove -y geodacat; } ;;

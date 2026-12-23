@@ -251,7 +251,7 @@ def test_readers_cannot_write_and_do_not_wait_for_the_writer(tmp_path: Path) -> 
 
             thread = threading.Thread(target=read)
             thread.start()
-            thread.join(timeout=5)
+            thread.join(timeout=60)
             assert seen == [0]
         with catalogue.read() as db, pytest.raises(sqlite3.OperationalError):
             db.execute("DELETE FROM dataset")

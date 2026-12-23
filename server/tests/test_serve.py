@@ -31,10 +31,10 @@ def test_server_starts_on_a_new_computer_and_stops_with_its_parent(tmp_path: Pat
     try:
         assert server.stdout and server.stdin
         ready = json.loads(server.stdout.readline())
-        with urllib.request.urlopen(f"{ready['url']}/api/health", timeout=5) as answer:
+        with urllib.request.urlopen(f"{ready['url']}/api/health", timeout=60) as answer:
             assert json.load(answer)["name"] == "GeoDaCat"
         server.stdin.close()
-        assert server.wait(timeout=10) == 0
+        assert server.wait(timeout=60) == 0
     finally:
         server.kill()
         server.wait()

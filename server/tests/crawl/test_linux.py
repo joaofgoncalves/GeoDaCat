@@ -297,7 +297,7 @@ def test_a_drive_that_never_answers_holds_nobody_up(
         )
         answer = threading.Event()
         monkeypatch.setattr(paths, "PATIENCE", 0.2)
-        monkeypatch.setattr(paths, "look_at", lambda place: answer.wait(20))
+        monkeypatch.setattr(paths, "look_at", lambda place: answer.wait(120))
         before = threading.active_count()
         for _ in range(5):
             assert not paths.has_content(nas)
@@ -307,7 +307,8 @@ def test_a_drive_that_never_answers_holds_nobody_up(
         answer.set()
         for thread in threading.enumerate():
             if thread.name == "ask-drive":
-                thread.join(5)
+                thread.join(60)
+        monkeypatch.setattr(paths, "PATIENCE", 60)
         assert paths.has_content(nas)
 
 

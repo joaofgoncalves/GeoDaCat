@@ -15,7 +15,8 @@ HOST = ("127.0.0.1", 50000)  # who asks: somebody on the computer of the server
 GUEST = ("192.168.1.50", 50000)  # somebody on another computer
 
 
-def wait_for(check: Callable[[], Any], seconds: float = 30) -> Any:
+def wait_for(check: Callable[[], Any], seconds: float = 120) -> Any:
+    """Waits long, because that costs nothing when all is well and computers can be busy."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if result := check():

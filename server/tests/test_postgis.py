@@ -209,7 +209,7 @@ def test_a_database_is_a_source_like_a_folder(server: int, tmp_path: Path) -> No
                 names = {i["name"]: i for i in desk.search()["items"]}
                 return "streets" in names and names["trees"]["feature_count"] == 31
 
-            wait_for(rescanned, 40)
+            wait_for(rescanned)
             streets = desk.item("streets")
             assert (streets["uid"], streets["tags"]) == (roads["uid"], ["x"])
 

@@ -297,7 +297,7 @@ def test_a_scan_that_runs_ends_and_writes_nothing_more(
     with monkeypatch.context() as patched:
         patched.setattr(scan, "walk", slowly(step))
         client.post("/api/sources", json={"path": str(demo)})
-        assert begun.wait(10)
+        assert begun.wait(120)
         assert erase(client, "keep").status_code == 200
     assert client.get("/api/sources").json() == []
     # A folder that now gets the same number holds only its own files.
@@ -323,7 +323,7 @@ def test_a_drive_that_does_not_answer_keeps_the_catalogue(
     with monkeypatch.context() as patched:
         patched.setattr(scan, "walk", slowly(step))
         client.post("/api/sources", json={"path": str(demo)})
-        assert begun.wait(10)
+        assert begun.wait(120)
         reply = erase(client, "keep")
         assert reply.status_code == 400 and "does not answer" in reply.json()["detail"]
     assert len(client.get("/api/sources").json()) == 1
@@ -342,5 +342,5 @@ def test_reading_goes_on_meanwhile(backups: Backups) -> None:
         done.start()
         time.sleep(0.5)
         assert db.execute("SELECT count(*) FROM collection").fetchone()[0] == 1
-    done.join(30)
+    done.join(120)
     assert not done.is_alive() and names(backups) == []

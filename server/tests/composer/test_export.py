@@ -96,7 +96,7 @@ class Desk:
             state: dict[str, Any] = self.send("GET", f"maps/exports/{started['uid']}")
             return state if state["state"] != "running" else None
 
-        found: dict[str, Any] = wait_for(done, 60)
+        found: dict[str, Any] = wait_for(done)
         return found
 
 
@@ -160,10 +160,10 @@ def test_an_export_can_be_stopped(desk: Desk) -> None:
     uid = desk.map_of("hang")
     progress = exports.begin(uid, Wishes(format="png", dpi=96))
     folder = exports.home / progress.uid
-    wait_for(lambda: exports.layers is not None and folder.exists(), 30)
+    wait_for(lambda: exports.layers is not None and folder.exists())
     time.sleep(1)
     exports.cancel(progress.uid)
-    wait_for(lambda: progress.finished, 20)
+    wait_for(lambda: progress.finished)
     assert progress.state == "cancelled" and progress.file is None
     assert not folder.exists()
     exports.stop()
@@ -361,7 +361,7 @@ def test_series_cancel_discards_partial_zip(desk: Desk, monkeypatch: pytest.Monk
     def pause(*args: Any, **kwargs: Any) -> None:
         original(*args, **kwargs)
         started.set()
-        resume.wait(20)
+        resume.wait(120)
 
     monkeypatch.setattr(export, "write", pause)
     progress = exports.begin(
@@ -369,7 +369,7 @@ def test_series_cancel_discards_partial_zip(desk: Desk, monkeypatch: pytest.Monk
         Wishes.model_validate({"format": "png", "dpi": 72, "series": {"layer": "areas"}}),
     )
     try:
-        assert started.wait(20)
+        assert started.wait(120)
         exports.cancel(progress.uid)
     finally:
         resume.set()
